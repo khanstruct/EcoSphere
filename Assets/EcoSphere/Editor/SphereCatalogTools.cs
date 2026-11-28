@@ -64,6 +64,9 @@ namespace EcoSphere.Editor
             SeedRecipe(catalog,ElementId.Mammal,ElementId.Fire,SphereIds.Human);
             SeedRecipe(catalog,ElementId.Moon,ElementId.Void,SphereIds.Gravity);
             SeedRecipe(catalog,ElementId.Metal,ElementId.Lightning,SphereIds.Magnet);
+            SeedRecipe(catalog,ElementId.Mammal,ElementId.Forest,SphereIds.Beast);
+            SeedRecipe(catalog,ElementId.Mammal,ElementId.Human,SphereIds.Livestock);
+            SeedRecipe(catalog,ElementId.Beast,ElementId.Human,SphereIds.Livestock);
             SeedRecipe(catalog,ElementId.Plant,ElementId.Plant,SphereIds.Forest);
             SeedRecipe(catalog,ElementId.Life,ElementId.Water,SphereIds.Fish);
             RetireRecipe(catalog,ElementId.Stone,ElementId.Sunlight);   // Sand moved to Wind + Stone
@@ -379,7 +382,9 @@ namespace EcoSphere.Editor
             foreach(var (id,label,rgb,summary,voice,unallocated) in new[]{
                 (SphereIds.Reptile,"reptile",new Color32(141,184,58,255),"Reptile 50% · Life 25%","biosphere",1),
                 (SphereIds.Mammal,"mammal",new Color32(165,90,42,255),"Mammal 50% · Life 25%","biosphere",1),
-                (SphereIds.Human,"human",new Color32(247,196,165,255),"Human 50% · Life 25% · Mammal 25%","politosphere",0)})
+                (SphereIds.Human,"human",new Color32(247,196,165,255),"Human 50% · Life 25% · Mammal 25%","politosphere",0),
+                (SphereIds.Beast,"beast",new Color32(126,122,120,255),"Beast 50% · Life 25% · Mammal 25%","biosphere",0),
+                (SphereIds.Livestock,"livestock",new Color32(244,239,228,255),"Livestock 50% · Mammal 25%","biosphere",1)})
             {
                 var animal=catalog.Get(id);
                 Expect(animal.color==(Color)rgb && animal.category==SphereCategory.Life && animal.AmmoEligible && !animal.availableAtStart &&
@@ -392,6 +397,9 @@ namespace EcoSphere.Editor
                 catalog.recipeBook.TryCombine(ElementId.Mud,ElementId.Fish,out var reptileFromMud) && reptileFromMud.id==SphereIds.Reptile,"Fish + Stone and Fish + Mud must unlock Reptile");
             Expect(catalog.recipeBook.TryCombine(ElementId.Life,ElementId.Reptile,out var mammalFrom) && mammalFrom.id==SphereIds.Mammal,"Reptile + Life must unlock Mammal");
             Expect(catalog.recipeBook.TryCombine(ElementId.Fire,ElementId.Mammal,out var humanFrom) && humanFrom.id==SphereIds.Human,"Mammal + Fire must unlock Human");
+            Expect(catalog.recipeBook.TryCombine(ElementId.Forest,ElementId.Mammal,out var beastFrom) && beastFrom.id==SphereIds.Beast,"Mammal + Forest must unlock Beast");
+            Expect(catalog.recipeBook.TryCombine(ElementId.Human,ElementId.Mammal,out var livestockFromMammal) && livestockFromMammal.id==SphereIds.Livestock &&
+                catalog.recipeBook.TryCombine(ElementId.Human,ElementId.Beast,out var livestockFromBeast) && livestockFromBeast.id==SphereIds.Livestock,"Mammal + Human and Beast + Human must unlock Livestock");
             var gravity=catalog.Get(SphereIds.Gravity);
             Expect(gravity.namesakeElement==ElementId.Gravity && gravity.color==(Color)new Color32(123,63,228,255) && gravity.category==SphereCategory.Forces && gravity.AmmoEligible && !gravity.availableAtStart &&
                 gravity.surface && gravity.surface.name=="gravity-surface-v1" && gravity.icon && gravity.icon.texture.name=="gravity-icon-v1" &&

@@ -146,6 +146,12 @@ namespace EcoSphere.Editor
                 contributions = new[] { C(ElementId.Magnet,2), C(ElementId.Metal,1) }, unallocated = 1,
                 // A mild push (a straight shot at a lone magnet still connects) that grows quickly in groups; Metal shots pass freely.
                 extra = d => { d.fieldStrength = -.15f; d.fieldRange = 3f; d.fieldGroupBonus = 1f; d.fieldIgnoresShotsContributing.Add(ElementId.Metal); } },
+            new SphereSeed { id = SphereIds.Beast, label = "Beast", element = ElementId.Beast, color = new Color32(126,122,120,255), category = SphereCategory.Life, voice = "biosphere",
+                description = "Sets wild predators roaming the forests.",
+                contributions = new[] { C(ElementId.Life,1), C(ElementId.Mammal,1), C(ElementId.Beast,2) } },
+            new SphereSeed { id = SphereIds.Livestock, label = "Livestock", element = ElementId.Livestock, color = new Color32(244,239,228,255), category = SphereCategory.Life, voice = "biosphere",
+                description = "Brings herds of tame animals to graze beside the settlements.",
+                contributions = new[] { C(ElementId.Mammal,1), C(ElementId.Livestock,2) }, unallocated = 1 },
             new SphereSeed { id = SphereIds.Core, label = "Core", element = ElementId.Core, color = new Color32(163,64,255,255), role = SphereRole.Core, extra = d => d.unlit = true },
         };
 

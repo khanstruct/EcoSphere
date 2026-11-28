@@ -48,6 +48,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: d07e6d95ba92ba344b0bdc0712586579, type: 2}
   - {fileID: 11400000, guid: 33c3a9b24dfbec7458e8dca6dd183943, type: 2}
   - {fileID: 11400000, guid: f29092d95b9ca604f8b579dd2d42dddf, type: 2}
+  - {fileID: 11400000, guid: 20760a241763f974297396aa7701f5bf, type: 2}
+  - {fileID: 11400000, guid: 54f5bb418de6024478105783f046d2f1, type: 2}
   recipeBook: {fileID: 11400000, guid: 0caf164c424b4d94b9bf93f2f6829a4e, type: 2}
   openingSpheres: 0400000005000000i
   elementColors: []

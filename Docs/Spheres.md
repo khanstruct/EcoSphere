@@ -43,6 +43,8 @@ Each definition has a stable integer ID, explicit namesake element, category, di
 | Human | 31 | Human: 2, Life: 1, Mammal: 1 | Element; warm peach #F7C4A5, Life category, politosphere voice, DEV available, Mammal + Fire recipe |
 | Gravity | 32 | Gravity: 3, Void: 1 | Element; violet #7B3FE4, Forces category, stellarsphere voice, pulls shots (stronger in groups), DEV available, Moon + Void recipe |
 | Magnet | 33 | Magnet: 2, Metal: 1, Null: 1 | Element; cobalt #3A4FD0, Forces category, magnetosphere voice, pushes shots without Metal (stronger in groups), aurora, DEV available, Metal + Lightning recipe |
+| Beast | 34 | Beast: 2, Life: 1, Mammal: 1 | Element; warm gray #7E7A78, Life category, biosphere voice, DEV available, Mammal + Forest recipe |
+| Livestock | 35 | Livestock: 2, Mammal: 1, Null: 1 | Element; cream white #F4EFE4, Life category, biosphere voice, DEV available, Mammal + Human or Beast + Human recipes |
 
 Fire and Void contribute only their namesake elements. Ice contributes Water plus Ice; Sunlight contributes Fire plus Sunlight. All six playable elemental spheres now use four total units including Null. Water now has its own registered sphere definition and matching surface/icon. Its assigned blue is #1464E1, darker than Ice, and its voice is hydrosphere. Laser now contributes its own resource when consumed, while retaining zero total score for the consumed powerup. Core has the same attribute schema but its structural role prevents collection. Its existing halo serves as its artwork icon, while the board keeps its special halo presentation.
 
@@ -320,6 +322,12 @@ The animal chain uses the existing Reptile, Mammal and Human elements and their 
 - **Mammal** (ID 30) is red-brown #A55A2A, darker and redder than Mud. It uses the biosphere voice and contributes 1 Life, 2 Mammal and 1 Null. Reptile + Life unlocks it.
 - **Human** (ID 31) is warm peach #F7C4A5. The notes asked for pale pink, but Life already has the rosy pink #F6B7CD, so the warmer peach keeps their bars apart. It uses the politosphere voice and contributes 1 Life, 1 Mammal and 2 Human, with no Null. Mammal + Fire unlocks it.
 
+**Beast** (ID 34) and **Livestock** (ID 35) branch off the chain, each with a new appended element (`ElementId.Beast`, `ElementId.Livestock`) and its own art (a gray wolf on charcoal fur; a cow on black-and-white hide). Both use the biosphere voice and the Life category.
+
+- **Beast:** warm gray #7E7A78, lighter and warmer than Metal, darker than Tools and Stone. It contributes 1 Life, 1 Mammal and 2 Beast. Mammal + Forest unlocks it.
+- **Livestock:** cream white #F4EFE4, kept off Void's and Air's bluish whites. It contributes 1 Mammal, 2 Livestock and 1 Null. Mammal + Human or Beast + Human unlocks it.
+
+Neither element changes the planet yet. `SphereIntroSmoke 34` and `35` cover them.
 With a Human sphere, the existing Human recipes can be reached: Human + Void (Magic) and Human + Metal (Tools). The Human element's planet profile was already in place for city lights. Catalog validation checks all three in one data-driven loop. `SphereIntroSmoke 29`, `30` and `31` cover them, and the city-light smoke passes with Human as a sphere.
 ## Gravity sphere and shot fields
 
