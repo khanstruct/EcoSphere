@@ -58,6 +58,10 @@ namespace EcoSphere.Editor
             SeedRecipe(catalog,ElementId.Wind,ElementId.Fire,SphereIds.Lightning);
             SeedRecipe(catalog,ElementId.Human,ElementId.Metal,SphereIds.Tools);
             SeedRecipe(catalog,ElementId.Mountain,ElementId.Void,SphereIds.Moon);
+            SeedRecipe(catalog,ElementId.Fish,ElementId.Stone,SphereIds.Reptile);
+            SeedRecipe(catalog,ElementId.Fish,ElementId.Mud,SphereIds.Reptile);
+            SeedRecipe(catalog,ElementId.Reptile,ElementId.Life,SphereIds.Mammal);
+            SeedRecipe(catalog,ElementId.Mammal,ElementId.Fire,SphereIds.Human);
             SeedRecipe(catalog,ElementId.Plant,ElementId.Plant,SphereIds.Forest);
             SeedRecipe(catalog,ElementId.Life,ElementId.Water,SphereIds.Fish);
             RetireRecipe(catalog,ElementId.Stone,ElementId.Sunlight);   // Sand moved to Wind + Stone
@@ -369,6 +373,23 @@ namespace EcoSphere.Editor
             Expect(moon.staysWhenFreed && moon.freedGlowStrength>0 && moon.freedGlowColor.b>moon.freedGlowColor.r,"Moon must stay when freed, with a pale blue freed glow");
             foreach(var other in catalog.spheres)Expect(other==moon || !other.staysWhenFreed,"only Moon stays when freed for now: "+other.displayName);
             Expect(catalog.recipeBook.TryCombine(ElementId.Void,ElementId.Mountain,out var moonFrom) && moonFrom==moon,"Mountain + Void must unlock Moon");
+            // The animal chain: Fish -> Reptile -> Mammal -> Human. Each sphere supplies its own element's color and art.
+            foreach(var (id,label,rgb,summary,voice,unallocated) in new[]{
+                (SphereIds.Reptile,"reptile",new Color32(141,184,58,255),"Reptile 50% · Life 25%","biosphere",1),
+                (SphereIds.Mammal,"mammal",new Color32(165,90,42,255),"Mammal 50% · Life 25%","biosphere",1),
+                (SphereIds.Human,"human",new Color32(247,196,165,255),"Human 50% · Life 25% · Mammal 25%","politosphere",0)})
+            {
+                var animal=catalog.Get(id);
+                Expect(animal.color==(Color)rgb && animal.category==SphereCategory.Life && animal.AmmoEligible && !animal.availableAtStart &&
+                    animal.surface && animal.surface.name==label+"-surface-v1" && animal.icon && animal.icon.texture.name==label+"-icon-v1" &&
+                    animal.ContributionSummary()==summary && animal.unallocatedWeight==unallocated && animal.resourceVoice && animal.resourceVoice.name==voice &&
+                    catalog.ElementAppearance(animal.namesakeElement)==animal && !catalog.elementColors.Exists(entry=>entry.element==animal.namesakeElement),
+                    animal.displayName+" identity: "+summary+", "+voice);
+            }
+            Expect(catalog.recipeBook.TryCombine(ElementId.Stone,ElementId.Fish,out var reptileFromStone) && reptileFromStone.id==SphereIds.Reptile &&
+                catalog.recipeBook.TryCombine(ElementId.Mud,ElementId.Fish,out var reptileFromMud) && reptileFromMud.id==SphereIds.Reptile,"Fish + Stone and Fish + Mud must unlock Reptile");
+            Expect(catalog.recipeBook.TryCombine(ElementId.Life,ElementId.Reptile,out var mammalFrom) && mammalFrom.id==SphereIds.Mammal,"Reptile + Life must unlock Mammal");
+            Expect(catalog.recipeBook.TryCombine(ElementId.Fire,ElementId.Mammal,out var humanFrom) && humanFrom.id==SphereIds.Human,"Mammal + Fire must unlock Human");
             var forest=catalog.Get(SphereIds.Forest);
             Expect(forest.namesakeElement==ElementId.Forest && forest.color==(Color)new Color32(31,107,42,255) && forest.category==SphereCategory.Life && forest.AmmoEligible && !forest.availableAtStart &&
                 forest.ContributionSummary()=="Forest 50% · Plant 25% · Water 25%" && forest.unallocatedWeight==0 && forest.resourceVoice && forest.resourceVoice.name=="florasphere",

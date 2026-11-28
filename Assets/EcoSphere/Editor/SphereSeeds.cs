@@ -128,6 +128,15 @@ namespace EcoSphere.Editor
                 description = "Hangs in place when cut loose from the cluster, glowing softly until it is matched or reconnected.",
                 contributions = new[] { C(ElementId.Gravity,1), C(ElementId.Moon,3) },
                 extra = d => { d.staysWhenFreed = true; d.freedGlowColor = new Color32(170,210,255,255); d.freedGlowStrength = .55f; } },   // pale blue only while freed
+            new SphereSeed { id = SphereIds.Reptile, label = "Reptile", element = ElementId.Reptile, color = new Color32(141,184,58,255), category = SphereCategory.Life, voice = "biosphere",
+                description = "Brings scaled life up out of the water to bask on the land.",
+                contributions = new[] { C(ElementId.Reptile,2), C(ElementId.Life,1) }, unallocated = 1 },
+            new SphereSeed { id = SphereIds.Mammal, label = "Mammal", element = ElementId.Mammal, color = new Color32(165,90,42,255), category = SphereCategory.Life, voice = "biosphere",
+                description = "Fills the land with warm-blooded creatures of every size.",
+                contributions = new[] { C(ElementId.Life,1), C(ElementId.Mammal,2) }, unallocated = 1 },
+            new SphereSeed { id = SphereIds.Human, label = "Human", element = ElementId.Human, color = new Color32(247,196,165,255), category = SphereCategory.Life, voice = "politosphere",
+                description = "Gives rise to people, who will one day build settlements, tools and wonders.",
+                contributions = new[] { C(ElementId.Life,1), C(ElementId.Mammal,1), C(ElementId.Human,2) } },
             new SphereSeed { id = SphereIds.Core, label = "Core", element = ElementId.Core, color = new Color32(163,64,255,255), role = SphereRole.Core, extra = d => d.unlit = true },
         };
 

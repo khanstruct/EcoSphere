@@ -71,6 +71,7 @@ MonoBehaviour:
     rotationDuration: 0.65
   minimumClustering: 0.1
   maximumClustering: 0.9
+  naturalOccurrenceChance: 0.1
   clusterGroups:
     sizeWeights:
     - 20

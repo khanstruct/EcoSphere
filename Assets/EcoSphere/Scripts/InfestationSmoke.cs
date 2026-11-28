@@ -123,8 +123,8 @@ namespace EcoSphere
             loadedType=SphereIds.Fire;
             projectile=MakeSphere("Adjacent infestation shot",SphereIds.Fire,transform,cluster.TransformPoint(BoardRules.Position(contact))+Vector3.right*(Radius*2));
             Attach(contact,Vector2.left);
-            if(board.Cells.ContainsKey(new Vector2Int(3,0)) || !board.Cells.ContainsKey(adjacentA) || !board.Cells.ContainsKey(adjacentB) || board.Infested.Contains(adjacentA) || board.Infested.Contains(adjacentB) || !board.Infested.Contains(distant) || aliens.Count!=1 || activeAlienStreaks!=2 || lastMatch!=3 || score!=beforeAdjacent+30 || board.Cells.Count!=5)
-                throw new Exception("One attachment must cleanse adjacent aliens AND score its normal match, excluding freshly cleansed hosts and preserving distant aliens");
+            if(board.Cells.ContainsKey(new Vector2Int(3,0)) || !board.Cells.ContainsKey(adjacentA) || !board.Cells.ContainsKey(adjacentB) || board.Infested.Contains(adjacentA) || board.Infested.Contains(adjacentB) || !board.Infested.Contains(distant) || aliens.Count!=1 || activeAlienStreaks!=2 || lastMatch!=3 || score!=beforeAdjacent+3*ElementScoring.MatchRate(3) || board.Cells.Count!=5)
+                throw new Exception("One attachment must cleanse adjacent aliens AND score its normal match, excluding freshly cleansed hosts and preserving distant aliens"+$" (match {lastMatch}, score +{score-beforeAdjacent}, cells {board.Cells.Count}, aliens {aliens.Count}, streaks {activeAlienStreaks}, (3,0) {board.Cells.ContainsKey(new Vector2Int(3,0))}, A {board.Cells.ContainsKey(adjacentA)}/{board.Infested.Contains(adjacentA)}, B {board.Cells.ContainsKey(adjacentB)}/{board.Infested.Contains(adjacentB)}, distant {board.Infested.Contains(distant)})");
             yield return new WaitForSeconds(.62f);
             while(activeStreaks>0 || activeAlienStreaks>0)yield return null;
             ResetBoard();yield return null;
@@ -138,8 +138,8 @@ namespace EcoSphere
             var support=board.MatchFrom(new Vector2Int(0,1));RemoveCells(support,ElementScoring.MatchRate(support.Count),matchOrigin:new Vector2Int(0,1));
             var released=board.Disconnected();var escaped=aliens[infected];var hostVisual=visuals[infected];
             RemoveCells(released,ElementScoring.Breakaway,true);
-            if(released.Count!=3 || board.Cells.Count!=0 || board.Infested.Count!=0 || aliens.Count!=0 || !escaped.GetComponent<TrailRenderer>() || !hostVisual.GetComponent<TrailRenderer>() || score-scoreBefore!=180)
-                throw new Exception("Infested breakaways must clear/score normally and detach alien separately");
+            if(released.Count!=3 || board.Cells.Count!=0 || board.Infested.Count!=0 || aliens.Count!=0 || !escaped.GetComponent<TrailRenderer>() || !hostVisual.GetComponent<TrailRenderer>() || score-scoreBefore!=support.Count*ElementScoring.MatchRate(support.Count)+released.Count*ElementScoring.Breakaway)
+                throw new Exception("Infested breakaways must clear/score normally and detach alien separately"+$" (released {released.Count}, cells {board.Cells.Count}, score +{score-scoreBefore})");
             float deadline=Time.time+3;
             while((activeStreaks>0 || activeAlienStreaks>0 || Time.time<deadline-1.5f) && Time.time<deadline)yield return null;
             if(activeStreaks!=0 || activeAlienStreaks!=0)throw new Exception("Infestation effects leaked");

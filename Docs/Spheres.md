@@ -38,6 +38,9 @@ Each definition has a stable integer ID, explicit namesake element, category, di
 | Lightning | 26 | Lightning: 2, Air: 1, Null: 1 | Element; blue-white #B0C8FF, Weather category, atmosphere voice, blue glow, DEV available, Air + Fire or Wind + Fire recipes |
 | Tools | 27 | Tools: 2, Civilization: 1, Metal: 1 | Element; light gray #AAAFB8, Technology category, technosphere voice, DEV available, Human + Metal recipe |
 | Moon | 28 | Moon: 3, Gravity: 1 | Element; pale yellow #E6E08A, Forces category, stellarsphere voice, stays when freed with a pale blue freed glow, DEV available, Mountain + Void recipe |
+| Reptile | 29 | Reptile: 2, Life: 1, Null: 1 | Element; olive green #8DB83A, Life category, biosphere voice, DEV available, Fish + Stone or Fish + Mud recipes |
+| Mammal | 30 | Mammal: 2, Life: 1, Null: 1 | Element; red-brown #A55A2A, Life category, biosphere voice, DEV available, Reptile + Life recipe |
+| Human | 31 | Human: 2, Life: 1, Mammal: 1 | Element; warm peach #F7C4A5, Life category, politosphere voice, DEV available, Mammal + Fire recipe |
 
 Fire and Void contribute only their namesake elements. Ice contributes Water plus Ice; Sunlight contributes Fire plus Sunlight. All six playable elemental spheres now use four total units including Null. Water now has its own registered sphere definition and matching surface/icon. Its assigned blue is #1464E1, darker than Ice, and its voice is hydrosphere. Laser now contributes its own resource when consumed, while retaining zero total score for the consumed powerup. Core has the same attribute schema but its structural role prevents collection. Its existing halo serves as its artwork icon, while the board keeps its special halo presentation.
 
@@ -307,6 +310,15 @@ Moon (ID 28) adds the appended `ElementId.Moon`. It uses `moon-{surface,icon}-v1
 - linking the Moon back to the core removes its glow.
 
 Close-up: `Logs/burst-freed-moon.png`. `SphereIntroSmoke 28` covers the sphere's data. The board builder and real-click shot that the erosion and freed-sphere smokes share now live in `EcoSphereTestShots.cs` (`SetTestBoard`, `RealShot`).
+## Reptile, Mammal and Human
+
+The animal chain uses the existing Reptile, Mammal and Human elements and their art folders (`<label>-{surface,icon}-v1.png`: scales, fur and clay). All three are in the Life category.
+
+- **Reptile** (ID 29) is olive green #8DB83A, apart from Plant's and Forest's greens. It uses the biosphere voice and contributes 2 Reptile, 1 Life and 1 Null. Fish + Stone or Fish + Mud unlocks it.
+- **Mammal** (ID 30) is red-brown #A55A2A, darker and redder than Mud. It uses the biosphere voice and contributes 1 Life, 2 Mammal and 1 Null. Reptile + Life unlocks it.
+- **Human** (ID 31) is warm peach #F7C4A5. The notes asked for pale pink, but Life already has the rosy pink #F6B7CD, so the warmer peach keeps their bars apart. It uses the politosphere voice and contributes 1 Life, 1 Mammal and 2 Human, with no Null. Mammal + Fire unlocks it.
+
+With a Human sphere, the existing Human recipes can be reached: Human + Void (Magic) and Human + Metal (Tools). The Human element's planet profile was already in place for city lights. Catalog validation checks all three in one data-driven loop. `SphereIntroSmoke 29`, `30` and `31` cover them, and the city-light smoke passes with Human as a sphere.
 ## Natural occurrence
 
 A system holds at most one naturally occurring sphere. When a system is created, `NaturalOccurrence.Roll` goes through its procedural worlds in slot order and gives each one `WorldCatalog.naturalOccurrenceChance` (10%) to hold one. The first world that rolls it gets one, and the rest of that system is not checked. That world then gets one sphere the player doesn't own yet, picked from the spheres with a `SphereDefinition.naturalWeight` above 0. The weight is relative, so a sphere with weight 2 is picked twice as often as one with weight 1. Spirit and Metal each have weight 1. If the player owns every candidate, nothing is placed. Predefined worlds keep only their authored placements.

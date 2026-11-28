@@ -15,7 +15,7 @@ MonoBehaviour:
   id: alien-infestation
   displayName: Alien Infestation
   description: Attach beside aliens to remove them. Infested spheres block matches.
-  icon: {fileID: 21300000, guid: 383aba1beb51450f889857f54fb2aff8, type: 3}
+  icon: {fileID: 21300000, guid: bee38ee343ae562499c7b066bec3a860, type: 3}
   proceduralChance: 0
   guaranteedSystem: 1
   guaranteedSlot: 2

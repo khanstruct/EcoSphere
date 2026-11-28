@@ -7,6 +7,17 @@ namespace EcoSphere.Editor
 {
     public static class InfestationTools
     {
+        const string IconPath="Assets/EcoSphere/Art/UI/Modifiers/alien-infestation-v3.png";
+        const string PreviousIconPath="Assets/EcoSphere/Art/UI/Modifiers/alien-infestation-v2.png";
+        // Same import settings as the icon it replaces, capped at 256px.
+        static void ImportIcon()
+        {
+            var importer=(TextureImporter)AssetImporter.GetAtPath(IconPath) ?? throw new Exception("Missing alien infestation icon "+IconPath);
+            var previous=(TextureImporter)AssetImporter.GetAtPath(PreviousIconPath);
+            if(previous){var settings=new TextureImporterSettings();previous.ReadTextureSettings(settings);importer.SetTextureSettings(settings);}
+            importer.textureType=TextureImporterType.Sprite;importer.spriteImportMode=SpriteImportMode.Single;importer.alphaIsTransparency=true;importer.maxTextureSize=256;
+            importer.SaveAndReimport();
+        }
         public static InfestationModifierDefinition EnsureModifier(WorldCatalog catalog)
         {
             const string spritePath="Assets/EcoSphere/Art/Creatures/alien-infestation-v2.png";
@@ -33,7 +44,7 @@ namespace EcoSphere.Editor
                 modifier=ScriptableObject.CreateInstance<InfestationModifierDefinition>();
                 modifier.id="alien-infestation";modifier.displayName="Alien Infestation";
                 modifier.description="Attach beside aliens to remove them. Infested spheres block matches.";
-                modifier.icon=AssetDatabase.LoadAssetAtPath<Sprite>("Assets/EcoSphere/Art/UI/Modifiers/alien-infestation-v2.png");
+                modifier.icon=AssetDatabase.LoadAssetAtPath<Sprite>(IconPath);
                 modifier.alienSprite=AssetDatabase.LoadAssetAtPath<Sprite>(spritePath);modifier.overlayMaterial=material;
                 modifier.alienAlternateSprite=AssetDatabase.LoadAssetAtPath<Sprite>(alternatePath);
                 modifier.hitAudio=AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/EcoSphere/Audio/alien-hit.mp3");
@@ -41,6 +52,10 @@ namespace EcoSphere.Editor
                 modifier.guaranteedSystem=1;modifier.guaranteedSlot=2;
                 AssetDatabase.CreateAsset(modifier,path);
             }
+            // The modifier's UI icon moved to v3 (the gold bug outline); imported like the other modifier icons (256px sprite).
+            ImportIcon();
+            var icon=AssetDatabase.LoadAssetAtPath<Sprite>(IconPath);
+            if(modifier.icon!=icon){modifier.icon=icon;EditorUtility.SetDirty(modifier);}
             if(!modifier.alienAlternateSprite){modifier.alienAlternateSprite=AssetDatabase.LoadAssetAtPath<Sprite>(alternatePath);EditorUtility.SetDirty(modifier);}
             if(!modifier.breakawayVoice){modifier.breakawayVoice=AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/EcoSphere/Audio/Voice/xenosphere.mp3");modifier.breakawayVoiceMinimum=2;EditorUtility.SetDirty(modifier);}
             if(!catalog.proceduralModifiers.Contains(modifier))catalog.proceduralModifiers.Add(modifier);
@@ -54,6 +69,7 @@ namespace EcoSphere.Editor
         {
             var catalog=WorldCatalog.Current;catalog.Validate();
             var modifier=(InfestationModifierDefinition)catalog.Modifier("alien-infestation");modifier.Validate();
+            if(!modifier.icon || AssetDatabase.GetAssetPath(modifier.icon)!=IconPath || modifier.icon.texture.width>256 || modifier.icon.texture.height>256)throw new Exception("Alien infestation must use its v3 icon (256px max)");
             var animationObject=new GameObject("Alien animation data check",typeof(SpriteRenderer),typeof(InfestedSphereVisual));
             try
             {
