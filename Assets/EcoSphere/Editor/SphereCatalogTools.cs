@@ -67,6 +67,8 @@ namespace EcoSphere.Editor
             SeedRecipe(catalog,ElementId.Mammal,ElementId.Forest,SphereIds.Beast);
             SeedRecipe(catalog,ElementId.Mammal,ElementId.Human,SphereIds.Livestock);
             SeedRecipe(catalog,ElementId.Beast,ElementId.Human,SphereIds.Livestock);
+            SeedRecipe(catalog,ElementId.Human,ElementId.Tools,SphereIds.Civilization);
+            SeedRecipe(catalog,ElementId.Human,ElementId.Livestock,SphereIds.Civilization);
             SeedRecipe(catalog,ElementId.Plant,ElementId.Plant,SphereIds.Forest);
             SeedRecipe(catalog,ElementId.Life,ElementId.Water,SphereIds.Fish);
             RetireRecipe(catalog,ElementId.Stone,ElementId.Sunlight);   // Sand moved to Wind + Stone
@@ -278,7 +280,8 @@ namespace EcoSphere.Editor
             var civilizationLine=civilization.contributions.Find(entry=>entry.element==ElementId.Civilization);
             Expect(civilizationLine.limited && civilizationLine.limitedBy==ElementId.Human && Mathf.Approximately(civilizationLine.limitRatio,1),"Civilization's Civilization must be capped by the planet's Human");
             var stone=catalog.Get(SphereIds.Stone);Expect(stone.icon.texture.name=="stone-icon-v3" && stone.surface.name=="stone-surface-v2","Stone must use its v3 icon");
-            foreach(var recipe in catalog.recipeBook.recipes)Expect(recipe.output!=civilization,"Civilization recipe should remain unset for now");
+            Expect(catalog.recipeBook.TryCombine(ElementId.Tools,ElementId.Human,out var civilizationFromTools) && civilizationFromTools==civilization &&
+                catalog.recipeBook.TryCombine(ElementId.Livestock,ElementId.Human,out var civilizationFromLivestock) && civilizationFromLivestock==civilization,"Human + Tools and Human + Livestock must unlock Civilization");
             Expect(magic.namesakeElement==ElementId.Magic && magic.color==(Color)new Color32(53,203,182,255) && magic.category==SphereCategory.Beyond && magic.AmmoEligible && !magic.availableAtStart &&
                 magic.ContributionSummary()=="Magic 75% · Void 25%" && magic.unallocatedWeight==0 && magic.resourceVoice && magic.resourceVoice.name=="arcanosphere","Magic identity: turquoise, Beyond, 3 Magic / 1 Void, arcanosphere");
             Expect(catalog.recipeBook.TryCombine(ElementId.Void,ElementId.Human,out var magicRecipe) && magicRecipe==magic &&

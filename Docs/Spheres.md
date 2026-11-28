@@ -21,7 +21,7 @@ Each definition has a stable integer ID, explicit namesake element, category, di
 | Mud | 9 | Water: 1, Stone: 1, Mud: 2 | Element; DEV available, Stone + Water recipe |
 | Air | 10 | Air: 3, Null: 1 | Element; DEV available |
 | Crystal | 11 | Stone: 1, Magic: 1, Crystal: 2 | Element; faceted crystal shape, DEV available, Stone + Magic recipe |
-| Civilization | 12 | Human: 1, Civilization: 2 (capped by Human), Null: 1 | Element; sandstone #E8B772, Technology category, politosphere voice, DEV available, no recipe yet |
+| Civilization | 12 | Human: 1, Civilization: 2 (capped by Human), Null: 1 | Element; sandstone #E8B772, technology category, politosphere voice, DEV available, Human + Tools or Human + Livestock recipes |
 | Magic | 13 | Magic: 3, Void: 1 | Element; turquoise #35CBB6, Beyond category, arcanosphere voice, DEV available, Human + Void or Forest + Spirit recipes |
 | Technology | 14 | Civilization: 1, Technology: 2, Null: 1 | Element; electric blue #0D98ED, Technology category, technosphere voice, DEV available, no recipe yet |
 | Spirit | 15 | Magic: 1, Spirit: 2, Void: 1 | Element; mint #A8E6C2, Beyond category, ectosphere voice, DEV available, no recipe; occurs naturally (at most one natural sphere per system) |
@@ -119,7 +119,7 @@ Mud (sphere ID 9, appended element ID 52) uses its wet-mud artwork, light brown 
 
 ## Civilization sphere
 
-Civilization (ID 12) represents population sprawl. It adds the appended `ElementId.Civilization`, whose planet profile drives the `Civilization` stat. That stat sets how far city lights spread; it does not brighten them. Brightness comes from `CityLightIntensity`: Technology, City and Energy. A pure Civilization world shows dim, sprawling lights, and Technology on the same sprawl roughly doubles their brightness (see Planet-stats.md, City lights). The art is `Art/Spheres/Civilization/civilization-{surface,icon}-v1.png` (256×128 surface, 256 sprite icon), and the voice is `Audio/Voice/politosphere.mp3`. The recipe is intentionally unset.
+Civilization (ID 12) represents population sprawl. It adds the appended `ElementId.Civilization`, whose planet profile drives the `Civilization` stat. That stat sets how far city lights spread; it does not brighten them. Brightness comes from `CityLightIntensity`: Technology, City and Energy. A pure Civilization world shows dim, sprawling lights, and Technology on the same sprawl roughly doubles their brightness (see Planet-stats.md, City lights). The art is `Art/Spheres/Civilization/civilization-{surface,icon}-v1.png` (256×128 surface, 256 sprite icon), and the voice is `Audio/Voice/politosphere.mp3`. Human + Tools or Human + Livestock unlocks it.
 
 `SphereIntroTools.Configure` imports the art for its listed spheres (Civilization, Magic, Technology, Spirit, Forest) through the shared `SphereCatalogTools.ImportSphereArt` (Air's tool uses it too). It then seeds the spheres, adds their planet profiles through `CityLightTools.Configure`, and validates. `SphereIntroSmoke` (`-sphereIntroSmoke <sphere id>`, DEV mode) checks any sphere entirely from its definition: DEV and normal availability, setup selection, board shape, breakaway yield through `RemoveCells`, one bar per contributed element in the shared colors, streak color, voice and a preview render. Run it with `SphereIntroTools.Smoke` and `-sphereIntroSmoke <id>` (12 Civilization, 13 Magic, 14 Technology, 15 Spirit, 16 Forest). New spheres can reuse it instead of adding a sphere-specific smoke.
 
