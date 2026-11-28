@@ -18,7 +18,7 @@ The planned order of work:
 | --- | --- | --- | --- | --- | --- |
 | Black Hole | System | A system with a black hole in place of its sun. It changes the chance of other level modifiers in that system; which ones is undecided. | Black Hole anomaly: Gravity + Gravity | discovery image `Art/Suns/black-hole-sprite-v1.png`; no modifier icon yet | Not built |
 | Alien Infestation | Level | Aliens infest some spheres; attaching beside an alien removes it. A 15% chance on each new procedural world once Alien Life is discovered (no fixed slot). | Alien Life anomaly: Life + Void | `alien-infestation-v3` | Built, unlockable |
-| Alien Egg | Level | How it works is undecided. | Alien Egg anomaly: Reptile + Void | none yet | Not built |
+| Alien Hive | Level | Like Alien Infestation, but new aliens keep spawning during play; the spawning mechanic is undecided. | Alien Egg anomaly: Reptile + Void (discovery image `Art/Creatures/alien-egg-v1.png`) | `alien-hive-v1` | Not built |
 | Eclipse | Level | How it works is undecided. | Eclipse anomaly: Moon + Sunlight | `eclipse-v4` | Not built |
 | Close to the Sun | Level | Can appear only on the two levels nearest the sun (the bottom two on the System screen). Opposite of Far From the Sun. | Undecided | `close-to-sun-v1` | Placeholder (hidden) |
 | Far From the Sun | Level | Can appear only on the two levels farthest from the sun (the top two on the System screen). Opposite of Close to the Sun. | Undecided | none yet | Not built |
@@ -44,7 +44,7 @@ The planned order of work:
 
 - Which level modifiers a Black Hole system makes more or less likely, and by how much.
 - How Close/Far From the Sun, Continuous Rotation, Stationary and Limited Shots are unlocked.
-- What Alien Egg and Eclipse do, and their final names.
+- Alien Hive: how new aliens spawn during play (it builds on Alien Infestation's rules). Eclipse: what it does, and its final name.
 
 ## Alien Infestation (done)
 
@@ -52,3 +52,9 @@ The planned order of work:
 - **Discovery text** (Results, with `alien-standalone-v1`): "Something has crawled out of the void. Alien life now lurks among the stars, and some worlds you discover may be infested."
 - **Setup screen text:** "Aliens have infested some spheres. An infested sphere can't be matched until you knock its alien off by attaching a sphere beside it."
 - **Chance:** 15% per new procedural world after the discovery. With four or five generated worlds per system, roughly every other system has one infested world. Predefined (Genesis) worlds never get it.
+
+## Alien Hive (planned)
+
+- **Anomaly:** Alien Egg, discovered when Reptile and Void lead a completed world, shown with `alien-egg-v1`.
+- **Discovery text (draft):** "You've discovered an alien egg. These creatures are breeding, and some worlds you discover may contain a hive."
+- **Modifier:** Alien Hive (`alien-hive-v1`). It plays like Alien Infestation, and new aliens spawn during play by a mechanic still to be decided.

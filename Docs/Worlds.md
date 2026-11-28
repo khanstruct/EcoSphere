@@ -67,7 +67,7 @@ System world badges use the gold outline circle sprite sphere-requirement-v2.png
 
 ## Alien infestation
 
-Alien Infestation is a typed InfestationModifierDefinition registered in WorldCatalog, using the gold bug-outline modifier icon (`Art/UI/Modifiers/alien-infestation-v3.png`, a 256px sprite). `InfestationTools` imports it with the previous icon's settings, sets it on the existing modifier asset, and validation requires it; v1 was deleted and v2 is no longer referenced. Its asset currently guarantees System 1, zero-based slot 2 (world 3), with ordinary procedural chance 0. Guaranteed modifier placement is generic world-generation data and applies to any modifier with a configured system/slot; the world remains procedural and retains four required spheres.
+Alien Infestation is a typed InfestationModifierDefinition registered in WorldCatalog, using the gold bug-outline modifier icon (`Art/UI/Modifiers/alien-infestation-v3.png`, a 256px sprite). `InfestationTools` imports it with the previous icon's settings, sets it on the existing modifier asset, and validation requires it; v1 and v2 were deleted. Its asset currently guarantees System 1, zero-based slot 2 (world 3), with ordinary procedural chance 0. Guaranteed modifier placement is generic world-generation data and applies to any modifier with a configured system/slot; the world remains procedural and retains four required spheres.
 
 The asset sets 8-12 randomly selected non-core hosts, the alien sprite, front-overlay material and alien-hit clip. Host selection uses a separate seeded RNG and never changes sphere types or layout. A different level can opt in by adding the same modifier ID. Infested is independent board-cell state, not a sphere type or contributed element.
 

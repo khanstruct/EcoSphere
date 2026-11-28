@@ -8,14 +8,13 @@ namespace EcoSphere.Editor
     public static class InfestationTools
     {
         const string IconPath="Assets/EcoSphere/Art/UI/Modifiers/alien-infestation-v3.png";
-        const string PreviousIconPath="Assets/EcoSphere/Art/UI/Modifiers/alien-infestation-v2.png";
-        // Same import settings as the icon it replaces, capped at 256px.
+        // A crisp UI sprite capped at 256px, like the other modifier icons (its pixels-per-unit stays as authored).
         static void ImportIcon()
         {
             var importer=(TextureImporter)AssetImporter.GetAtPath(IconPath) ?? throw new Exception("Missing alien infestation icon "+IconPath);
-            var previous=(TextureImporter)AssetImporter.GetAtPath(PreviousIconPath);
-            if(previous){var settings=new TextureImporterSettings();previous.ReadTextureSettings(settings);importer.SetTextureSettings(settings);}
-            importer.textureType=TextureImporterType.Sprite;importer.spriteImportMode=SpriteImportMode.Single;importer.alphaIsTransparency=true;importer.maxTextureSize=256;
+            importer.textureType=TextureImporterType.Sprite;importer.spriteImportMode=SpriteImportMode.Single;importer.alphaIsTransparency=true;
+            importer.mipmapEnabled=false;importer.wrapMode=TextureWrapMode.Clamp;importer.filterMode=FilterMode.Bilinear;
+            importer.textureCompression=TextureImporterCompression.Uncompressed;importer.maxTextureSize=256;
             importer.SaveAndReimport();
         }
         public static InfestationModifierDefinition EnsureModifier(WorldCatalog catalog)
@@ -131,7 +130,7 @@ namespace EcoSphere.Editor
             if(chain.MatchFrom(new Vector2Int(3,0)).Count!=3)throw new Exception("Cleansed spheres must match normally");
             var cleansedThisShot=new HashSet<Vector2Int>{new Vector2Int(3,0)};
             if(chain.MatchFrom(new Vector2Int(4,0),cleansedThisShot).Count!=0)throw new Exception("Cleansed hosts must not retroactively complete the same shot's chain");
-            Debug.Log("ECOSPHERE_INFESTATION_DATA_PASSED: world-three modifier, 100 deterministic layouts, 8-12 counts, core exclusion, match-chain barrier, structural support, normal breakaway and cleansed matching");
+            Debug.Log("ECOSPHERE_INFESTATION_DATA_PASSED: v3 icon, placed only after Alien Life at its chance, 100 deterministic layouts, 8-12 counts, core exclusion, match-chain barrier, structural support, normal breakaway and cleansed matching");
         }
         public static void Smoke(){Configure();EditorSceneManager.OpenScene(SystemSceneTools.ScenePath);EditorApplication.isPlaying=true;}
     }
