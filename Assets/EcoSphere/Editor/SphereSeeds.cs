@@ -137,6 +137,10 @@ namespace EcoSphere.Editor
             new SphereSeed { id = SphereIds.Human, label = "Human", element = ElementId.Human, color = new Color32(247,196,165,255), category = SphereCategory.Life, voice = "politosphere",
                 description = "Gives rise to people, who will one day build settlements, tools and wonders.",
                 contributions = new[] { C(ElementId.Life,1), C(ElementId.Mammal,1), C(ElementId.Human,2) } },
+            new SphereSeed { id = SphereIds.Gravity, label = "Gravity", element = ElementId.Gravity, color = new Color32(123,63,228,255), category = SphereCategory.Forces, voice = "stellarsphere",
+                description = "Bends the paths of passing shots toward itself, pulling harder the more gravity is gathered together.",
+                contributions = new[] { C(ElementId.Gravity,3), C(ElementId.Void,1) },
+                extra = d => { d.fieldStrength = .25f; d.fieldRange = 3.5f; d.fieldGroupBonus = .5f; } },   // pulls every shot, harder in groups
             new SphereSeed { id = SphereIds.Core, label = "Core", element = ElementId.Core, color = new Color32(163,64,255,255), role = SphereRole.Core, extra = d => d.unlit = true },
         };
 

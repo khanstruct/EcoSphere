@@ -37,15 +37,20 @@ namespace EcoSphere
                 {distance=hit;index=i;kind=ShotContactKind.Sphere;}
             return new ShotContact(kind,distance,normal,index);
         }
-        public static List<Vector2> Trace(Vector2 origin,Vector2 direction,float length,ShotBounds bounds,IReadOnlyList<Vector2> spheres,float radius,List<Vector2> points)
+        // A shot field (Gravity, Magnet) bends the traced path in ShotField.StepLength steps, exactly as it bends the live shot.
+        public static List<Vector2> Trace(Vector2 origin,Vector2 direction,float length,ShotBounds bounds,IReadOnlyList<Vector2> spheres,float radius,List<Vector2> points,ShotField field=null)
         {
             points.Clear();points.Add(origin);direction.Normalize();if(direction.sqrMagnitude<.5f)return points;
-            for(int bounce=0;bounce<MaximumContacts && length>.00001f;bounce++)
+            bool bending=field!=null && !field.IsEmpty;
+            for(int bounce=0;bounce<MaximumContacts && length>.00001f;)
             {
-                var contact=Sweep(origin,direction,length,bounds,spheres,radius);
+                float step=bending ? Mathf.Min(length,ShotField.StepLength) : length;
+                if(bending)direction=field.Bend(direction,origin,step);
+                var contact=Sweep(origin,direction,step,bounds,spheres,radius);
                 origin+=direction*contact.Distance;points.Add(origin);length-=contact.Distance;
+                if(contact.Kind==ShotContactKind.None)continue;
                 if(contact.Kind!=ShotContactKind.Wall)break;
-                direction=BoardRules.Reflect(direction,contact.Normal).normalized;
+                direction=BoardRules.Reflect(direction,contact.Normal).normalized;bounce++;
             }
             return points;
         }

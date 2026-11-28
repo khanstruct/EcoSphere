@@ -314,7 +314,7 @@ namespace EcoSphere
                 Vector2 muzzle = (Vector2)loaded.transform.position + direction * (.55f * VisualScale);
                 collisionSnapshot.Refresh(board.Cells.Keys,cluster.localToWorldMatrix,center);
                 var path=ProjectileSimulation.Trace(muzzle,direction,(Right-Left)*.75f,
-                    new ShotBounds(Left+Radius,Right-Radius,Top-Radius,Bottom),collisionSnapshot.Centers,Radius*2,aimPoints);
+                    new ShotBounds(Left+Radius,Right-Radius,Top-Radius,Bottom),collisionSnapshot.Centers,Radius*2,aimPoints,FieldFor(loadedType));
                 aim.positionCount = path.Count;
                 for (int i = 0; i < path.Count; i++) aim.SetPosition(i, new Vector3(path[i].x, path[i].y, -2));
                 aim.startColor = aim.endColor = ColorFor(loadedType);
@@ -351,7 +351,8 @@ namespace EcoSphere
             leftHinge.localRotation = rightHinge.localRotation = Quaternion.identity; armBusy = false;
         }
 
-        void AdvanceProjectile(float remaining)
+        // One straight stretch of flight with its contacts (walls, deflectors, attachment, the bottom).
+        void AdvanceStraight(float remaining)
         {
             collisionSnapshot.Refresh(board.Cells.Keys,cluster.localToWorldMatrix,center);
             var bounds=new ShotBounds(Left+Radius,Right-Radius,Top-Radius,Bottom);

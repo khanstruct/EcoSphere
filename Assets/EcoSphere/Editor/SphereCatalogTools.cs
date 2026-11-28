@@ -62,6 +62,7 @@ namespace EcoSphere.Editor
             SeedRecipe(catalog,ElementId.Fish,ElementId.Mud,SphereIds.Reptile);
             SeedRecipe(catalog,ElementId.Reptile,ElementId.Life,SphereIds.Mammal);
             SeedRecipe(catalog,ElementId.Mammal,ElementId.Fire,SphereIds.Human);
+            SeedRecipe(catalog,ElementId.Moon,ElementId.Void,SphereIds.Gravity);
             SeedRecipe(catalog,ElementId.Plant,ElementId.Plant,SphereIds.Forest);
             SeedRecipe(catalog,ElementId.Life,ElementId.Water,SphereIds.Fish);
             RetireRecipe(catalog,ElementId.Stone,ElementId.Sunlight);   // Sand moved to Wind + Stone
@@ -390,6 +391,15 @@ namespace EcoSphere.Editor
                 catalog.recipeBook.TryCombine(ElementId.Mud,ElementId.Fish,out var reptileFromMud) && reptileFromMud.id==SphereIds.Reptile,"Fish + Stone and Fish + Mud must unlock Reptile");
             Expect(catalog.recipeBook.TryCombine(ElementId.Life,ElementId.Reptile,out var mammalFrom) && mammalFrom.id==SphereIds.Mammal,"Reptile + Life must unlock Mammal");
             Expect(catalog.recipeBook.TryCombine(ElementId.Fire,ElementId.Mammal,out var humanFrom) && humanFrom.id==SphereIds.Human,"Mammal + Fire must unlock Human");
+            var gravity=catalog.Get(SphereIds.Gravity);
+            Expect(gravity.namesakeElement==ElementId.Gravity && gravity.color==(Color)new Color32(123,63,228,255) && gravity.category==SphereCategory.Forces && gravity.AmmoEligible && !gravity.availableAtStart &&
+                gravity.surface && gravity.surface.name=="gravity-surface-v1" && gravity.icon && gravity.icon.texture.name=="gravity-icon-v1" &&
+                gravity.ContributionSummary()=="Gravity 75% · Void 25%" && gravity.unallocatedWeight==0 && gravity.resourceVoice && gravity.resourceVoice.name=="stellarsphere" &&
+                catalog.ElementAppearance(ElementId.Gravity)==gravity,"Gravity identity: violet, Forces, 3 Gravity / 1 Void, stellarsphere, supplies the Gravity element's color");
+            Expect(gravity.fieldStrength>0 && gravity.fieldRange>1 && gravity.fieldGroupBonus>0 && gravity.fieldIgnoresShotsContributing.Count==0 && gravity.FieldActsOn(catalog.Get(SphereIds.Fire)) && gravity.FieldActsOn(gravity),
+                "Gravity must pull every shot");
+            foreach(var other in catalog.spheres)Expect(other==gravity || !other.HasField,"only Gravity has a shot field for now: "+other.displayName);
+            Expect(catalog.recipeBook.TryCombine(ElementId.Void,ElementId.Moon,out var gravityFrom) && gravityFrom==gravity,"Moon + Void must unlock Gravity");
             var forest=catalog.Get(SphereIds.Forest);
             Expect(forest.namesakeElement==ElementId.Forest && forest.color==(Color)new Color32(31,107,42,255) && forest.category==SphereCategory.Life && forest.AmmoEligible && !forest.availableAtStart &&
                 forest.ContributionSummary()=="Forest 50% · Plant 25% · Water 25%" && forest.unallocatedWeight==0 && forest.resourceVoice && forest.resourceVoice.name=="florasphere",

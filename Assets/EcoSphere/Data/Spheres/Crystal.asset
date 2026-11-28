@@ -52,6 +52,10 @@ MonoBehaviour:
   damagedOverlay: {fileID: 21300000, guid: cb6e1e5a71768bb4899712903feedde5, type: 3}
   erodesOnMiss: 0
   erodeSound: {fileID: 0}
+  fieldStrength: 0
+  fieldRange: 3
+  fieldGroupBonus: 0
+  fieldIgnoresShotsContributing: 
   staysWhenFreed: 0
   freedGlowColor: {r: 1, g: 1, b: 1, a: 1}
   freedGlowStrength: 0

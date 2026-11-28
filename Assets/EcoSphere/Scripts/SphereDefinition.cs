@@ -7,7 +7,7 @@ namespace EcoSphere
     // Sphere IDs remain stable so existing boards and discovery saves keep their meaning.
     public static class SphereIds
     {
-        public const int Core = -1, Ice = 0, Sunlight = 1, Laser = 2, Stone = 3, Fire = 4, Void = 5, Water = 6, Plant = 7, Life = 8, Mud = 9, Air = 10, Crystal = 11, Civilization = 12, Magic = 13, Technology = 14, Spirit = 15, Forest = 16, Fish = 17, Sand = 18, Bird = 19, Metal = 20, Wind = 21, Lava = 22, Mountain = 23, Obsidian = 24, Volcano = 25, Lightning = 26, Tools = 27, Moon = 28, Reptile = 29, Mammal = 30, Human = 31;
+        public const int Core = -1, Ice = 0, Sunlight = 1, Laser = 2, Stone = 3, Fire = 4, Void = 5, Water = 6, Plant = 7, Life = 8, Mud = 9, Air = 10, Crystal = 11, Civilization = 12, Magic = 13, Technology = 14, Spirit = 15, Forest = 16, Fish = 17, Sand = 18, Bird = 19, Metal = 20, Wind = 21, Lava = 22, Mountain = 23, Obsidian = 24, Volcano = 25, Lightning = 26, Tools = 27, Moon = 28, Reptile = 29, Mammal = 30, Human = 31, Gravity = 32;
     }
 
     // Append new IDs only: existing sphere assets and saves serialize these numeric values.
@@ -103,6 +103,25 @@ namespace EcoSphere
             "Hazarded spheres (e.g. infested) don't count. Anything it was holding falls away as a normal breakaway.")]
         public bool erodesOnMiss;
         [Tooltip("Played when this sphere erodes.")] public AudioClip erodeSound;
+        [Header("Shot field")]
+        [Range(-1,1),Tooltip("Bends passing shots: positive pulls them toward this sphere (Gravity), negative pushes them away (Magnet). " +
+            "The value is how sharply a shot turns right at the sphere's surface (1 = a curve one sphere across); it fades to 0 at the range. " +
+            "Every sphere adds its own pull, so groups bend harder. 0 = no field.")]
+        public float fieldStrength;
+        [Min(0),Tooltip("How far the field reaches, in sphere diameters from this sphere's center.")] public float fieldRange=3;
+        [Min(0),Tooltip("Extra strength for each other sphere in its connected same-type group (0.5: each sphere of a group of three pulls twice as hard), so gathered fields grow faster than their count.")]
+        public float fieldGroupBonus;
+        [Tooltip("Shots of spheres that contribute any of these elements pass unaffected (e.g. Magnet ignores Metal).")]
+        public List<ElementId> fieldIgnoresShotsContributing=new List<ElementId>();
+        public bool HasField=>fieldStrength!=0 && fieldRange>0;
+        // Whether this sphere's field acts on a shot of `shot` (it ignores shots contributing its exempt elements).
+        public bool FieldActsOn(SphereDefinition shot)
+        {
+            if(!HasField || !shot)return false;
+            foreach(var element in fieldIgnoresShotsContributing)
+                foreach(var entry in shot.contributions)if(entry.element==element)return false;
+            return true;
+        }
         [Header("Freed from the cluster")]
         [Tooltip("When a breakaway cuts this sphere off from the core it keeps its cell instead of falling (no points or elements), " +
             "unless it is hazarded (e.g. infested). It can still be matched or reconnected by later shots.")]

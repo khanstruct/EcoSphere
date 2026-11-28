@@ -26,19 +26,34 @@ namespace EcoSphere
         // Loads `type`, aims at a board cell and fires through real Input System mouse events (rotation held at 0).
         internal IEnumerator RealShot(int type,Vector2Int aimCell)
         {
-            var mouse=Mouse.current ?? InputSystem.AddDevice<Mouse>();
-            InputSystem.settings.backgroundBehavior=InputSettings.BackgroundBehavior.IgnoreFocus;
-            InputSystem.settings.editorInputBehaviorInPlayMode=InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            yield return AimRealShot(type,aimCell);
+            yield return ClickToFire();
+            while(projectile)yield return null;
+        }
+        Vector2 testPointer;
+        // Loads `type` and points the real mouse at a board cell (the aim guide updates); ClickToFire then shoots.
+        internal IEnumerator AimRealShot(int type,Vector2Int aimCell)
+        {
+            var mouse=TestMouse();
             while(!ready || projectile || armBusy)yield return null;
             rotationDegrees=0;
             if(loaded)Destroy(loaded);loadedType=type;loaded=MakeSphere("Loaded "+Definition(type).displayName,type,gun,LoadedLocal);
             yield return null;
-            Vector2 point=view.WorldToScreenPoint(visuals[aimCell].transform.position);
-            InputSystem.QueueStateEvent(mouse,new MouseState{position=point});yield return null;yield return null;
-            InputSystem.QueueStateEvent(mouse,new MouseState{position=point,buttons=1});yield return null;yield return null;
-            InputSystem.QueueStateEvent(mouse,new MouseState{position=point});yield return null;
+            testPointer=view.WorldToScreenPoint(visuals[aimCell].transform.position);
+            InputSystem.QueueStateEvent(mouse,new MouseState{position=testPointer});yield return null;yield return null;
+        }
+        internal IEnumerator ClickToFire()
+        {
+            var mouse=TestMouse();
+            InputSystem.QueueStateEvent(mouse,new MouseState{position=testPointer,buttons=1});yield return null;yield return null;
+            InputSystem.QueueStateEvent(mouse,new MouseState{position=testPointer});yield return null;
             if(ready)throw new Exception("Test shot: a real click did not fire");
-            while(projectile)yield return null;
+        }
+        static Mouse TestMouse()
+        {
+            InputSystem.settings.backgroundBehavior=InputSettings.BackgroundBehavior.IgnoreFocus;
+            InputSystem.settings.editorInputBehaviorInPlayMode=InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            return Mouse.current ?? InputSystem.AddDevice<Mouse>();
         }
     }
 }

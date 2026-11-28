@@ -41,6 +41,7 @@ Each definition has a stable integer ID, explicit namesake element, category, di
 | Reptile | 29 | Reptile: 2, Life: 1, Null: 1 | Element; olive green #8DB83A, Life category, biosphere voice, DEV available, Fish + Stone or Fish + Mud recipes |
 | Mammal | 30 | Mammal: 2, Life: 1, Null: 1 | Element; red-brown #A55A2A, Life category, biosphere voice, DEV available, Reptile + Life recipe |
 | Human | 31 | Human: 2, Life: 1, Mammal: 1 | Element; warm peach #F7C4A5, Life category, politosphere voice, DEV available, Mammal + Fire recipe |
+| Gravity | 32 | Gravity: 3, Void: 1 | Element; violet #7B3FE4, Forces category, stellarsphere voice, pulls shots (stronger in groups), DEV available, Moon + Void recipe |
 
 Fire and Void contribute only their namesake elements. Ice contributes Water plus Ice; Sunlight contributes Fire plus Sunlight. All six playable elemental spheres now use four total units including Null. Water now has its own registered sphere definition and matching surface/icon. Its assigned blue is #1464E1, darker than Ice, and its voice is hydrosphere. Laser now contributes its own resource when consumed, while retaining zero total score for the consumed powerup. Core has the same attribute schema but its structural role prevents collection. Its existing halo serves as its artwork icon, while the board keeps its special halo presentation.
 
@@ -291,7 +292,7 @@ Tools (ID 27) adds the appended `ElementId.Tools` and uses `tools-{surface,icon}
 Its color is light gray #AAAFB8, darker than Stone's pale gray #D0D3D8 so their bars stay apart. Because it contributes Metal, magnets won't repel Tools shots once Magnet exists. Its Civilization unit isn't capped by Human, unlike the Civilization sphere's. Its Civilization and Metal units use their existing planet profiles, and the Tools element's own profile is empty for now. `SphereIntroSmoke 27` covers it.
 ## Moon sphere and freed spheres
 
-Moon (ID 28) adds the appended `ElementId.Moon`. It uses `moon-{surface,icon}-v1.png` (a cratered gray surface with a gold crescent), the stellarsphere voice and the Forces category. Its color is pale yellow #E6E08A, more lemon than Sand's peachy #FADE9B. It contributes 3 Moon and 1 Gravity, with no Null. Mountain + Void unlocks it. Its world gains orbiting moons, one to three depending on how much Moon it has (see Planet-stats.md, Moons). Gravity has no sphere yet, so its bar borrows the color of the sphere contributing the most Gravity (Moon, for now) until the Gravity sphere exists.
+Moon (ID 28) adds the appended `ElementId.Moon`. It uses `moon-{surface,icon}-v1.png` (a cratered gray surface with a gold crescent), the stellarsphere voice and the Forces category. Its color is pale yellow #E6E08A, more lemon than Sand's peachy #FADE9B. It contributes 3 Moon and 1 Gravity, with no Null. Mountain + Void unlocks it. Its world gains orbiting moons, one to three depending on how much Moon it has (see Planet-stats.md, Moons). Its Gravity bar uses the Gravity sphere's violet.
 
 **Stays when freed.** `SphereDefinition.staysWhenFreed` is general sphere data; only Moon sets it for now. Every breakaway asks the shared `FallingAfterBreak` instead of `BoardRules.Disconnected`: normal shots, lost shots (erosion) and the laser. It drops from the falling set any cut-off sphere that stays when freed, unless it is hazarded (currently: infested).
 
@@ -319,6 +320,30 @@ The animal chain uses the existing Reptile, Mammal and Human elements and their 
 - **Human** (ID 31) is warm peach #F7C4A5. The notes asked for pale pink, but Life already has the rosy pink #F6B7CD, so the warmer peach keeps their bars apart. It uses the politosphere voice and contributes 1 Life, 1 Mammal and 2 Human, with no Null. Mammal + Fire unlocks it.
 
 With a Human sphere, the existing Human recipes can be reached: Human + Void (Magic) and Human + Metal (Tools). The Human element's planet profile was already in place for city lights. Catalog validation checks all three in one data-driven loop. `SphereIntroSmoke 29`, `30` and `31` cover them, and the city-light smoke passes with Human as a sphere.
+## Gravity sphere and shot fields
+
+Gravity (ID 32, the existing `ElementId.Gravity`) is violet #7B3FE4. It uses `gravity-{surface,icon}-v1.png`, the stellarsphere voice and the Forces category, and contributes 3 Gravity and 1 Void. Moon + Void unlocks it.
+
+**Shot fields** are general sphere data that bend shots in flight. Gravity pulls; Magnet will push.
+
+- **`fieldStrength`** (−1 to 1): positive pulls and negative pushes. The value is how sharply a shot turns right at the sphere's surface (1 = a curve one sphere across), so it stays the same at any board scale. It fades smoothly to nothing at `fieldRange` (in sphere diameters).
+- **Groups:** every field sphere adds its own pull. `fieldGroupBonus` also strengthens each sphere by its connected same-type group (0.5: each sphere of a group of three pulls twice as hard), so gathered fields grow faster than their count.
+- **`fieldIgnoresShotsContributing`:** lists elements whose shots pass unaffected (Magnet: Metal).
+- **Hazards:** hazarded (infested) spheres exert no field.
+
+Gravity: strength 0.25, range 3.5, group bonus 0.5, and it pulls every shot.
+
+`ShotField` holds the sources, and `EcoSpherePrototype.FieldFor(shot type)` builds it from the board. Shots keep their speed; only their direction turns, and only the part of the pull across the path bends it. The live projectile advances through a field in `ShotField.StepLength` (0.1) steps, each one an ordinary straight sweep with the usual walls, deflectors, attachment and bottom (`AdvanceStraight`). `ProjectileSimulation.Trace` bends the aim guide with the same field and steps, so the guide shows the curve the shot will actually take.
+
+`ShotFieldSmoke` (`SphereIntroTools.Smoke -shotFieldSmoke`) fires real pointer shots at the same cell past three plain Stones, one Gravity sphere and a group of three:
+
+| Board | Sideways pull (world units) |
+| --- | --- |
+| Plain Stone | 0 |
+| One Gravity sphere | 0.12 |
+| Gravity group of three | 0.34 |
+
+The shot tracks the guide's curve to within 0.001. The smoke also checks falloff, range, a negative push, exemptions and that hazarded spheres exert no field. `SphereIntroSmoke 32` covers the sphere. The freed-sphere, erosion, crystal and gameplay smokes still pass with the stepped flight.
 ## Natural occurrence
 
 A system holds at most one naturally occurring sphere. When a system is created, `NaturalOccurrence.Roll` goes through its procedural worlds in slot order and gives each one `WorldCatalog.naturalOccurrenceChance` (10%) to hold one. The first world that rolls it gets one, and the rest of that system is not checked. That world then gets one sphere the player doesn't own yet, picked from the spheres with a `SphereDefinition.naturalWeight` above 0. The weight is relative, so a sphere with weight 2 is picked twice as often as one with weight 1. Spirit and Metal each have weight 1. If the player owns every candidate, nothing is placed. Predefined worlds keep only their authored placements.
