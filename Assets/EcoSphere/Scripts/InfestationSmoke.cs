@@ -156,6 +156,8 @@ namespace EcoSphere
             try
             {
                 yield return null;yield return null;
+                // Infestation is now a chance on new worlds once Alien Life is discovered: give the test world the modifier it would roll.
+                var record=WorldLevels.Get(1,2);if(!record.modifiers.Contains("alien-infestation"))record.modifiers.Add("alien-infestation");
                 var system=FindAnyObjectByType<SystemView>();system.DismissIntroductionForSmoke();yield return null;system.OpenPlanet(2);yield return null;yield return null;
                 var prep=FindAnyObjectByType<LevelPrepView>();
                 var label=GameObject.Find("alien-infestation");

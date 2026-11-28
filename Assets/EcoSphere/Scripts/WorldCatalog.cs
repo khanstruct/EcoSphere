@@ -40,6 +40,9 @@ namespace EcoSphere
         public bool persistProgressBetweenSessions;
         public List<PredefinedWorld> predefinedWorlds = new List<PredefinedWorld>();
         public List<WorldModifierDefinition> proceduralModifiers = new List<WorldModifierDefinition>();
+        [Tooltip("Unlockable discoveries separate from spheres (see AnomalyDefinition). Modifiers name theirs in unlockedBy.")]
+        public List<AnomalyDefinition> anomalies = new List<AnomalyDefinition>();
+        public AnomalyDefinition Anomaly(string id) => anomalies.Find(anomaly => anomaly && anomaly.id == id);
         public Sprite ratingStar;
         public string defaultSunTypeId="yellow-star",defaultTerrainStyleId="barren-v1";
         public List<SunTypeDefinition> sunTypes=new List<SunTypeDefinition>();
@@ -133,6 +136,8 @@ namespace EcoSphere
                     if (!predefinedWorlds.Exists(other => other && other.id == required)) throw new InvalidOperationException("Unknown prerequisite world: " + required);
             }
             ids.Clear();
+            var anomalyIds=new HashSet<string>();
+            foreach(var anomaly in anomalies){if(!anomaly || !anomalyIds.Add(anomaly.id))throw new InvalidOperationException("Invalid or duplicate anomaly");anomaly.Validate();}
             foreach (var modifier in proceduralModifiers)
             {
                 if (!modifier || string.IsNullOrWhiteSpace(modifier.id) || string.IsNullOrWhiteSpace(modifier.displayName) ||
@@ -140,6 +145,7 @@ namespace EcoSphere
                     throw new InvalidOperationException("Invalid procedural modifier pool");
                 modifier.Validate();
                 if(modifier.guaranteedSlot>=planetsPerSystem)throw new InvalidOperationException("Modifier guaranteed slot outside system");
+                if(modifier.unlockedBy && !anomalies.Contains(modifier.unlockedBy))throw new InvalidOperationException(modifier.id+" is unlocked by an anomaly missing from the catalog");
             }
         }
 

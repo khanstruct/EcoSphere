@@ -226,7 +226,7 @@ namespace EcoSphere
             settledNames[RevealIndex].gameObject.SetActive(true); RevealIndex++;
             if(RevealIndex<DiscoverySpheres.Count) { yield return RevealNextDiscovery(); yield break; }
             RevealPhase=DiscoveryRevealPhase.Complete; overlay.gameObject.SetActive(false);
-            Settled=true; ContinueButton.interactable=true; ShowDiscoveryTutorial();
+            FinishDiscoveries();
         }
         void LayoutRecipeReveal(ScreenLayout.Metrics m)
         {

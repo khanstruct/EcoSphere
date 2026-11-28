@@ -21,7 +21,8 @@ namespace EcoSphere
         public int RequiredSpheres => IsProcedural ? Mathf.Max(4, rules.requiredSpheres) : rules.requiredSpheres;
         public IEnumerable<WorldModifierDefinition> ModifierDefinitions
         {
-            get{foreach(string id in modifiers)yield return WorldCatalog.Current.Modifier(id);}
+            // Only implemented modifiers: placeholders saved on older worlds stay hidden and inactive.
+            get{foreach(string id in modifiers){var modifier=WorldCatalog.Current.Modifier(id);if(modifier && modifier.HasGameplay)yield return modifier;}}
         }
     }
 

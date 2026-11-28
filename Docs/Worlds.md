@@ -94,3 +94,34 @@ The authoritative ownership hierarchy is now PlayerProfile > SystemRecord > Worl
 WorldRules.clusterRings is the per-world starting cluster size (default 3). GameplayGeometry supplies sphere scale, collision radius, hex spacing and play bounds as a single shared definition. Catalog validation rejects ring counts or natural placements that exceed the playable geometry. Three rings give 36 cells excluding the core and fit every cluster rotation at the enlarged sphere size.
 
 The sphere scale was subsequently reduced to .96 (1.6 times the original size). Three rings and existing play bounds remain. Safe-ring validation now reserves room for the complete projectile beside the starting cluster, and GameplayGeometryChecks traces reachable bank shots around both sides.
+
+## Placeholder modifiers
+
+`WorldModifierDefinition.HasGameplay` says whether gameplay implements a modifier. A plain `WorldModifierDefinition` is a placeholder: a name, description and icon only, so it returns false. A modifier type with real behavior overrides it; `InfestationModifierDefinition` returns true. The rule applies in two places:
+
+- **Generation:** `WorldGeneration` never puts a placeholder on a new world, by procedural chance or guaranteed slot. The procedural roll is still taken, so placeholders never shift the rest of a system's generation (names, seeds, other rolls).
+- **Display:** `WorldRecord.ModifierDefinitions` yields only implemented modifiers. The System badges, the setup screen and gameplay all read it, so a placeholder saved on an older world stays hidden and inactive.
+
+Close to the Sun and Continuous Rotation are placeholders. They stay in the catalog's procedural pool with their icons, but they appear nowhere until each gets its own modifier type with gameplay. Their 25% chances already apply then.
+
+`WorldCatalogTools.Validate` checks:
+- 59 generated systems carry no placeholder;
+- a world saved with one doesn't show it;
+- the infestation counts as implemented.
+
+Anomalies (unlockable modifiers such as Black Hole and Alien) are planned to build on this. A modifier will join new systems' pool only once its anomaly is unlocked through the shared discovery rules.
+
+## Anomalies
+
+An `AnomalyDefinition` (`Data/Worlds/Anomalies/`, listed in `WorldCatalog.anomalies`) is an unlockable discovery separate from spheres. It holds an id, a display name, the player's discovery text, an image and an element pair.
+
+- **Discovery:** when a world completes with recipe discoveries enabled, `PlanetProgressService.Complete` checks each anomaly with the same pair rule as sphere recipes (`ElementRecipeBook.Qualifies(first, second, standings)`). A qualifying anomaly is granted through `ProfileService.GrantAnomaly`, which follows the sphere ownership semantics: DEV owns every anomaly, so DEV never rediscovers one.
+- **Saving:** a discovery is saved on the profile (`unlockedAnomalies`) and on the world (`CompletedWorld.anomalyDiscoveries`). Older saves get empty lists.
+- **Unlocking modifiers:** a modifier names its anomaly in `WorldModifierDefinition.unlockedBy`. `IsAvailableTo(profile)` requires gameplay and, when `unlockedBy` is set, that anomaly. `WorldGeneration` rolls only available modifiers, by chance or guaranteed slot. The roll is still taken for locked ones, so unlocking never reshuffles generation.
+- **Results:** after the sphere discoveries settle (the simple modal or the recipe reveal) and before Continue unlocks, Results shows each new anomaly in its own panel (`ResultsAnomalies.cs`). The panel has the title "Anomaly Detected", the anomaly's image, name and text, the shared `GameAudioSettings.anomalyDetected` voice (`anomaly-detected.mp3`), and a Continue button. Both sphere flows end through the shared `FinishDiscoveries`.
+
+`AnomalyTools.Configure` (run by `WorldCatalogTools.Configure`) seeds the anomalies and moves Alien Infestation onto Alien Life. It sets a 15% chance, removes the fixed System 1 slot, gives it new setup text, and validates the result.
+
+Tests:
+- **`AnomalyTools.Smoke -anomalySmoke`:** a Life + Void world discovers Alien Life once, saved, and unlocks the infestation. Results shows the sphere discovery first, then the anomaly with its image, text and voice. A real click on the panel's Continue releases the Results Continue (`Logs/Results-anomaly.png`).
+- **`InfestationTools.Validate`:** over 60 systems, no world is infested before the discovery, about 15% of procedural worlds are after it, and predefined worlds never are.

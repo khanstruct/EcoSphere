@@ -1,0 +1,54 @@
+# World and level modifiers
+
+The design list of every modifier, collected before deciding how each one unlocks, how often it appears and what it does. Names are working names and may change.
+
+The planned order of work:
+1. Finish this list (in progress).
+2. Decide how each modifier is unlocked and its chance of appearing, including conditions that change those chances.
+3. Build each modifier's effects and rules.
+
+## Two kinds
+
+- **System modifiers** apply to a whole system. They can change the chance of level modifiers on that system's levels.
+- **Level modifiers** apply to one level (world) and appear on that world's System badge and setup screen.
+
+## The list
+
+| Modifier | Kind | Placement and constraints | Unlock (so far) | Icon | Status |
+| --- | --- | --- | --- | --- | --- |
+| Black Hole | System | A system with a black hole in place of its sun. It changes the chance of other level modifiers in that system; which ones is undecided. | Black Hole anomaly: Gravity + Gravity | discovery image `Art/Suns/black-hole-sprite-v1.png`; no modifier icon yet | Not built |
+| Alien Infestation | Level | Aliens infest some spheres; attaching beside an alien removes it. A 15% chance on each new procedural world once Alien Life is discovered (no fixed slot). | Alien Life anomaly: Life + Void | `alien-infestation-v3` | Built, unlockable |
+| Alien Egg | Level | How it works is undecided. | Alien Egg anomaly: Reptile + Void | none yet | Not built |
+| Eclipse | Level | How it works is undecided. | Eclipse anomaly: Moon + Sunlight | `eclipse-v4` | Not built |
+| Close to the Sun | Level | Can appear only on the two levels nearest the sun (the bottom two on the System screen). Opposite of Far From the Sun. | Undecided | `close-to-sun-v1` | Placeholder (hidden) |
+| Far From the Sun | Level | Can appear only on the two levels farthest from the sun (the top two on the System screen). Opposite of Close to the Sun. | Undecided | none yet | Not built |
+| Continuous Rotation | Level | The cluster rotates throughout play. Never on the same world as Stationary. | Undecided | `continuous-rotation-v1` | Placeholder (hidden) |
+| Stationary | Level | Never on the same world as Continuous Rotation. | Undecided | `static-cluster-v1` (assumed) | Not built |
+| Limited Shots | Level | Planned; details undecided. | Undecided | `limited-shots-v1` | Not built |
+| Fertile (working name) | Level | A candidate a sun's color could apply; details undecided. | Undecided | none yet | Idea |
+| Magic (working name) | Level | A candidate a sun's color could apply; details undecided. | Undecided | none yet | Idea |
+
+## Rules collected so far
+
+- **Anomalies** are unlocked like sphere recipes, from an element pair. A discovery shows on Results after any sphere unlocks, with the anomaly-detected voice and its own text and image. Once unlocked, its modifier has a chance of appearing in future systems.
+- **Mutually exclusive:** Continuous Rotation and Stationary can't appear on the same world.
+- **Positional:** Close to the Sun is limited to the two levels nearest the sun, and Far From the Sun to the two farthest.
+- **System-level influence:** a Black Hole system changes the chances of some level modifiers on its levels.
+- **Sun color:** some systems get a randomly colored sun, and a sun's color can give its levels a chance of further level modifiers (e.g. Fertile, Magic). Like the Black Hole, the sun acts as a system-level source of modifier chances. The groundwork exists: `WorldCatalog.sunTypes` holds sun types (currently Yellow Star and Black Hole), and each system stores a `sunTypeId`, which is always the default yellow star for now.
+- **Placeholders:** a modifier with no gameplay yet (`WorldModifierDefinition.HasGameplay` false) is never placed or shown (see Worlds.md, Placeholder modifiers).
+
+## Open questions
+
+- Which sun colors exist, how often a system gets one, and which modifiers each color can apply.
+- More modifiers are expected; this list is a starting point.
+
+- Which level modifiers a Black Hole system makes more or less likely, and by how much.
+- How Close/Far From the Sun, Continuous Rotation, Stationary and Limited Shots are unlocked.
+- What Alien Egg and Eclipse do, and their final names.
+
+## Alien Infestation (done)
+
+- **Anomaly:** Alien Life (`Data/Worlds/Anomalies/alien.asset`), discovered when Life and Void lead a completed world.
+- **Discovery text** (Results, with `alien-standalone-v1`): "Something has crawled out of the void. Alien life now lurks among the stars, and some worlds you discover may be infested."
+- **Setup screen text:** "Aliens have infested some spheres. An infested sphere can't be matched until you knock its alien off by attaching a sphere beside it."
+- **Chance:** 15% per new procedural world after the discovery. With four or five generated worlds per system, roughly every other system has one infested world. Predefined (Genesis) worlds never get it.

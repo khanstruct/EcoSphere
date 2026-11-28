@@ -41,10 +41,12 @@ namespace EcoSphere
             result=null;return false;
         }
         // Element shares alone decide: completion only happens on a cleared board, so totals are always full-board amounts.
-        public static bool Qualifies(ElementRecipe recipe, ElementStandings standings)
+        public static bool Qualifies(ElementRecipe recipe, ElementStandings standings) => Qualifies(recipe.first, recipe.second, standings);
+        // The one pair rule, shared by sphere recipes and anomalies: both elements lead (a self-pair must be able to self-combine).
+        public static bool Qualifies(ElementId first, ElementId second, ElementStandings standings)
         {
-            return standings.IsLeading(recipe.first) && standings.IsLeading(recipe.second) &&
-                (recipe.first != recipe.second || standings.CanSelfCombine(recipe.first));
+            return standings.IsLeading(first) && standings.IsLeading(second) &&
+                (first != second || standings.CanSelfCombine(first));
         }
 
         public void Validate()

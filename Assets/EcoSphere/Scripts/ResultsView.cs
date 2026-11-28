@@ -137,13 +137,15 @@ namespace EcoSphere
             collectionFrame = Frame("Discovered elements", Root);
             Text("Collection heading", collectionFrame, "Spheres Discovered", 28, new Vector2(700, 45), new Vector2(0, 85));
             ContinueButton = Button("Continue", Root, Continue);
-            ContinueButton.interactable = result.discoveries.Count == 0;
-            Settled = result.discoveries.Count == 0;
+            CollectAnomalies();
+            ContinueButton.interactable = result.discoveries.Count == 0 && !HasPendingAnomalies;
+            Settled = result.discoveries.Count == 0 && !HasPendingAnomalies;
             BuildDiscovery();
             UIInput.EnsureEventSystem();
             Reflow();
             ShowDevCompositionReport();
             if(recipeMode)StartCoroutine(RevealNextDiscovery());
+            else if(result.discoveries.Count == 0 && HasPendingAnomalies)FinishDiscoveries();   // anomalies only: no sphere flow to wait for
         }
 
         void BuildDiscovery()
@@ -224,8 +226,7 @@ namespace EcoSphere
                 settledNames[i].gameObject.SetActive(true);
             }
             overlay.gameObject.SetActive(false);
-            Settled = true; ContinueButton.interactable = true;
-            ShowDiscoveryTutorial();
+            FinishDiscoveries();
         }
 
         void ShowDiscoveryTutorial()
@@ -259,6 +260,7 @@ namespace EcoSphere
         {
             previousSize = new Vector2(Screen.width, Screen.height); previousSafe = Screen.safeArea;
             var m = ScreenLayout.Apply(LayoutCanvas, Root, View);
+            LayoutAnomalyPanel(m);
             ScreenLayout.Place(header, new Vector2(500, 40), new Vector2(0, m.height * .5f - 55));
             ScreenLayout.Place(planetLabel, new Vector2(800, 65), new Vector2(0, m.height * .5f - 110));
             void PlaceFrame(RectTransform rect, Vector2 size, Vector2 pos)

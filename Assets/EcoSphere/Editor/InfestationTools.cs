@@ -83,8 +83,29 @@ namespace EcoSphere.Editor
                 if(startingFrames.Count!=2 || (modifier.animationSpeedVariation>0 && speeds.Count<2))throw new Exception("Alien animation starts/speeds must vary independently");
             }
             finally{UnityEngine.Object.DestroyImmediate(animationObject);}
-            var save=new PlayerProfile{universeSeed=3187};var system=WorldGeneration.GetOrCreate(save,catalog,1);
-            if(!system.worlds[2].modifiers.Contains(modifier.id) || system.worlds[0].modifiers.Contains(modifier.id) || system.worlds[1].modifiers.Contains(modifier.id))throw new Exception("Infestation placement must target world three");
+            // Placement: only after Alien Life is discovered, on a chance per new procedural world, never on the Genesis worlds.
+            var devSettings=Resources.Load<DevelopmentSettings>("DevelopmentSettings");bool devBefore=devSettings.devModeEnabled;
+            try
+            {
+                devSettings.devModeEnabled=false;
+                int Infested(PlayerProfile profile,out int procedural)
+                {
+                    int count=0;procedural=0;
+                    for(int number=1;number<=60;number++)
+                        foreach(var world in WorldGeneration.GetOrCreate(profile,catalog,number).worlds)
+                        {
+                            if(world.IsProcedural)procedural++;
+                            if(world.modifiers.Contains(modifier.id)){count++;if(!world.IsProcedural)throw new Exception("Infestation landed on a predefined world");}
+                        }
+                    return count;
+                }
+                if(Infested(new PlayerProfile{universeSeed=3187},out _)!=0)throw new Exception("Alien Infestation must stay off new worlds until Alien Life is discovered");
+                var discovered=new PlayerProfile{universeSeed=3187};discovered.unlockedAnomalies.Add(modifier.unlockedBy.id);
+                int infested=Infested(discovered,out int worlds);float share=infested/(float)worlds;
+                if(Mathf.Abs(share-modifier.proceduralChance)>.06f)throw new Exception($"After Alien Life, about {modifier.proceduralChance:0%} of new worlds should be infested (got {share:0%} of {worlds})");
+                Debug.Log($"ECOSPHERE_INFESTATION_PLACEMENT: none before Alien Life; {infested} of {worlds} procedural worlds after ({share:0%})");
+            }
+            finally{devSettings.devModeEnabled=devBefore;}
             var counts=new HashSet<int>();
             for(int seed=0;seed<100;seed++)
             {

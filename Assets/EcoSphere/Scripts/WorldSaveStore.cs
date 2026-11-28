@@ -32,6 +32,7 @@ namespace EcoSphere
             var save=JsonUtility.FromJson<PlayerProfile>(json);
             if(save==null || save.systems==null || save.placedPredefinedWorlds==null || save.unlockedSpheres==null || save.version<1 || save.version>2)
                 throw new InvalidDataException("Invalid EcoSphere player profile");
+            save.unlockedAnomalies=save.unlockedAnomalies ?? new List<string>();   // saves from before anomalies
             if(save.version==1)
             {
                 var legacy=JsonUtility.FromJson<LegacySave>(json);
@@ -69,7 +70,7 @@ namespace EcoSphere
                     if(planet.naturalSpheres==null)planet.naturalSpheres=new List<NaturalSpherePlacement>();
                     var completion=planet.completion;if(completion==null)continue;
                     completion.system=system.number;completion.planet=i;
-                    completion.discoveries=completion.discoveries ?? new List<int>();completion.discoveryDetails=completion.discoveryDetails ?? new List<DiscoveryRecord>();
+                    completion.discoveries=completion.discoveries ?? new List<int>();completion.discoveryDetails=completion.discoveryDetails ?? new List<DiscoveryRecord>();completion.anomalyDiscoveries=completion.anomalyDiscoveries ?? new List<string>();
                 }
             }
             return save;

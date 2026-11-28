@@ -13,6 +13,14 @@ namespace EcoSphere
         public int guaranteedSystem;
         [Min(0),Tooltip("Zero-based world slot for guaranteed placement.")]
         public int guaranteedSlot;
+        // Whether gameplay actually implements this modifier. A plain definition is a placeholder (a name, text and icon only);
+        // a modifier type with real behavior (e.g. InfestationModifierDefinition) overrides this. Placeholders are never
+        // placed on new worlds and never shown, so the icons on screen always match what a level really does.
+        public virtual bool HasGameplay => false;
+        [Tooltip("The anomaly the player must discover before this modifier can appear on new worlds. Empty: available from the start.")]
+        public AnomalyDefinition unlockedBy;
+        // Whether new worlds for this profile may roll this modifier (shared ownership rules: DEV owns every anomaly).
+        public bool IsAvailableTo(PlayerProfile profile) => HasGameplay && (!unlockedBy || ProfileService.OwnsAnomaly(profile, unlockedBy.id));
         public virtual void Validate()
         {
             if(string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(displayName) || !icon ||

@@ -29,6 +29,7 @@ namespace EcoSphere.Editor
             AddModifier(catalog, "close-to-sun", "Close to the Sun", "Sunlight and Fire are more effective.", "close-to-sun-v1.png");
             AddModifier(catalog, "continuous-rotation", "Continuous Rotation", "The cluster rotates throughout play.", "continuous-rotation-v1.png");
             InfestationTools.EnsureModifier(catalog);
+            AnomalyTools.Configure(catalog);
             catalog.ratingStar=AssetDatabase.LoadAssetAtPath<Sprite>("Assets/EcoSphere/Art/UI/world-rating-star-v1.png");
             if(string.IsNullOrWhiteSpace(catalog.proceduralGameplayScene))catalog.proceduralGameplayScene=WorldLevels.ProceduralSceneName;
             EditorUtility.SetDirty(catalog); AssetDatabase.SaveAssets();
@@ -80,6 +81,20 @@ namespace EcoSphere.Editor
             Expect(first.worlds[1].displayName == "Genesis Beta" && first.worlds[1].RequiredSpheres == 3 && first.worlds[1].gameplayScene == "FirstLight", "guaranteed Beta slot");
             Expect(save.placedPredefinedWorlds.Count == 2, "placement must claim tutorials before they are completed");
             Expect(ReferenceEquals(first, WorldGeneration.GetOrCreate(save, catalog, 1)), "revisit must reuse its saved system");
+            // Placeholder modifiers (no gameplay yet) are never placed on new worlds and never shown, even on a world saved with one.
+            var modifierCheck = new PlayerProfile { universeSeed = 4242 };
+            bool anyPlaceholder = false;
+            for (int number = 2; number <= 60; number++)
+                foreach (var world in WorldGeneration.GetOrCreate(modifierCheck, catalog, number).worlds)
+                    foreach (string id in world.modifiers) if (!catalog.Modifier(id).HasGameplay) anyPlaceholder = true;
+            Expect(!anyPlaceholder, "placeholder modifiers must not be placed on new worlds");
+            var placeholder = catalog.proceduralModifiers.Find(modifier => modifier && !modifier.HasGameplay);
+            if (placeholder)
+            {
+                var saved = new WorldRecord(); saved.modifiers.Add(placeholder.id);
+                Expect(!new List<WorldModifierDefinition>(saved.ModifierDefinitions).Exists(modifier => modifier == placeholder), "a placeholder saved on an older world must stay hidden");
+            }
+            Expect(((WorldModifierDefinition)catalog.Modifier("alien-infestation")).HasGameplay, "the alien infestation is implemented");
             var identical = WorldGeneration.GetOrCreate(new PlayerProfile { universeSeed = 7261 }, catalog, 1);
             for (int i = 0; i < first.worlds.Count; i++) Expect(first.worlds[i].displayName == identical.worlds[i].displayName, "deterministic creation");
             for (int number = 2; number <= 250; number++)
@@ -100,7 +115,8 @@ namespace EcoSphere.Editor
             testCatalog.predefinedWorlds.Add(conditional);
             testCatalog.minimumProceduralSpheres = 4; testCatalog.maximumProceduralSpheres = 6;
             var never = UnityEngine.Object.Instantiate(catalog.proceduralModifiers[0]); never.proceduralChance = 0;
-            var always = UnityEngine.Object.Instantiate(catalog.proceduralModifiers[1]); always.proceduralChance = 1;
+            // An implemented modifier (placeholders are never placed), moved off its guaranteed slot so only the chance applies.
+            var always = UnityEngine.Object.Instantiate(catalog.proceduralModifiers.Find(modifier => modifier && modifier.HasGameplay)); always.proceduralChance = 1; always.guaranteedSystem = 0;
             testCatalog.proceduralModifiers = new List<WorldModifierDefinition> { never, always };
             var conditionalSave = new PlayerProfile { universeSeed = 17 };
             WorldGeneration.GetOrCreate(conditionalSave, testCatalog, 1);

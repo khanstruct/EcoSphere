@@ -11,6 +11,7 @@ namespace EcoSphere
         public AudioPreferences audio=new AudioPreferences();
         public List<SystemRecord> systems=new List<SystemRecord>();
         public List<int> unlockedSpheres=new List<int>();
+        public List<string> unlockedAnomalies=new List<string>();
         public List<string> placedPredefinedWorlds=new List<string>();
         public bool systemIntroductionSeen;
         public List<SetupTutorialProgress> setupTutorials=new List<SetupTutorialProgress>();

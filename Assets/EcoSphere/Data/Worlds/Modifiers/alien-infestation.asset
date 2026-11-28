@@ -14,11 +14,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EcoSphere.InfestationModifierDefinition
   id: alien-infestation
   displayName: Alien Infestation
-  description: Attach beside aliens to remove them. Infested spheres block matches.
+  description: Aliens have infested some spheres. An infested sphere can't be matched until you knock its alien off by attaching a sphere beside it.
   icon: {fileID: 21300000, guid: bee38ee343ae562499c7b066bec3a860, type: 3}
-  proceduralChance: 0
-  guaranteedSystem: 1
+  proceduralChance: 0.15
+  guaranteedSystem: 0
   guaranteedSlot: 2
+  unlockedBy: {fileID: 11400000, guid: 32f146d02c6152544968dd9397785759, type: 2}
   minimumInfested: 8
   maximumInfested: 12
   alienSprite: {fileID: 21300000, guid: 5128342e46bd4643b7769a69aa169bf6, type: 3}

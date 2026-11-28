@@ -48,11 +48,13 @@ namespace EcoSphere
                 var world = new WorldRecord { id = number + ":" + slot, seed = random.Next(), rules = rules,
                     displayName = GenerateName(random, catalog, names), gameplayScene = catalog.proceduralGameplayScene, terrainStyleId=catalog.defaultTerrainStyleId };
                 foreach (var modifier in catalog.proceduralModifiers)
-                    if (modifier.proceduralChance>0 && random.NextDouble() < modifier.proceduralChance) world.modifiers.Add(modifier.id);
+                    // The roll is always taken so locked or placeholder modifiers never shift the rest of generation; only modifiers
+                    // with gameplay whose anomaly is unlocked (IsAvailableTo) apply.
+                    if (modifier.proceduralChance>0 && random.NextDouble() < modifier.proceduralChance && modifier.IsAvailableTo(save)) world.modifiers.Add(modifier.id);
                 slots[slot] = world;
             }
             foreach(var modifier in catalog.proceduralModifiers)
-                if(modifier.guaranteedSystem==number && !slots[modifier.guaranteedSlot].modifiers.Contains(modifier.id))
+                if(modifier.IsAvailableTo(save) && modifier.guaranteedSystem==number && !slots[modifier.guaranteedSlot].modifiers.Contains(modifier.id))
                     slots[modifier.guaranteedSlot].modifiers.Add(modifier.id);
             // At most one naturally occurring sphere in the whole system, after modifiers so it never shifts them.
             NaturalOccurrence.Roll(system, slots, save, SphereCatalog.Current, catalog.naturalOccurrenceChance);

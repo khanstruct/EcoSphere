@@ -26,5 +26,6 @@ MonoBehaviour:
   sphereCombine: {fileID: 8300000, guid: 01e0b015348e6db4e873c8eb8811e6cb, type: 3}
   starScore: {fileID: 8300000, guid: 1a5cc94c7505f8e45aba04e48136ca93, type: 3}
   ammoSwap: {fileID: 8300000, guid: 86051bad216af4548a5d9de6c8445db3, type: 3}
+  anomalyDetected: {fileID: 8300000, guid: 843b30d5e4937ed4aa3549c9fd2ecd00, type: 3}
   ammoSwapVolume: 0.3
   minimumMatchedSpheresForVoice: 6

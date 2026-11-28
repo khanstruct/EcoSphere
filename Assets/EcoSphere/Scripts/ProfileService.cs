@@ -48,6 +48,14 @@ namespace EcoSphere
             var sphere=SphereCatalog.Current.Get(id);
             return sphere.availableAtStart || profile.unlockedSpheres.Contains(id) || (DevelopmentMode.Enabled && sphere.AmmoEligible);
         }
+        // The one anomaly ownership rule (generation, discoveries): unlocked on this profile, or every anomaly in DEV mode.
+        public static bool OwnsAnomaly(PlayerProfile profile,string id)=>DevelopmentMode.Enabled || profile.unlockedAnomalies.Contains(id);
+        public bool OwnsAnomaly(string id)=>OwnsAnomaly(Active,id);
+        internal bool GrantAnomaly(string id)
+        {
+            if(OwnsAnomaly(id))return false;
+            Active.unlockedAnomalies.Add(id);return true;
+        }
         public bool UnlockSphere(int id)
         {
             if(!GrantSphere(id))return false;Save();return true;

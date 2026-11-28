@@ -4,6 +4,7 @@ namespace EcoSphere
     [CreateAssetMenu(menuName="EcoSphere/Infestation Modifier")]
     public sealed class InfestationModifierDefinition : WorldModifierDefinition
     {
+        public override bool HasGameplay => true;   // infestation is implemented (EcoSphereInfestation)
         [Min(1)] public int minimumInfested=8,maximumInfested=12;
         public Sprite alienSprite;
         public Sprite alienAlternateSprite;
