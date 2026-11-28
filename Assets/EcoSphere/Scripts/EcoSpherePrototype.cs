@@ -329,7 +329,7 @@ namespace EcoSphere
             if (tutorialPaused || !ready || !loaded || armBusy) return;
             FinishRingTurn();
             ready = false; shots++;
-            shotRicochets = 0; shotHasElementCallout = false;
+            shotRicochets = 0; shotHasElementCallout = false; struckThisShot.Clear();
             if (levelAudio) levelAudio.Shoot();
             projectile = loaded; loaded = null;
             projectile.transform.SetParent(transform, true);
@@ -374,8 +374,11 @@ namespace EcoSphere
                     var impact=ShotDeflection.Resolve(target,loadedType,SphereDamage.HitsOn(visuals.TryGetValue(hitCell,out var struck) ? struck : null));
                     if (impact==ShotImpact.Attach) { Attach(hitCell, projectileDirection); return; }
                     if (impact==ShotImpact.Break) { BreakDeflector(hitCell); Place(hitCell); return; }
+                    // Matches count before reflections: if settling beside the deflector makes a match, the shot stays and
+                    // the deflector takes its hit as an attached neighbour instead.
+                    if (TryChooseAttachCell(hitCell, out var matchCell) && WouldMatch(matchCell, loadedType)) { Place(matchCell); return; }
                     // A deflecting sphere bounces the shot like a boundary, and it counts as a ricochet.
-                    SphereDamage.Strike(struck);ShowDamage(struck,target);
+                    TryStrikeOnce(struck);SphereDamage.Strike(struck);ShowDamage(struck,target);
                     normal=(origin+projectileDirection*nearest-collisionSnapshot.Centers[contact.SphereIndex]).normalized;
                     bounceSound=target.deflectSound;
                 }
@@ -397,8 +400,24 @@ namespace EcoSphere
 
         void Attach(Vector2Int hit, Vector2 incoming)
         {
+            if (!TryChooseAttachCell(hit, out var chosen))
+            {
+                // A completely obstructed contact reflects instead of overlapping or teleporting.
+                Vector2 impact = projectile.transform.position;
+                Vector2 contact = hit == Vector2Int.zero ? center : (Vector2)cluster.TransformPoint(BoardRules.Position(hit));
+                Vector2 n = (impact - contact).normalized;
+                projectileDirection = BoardRules.Reflect(incoming, n).normalized;
+                projectile.transform.position += (Vector3)(n * .003f);
+                return;
+            }
+            Place(chosen);
+        }
+
+        // The free cell beside `hit` that the shot would settle into (nearest to the impact, never through another sphere).
+        bool TryChooseAttachCell(Vector2Int hit, out Vector2Int chosen)
+        {
             Vector2 impact = projectile.transform.position;
-            bool found = false; float best = float.PositiveInfinity; Vector2Int chosen = default;
+            bool found = false; float best = float.PositiveInfinity; chosen = default;
             foreach (var offset in BoardRules.Directions)
             {
                 var cell = hit + offset;
@@ -419,16 +438,7 @@ namespace EcoSphere
                 float distance = (point - impact).sqrMagnitude;
                 if (distance < best) { best = distance; chosen = cell; found = true; }
             }
-            if (!found)
-            {
-                // A completely obstructed contact reflects instead of overlapping or teleporting.
-                Vector2 contact = hit == Vector2Int.zero ? center : (Vector2)cluster.TransformPoint(BoardRules.Position(hit));
-                Vector2 n = (impact - contact).normalized;
-                projectileDirection = BoardRules.Reflect(incoming, n).normalized;
-                projectile.transform.position += (Vector3)(n * .003f);
-                return;
-            }
-            Place(chosen);
+            return found;
         }
 
         // A broken deflector is simply lost: no score, no element contributions, no streak.
@@ -450,6 +460,7 @@ namespace EcoSphere
             }
             foreach (var offset in BoardRules.Directions) RotateLaserContact(chosen + offset);
             var cleansedInfestation=ClearAdjacentInfestations(chosen);
+            StrikeAdjacentDeflectors(chosen, loadedType);   // crystals beside the landing cell crack (or break) too
             // Even a would-be match loses immediately if its attached position touches an obstacle.
             if (CheckGameOver()) return;
             resolutionSpherePoints.Clear();

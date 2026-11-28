@@ -156,6 +156,22 @@ Crystal (sphere ID 11, element ID 26) uses the faceted violet surface and crysta
 
 `SphereDefinition.deflectedHits` makes any element sphere a deflector (Crystal: 1). A shot of a different sphere type that touches it bounces off like a boundary, reflecting about the contact normal. That bounce counts as a ricochet everywhere a wall bounce does (the per-shot ricochet bonus on a match and the impressive callout) and plays the definition's `deflectSound` (crystal-hit) instead of the wall ricochet sound. The hit after `deflectedHits` breaks it: the sphere is simply lost (no score, no element contributions, no streak), `breakSound` (crystal-breaking) plays, and the shot takes its cell and resolves matches and breakaways from there. Shots of the same type (Crystal into Crystal) attach normally. `ShotDeflection.Resolve` is the single rule (attach, deflect or break); hit counts live on the board sphere in `SphereDamage`. Crystal goes solid, then cracked, then shatters: a struck deflector shows its definition's `damagedOverlay` (Crystal: `crystal-cracks-v1.png`) over the whole sphere until it breaks. The Crystal smoke checks the overlay and saves a close-up, `Logs/burst-cracked-crystal.png`. The aim guide still stops at the first sphere it touches; it does not predict deflections.
 
+**Every sphere a shot attaches to counts**, not only the one it collided with:
+- **Crystals:** when a shot lands, each neighbouring deflector of another type takes the hit a direct contact would give it (`StrikeAdjacentDeflectors`, using the same `ShotDeflection.Resolve`). It cracks, or shatters if it can take no more hits. So a shot that matches Air while landing beside a Crystal still cracks the Crystal.
+- **Aliens:** infested neighbours were already expelled by `ClearAdjacentInfestations`, whatever the shot touched.
+- **Once per shot:** a deflector is hit at most once per shot (`struckThisShot`), so a crystal the shot bounced off and then landed beside isn't hit twice.
+
+**Matches count before reflections.** When a shot touches a deflector that would bounce it, the game first works out the cell the shot would settle into (`TryChooseAttachCell`, shared with ordinary attachment). If settling there makes a match (`WouldMatch`), the shot attaches and matches instead of bouncing, and the deflector takes its hit as a neighbour. Otherwise it bounces as before.
+
+A shot that shatters a cracked crystal still takes the crystal's cell first, and matches are checked from there.
+
+`ShotContactSmoke` (`SphereIntroTools.Smoke -shotContactSmoke`) runs shots through the real sweep and attach code and checks:
+- a crack and then a shatter beside the landing cell;
+- an alien expelled beside it;
+- match before reflection, and a bounce without the match;
+- one hit per shot;
+- shatter, then match from the crystal's cell.
+
 Magic has no sphere yet. Elements without a namesake sphere take their visualizer/reveal color from `SphereCatalog.elementColors` (Magic: purple #7A3CE0), falling back to the sphere that contributes most of them. `SphereCatalog.ElementColor` is the one lookup for element colors.
 
 ## Match clear visuals
