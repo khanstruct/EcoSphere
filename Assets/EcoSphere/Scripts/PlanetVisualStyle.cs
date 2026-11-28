@@ -55,9 +55,10 @@ namespace EcoSphere
         };
         public int MoonCount(float moons){int count=0;foreach(var orbit in moonOrbits)if(moons>=orbit.threshold && orbit.threshold>0)count++;return count;}
         [Header("Aurora (driven by the Aurora stat)")]
-        [Tooltip("Additive polar-ring material (EcoSphere/Planet Aurora). Ring latitude, width, speed and colors live on the material.")]
+        [Tooltip("Additive aurora material (EcoSphere/Planet Aurora). Oval size, tilt, curtain height, motion and colors live on the material.")]
         public Material auroraMaterial;
-        [Range(1.001f,1.1f)] public float auroraShellScale=1.03f;
+        [Range(1.001f,1.1f),Tooltip("The lower curtain shell.")] public float auroraShellScale=1.025f;
+        [Range(1.001f,1.15f),Tooltip("A fainter, taller shell above it for depth; at or below the lower scale it is left out.")] public float auroraUpperShellScale=1.055f;
         [Range(0,2),Tooltip("Ring brightness at full Aurora.")] public float auroraBrightness=1.2f;
         [Header("Day/night view (Results)")]
         [Range(0,1),Tooltip("Sunlight at night, as a share of daylight. Kept above zero so the planet never goes fully dark.")]

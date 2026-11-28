@@ -52,6 +52,7 @@ MonoBehaviour:
   moonAppearSeconds: 0.8
   auroraMaterial: {fileID: 2100000, guid: 2117e91e5349ae745a5783df978ddd57, type: 2}
   auroraShellScale: 1.03
+  auroraUpperShellScale: 1.055
   auroraBrightness: 1.2
   nightLightScale: 0.25
   nightAmbientScale: 0.4

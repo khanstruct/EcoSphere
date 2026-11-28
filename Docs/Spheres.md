@@ -351,19 +351,24 @@ Magnet (ID 33) adds the appended `ElementId.Magnet`. It uses `magnet-{surface,ic
 
 **Push.** Magnet uses the shared shot field with a negative strength: −0.15, range 3, and group bonus 1.0, so each magnet in a group of three pushes three times as hard. Its exemption list holds Metal, so shots of spheres that contribute Metal pass freely: Metal, Tools and Magnet itself. One magnet is a mild push. A straight shot at a lone magnet still connects, because a head-on shot has no sideways component to push. Groups push noticeably.
 
-**Aurora.** The Magnet element raises an appended `Aurora` stat (profile: Aurora 1). `PlanetAurora` draws it as a thin additive shell (`EcoSphere/Planet Aurora`, `Art/Planets/planet-aurora.mat`, scale 1.03) on the live planet and on Results/System previews, the same way `PlanetClouds` does.
+**Aurora.** The Magnet element raises an appended `Aurora` stat (profile: Aurora 1). `PlanetAurora` draws it on the live planet and on Results/System previews, the same way `PlanetClouds` does. It is an irregular oval of curtains around each magnetic pole, rather than a glowing cap.
 
-- **Look:** wavy, flickering ribbons around both poles, shading from green to violet. Ring latitude, width, speed and colors are on the material; brightness and shell size are on `PlanetVisualStyle`.
-- **Behavior:** it turns with the globe, since auroras follow the poles. It's hidden without the stat, and the shimmer holds while the game is paused.
-- **Setup:** `PlanetAuroraTools.Configure` builds the material and validates it and the Magnet profile.
-
+- **Shells:** two transparent additive shells just above the planet: a lower one at 1.03 and a fainter, taller one at 1.055 for height. Both use `EcoSphere/Planet Aurora` (`Art/Planets/planet-aurora.mat`).
+- **Masks:** the curtain mask (`aurora-curtain-mask-v1`) wraps around the pole. Its bright lower edge sits on the equatorward side of the oval, and its streaks rise poleward. Two samples of the distortion mask (`aurora-distortion-mask-v1`) drift at different speeds and directions: one sweeps around the pole and the other wanders slowly the other way. Together they make the curtains advance, recede and break apart without an obvious repeating rotation.
+- **Surges:** waves travel around the ring (`_SurgeWaves`, 2, a whole number so the ring stays seamless). Each one washes the curtains up to `_Surge` (8°) toward the equator and then recedes over about 7 seconds (`_SurgeSpeed`), brightening a little as it pushes out. A slow breath also swells and settles the whole oval, and the noise keeps neighbouring waves out of step.
+- **Color:** pale green along the lower edge, fading to fainter red higher up, with near-white only in the brightest folds. The green/red balance drifts slowly, and the upper shell leans red.
+- **Shape:** the magnetic axis is tilted 12° from the spin axis. Since the shells turn with the globe, the oval sweeps toward and away from the viewer as the planet rotates. A matching southern aurora is on a strength slider.
+- **Driven by the stat:** more Aurora brightens the curtains and widens the oval from about 17° to 30° from the pole, roughly a quarter of the hemisphere at full strength. The curtains are 22° tall.
+- **Tuning:** oval size, curtain height, tilt, repeats, drift, advance, breakup, colors and red reach are on the material. Brightness and shell sizes are on `PlanetVisualStyle`.
+- **Pause:** the curtains hold while the game is paused.
+- **Setup:** `PlanetAuroraTools.Configure` imports both masks (linear, 256px; the curtain mask repeats around the ring and clamps vertically), builds the material and validates it.
 **Tests.** The shot-field smoke checks Magnet with real shots:
 - a Magnet group pushes a Stone shot 0.10 away from it, along the aim guide;
 - a Metal shot passes the same group untouched;
 - a straight shot at a lone magnet lands beside it.
 
 The planet smoke (`-planetMoonSmoke`) checks the aurora:
-- off without the stat, lit with it (`Logs/Planet-aurora.png`);
+- two shells; off without the stat; more Aurora brightens the curtains and widens the oval; over eight frames 0.6 s apart from above the pole the lit area keeps swelling and receding (`Logs/Planet-aurora-pole-0..7.png`) (`Logs/Planet-aurora-half.png`, `Planet-aurora.png`, `Planet-aurora-later.png`, and `Planet-aurora-pole.png` from above the pole);
 - held while paused;
 - one Magnet sphere among four raises a visible aurora;
 - previews show it only when the world has one.

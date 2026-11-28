@@ -10,11 +10,11 @@ namespace EcoSphere
         [RuntimeInitializeOnLoadMethod]
         static void Launch(){if(LaunchFlags.Has("-planetMoonSmoke"))new GameObject("Planet moon checks").AddComponent<PlanetMoonSmoke>();}
         static void Expect(bool value,string message){if(!value)throw new Exception("Planet moons: "+message);}
-        static void Capture(Camera camera,RenderTexture target,string file)
+        static Color32[] Capture(Camera camera,RenderTexture target,string file)
         {
             camera.Render();var old=RenderTexture.active;RenderTexture.active=target;
             var pixels=new Texture2D(target.width,target.height,TextureFormat.RGB24,false);pixels.ReadPixels(new Rect(0,0,target.width,target.height),0,0);pixels.Apply();RenderTexture.active=old;
-            File.WriteAllBytes(Path.Combine(Application.dataPath,"../Logs/"+file),pixels.EncodeToPNG());Destroy(pixels);
+            File.WriteAllBytes(Path.Combine(Application.dataPath,"../Logs/"+file),pixels.EncodeToPNG());var result=pixels.GetPixels32();Destroy(pixels);return result;
         }
         IEnumerator Start()
         {
@@ -59,14 +59,32 @@ namespace EcoSphere
 
             // Aurora (Magnet): off without the stat, glowing polar rings with it, from a real Magnet composition, holding while paused.
             var aurora=surface.Aurora;Expect(aurora,"the gameplay planet has no aurora shell");
-            var auroraRenderer=aurora.GetComponent<Renderer>();
+            var auroraRenderer=aurora.GetComponentInChildren<Renderer>(true);
+            Expect(aurora.ShellCount==2,"the aurora needs a lower and an upper shell ("+aurora.ShellCount+")");
             surface.Stats.Clear();yield return new WaitForSeconds(2.5f);
             Expect(!auroraRenderer.enabled,"no aurora without the Aurora stat");
-            surface.Stats[PlanetStat.Aurora]=1;yield return new WaitForSeconds(2.5f);
-            Expect(auroraRenderer.enabled && aurora.Intensity>.5f,"a full Aurora stat must light the rings ("+aurora.Intensity+")");
             var auroraTarget=new RenderTexture(512,512,24);auroraTarget.Create();camera.targetTexture=auroraTarget;
             camera.orthographicSize=surface.transform.lossyScale.x*.75f;
+            surface.Stats[PlanetStat.Aurora]=.4f;yield return new WaitForSeconds(2.5f);
+            float halfReach=aurora.Reach;Capture(camera,auroraTarget,"Planet-aurora-half.png");
+            surface.Stats[PlanetStat.Aurora]=1;yield return new WaitForSeconds(2.5f);
+            Expect(auroraRenderer.enabled && aurora.Intensity>.5f && aurora.Reach>halfReach,"more Aurora must brighten the curtains and widen the oval ("+aurora.Intensity+", reach "+halfReach+" -> "+aurora.Reach+")");
             Capture(camera,auroraTarget,"Planet-aurora.png");
+            yield return new WaitForSeconds(3f);Capture(camera,auroraTarget,"Planet-aurora-later.png");
+            // From above the north pole, to see the oval.
+            var cameraPosition=camera.transform.position;var cameraRotation=camera.transform.rotation;
+            camera.transform.position=surface.transform.position+new Vector3(0,12,-9);camera.transform.LookAt(surface.transform.position);
+            Capture(camera,auroraTarget,"Planet-aurora-pole.png");
+            // The curtains wash toward the equator and recede: over a few seconds the lit area and the picture keep changing.
+            int Lit(Color32[] frame){int count=0;foreach(var c in frame)if(c.g>c.r+25 && c.g>90)count++;return count;}
+            var frames=new System.Collections.Generic.List<Color32[]>();
+            for(int i=0;i<8;i++){frames.Add(Capture(camera,auroraTarget,"Planet-aurora-pole-"+i+".png"));yield return new WaitForSeconds(.6f);}
+            int fewest=int.MaxValue,most=0;long change=0;
+            for(int i=0;i<frames.Count;i++){int lit=Lit(frames[i]);fewest=Mathf.Min(fewest,lit);most=Mathf.Max(most,lit);}
+            for(int p=0;p<frames[0].Length;p++)change+=Mathf.Abs(frames[0][p].g-frames[4][p].g);
+            Debug.Log("ECOSPHERE_AURORA_MOTION: lit pixels "+fewest+"-"+most+", green change "+change);
+            Expect(most>fewest*1.08f && change>200000,"the aurora must keep surging and receding ("+fewest+"-"+most+" lit, change "+change+")");
+            camera.transform.position=cameraPosition;camera.transform.rotation=cameraRotation;
             var auroraBlock=new MaterialPropertyBlock();Time.timeScale=0;yield return null;auroraRenderer.GetPropertyBlock(auroraBlock);float auroraTime=auroraBlock.GetFloat("_AuroraTime");
             yield return new WaitForSecondsRealtime(.4f);auroraRenderer.GetPropertyBlock(auroraBlock);
             Expect(auroraBlock.GetFloat("_AuroraTime")==auroraTime,"the aurora shimmer must hold while paused");Time.timeScale=1;
@@ -82,7 +100,7 @@ namespace EcoSphere
             }
             var full=Preview(1);var bare=Preview(0);yield return null;yield return null;
             Expect(full.Moons && full.Moons.VisibleCount==style.moonOrbits.Count && full.PreviewCamera.orthographicSize>1,"a moon world's preview must show all its moons and zoom out");
-            Expect(full.Aurora && full.Aurora.Intensity>0 && bare.Aurora && !bare.Aurora.GetComponent<Renderer>().enabled,"previews must show the aurora only when the world has one");
+            Expect(full.Aurora && full.Aurora.Intensity>0 && bare.Aurora && !bare.Aurora.GetComponentInChildren<Renderer>(true).enabled,"previews must show the aurora only when the world has one");
             Expect(bare.Moons && bare.Moons.VisibleCount==0 && Mathf.Approximately(bare.PreviewCamera.orthographicSize,1),"a moonless preview keeps its framing");
             var previewCamera=full.PreviewCamera;
             foreach(var body in full.Moons.Bodies)

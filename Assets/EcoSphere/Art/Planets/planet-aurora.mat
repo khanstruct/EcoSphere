@@ -22,16 +22,42 @@ Material:
   m_LockedProperties: 
   m_SavedProperties:
     serializedVersion: 3
-    m_TexEnvs: []
+    m_TexEnvs:
+    - _CurtainMask:
+        m_Texture: {fileID: 2800000, guid: efd863cac1eefb740bfd5a2421f66b53, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DistortionMask:
+        m_Texture: {fileID: 2800000, guid: b31df2553d61dff4999716f27caa4bbc, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _Advance: 6
     - _AuroraTime: 0
+    - _BandHeight: 22
+    - _Breakup: 0.7
+    - _Drift: 0.02
+    - _InnerColatitude: 17
     - _Intensity: 0
     - _Latitude: 0.8
+    - _Layer: 0
+    - _OuterColatitude: 30
+    - _Reach: 1
+    - _RedShift: 0.4
+    - _Repeats: 3
+    - _South: 1
     - _Speed: 1
+    - _Surge: 8
+    - _SurgeSpeed: 0.6
+    - _SurgeWaves: 2
+    - _Tilt: 12
     - _Width: 0.05
     m_Colors:
+    - _Green: {r: 0.41999996, g: 1, b: 0.58, a: 1}
     - _High: {r: 0.6, g: 0.34999996, b: 1, a: 1}
+    - _Highlight: {r: 0.92, g: 1, b: 0.95, a: 1}
     - _Low: {r: 0.24999997, g: 1, b: 0.54999995, a: 1}
+    - _Red: {r: 1, g: 0.27999997, b: 0.33999997, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
