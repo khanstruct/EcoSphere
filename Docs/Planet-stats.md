@@ -214,3 +214,7 @@ Previews show their moons fully grown at once. A preview with moons zooms its ca
 - the moons orbit clear of the planet, in a frame that doesn't spin with the globe, and hold while paused;
 - real compositions: one Moon sphere of four gives 1 moon, 30% Moon gives 2, and a Moon world gives 3;
 - previews show all their moons inside a zoomed-out frame, and a moonless preview keeps its framing (`Logs/Planet-moons-preview.png`).
+
+## Aurora
+
+The Magnet element raises the appended `Aurora` stat, which `PlanetAurora` renders as glowing polar rings on the live planet and on completed-world previews. See Spheres.md, Magnet sphere.

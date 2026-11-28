@@ -63,6 +63,7 @@ namespace EcoSphere.Editor
             SeedRecipe(catalog,ElementId.Reptile,ElementId.Life,SphereIds.Mammal);
             SeedRecipe(catalog,ElementId.Mammal,ElementId.Fire,SphereIds.Human);
             SeedRecipe(catalog,ElementId.Moon,ElementId.Void,SphereIds.Gravity);
+            SeedRecipe(catalog,ElementId.Metal,ElementId.Lightning,SphereIds.Magnet);
             SeedRecipe(catalog,ElementId.Plant,ElementId.Plant,SphereIds.Forest);
             SeedRecipe(catalog,ElementId.Life,ElementId.Water,SphereIds.Fish);
             RetireRecipe(catalog,ElementId.Stone,ElementId.Sunlight);   // Sand moved to Wind + Stone
@@ -398,8 +399,17 @@ namespace EcoSphere.Editor
                 catalog.ElementAppearance(ElementId.Gravity)==gravity,"Gravity identity: violet, Forces, 3 Gravity / 1 Void, stellarsphere, supplies the Gravity element's color");
             Expect(gravity.fieldStrength>0 && gravity.fieldRange>1 && gravity.fieldGroupBonus>0 && gravity.fieldIgnoresShotsContributing.Count==0 && gravity.FieldActsOn(catalog.Get(SphereIds.Fire)) && gravity.FieldActsOn(gravity),
                 "Gravity must pull every shot");
-            foreach(var other in catalog.spheres)Expect(other==gravity || !other.HasField,"only Gravity has a shot field for now: "+other.displayName);
+            foreach(var other in catalog.spheres)Expect(other==gravity || other.id==SphereIds.Magnet || !other.HasField,"only Gravity and Magnet have shot fields for now: "+other.displayName);
             Expect(catalog.recipeBook.TryCombine(ElementId.Void,ElementId.Moon,out var gravityFrom) && gravityFrom==gravity,"Moon + Void must unlock Gravity");
+            var magnet=catalog.Get(SphereIds.Magnet);
+            Expect(magnet.namesakeElement==ElementId.Magnet && magnet.color==(Color)new Color32(58,79,208,255) && magnet.category==SphereCategory.Forces && magnet.AmmoEligible && !magnet.availableAtStart &&
+                magnet.surface && magnet.surface.name=="magnet-surface-v1" && magnet.icon && magnet.icon.texture.name=="magnet-icon-v1" &&
+                magnet.ContributionSummary()=="Magnet 50% · Metal 25%" && magnet.unallocatedWeight==1 && magnet.resourceVoice && magnet.resourceVoice.name=="magnetosphere" &&
+                catalog.ElementAppearance(ElementId.Magnet)==magnet,"Magnet identity: cobalt, Forces, 2 Magnet / 1 Metal / 1 Null, magnetosphere");
+            Expect(magnet.fieldStrength<0 && magnet.fieldStrength>-.25f && magnet.fieldGroupBonus>0 && magnet.fieldIgnoresShotsContributing.Contains(ElementId.Metal),"Magnet must mildly push, harder in groups, ignoring Metal");
+            Expect(magnet.FieldActsOn(catalog.Get(SphereIds.Fire)) && !magnet.FieldActsOn(catalog.Get(SphereIds.Metal)) && !magnet.FieldActsOn(catalog.Get(SphereIds.Tools)) && !magnet.FieldActsOn(magnet),
+                "Magnet pushes shots without Metal; Metal, Tools and Magnet shots pass freely");
+            Expect(catalog.recipeBook.TryCombine(ElementId.Lightning,ElementId.Metal,out var magnetFrom) && magnetFrom==magnet,"Metal + Lightning must unlock Magnet");
             var forest=catalog.Get(SphereIds.Forest);
             Expect(forest.namesakeElement==ElementId.Forest && forest.color==(Color)new Color32(31,107,42,255) && forest.category==SphereCategory.Life && forest.AmmoEligible && !forest.availableAtStart &&
                 forest.ContributionSummary()=="Forest 50% · Plant 25% · Water 25%" && forest.unallocatedWeight==0 && forest.resourceVoice && forest.resourceVoice.name=="florasphere",

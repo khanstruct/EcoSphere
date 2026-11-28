@@ -42,6 +42,7 @@ Each definition has a stable integer ID, explicit namesake element, category, di
 | Mammal | 30 | Mammal: 2, Life: 1, Null: 1 | Element; red-brown #A55A2A, Life category, biosphere voice, DEV available, Reptile + Life recipe |
 | Human | 31 | Human: 2, Life: 1, Mammal: 1 | Element; warm peach #F7C4A5, Life category, politosphere voice, DEV available, Mammal + Fire recipe |
 | Gravity | 32 | Gravity: 3, Void: 1 | Element; violet #7B3FE4, Forces category, stellarsphere voice, pulls shots (stronger in groups), DEV available, Moon + Void recipe |
+| Magnet | 33 | Magnet: 2, Metal: 1, Null: 1 | Element; cobalt #3A4FD0, Forces category, magnetosphere voice, pushes shots without Metal (stronger in groups), aurora, DEV available, Metal + Lightning recipe |
 
 Fire and Void contribute only their namesake elements. Ice contributes Water plus Ice; Sunlight contributes Fire plus Sunlight. All six playable elemental spheres now use four total units including Null. Water now has its own registered sphere definition and matching surface/icon. Its assigned blue is #1464E1, darker than Ice, and its voice is hydrosphere. Laser now contributes its own resource when consumed, while retaining zero total score for the consumed powerup. Core has the same attribute schema but its structural role prevents collection. Its existing halo serves as its artwork icon, while the board keeps its special halo presentation.
 
@@ -344,6 +345,30 @@ Gravity: strength 0.25, range 3.5, group bonus 0.5, and it pulls every shot.
 | Gravity group of three | 0.34 |
 
 The shot tracks the guide's curve to within 0.001. The smoke also checks falloff, range, a negative push, exemptions and that hazarded spheres exert no field. `SphereIntroSmoke 32` covers the sphere. The freed-sphere, erosion, crystal and gameplay smokes still pass with the stepped flight.
+## Magnet sphere
+
+Magnet (ID 33) adds the appended `ElementId.Magnet`. It uses `magnet-{surface,icon}-v1.png`, the magnetosphere voice and the Forces category. Its color is cobalt #3A4FD0, more violet than Water's #1464E1. It contributes 2 Magnet, 1 Metal and 1 Null. Metal + Lightning unlocks it.
+
+**Push.** Magnet uses the shared shot field with a negative strength: −0.15, range 3, and group bonus 1.0, so each magnet in a group of three pushes three times as hard. Its exemption list holds Metal, so shots of spheres that contribute Metal pass freely: Metal, Tools and Magnet itself. One magnet is a mild push. A straight shot at a lone magnet still connects, because a head-on shot has no sideways component to push. Groups push noticeably.
+
+**Aurora.** The Magnet element raises an appended `Aurora` stat (profile: Aurora 1). `PlanetAurora` draws it as a thin additive shell (`EcoSphere/Planet Aurora`, `Art/Planets/planet-aurora.mat`, scale 1.03) on the live planet and on Results/System previews, the same way `PlanetClouds` does.
+
+- **Look:** wavy, flickering ribbons around both poles, shading from green to violet. Ring latitude, width, speed and colors are on the material; brightness and shell size are on `PlanetVisualStyle`.
+- **Behavior:** it turns with the globe, since auroras follow the poles. It's hidden without the stat, and the shimmer holds while the game is paused.
+- **Setup:** `PlanetAuroraTools.Configure` builds the material and validates it and the Magnet profile.
+
+**Tests.** The shot-field smoke checks Magnet with real shots:
+- a Magnet group pushes a Stone shot 0.10 away from it, along the aim guide;
+- a Metal shot passes the same group untouched;
+- a straight shot at a lone magnet lands beside it.
+
+The planet smoke (`-planetMoonSmoke`) checks the aurora:
+- off without the stat, lit with it (`Logs/Planet-aurora.png`);
+- held while paused;
+- one Magnet sphere among four raises a visible aurora;
+- previews show it only when the world has one.
+
+`SphereIntroSmoke 33` covers the sphere.
 ## Natural occurrence
 
 A system holds at most one naturally occurring sphere. When a system is created, `NaturalOccurrence.Roll` goes through its procedural worlds in slot order and gives each one `WorldCatalog.naturalOccurrenceChance` (10%) to hold one. The first world that rolls it gets one, and the rest of that system is not checked. That world then gets one sphere the player doesn't own yet, picked from the spheres with a `SphereDefinition.naturalWeight` above 0. The weight is relative, so a sphere with weight 2 is picked twice as often as one with weight 1. Spirit and Metal each have weight 1. If the player owns every candidate, nothing is placed. Predefined worlds keep only their authored placements.

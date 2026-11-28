@@ -23,6 +23,8 @@ namespace EcoSphere
         PlanetAtmosphere atmosphere;
         PlanetClouds clouds;
         PlanetMoons moons;
+        PlanetAurora aurora;
+        internal PlanetAurora Aurora => aurora;
         internal PlanetMoons Moons => moons;
         float[] elevationCdf;
         Vector4 terrainBounds;
@@ -39,6 +41,7 @@ namespace EcoSphere
             atmosphere=PlanetAtmosphere.Create(transform);
             clouds=PlanetClouds.Create(transform);
             moons=PlanetMoons.Create(transform);
+            aurora=PlanetAurora.Create(transform);
         }
         public static float Coverage(IReadOnlyList<double> elements,float fullInfluence=250,float dominanceBonus=.25f)
             =>PlanetStatCalculator.Influence(elements,ElementId.Water,fullInfluence,dominanceBonus);
@@ -115,6 +118,7 @@ namespace EcoSphere
             if(atmosphere)atmosphere.SetAppearance(shownStats.atmosphereColor,shownStats.AtmosphereDensity,shownStats.atmosphereWidth);
             if(clouds)clouds.SetAppearance(shownStats);
             if(moons)moons.SetAppearance(shownStats);
+            if(aurora)aurora.SetAppearance(shownStats);
         }
     }
 }

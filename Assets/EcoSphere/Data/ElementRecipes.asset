@@ -97,3 +97,6 @@ MonoBehaviour:
   - first: 11
     second: 8
     output: {fileID: 11400000, guid: 15901fa2184e2d5479e112e44e294e56, type: 2}
+  - first: 25
+    second: 17
+    output: {fileID: 11400000, guid: f29092d95b9ca604f8b579dd2d42dddf, type: 2}

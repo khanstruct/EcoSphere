@@ -18,7 +18,9 @@ namespace EcoSphere
         // Molten rock at the surface: draws the glowing orange fissures. Separate from Temperature and GeologicalActivity.
         Magma,
         // How many moons orbit the planet (PlanetVisualStyle.moonOrbits thresholds). Supplied by the Moon element.
-        Moons }
+        Moons,
+        // Glowing polar rings (PlanetAurora). Supplied by the Magnet element.
+        Aurora }
 
     // Colors that elements tint, blended by weighted contribution. Append only: snapshots store this order.
     // Each maps to the planet shader property "_<Trait>Tint" (rgb = blended color, a = amount).
@@ -107,6 +109,7 @@ namespace EcoSphere
         // Glowing fissures follow Magma only, never Temperature: cold worlds can have lava and hot deserts have none.
         public float Magma => this[PlanetStat.Magma];
         public float Moons => this[PlanetStat.Moons];
+        public float Aurora => this[PlanetStat.Aurora];
         public float VolcanicPotential => Magma;
         public float FrozenWater => SurfaceWater*IceCoverage;
         public float LiquidWater => SurfaceWater*(1-IceCoverage);

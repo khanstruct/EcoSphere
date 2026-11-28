@@ -57,14 +57,32 @@ namespace EcoSphere
             int few=Count((ElementId.Moon,375),(ElementId.Void,1625)),some=Count((ElementId.Moon,600),(ElementId.Void,1400)),many=Count((ElementId.Moon,2000));
             Expect(Count((ElementId.Void,2000))==0 && few==1 && some==2 && many==style.moonOrbits.Count,"compositions: none 0, one Moon sphere of four "+few+" (want 1), 30% Moon "+some+" (want 2), Moon world "+many);
 
+            // Aurora (Magnet): off without the stat, glowing polar rings with it, from a real Magnet composition, holding while paused.
+            var aurora=surface.Aurora;Expect(aurora,"the gameplay planet has no aurora shell");
+            var auroraRenderer=aurora.GetComponent<Renderer>();
+            surface.Stats.Clear();yield return new WaitForSeconds(2.5f);
+            Expect(!auroraRenderer.enabled,"no aurora without the Aurora stat");
+            surface.Stats[PlanetStat.Aurora]=1;yield return new WaitForSeconds(2.5f);
+            Expect(auroraRenderer.enabled && aurora.Intensity>.5f,"a full Aurora stat must light the rings ("+aurora.Intensity+")");
+            var auroraTarget=new RenderTexture(512,512,24);auroraTarget.Create();camera.targetTexture=auroraTarget;
+            camera.orthographicSize=surface.transform.lossyScale.x*.75f;
+            Capture(camera,auroraTarget,"Planet-aurora.png");
+            var auroraBlock=new MaterialPropertyBlock();Time.timeScale=0;yield return null;auroraRenderer.GetPropertyBlock(auroraBlock);float auroraTime=auroraBlock.GetFloat("_AuroraTime");
+            yield return new WaitForSecondsRealtime(.4f);auroraRenderer.GetPropertyBlock(auroraBlock);
+            Expect(auroraBlock.GetFloat("_AuroraTime")==auroraTime,"the aurora shimmer must hold while paused");Time.timeScale=1;
+            camera.targetTexture=null;auroraTarget.Release();Destroy(auroraTarget);
+            var magnetWorld=new double[ElementComposition.Capacity];magnetWorld[(int)ElementId.Magnet]=500;magnetWorld[(int)ElementId.Void]=1500;
+            Expect(PlanetStatCalculator.Evaluate(magnetWorld).Aurora>.3f,"a Magnet sphere in a world must raise a visible aurora");
+
             // Completed-world previews (Results, System) show their moons at once and zoom out to keep them in frame.
             SpherePreview Preview(float moonStat)
             {
                 var go=new GameObject("Moon preview",typeof(RectTransform),typeof(UnityEngine.UI.RawImage));var preview=go.AddComponent<SpherePreview>();
-                preview.surfaceMaterial=surface.GetComponent<Renderer>().sharedMaterial;var stats=new PlanetStats();stats[PlanetStat.Moons]=moonStat;preview.planetStats=stats;return preview;
+                preview.surfaceMaterial=surface.GetComponent<Renderer>().sharedMaterial;var stats=new PlanetStats();stats[PlanetStat.Moons]=moonStat;stats[PlanetStat.Aurora]=moonStat;preview.planetStats=stats;return preview;
             }
             var full=Preview(1);var bare=Preview(0);yield return null;yield return null;
             Expect(full.Moons && full.Moons.VisibleCount==style.moonOrbits.Count && full.PreviewCamera.orthographicSize>1,"a moon world's preview must show all its moons and zoom out");
+            Expect(full.Aurora && full.Aurora.Intensity>0 && bare.Aurora && !bare.Aurora.GetComponent<Renderer>().enabled,"previews must show the aurora only when the world has one");
             Expect(bare.Moons && bare.Moons.VisibleCount==0 && Mathf.Approximately(bare.PreviewCamera.orthographicSize,1),"a moonless preview keeps its framing");
             var previewCamera=full.PreviewCamera;
             foreach(var body in full.Moons.Bodies)
@@ -75,7 +93,7 @@ namespace EcoSphere
             previewCamera.Render();var old=RenderTexture.active;var texture=(RenderTexture)full.GetComponent<UnityEngine.UI.RawImage>().texture;RenderTexture.active=texture;
             var shot=new Texture2D(texture.width,texture.height,TextureFormat.RGBA32,false);shot.ReadPixels(new Rect(0,0,texture.width,texture.height),0,0);shot.Apply();RenderTexture.active=old;
             File.WriteAllBytes(Path.Combine(Application.dataPath,"../Logs/Planet-moons-preview.png"),shot.EncodeToPNG());Destroy(shot);
-            Debug.Log("ECOSPHERE_PLANET_MOONS_PASSED: 0/1/2/3 moons by threshold, orbiting clear of the planet in a fixed frame, held while paused, compositions "+few+"/"+some+"/"+many+", previews show and frame them");
+            Debug.Log("ECOSPHERE_PLANET_MOONS_PASSED: 0/1/2/3 moons by threshold, orbiting clear of the planet in a fixed frame, held while paused, compositions "+few+"/"+some+"/"+many+", previews show and frame them; aurora rings from Magnet on the live planet and previews, holding while paused");
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.Exit(0);
 #endif

@@ -23,6 +23,8 @@ namespace EcoSphere
         Material material;
         public Camera PreviewCamera { get; private set; }
         PlanetMoons moons;
+        PlanetAurora aurora;
+        internal PlanetAurora Aurora => aurora;
         internal PlanetMoons Moons => moons;
         public Renderer BodyRenderer { get; private set; }
         public Quaternion SurfaceRotation => globe ? globe.localRotation : Quaternion.identity;
@@ -64,6 +66,7 @@ namespace EcoSphere
                 if(atmosphere)atmosphere.SetAppearance(stats.atmosphereColor,stats.AtmosphereDensity,stats.atmosphereWidth);
                 var clouds=PlanetClouds.Create(globe);if(clouds)clouds.SetAppearance(stats);
                 moons=PlanetMoons.Create(globe);if(moons){moons.SetAppearance(stats);moons.Settle();}
+                aurora=PlanetAurora.Create(globe);if(aurora)aurora.SetAppearance(stats);
             }
             SphereGlow.Create(stage.transform,definition,1.65f,layer);
             var symbol = new GameObject("Sphere icon"); symbol.layer = layer;

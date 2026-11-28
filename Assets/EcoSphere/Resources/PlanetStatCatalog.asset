@@ -616,6 +616,13 @@ MonoBehaviour:
     colors: []
     atmosphereColor: {r: 1, g: 1, b: 1, a: 1}
     atmosphereStrength: 0
+  - element: 60
+    effects:
+    - stat: 23
+      amount: 1
+    colors: []
+    atmosphereColor: {r: 1, g: 1, b: 1, a: 1}
+    atmosphereStrength: 0
   responses:
   - stat: 0
     contributionForFullEffect: 1
@@ -684,6 +691,9 @@ MonoBehaviour:
     contributionForFullEffect: 0.45
     negativeContributionForFullEffect: 0.45
   - stat: 22
+    contributionForFullEffect: 0.45
+    negativeContributionForFullEffect: 0.45
+  - stat: 23
     contributionForFullEffect: 0.45
     negativeContributionForFullEffect: 0.45
   colorResponses:

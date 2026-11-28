@@ -141,6 +141,11 @@ namespace EcoSphere.Editor
                 description = "Bends the paths of passing shots toward itself, pulling harder the more gravity is gathered together.",
                 contributions = new[] { C(ElementId.Gravity,3), C(ElementId.Void,1) },
                 extra = d => { d.fieldStrength = .25f; d.fieldRange = 3.5f; d.fieldGroupBonus = .5f; } },   // pulls every shot, harder in groups
+            new SphereSeed { id = SphereIds.Magnet, label = "Magnet", element = ElementId.Magnet, color = new Color32(58,79,208,255), category = SphereCategory.Forces, voice = "magnetosphere",
+                description = "Pushes away anything without metal in it, and lights the planet's poles with shimmering auroras.",
+                contributions = new[] { C(ElementId.Magnet,2), C(ElementId.Metal,1) }, unallocated = 1,
+                // A mild push (a straight shot at a lone magnet still connects) that grows quickly in groups; Metal shots pass freely.
+                extra = d => { d.fieldStrength = -.15f; d.fieldRange = 3f; d.fieldGroupBonus = 1f; d.fieldIgnoresShotsContributing.Add(ElementId.Metal); } },
             new SphereSeed { id = SphereIds.Core, label = "Core", element = ElementId.Core, color = new Color32(163,64,255,255), role = SphereRole.Core, extra = d => d.unlit = true },
         };
 
