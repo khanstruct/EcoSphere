@@ -27,3 +27,4 @@ MonoBehaviour:
   fadeSeconds: 0.4
   darkness: 1
   cycle: 2
+  darkenSound: {fileID: 8300000, guid: 4b9b5bf93f4cd9e4e9d2ba08b80807b4, type: 3}

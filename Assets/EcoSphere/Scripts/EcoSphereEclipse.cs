@@ -16,7 +16,7 @@ namespace EcoSphere
         internal bool EclipseBlind => eclipseBlindTurn;
         // The level sun's depth, shared with its layout (PositionLevelSun): in front of the shade while it shows.
         float LevelSunZ => eclipseShade && eclipseShade.enabled ? EclipsedSunDepth : LevelSunDepth;
-        bool eclipseBlindTurn;
+        bool eclipseBlindTurn, eclipseDark;
 
         void ApplyEclipse()
         {
@@ -47,6 +47,8 @@ namespace EcoSphere
             if (!eclipse) return;
             if (ready) eclipseBlindTurn = eclipse.IsBlind(shots);
             bool dark = eclipseBlindTurn && !complete && !failed;
+            if (dark && !eclipseDark && levelAudio) levelAudio.PlayEffect(eclipse.darkenSound);
+            eclipseDark = dark;
             EclipseDarkness = Mathf.MoveTowards(EclipseDarkness, dark ? 1 : 0, Time.deltaTime / eclipse.fadeSeconds);
             float amount = Mathf.SmoothStep(0, 1, EclipseDarkness);
             eclipseShade.enabled = amount > .001f;

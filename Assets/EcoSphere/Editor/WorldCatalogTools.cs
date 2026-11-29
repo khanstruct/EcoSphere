@@ -26,12 +26,14 @@ namespace EcoSphere.Editor
             AddWorld(catalog, "genesis-alpha", "Genesis Alpha", "Tutorial1", 0, 2, true, 1000000);
             // Genesis Beta teaches the natural Stone discovery only, so it awards no recipes.
             AddWorld(catalog, "genesis-beta", "Genesis Beta", "FirstLight", 1, 3, false, 3000000);
-            EclipseTools.Seed(catalog);   // before any step that validates the whole catalog
+            // Seeds come before any step that validates the whole catalog, so new fields are relinked first.
+            EclipseTools.Seed(catalog);
+            HiveTools.Seed(catalog, InfestationTools.EnsureModifier(catalog));   // Alien Egg / Alien Hive share the infestation species
             ClimateModifierTools.Configure(catalog);   // Close to the Sun and Far From the Sun
             AddModifier(catalog, "continuous-rotation", "Continuous Rotation", "The cluster rotates throughout play.", "continuous-rotation-v1.png");
-            InfestationTools.EnsureModifier(catalog);
             AnomalyTools.Configure(catalog);
             EclipseTools.Validate();
+            HiveTools.Validate();
             catalog.ratingStar=AssetDatabase.LoadAssetAtPath<Sprite>("Assets/EcoSphere/Art/UI/world-rating-star-v1.png");
             if(string.IsNullOrWhiteSpace(catalog.proceduralGameplayScene))catalog.proceduralGameplayScene=WorldLevels.ProceduralSceneName;
             EditorUtility.SetDirty(catalog); AssetDatabase.SaveAssets();

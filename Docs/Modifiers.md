@@ -18,8 +18,8 @@ The planned order of work:
 | --- | --- | --- | --- | --- | --- |
 | Black Hole | System | A system with a black hole in place of its sun. It changes the chance of other level modifiers in that system; which ones is undecided. | Black Hole anomaly: Gravity + Gravity | discovery image `Art/Suns/black-hole-sprite-v1.png`; no modifier icon yet | Not built |
 | Alien Infestation | Level | Aliens infest some spheres; attaching beside an alien removes it. A 15% chance on each new procedural world once Alien Life is discovered (no fixed slot). | Alien Life anomaly: Life + Void | `alien-infestation-v3` | Built, unlockable |
-| Alien Hive | Level | Like Alien Infestation, but new aliens keep spawning during play; the spawning mechanic is undecided. | Alien Egg anomaly: Reptile + Void (discovery image `Art/Creatures/alien-egg-v1.png`) | `alien-hive-v1` | Not built |
-| Eclipse | Level | From the second shot, every other shot is blind: the board and background fade to black, the sun shows only its corona and the planet takes its night look; the cannon, ammo, chamber, aim line and UI stay visible. Light returns once the blind shot resolves. 15% per new world once unlocked, only in systems whose sun is a star (any color; never a Black Hole or other non-star sun). | Eclipse anomaly: Sunlight + Moon | `eclipse-v4` | Built |
+| Alien Hive | Level | Starts with 3-5 aliens, and an egg replaces the core. Each shot opens it further: closed, open (red eyes blink inside), wide open with an alien on it; the next shot the alien leaps onto a random sphere and the egg closes. A shot that settles beside the core closes the egg and knocks off a waiting alien. 15% per new world once unlocked. | Alien Egg anomaly: Reptile + Void (discovery image `Art/Creatures/alien-egg-v1.png`) | `alien-hive-v1` | Built |
+| Eclipse | Level | From the second shot, every other shot is blind: the board and background fade to black, the sun shows only its corona and the planet takes its night look; the cannon, ammo, chamber, aim line and UI stay visible. Light returns once the blind shot resolves. `eclipse.mp3` plays as the screen starts to fade. 15% per new world once unlocked, only in systems whose sun is a star (any color; never a Black Hole or other non-star sun). | Eclipse anomaly: Sunlight + Moon | `eclipse-v4` | Built |
 | Close to the Sun | Level | The two levels nearest the sun (slots 0–1, bottom of the System screen), filled from the nearest: 35% on the nearest, and the second only if the nearest has it (about 12%). Heats up 1.5× as easily and cools 0.6× as easily. Star systems only. | Natural (no anomaly, for now) | `close-to-sun-v1` | Built |
 | Far From the Sun | Level | The two levels farthest from the sun (the last two slots, top of the System screen), filled from the farthest: 35% on the farthest, and the next only if the farthest has it (about 12%). Cools 1.5× as easily and heats 0.6× as easily. Star systems only. | Natural (no anomaly, for now) | `far-from-sun-v2` | Built |
 | Continuous Rotation | Level | The cluster rotates throughout play. Never on the same world as Stationary. | Undecided | `continuous-rotation-v1` | Placeholder (hidden) |
@@ -45,7 +45,6 @@ The planned order of work:
 
 - Which level modifiers a Black Hole system makes more or less likely, and by how much.
 - How Close/Far From the Sun, Continuous Rotation, Stationary and Limited Shots are unlocked.
-- Alien Hive: how new aliens spawn during play (it builds on Alien Infestation's rules).
 
 ## Alien Infestation (done)
 
@@ -54,11 +53,16 @@ The planned order of work:
 - **Setup screen text:** "Aliens have infested some spheres. An infested sphere can't be matched until you knock its alien off by attaching a sphere beside it."
 - **Chance:** 15% per new procedural world after the discovery. With four or five generated worlds per system, roughly every other system has one infested world. Predefined (Genesis) worlds never get it.
 
-## Alien Hive (planned)
+## Alien Hive (done)
 
 - **Anomaly:** Alien Egg, discovered when Reptile and Void lead a completed world, shown with `alien-egg-v1`.
-- **Discovery text (draft):** "You've discovered an alien egg. These creatures are breeding, and some worlds you discover may contain a hive."
-- **Modifier:** Alien Hive (`alien-hive-v1`). It plays like Alien Infestation, and new aliens spawn during play by a mechanic still to be decided.
+- **Discovery text:** "You've discovered an alien egg. These creatures are breeding, and some worlds you discover may contain a hive."
+- **Modifier text:** "An alien hive has replaced this world's core. Its egg opens a little with each shot, then hatches an alien onto the cluster. Land a sphere beside the egg to close it and knock off any alien waiting on it."
+- **Aliens:** the Alien Infestation species (art, animation, sounds and knock-off rules), 3-5 at the start instead of 8-12. A world with both modifiers uses the infestation's count.
+- **Egg cycle (per turn, after the shot resolves):** closed (`alien-egg-top-v1`), open (`alien-egg-top-open-v1`, two red eyes inside that blink every few seconds), wide open (`alien-egg-top-wide-open-v1`, an alien waiting on it), then the alien leaps onto a random uninfested sphere and the egg closes. With no sphere to land on, the alien leaves.
+- **Sounds:** `egg-hatch` each time the egg changes stage (including being struck shut); `alien-crawl` when the hatched alien moves onto a sphere beside the egg (it crawls, without a hop); `alien-leap` when it leaps to a sphere farther away.
+- **Hitting the core:** a shot that settles beside the core strikes the egg. It closes at once, a waiting alien is knocked off (alien hit sound), and the egg doesn't advance at the end of that turn.
+- **Chance:** 15% per new procedural world after the discovery.
 
 ## Close to / Far From the Sun (done)
 

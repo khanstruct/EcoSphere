@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f08a1b6b5def4b642ae1b7a62a32362a, type: 3}
+  m_Name: alien-hive
+  m_EditorClassIdentifier: Assembly-CSharp::EcoSphere.HiveModifierDefinition
+  id: alien-hive
+  displayName: Alien Hive
+  description: An alien hive has replaced this world's core. Its egg opens a little with each shot, then hatches an alien onto the cluster. Land a sphere beside the egg to close it and knock off any alien waiting on it.
+  icon: {fileID: 21300000, guid: 9c51b5b56ed8beb4581bf25047fe7cb2, type: 3}
+  proceduralChance: 0.15
+  guaranteedSystem: 0
+  guaranteedSlot: 0
+  placement: 0
+  requiresStar: 0
+  placementSlots: 2
+  unlockedBy: {fileID: 11400000, guid: 997882add45113b42aadd2d2b15403d3, type: 2}
+  aliens: {fileID: 11400000, guid: a077c671175e0d24ea5120f1afa5fe64, type: 2}
+  minimumInfested: 3
+  maximumInfested: 5
+  closedEgg: {fileID: 21300000, guid: 81c3b12ad0f2f53438280aa1ec6649ab, type: 3}
+  openEgg: {fileID: 21300000, guid: 3467088deda3e5846869bff1b6e03a44, type: 3}
+  wideOpenEgg: {fileID: 21300000, guid: f24073c9601ca1545a338992a62de2a7, type: 3}
+  eggCanvasFraction: 0.7
+  eyeColor: {r: 1, g: 0.12, b: 0.06, a: 1}
+  eyeSize: 0.07
+  eyeSpacing: 0.16
+  blinkInterval: 3
+  blinkVariation: 0.4
+  blinkSeconds: 0.14
+  leapSeconds: 0.5
+  stageSound: {fileID: 8300000, guid: e545612c1c5190840a294fd637554660, type: 3}
+  crawlSound: {fileID: 8300000, guid: 67767e062516ead46a6226c7da1780d0, type: 3}
+  leapSound: {fileID: 8300000, guid: d7577c6d999e8d04fa098213370a8bed, type: 3}

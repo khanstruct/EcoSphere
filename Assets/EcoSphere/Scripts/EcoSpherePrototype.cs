@@ -94,6 +94,7 @@ namespace EcoSphere
             ApplyInfestation();
             if (planet) planet.GetComponent<PlanetSurface>().SetClimate(PlanetClimate.For(preparedWorld));   // Close to / Far From the Sun
             ApplyEclipse();
+            ApplyHive();
             LoadNext();
             if (levelLayout==LevelLayout.FirstTutorial && (!smoke || FirstTutorialTesting)) ShowTutorial(0);
             else if (StoneTutorial && (!smoke || TutorialTesting)) ShowTutorial(2);
@@ -173,7 +174,7 @@ namespace EcoSphere
                 sphereMaterials.Add(definition.id, material);
             }
             cluster = new GameObject("Rotating hex cluster").transform; cluster.position = center;
-            MakeSphere("Black hole core", -1, cluster, Vector3.zero);
+            coreSphere = MakeSphere("Black hole core", -1, cluster, Vector3.zero);
             halo = SpritePart("Pulsing core halo", coreHalo, cluster, new Vector3(0, 0, .6f), 1.8f * VisualScale, -1).transform;
             // Keep the receiving world's existing framing; its surface rotates independently.
             var globe = GameObject.CreatePrimitive(PrimitiveType.Sphere); globe.name = "Receiving planet";
@@ -464,6 +465,7 @@ namespace EcoSphere
             foreach (var offset in BoardRules.Directions) RotateLaserContact(chosen + offset);
             var cleansedInfestation=ClearAdjacentInfestations(chosen);
             StrikeAdjacentDeflectors(chosen, loadedType);   // crystals beside the landing cell crack (or break) too
+            StrikeHiveIfAdjacent(chosen);   // beside the core: the hive egg closes and loses a waiting alien
             // Even a would-be match loses immediately if its attached position touches an obstacle.
             if (CheckGameOver()) return;
             resolutionSpherePoints.Clear();
@@ -594,6 +596,7 @@ namespace EcoSphere
                 yield return CompleteWorld();
                 yield break;
             }
+            yield return AdvanceHive();
             LoadNext();
         }
 

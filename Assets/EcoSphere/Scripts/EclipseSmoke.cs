@@ -19,28 +19,25 @@ namespace EcoSphere
             while(!ready || armBusy)yield return null;
             yield return new WaitForSeconds(.3f);
             Expect(EclipseDarkness==0 && !eclipseShade.enabled && nightDim()==0,"the first shot is taken in daylight");
-            CaptureEclipse("Eclipse-day.png");
+            CaptureGameplay("Eclipse-day.png");
+            int darkenings=0;void Count(AudioClip clip){if(clip==eclipse.darkenSound)darkenings++;}
+            levelAudio.EffectPlayed+=Count;
             yield return Shoot();
+            Expect(darkenings==1,"the eclipse sound plays as the screen fades to darkness");
             Expect(shots==1 && EclipseBlind && EclipseDarkness>=1 && eclipseShade.enabled && eclipseShadeMaterial.GetFloat("_Darkness")>=eclipse.darkness-.001f,"after the first shot resolves, the next shot is blind");
             Expect(levelSun && Mathf.Approximately(levelSun.sharedMaterial.GetFloat("_Eclipse"),1) && levelSun.transform.position.z<EclipseShadeDepth && eclipseShade.sortingOrder<levelSun.sortingOrder,"the sun's disc goes black, with the sun in front of the shade so its corona shows");
             Expect(planet.position.z<EclipseShadeDepth-4 && nightDim()>0,"the planet stays in front of the shade, darkened to the night look");
             Expect(loaded && loaded.activeInHierarchy && aim.enabled && loaded.transform.position.z<EclipseShadeDepth,"the cannon, loaded sphere and aim line stay visible");
-            CaptureEclipse("Eclipse-blind.png");
+            CaptureGameplay("Eclipse-blind.png");
             Expect(levelSun.transform.position.z<EclipseShadeDepth,"the sun stays in front of the shade through a layout refit");
             yield return Shoot();
+            Expect(darkenings==1,"no eclipse sound as the light returns");
+            levelAudio.EffectPlayed-=Count;
             Expect(shots==2 && !EclipseBlind && EclipseDarkness==0 && !eclipseShade.enabled && nightDim()==0 && Mathf.Approximately(planet.position.z,planetDepth),
                 "once the blind shot resolves, the next shot is in daylight again");
             yield return Shoot();
             Expect(shots==3 && EclipseBlind && eclipseShade.enabled,"every other shot is blind");
             Debug.Log("ECOSPHERE_ECLIPSE: day, blind, day, blind across real shots");
-        }
-        void CaptureEclipse(string file)
-        {
-            var target=new RenderTexture(900,1600,24);target.Create();SetPreviewTarget(target);RenderPresentation();
-            var old=RenderTexture.active;RenderTexture.active=target;
-            var pixels=new Texture2D(900,1600,TextureFormat.RGB24,false);pixels.ReadPixels(new Rect(0,0,900,1600),0,0);pixels.Apply();
-            File.WriteAllBytes(Path.Combine(Application.dataPath,"../Logs/"+file),pixels.EncodeToPNG());
-            RenderTexture.active=old;SetPreviewTarget(null);target.Release();Destroy(target);Destroy(pixels);
         }
     }
 

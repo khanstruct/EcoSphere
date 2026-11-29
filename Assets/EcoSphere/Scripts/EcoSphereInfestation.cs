@@ -13,24 +13,43 @@ namespace EcoSphere
         {
             if(preparedWorld==null)return;
             foreach(var modifier in preparedWorld.ModifierDefinitions)
-                if(modifier is InfestationModifierDefinition definition){infestation=definition;break;}
+            {
+                if(modifier is InfestationModifierDefinition definition)infestation=definition;
+                if(modifier is HiveModifierDefinition hiveDefinition)hive=hiveDefinition;
+            }
+            // A hive brings the same species: its aliens use the infestation's look, sounds and rules, starting fewer
+            // (an infestation's own count wins when a world has both).
+            if(hive){hive.Validate();if(!infestation){infestation=hive.aliens;startingAliens=(hive.minimumInfested,hive.maximumInfested);}}
             if(!infestation)return;
             infestation.Validate();infestation.hitAudio.LoadAudioData();
-            InfestationRules.Populate(board,infestation,preparedWorld.seed);
+            if(startingAliens==null)startingAliens=(infestation.minimumInfested,infestation.maximumInfested);
+            InfestationRules.Populate(board,startingAliens.Value.minimum,startingAliens.Value.maximum,preparedWorld.seed);
             foreach(var cell in board.Infested)CreateAlien(cell);
         }
-        void CreateAlien(Vector2Int cell)
+        (int minimum,int maximum)? startingAliens;
+        void CreateAlien(Vector2Int cell)=>AdoptAlien(cell,MakeAlien(visuals[cell].transform,AlienOrder(cell)));
+        // Stable per-host priority prevents bounds changes during frame swaps from reordering neighbors.
+        int AlienOrder(Vector2Int cell)=>100+(InitialRings-cell.y)*(InitialRings*2+1)+cell.x+InitialRings;
+        // An animated alien of the level's species sitting on host (a sphere, or the hive egg).
+        GameObject MakeAlien(Transform host,int order)
         {
-            var go=new GameObject("Alien infestation");go.transform.SetParent(visuals[cell].transform,false);
+            var go=new GameObject("Alien infestation");go.transform.SetParent(host,false);
             go.transform.localPosition=new Vector3(0,0,-.32f);
             var renderer=go.AddComponent<SpriteRenderer>();renderer.sprite=infestation.alienSprite;renderer.sharedMaterial=infestation.overlayMaterial;
-            // Stable per-host priority prevents bounds changes during frame swaps from reordering neighbors.
-            renderer.sortingOrder=100+(InitialRings-cell.y)*(InitialRings*2+1)+cell.x+InitialRings;
+            renderer.sortingOrder=order;
             // Canvas has a host-centered pivot; it extends beyond the upper half of the sphere.
             float canvasWidth=renderer.sprite.rect.width/renderer.sprite.pixelsPerUnit;
             go.transform.localScale=Vector3.one*(Radius*2/.70f/canvasWidth*infestation.alienScale);
             var appearance=go.AddComponent<InfestedSphereVisual>();appearance.view=view;
             appearance.InitializeAnimation(infestation,alienAnimationRandom);
+            return go;
+        }
+        // Seats an alien on the sphere at cell; the cell must already be in board.Infested.
+        void AdoptAlien(Vector2Int cell,GameObject go)
+        {
+            go.name="Alien infestation";go.transform.SetParent(visuals[cell].transform,false);go.transform.localPosition=new Vector3(0,0,-.32f);
+            go.GetComponent<SpriteRenderer>().sortingOrder=AlienOrder(cell);
+            var appearance=go.GetComponent<InfestedSphereVisual>();
             if(infestation.showHostMarker)
             {
                 var marker=new GameObject("Infestation host marker");marker.transform.SetParent(visuals[cell].transform,false);
@@ -61,8 +80,13 @@ namespace EcoSphere
             if(!board.Infested.Remove(cell))return;
             if(struck && levelAudio)levelAudio.AlienHit(infestation.hitAudio);
             if(!aliens.TryGetValue(cell,out var alien))return;
+            aliens.Remove(cell);Escape(alien);
+        }
+        // Sends an alien object off the board (knocked off a sphere or the hive egg).
+        void Escape(GameObject alien)
+        {
             var appearance=alien.GetComponent<InfestedSphereVisual>();appearance.ClearMarker();appearance.StopAnimation();
-            aliens.Remove(cell);StartCoroutine(AlienEscape(alien));
+            StartCoroutine(AlienEscape(alien));
         }
         IEnumerator AlienEscape(GameObject alien)
         {

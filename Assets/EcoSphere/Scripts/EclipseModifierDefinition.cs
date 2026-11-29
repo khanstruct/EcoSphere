@@ -12,13 +12,14 @@ namespace EcoSphere
         [Min(.01f), Tooltip("Seconds to fade to and from darkness.")] public float fadeSeconds = .4f;
         [Range(0, 1), Tooltip("How dark the eclipse gets (1 = fully black).")] public float darkness = 1;
         [Min(1), Tooltip("Shots per cycle: 2 makes every other shot blind, starting with the second.")] public int cycle = 2;
+        [Tooltip("Played as the screen starts to fade into darkness.")] public AudioClip darkenSound;
         public override bool HasGameplay => true;
         // Shots already fired (0 before the first): the shot about to be fired is blind when it is the cycle's last.
         public bool IsBlind(int shotsFired) => shotsFired % cycle == cycle - 1;
         public override void Validate()
         {
             base.Validate();
-            if (!shadeMaterial || darkness <= 0 || cycle < 2) throw new System.InvalidOperationException("Invalid eclipse modifier: " + name);
+            if (!shadeMaterial || !darkenSound || darkness <= 0 || cycle < 2) throw new System.InvalidOperationException("Invalid eclipse modifier: " + name);
         }
     }
 }

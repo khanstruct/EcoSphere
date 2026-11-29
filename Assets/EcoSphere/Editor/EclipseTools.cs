@@ -8,6 +8,7 @@ namespace EcoSphere.Editor
     {
         const string Icon = "Assets/EcoSphere/Art/UI/Modifiers/eclipse-v4.png";
         const string ModifierPath = "Assets/EcoSphere/Data/Worlds/Modifiers/eclipse.asset";
+        const string Sound = "Assets/EcoSphere/Audio/eclipse.mp3";
         const string ShadePath = "Assets/EcoSphere/Art/Effects/eclipse-shade.mat";
         public const string AnomalyText = "The moon has slipped in front of the sun. From now on, some worlds you discover may fall into darkness during an eclipse.";
         public const string ModifierText = "An eclipse darkens this world every other shot. You'll have to fire blind and remember where everything was.";
@@ -33,6 +34,7 @@ namespace EcoSphere.Editor
                 AssetDatabase.CreateAsset(modifier, ModifierPath);
             }
             if (!modifier.shadeMaterial) { modifier.shadeMaterial = shade; EditorUtility.SetDirty(modifier); }
+            if (!modifier.darkenSound) { modifier.darkenSound = AssetDatabase.LoadAssetAtPath<AudioClip>(Sound); EditorUtility.SetDirty(modifier); }
             if (!catalog.proceduralModifiers.Contains(modifier)) catalog.proceduralModifiers.Add(modifier);
             EditorUtility.SetDirty(catalog); AssetDatabase.SaveAssets();
         }
@@ -46,7 +48,7 @@ namespace EcoSphere.Editor
                 "the Eclipse anomaly is Sunlight + Moon, shown with the eclipse image");
             var modifier = catalog.Modifier("eclipse") as EclipseModifierDefinition;
             Expect(modifier && modifier.HasGameplay && modifier.unlockedBy == anomaly && modifier.proceduralChance > 0 && modifier.shadeMaterial &&
-                modifier.shadeMaterial.shader.name == "EcoSphere/Eclipse Shade" && modifier.icon && modifier.icon.texture.width <= 256,
+                modifier.shadeMaterial.shader.name == "EcoSphere/Eclipse Shade" && modifier.darkenSound && modifier.darkenSound.name == "eclipse" && modifier.icon && modifier.icon.texture.width <= 256,
                 "the Eclipse modifier is unlocked by the anomaly, with its shade material and icon");
             StarRequirementTools.Validate(catalog, modifier);
             Expect(!modifier.IsBlind(0) && modifier.IsBlind(1) && !modifier.IsBlind(2) && modifier.IsBlind(3), "the first shot is normal, then every other shot is blind");
