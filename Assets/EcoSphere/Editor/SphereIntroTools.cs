@@ -25,6 +25,10 @@ namespace EcoSphere.Editor
             SphereCatalogTools.ConfigureCrystalDamage();
             // Spirit lost its recipe and now occurs naturally.
             SphereCatalogTools.SeedNaturalWeight(SphereIds.Spirit);
+            // Mountain, Wind and Fish now lead their own spheres (2 of their namesake), so their recipes can be reached.
+            SphereCatalogTools.ReseedSphere(SphereIds.Mountain,ElementId.Mountain);
+            SphereCatalogTools.ReseedSphere(SphereIds.Wind,ElementId.Wind);
+            SphereCatalogTools.ReseedSphere(SphereIds.Fish,ElementId.Fish);
             // Profiles first: the color and city light checks below sample them.
             var planetStats=PlanetStatCatalog.Current;planetStats.EnsureProfiles();planetStats.SeedForest();
             // Mountain lifts the land well above the sea (Stone only roughens it): negative SurfaceWater lowers the sea level, plus rugged peaks.
@@ -49,6 +53,7 @@ namespace EcoSphere.Editor
             ConfigureCrumble();
             SphereCatalogTools.Validate();
             PlanetStatChecks.Validate();
+            ProgressionTools.Validate();   // every sphere reachable in normal play
         }
 
         const string CrumbleMaterialPath = "Assets/EcoSphere/Art/Effects/sphere-crumble.mat";

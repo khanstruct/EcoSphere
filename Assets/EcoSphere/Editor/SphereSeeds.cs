@@ -86,7 +86,7 @@ namespace EcoSphere.Editor
                 contributions = new[] { C(ElementId.Forest,2), C(ElementId.Plant,1), C(ElementId.Water,1) } },
             new SphereSeed { id = SphereIds.Fish, label = "Fish", element = ElementId.Fish, color = new Color32(247,107,13,255), category = SphereCategory.Life, voice = "biosphere",
                 description = "Fills the seas with life, though that life can only flourish as far as the planet's water allows.",
-                contributions = new[] { Capped(ElementId.Life,2,ElementId.Water), C(ElementId.Water,1), C(ElementId.Fish,1) } },
+                contributions = new[] { C(ElementId.Fish,2), Capped(ElementId.Life,1,ElementId.Water), C(ElementId.Water,1) } },   // Fish leads its own sphere
             new SphereSeed { id = SphereIds.Sand, label = "Sand", element = ElementId.Sand, color = new Color32(250,222,155,255), voice = "lithosphere",
                 description = "Shifting and restless: whenever a shot makes no match, the outermost sand slips away.",
                 contributions = new[] { C(ElementId.Sunlight,1), C(ElementId.Sand,2) }, unallocated = 1,
@@ -99,14 +99,14 @@ namespace EcoSphere.Editor
                 contributions = new[] { C(ElementId.Metal,2) }, unallocated = 2, naturalWeight = 1 },
             new SphereSeed { id = SphereIds.Wind, label = "Wind", element = ElementId.Wind, color = new Color32(220,214,245,255), category = SphereCategory.Weather, voice = "atmosphere",
                 description = "Sets the skies in motion, stirring up the planet's weather.",
-                contributions = new[] { C(ElementId.Wind,1), C(ElementId.Air,2) }, unallocated = 1 },
+                contributions = new[] { C(ElementId.Wind,2), C(ElementId.Air,1) }, unallocated = 1 },   // Wind leads its own sphere
             new SphereSeed { id = SphereIds.Lava, label = "Lava", element = ElementId.Lava, color = new Color32(204,42,20,255), voice = "pyrosphere",
                 description = "Molten rock wells up from below, heating the world and shaking its ground awake.",
                 contributions = new[] { C(ElementId.Lava,2), C(ElementId.Fire,1) }, unallocated = 1,
                 extra = d => { d.unlit = true; d.glowColor = new Color32(255,120,30,255); d.glowStrength = .35f; } },   // molten: lights itself
             new SphereSeed { id = SphereIds.Mountain, label = "Mountain", element = ElementId.Mountain, color = new Color32(168,147,214,255), voice = "lithosphere",
                 description = "Thrusts the land up into towering peaks.",
-                contributions = new[] { C(ElementId.Mountain,1), C(ElementId.Stone,2) }, unallocated = 1,
+                contributions = new[] { C(ElementId.Mountain,2), C(ElementId.Stone,1) }, unallocated = 1,   // Mountain leads its own sphere
                 extra = d => d.surfaceTint = new Color32(255,222,255,255) },   // Stone's surface in pale purple
             // No Obsidian element: it adds Stone and Void, so it has no namesake.
             new SphereSeed { id = SphereIds.Obsidian, label = "Obsidian", element = SphereDefinition.NoNamesake, color = new Color32(35,28,46,255), voice = "lithosphere",

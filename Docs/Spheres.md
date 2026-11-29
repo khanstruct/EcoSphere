@@ -9,7 +9,7 @@ Each definition has a stable integer ID, explicit namesake element, category, di
 | Sphere | ID | Default contribution | Role |
 | --- | --- | --- | --- |
 | Core | -1 | Core: 1 | Structural, never collected or selected |
-| Ice | 0 | Water: 1, Ice: 2, Null: 1 | Element |
+| Ice | 0 | Water: 1, Ice: 2, Null: 1 | Element; Void + Stone recipe |
 | Sunlight | 1 | Fire: 1, Sunlight: 2, Null: 1 | Element |
 | Laser | 2 | Laser: 1 | Powerup; does not match or enter ordinary ammo |
 | Stone | 3 | Stone: 3, Null: 1 | Element |
@@ -19,20 +19,20 @@ Each definition has a stable integer ID, explicit namesake element, category, di
 | Plant Life | 7 | Life: 1, Plant: 2, Null: 1 | Element; DEV available, normal locked |
 | Life | 8 | Life: 3, Null: 1 | Element; DEV available, Water + Mud recipe |
 | Mud | 9 | Water: 1, Stone: 1, Mud: 2 | Element; DEV available, Stone + Water recipe |
-| Air | 10 | Air: 3, Null: 1 | Element; DEV available |
+| Air | 10 | Air: 3, Null: 1 | Element; DEV available, Fire + Sunlight recipe |
 | Crystal | 11 | Stone: 1, Magic: 1, Crystal: 2 | Element; faceted crystal shape, DEV available, Stone + Magic recipe |
 | Civilization | 12 | Human: 1, Civilization: 2 (capped by Human), Null: 1 | Element; sandstone #E8B772, technology category, politosphere voice, DEV available, Human + Tools or Human + Livestock recipes |
 | Magic | 13 | Magic: 3, Void: 1 | Element; turquoise #35CBB6, Beyond category, arcanosphere voice, DEV available, Human + Void or Forest + Spirit recipes |
-| Technology | 14 | Civilization: 1, Technology: 2, Null: 1 | Element; electric blue #0D98ED, Technology category, technosphere voice, DEV available, no recipe yet |
+| Technology | 14 | Civilization: 1, Technology: 2, Null: 1 | Element; electric blue #0D98ED, Technology category, technosphere voice, DEV available, Tools + Lightning recipe |
 | Spirit | 15 | Magic: 1, Spirit: 2, Void: 1 | Element; mint #A8E6C2, Beyond category, ectosphere voice, DEV available, no recipe; occurs naturally (at most one natural sphere per system) |
 | Forest | 16 | Forest: 2, Plant: 1, Water: 1 | Element; forest green #1F6B2A, Life category, florasphere voice, DEV available, Plant + Plant recipe |
-| Fish | 17 | Life: 2 (capped by Water), Water: 1, Fish: 1 | Element; orange #F76B0D, Life category, biosphere voice, Water's surface with the v2 fish icon, DEV available, Life + Water recipe |
+| Fish | 17 | Fish: 2, Life: 1 (capped by Water), Water: 1 | Element; orange #F76B0D, Life category, biosphere voice, Water's surface with the v2 fish icon, DEV available, Life + Water recipe |
 | Sand | 18 | Sunlight: 1, Sand: 2, Null: 1 | Element; pale yellow #FADE9B, Basic category, lithosphere voice, erodes on a miss (sandfall), DEV available, Wind + Stone recipe |
 | Bird | 19 | Bird: 2, Life: 1 (capped by Air), Air: 1 | Element; sky blue #78BEF5, Life category, biosphere voice, feather surface with the v2 bird icon, DEV available, Life + Air or Life + Wind recipes |
 | Metal | 20 | Metal: 2, Null: 2 | Element; dark gray #5A6170, Basic category, ferrosphere voice, DEV available, Lava + Stone recipe; occurs naturally |
-| Wind | 21 | Wind: 1, Air: 2, Null: 1 | Element; pale lavender-white #DCD6F5, Weather category, atmosphere voice, DEV available, Air + Air or Sunlight + Air recipes |
+| Wind | 21 | Wind: 2, Air: 1, Null: 1 | Element; pale lavender-white #DCD6F5, Weather category, atmosphere voice, DEV available, Air + Air or Sunlight + Air recipes |
 | Lava | 22 | Lava: 2, Fire: 1, Null: 1 | Element; deep red-orange #CC2A14, Basic category, pyrosphere voice, self-lit with an orange glow, DEV available, Fire + Stone recipe |
-| Mountain | 23 | Mountain: 1, Stone: 2, Null: 1 | Element; pale purple #A893D6, Basic category, lithosphere voice, Stone's surface tinted pale purple, DEV available, Stone + Stone recipe |
+| Mountain | 23 | Mountain: 2, Stone: 1, Null: 1 | Element; pale purple #A893D6, Basic category, lithosphere voice, Stone's surface tinted pale purple, DEV available, Stone + Stone recipe |
 | Obsidian | 24 | Stone: 2, Void: 2 | Element; near-black #231C2E, Basic category, lithosphere voice, purple glow, no namesake element, DEV available, Lava + Water recipe |
 | Volcano | 25 | Volcano: 1, Mountain: 1, Lava: 2 | Element; amber-orange #F59628, Basic category, lithosphere voice, orange glow, DEV available, Mountain + Lava recipe |
 | Lightning | 26 | Lightning: 2, Air: 1, Null: 1 | Element; blue-white #B0C8FF, Weather category, atmosphere voice, blue glow, DEV available, Air + Fire or Wind + Fire recipes |
@@ -428,3 +428,13 @@ The natural-occurrence smoke (`SphereIntroTools.Smoke -naturalSmoke`) checks the
 - rolls are deterministic and don't reshuffle the rest of generation.
 
 It then plays a real world record: the rolled Spirit stays out of ammo through setup and a real shot, then releases and is discovered as Natural on Results.
+
+## Progression in normal play
+
+A new player starts with Fire and Void, discovers Sunlight in Genesis Alpha (Fire + Void), and finds Stone naturally in Genesis Beta. Metal and Spirit can also occur naturally. A pair recipe needs both elements in a world's top two (see Scoring.md), so an element only helps once some owned sphere gives it as its largest contribution.
+
+- **Foundations from the early elements:** Void + Stone → Ice, Fire + Sunlight → Air, Sunlight + Water → Plant (also Life + Sunlight). Water follows from Ice + Fire, and Life, Mud and the rest from there.
+- **Namesakes lead their spheres:** Mountain (2 Mountain, 1 Stone), Wind (2 Wind, 1 Air) and Fish (2 Fish, 1 Life, 1 Water) give their own element most, so Volcano, Moon, Reptile, Sand, Lightning (via Wind), Bird (via Wind) and Storm can be reached.
+- **Technology:** Tools + Lightning.
+- **Check:** `ProgressionTools.Validate` (run at the end of `SphereIntroTools.Configure`) walks the recipes from the starting set in rounds and fails if any sphere can't be reached. It also warns about recipes with an ingredient that no sphere leads with. Sunlight + Storm → Rainbow is one: Storm gives 2 Wind, 1 Water, 1 Storm. Rainbow is still reachable through Sunlight + Crystal.
+- **Still open:** Void + Void, and some other early pairs, make nothing yet.

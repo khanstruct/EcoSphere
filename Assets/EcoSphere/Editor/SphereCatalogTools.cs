@@ -69,6 +69,12 @@ namespace EcoSphere.Editor
             SeedRecipe(catalog,ElementId.Beast,ElementId.Human,SphereIds.Livestock);
             SeedRecipe(catalog,ElementId.Human,ElementId.Tools,SphereIds.Civilization);
             SeedRecipe(catalog,ElementId.Human,ElementId.Livestock,SphereIds.Civilization);
+            // Foundations reachable from the starting spheres: Ice, Air and Plant had no source.
+            SeedRecipe(catalog,ElementId.Void,ElementId.Stone,SphereIds.Ice);
+            SeedRecipe(catalog,ElementId.Fire,ElementId.Sunlight,SphereIds.Air);
+            SeedRecipe(catalog,ElementId.Sunlight,ElementId.Water,SphereIds.Plant);
+            SeedRecipe(catalog,ElementId.Life,ElementId.Sunlight,SphereIds.Plant);
+            SeedRecipe(catalog,ElementId.Tools,ElementId.Lightning,SphereIds.Technology);
             SeedRecipe(catalog,ElementId.Wind,ElementId.Water,SphereIds.Storm);
             SeedRecipe(catalog,ElementId.Wind,ElementId.Lightning,SphereIds.Storm);
             SeedRecipe(catalog,ElementId.Sunlight,ElementId.Storm,SphereIds.Rainbow);
@@ -295,7 +301,7 @@ namespace EcoSphere.Editor
             var technology=catalog.Get(SphereIds.Technology);
             Expect(technology.namesakeElement==ElementId.Technology && technology.color==(Color)new Color32(13,152,237,255) && technology.category==SphereCategory.Technology && technology.AmmoEligible && !technology.availableAtStart &&
                 technology.ContributionSummary()=="Technology 50% · Civilization 25%" && technology.unallocatedWeight==1 && technology.resourceVoice && technology.resourceVoice.name=="technosphere","Technology identity: electric blue, Technology, 1 Civilization / 2 Technology / 1 Null, technosphere");
-            foreach(var recipe in catalog.recipeBook.recipes)Expect(recipe.output!=technology,"Technology recipe should remain unset for now");
+            foreach(var recipe in catalog.recipeBook.recipes)if(recipe.output==technology)Expect((recipe.first==ElementId.Tools && recipe.second==ElementId.Lightning) || (recipe.first==ElementId.Lightning && recipe.second==ElementId.Tools),"Technology's only recipe is Tools + Lightning");
             var spirit=catalog.Get(SphereIds.Spirit);
             Expect(spirit.namesakeElement==ElementId.Spirit && spirit.color==(Color)new Color32(168,230,194,255) && spirit.category==SphereCategory.Beyond && spirit.AmmoEligible && !spirit.availableAtStart &&
                 spirit.ContributionSummary()=="Spirit 50% · Magic 25% · Void 25%" && spirit.unallocatedWeight==0 && spirit.resourceVoice && spirit.resourceVoice.name=="ectosphere","Spirit identity: mint, Beyond, 1 Magic / 2 Spirit / 1 Void, ectosphere");
@@ -322,8 +328,8 @@ namespace EcoSphere.Editor
             var wind=catalog.Get(SphereIds.Wind);
             Expect(wind.namesakeElement==ElementId.Wind && wind.color==(Color)new Color32(220,214,245,255) && wind.category==SphereCategory.Weather && wind.AmmoEligible && !wind.availableAtStart &&
                 wind.surface && wind.surface.name=="wind-surface-v1" && wind.icon && wind.icon.texture.name=="wind-icon-v1" &&
-                wind.ContributionSummary()=="Air 50% · Wind 25%" && wind.unallocatedWeight==1 && wind.resourceVoice && wind.resourceVoice.name=="atmosphere" && !wind.OccursNaturally,
-                "Wind identity: pale lavender-white, Weather, 1 Wind / 2 Air / 1 Null, atmosphere");
+                wind.ContributionSummary()=="Wind 50% · Air 25%" && wind.unallocatedWeight==1 && wind.resourceVoice && wind.resourceVoice.name=="atmosphere" && !wind.OccursNaturally,
+                "Wind identity: pale lavender-white, Weather, 2 Wind / 1 Air / 1 Null, atmosphere");
             Expect(catalog.recipeBook.TryCombine(ElementId.Air,ElementId.Air,out var windFrom) && windFrom==wind && catalog.recipeBook.TryCombine(ElementId.Air,ElementId.Sunlight,out var windFromSun) && windFromSun==wind,"Air + Air and Sunlight + Air must unlock Wind");
             Expect(catalog.ElementAppearance(ElementId.Wind)==wind && !catalog.elementColors.Exists(entry=>entry.element==ElementId.Wind),"Wind's sphere must supply its element color");
             var lava=catalog.Get(SphereIds.Lava);
@@ -336,8 +342,8 @@ namespace EcoSphere.Editor
             var mountain=catalog.Get(SphereIds.Mountain);
             Expect(mountain.namesakeElement==ElementId.Mountain && mountain.color==(Color)new Color32(168,147,214,255) && mountain.category==SphereCategory.Basic && mountain.AmmoEligible && !mountain.availableAtStart &&
                 mountain.surface==stone.surface && mountain.surfaceTint==(Color)new Color32(255,222,255,255) && mountain.icon && mountain.icon.texture.name=="mountain-icon-v1" &&
-                mountain.ContributionSummary()=="Stone 50% · Mountain 25%" && mountain.unallocatedWeight==1 && mountain.resourceVoice && mountain.resourceVoice.name=="lithosphere",
-                "Mountain identity: pale purple, Basic, Stone's surface tinted pale purple, 1 Mountain / 2 Stone / 1 Null, lithosphere");
+                mountain.ContributionSummary()=="Mountain 50% · Stone 25%" && mountain.unallocatedWeight==1 && mountain.resourceVoice && mountain.resourceVoice.name=="lithosphere",
+                "Mountain identity: pale purple, Basic, Stone's surface tinted pale purple, 2 Mountain / 1 Stone / 1 Null, lithosphere");
             foreach(var other in catalog.spheres)Expect(other==mountain || other.surfaceTint==Color.white,other.displayName+": only Mountain tints its surface for now");
             Expect(catalog.recipeBook.TryCombine(ElementId.Stone,ElementId.Stone,out var mountainFrom) && mountainFrom==mountain,"Stone + Stone must unlock Mountain");
             var mountainProfile=PlanetStatCatalog.Current.elements.Find(x=>x.element==ElementId.Mountain);
@@ -408,6 +414,11 @@ namespace EcoSphere.Editor
             Expect(catalog.recipeBook.TryCombine(ElementId.Forest,ElementId.Mammal,out var beastFrom) && beastFrom.id==SphereIds.Beast,"Mammal + Forest must unlock Beast");
             Expect(catalog.recipeBook.TryCombine(ElementId.Human,ElementId.Mammal,out var livestockFromMammal) && livestockFromMammal.id==SphereIds.Livestock &&
                 catalog.recipeBook.TryCombine(ElementId.Human,ElementId.Beast,out var livestockFromBeast) && livestockFromBeast.id==SphereIds.Livestock,"Mammal + Human and Beast + Human must unlock Livestock");
+            // The foundations and Technology are reachable from the starting spheres (see ProgressionTools).
+            foreach (var (first, second, output) in new[] { (ElementId.Void, ElementId.Stone, SphereIds.Ice), (ElementId.Fire, ElementId.Sunlight, SphereIds.Air),
+                (ElementId.Sunlight, ElementId.Water, SphereIds.Plant), (ElementId.Life, ElementId.Sunlight, SphereIds.Plant), (ElementId.Tools, ElementId.Lightning, SphereIds.Technology),
+                (ElementId.Human, ElementId.Tools, SphereIds.Civilization) })
+                Expect(catalog.recipeBook.TryCombine(second, first, out var made) && made.id == output, first + " + " + second + " must unlock " + catalog.Get(output).displayName);
             // Weather: Storm (Wind + Water or Wind + Lightning) and Rainbow (Sunlight + Storm or Sunlight + Crystal), with a spectrum.
             var storm=catalog.Get(SphereIds.Storm);
             Expect(storm.namesakeElement==ElementId.Storm && storm.color==(Color)new Color32(112,118,130,255) && storm.category==SphereCategory.Weather && storm.AmmoEligible && !storm.availableAtStart &&
@@ -452,8 +463,8 @@ namespace EcoSphere.Editor
             var fish=catalog.Get(SphereIds.Fish);var water=catalog.Get(SphereIds.Water);
             Expect(fish.namesakeElement==ElementId.Fish && fish.color==(Color)new Color32(247,107,13,255) && fish.category==SphereCategory.Life && fish.AmmoEligible && !fish.availableAtStart &&
                 fish.surface==water.surface && fish.icon && fish.icon.texture.name=="fish-icon-v2" &&
-                fish.ContributionSummary()=="Life 50% · Water 25% · Fish 25%" && fish.unallocatedWeight==0 && fish.resourceVoice && fish.resourceVoice.name=="biosphere",
-                "Fish identity: orange, Life, Water's surface with the v2 fish icon, 2 Life / 1 Water / 1 Fish, biosphere");
+                fish.ContributionSummary()=="Fish 50% · Life 25% · Water 25%" && fish.unallocatedWeight==0 && fish.resourceVoice && fish.resourceVoice.name=="biosphere",
+                "Fish identity: orange, Life, Water's surface with the v2 fish icon, 2 Fish / 1 Life / 1 Water, biosphere");
             var fishLife=fish.contributions.Find(entry=>entry.element==ElementId.Life);
             Expect(fishLife.limited && fishLife.limitedBy==ElementId.Water && Mathf.Approximately(fishLife.limitRatio,1) &&
                 !fish.contributions.Exists(entry=>entry.element!=ElementId.Life && entry.limited),"Fish's Life (only) must be capped by the planet's Water");
