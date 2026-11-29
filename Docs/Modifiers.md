@@ -20,8 +20,8 @@ The planned order of work:
 | Alien Infestation | Level | Aliens infest some spheres; attaching beside an alien removes it. A 15% chance on each new procedural world once Alien Life is discovered (no fixed slot). | Alien Life anomaly: Life + Void | `alien-infestation-v3` | Built, unlockable |
 | Alien Hive | Level | Like Alien Infestation, but new aliens keep spawning during play; the spawning mechanic is undecided. | Alien Egg anomaly: Reptile + Void (discovery image `Art/Creatures/alien-egg-v1.png`) | `alien-hive-v1` | Not built |
 | Eclipse | Level | How it works is undecided. | Eclipse anomaly: Moon + Sunlight | `eclipse-v4` | Not built |
-| Close to the Sun | Level | Can appear only on the two levels nearest the sun (the bottom two on the System screen). Opposite of Far From the Sun. | Undecided | `close-to-sun-v1` | Placeholder (hidden) |
-| Far From the Sun | Level | Can appear only on the two levels farthest from the sun (the top two on the System screen). Opposite of Close to the Sun. | Undecided | none yet | Not built |
+| Close to the Sun | Level | The two levels nearest the sun (slots 0–1, bottom of the System screen), filled from the nearest: 35% on the nearest, and the second only if the nearest has it (about 12%). Heats up 1.5× as easily and cools 0.6× as easily. | Natural (no anomaly, for now) | `close-to-sun-v1` | Built |
+| Far From the Sun | Level | The two levels farthest from the sun (the last two slots, top of the System screen), filled from the farthest: 35% on the farthest, and the next only if the farthest has it (about 12%). Cools 1.5× as easily and heats 0.6× as easily. | Natural (no anomaly, for now) | `far-from-sun-v2` | Built |
 | Continuous Rotation | Level | The cluster rotates throughout play. Never on the same world as Stationary. | Undecided | `continuous-rotation-v1` | Placeholder (hidden) |
 | Stationary | Level | Never on the same world as Continuous Rotation. | Undecided | `static-cluster-v1` (assumed) | Not built |
 | Limited Shots | Level | Planned; details undecided. | Undecided | `limited-shots-v1` | Not built |
@@ -58,3 +58,20 @@ The planned order of work:
 - **Anomaly:** Alien Egg, discovered when Reptile and Void lead a completed world, shown with `alien-egg-v1`.
 - **Discovery text (draft):** "You've discovered an alien egg. These creatures are breeding, and some worlds you discover may contain a hive."
 - **Modifier:** Alien Hive (`alien-hive-v1`). It plays like Alien Infestation, and new aliens spawn during play by a mechanic still to be decided.
+
+## Close to / Far From the Sun (done)
+
+- **Type:** `ClimateModifierDefinition`, with `heating` and `cooling` multipliers. `PlanetClimate.For(world)` multiplies together the climate modifiers a world carries. The shared planet-stat evaluation scales each warming temperature contribution by `heating` and each cooling contribution by `cooling`. It's used by the live gameplay planet (`PlanetSurface.SetClimate`, set at level start) and by the saved completion snapshot, so the two agree.
+- **Placement:** a general `WorldModifierDefinition` rule (`placement`: any slot, nearest N or farthest N; `placementSlots`). Slot 0 is nearest the sun. Sun-distance placements fill inward from their edge (`SlotsFromEdge`): each slot still rolls in its usual order, which keeps generation stable, then a pass removes the modifier from any slot whose edge-side neighbour doesn't have it. With five slots, the nearest two and farthest two never overlap, so a world can't carry both. The validation checks this.
+- **Setup text:**
+  - Close: "This world orbits close to its sun. It heats up quickly and cools down slowly."
+  - Far: "This world orbits far from its sun. It cools down quickly and heats up slowly."
+- **Effect (200 of 900 units Fire or Ice, the rest Void):**
+
+  | Composition | Normal | Close | Far |
+  | --- | --- | --- | --- |
+  | Fire | 0.18 | 0.27 | 0.11 |
+  | Ice | −0.22 | −0.13 | −0.33 |
+
+- **Setup:** `ClimateModifierTools` builds both modifiers; the earlier Close to the Sun placeholder became a climate modifier. Unlocks are natural for now; an anomaly can be set later through `unlockedBy`.
+- **Tests:** `ClimateModifierTools.Smoke -climateSmoke` checks that the setup screen lists the modifier, that the live planet uses its climate, and that the saved completion matches. The validation also checks placement and chance over 79 systems.

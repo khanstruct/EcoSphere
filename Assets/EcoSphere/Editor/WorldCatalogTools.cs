@@ -26,7 +26,7 @@ namespace EcoSphere.Editor
             AddWorld(catalog, "genesis-alpha", "Genesis Alpha", "Tutorial1", 0, 2, true, 1000000);
             // Genesis Beta teaches the natural Stone discovery only, so it awards no recipes.
             AddWorld(catalog, "genesis-beta", "Genesis Beta", "FirstLight", 1, 3, false, 3000000);
-            AddModifier(catalog, "close-to-sun", "Close to the Sun", "Sunlight and Fire are more effective.", "close-to-sun-v1.png");
+            ClimateModifierTools.Configure(catalog);   // Close to the Sun and Far From the Sun
             AddModifier(catalog, "continuous-rotation", "Continuous Rotation", "The cluster rotates throughout play.", "continuous-rotation-v1.png");
             InfestationTools.EnsureModifier(catalog);
             AnomalyTools.Configure(catalog);

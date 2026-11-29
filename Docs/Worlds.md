@@ -102,7 +102,7 @@ The sphere scale was subsequently reduced to .96 (1.6 times the original size). 
 - **Generation:** `WorldGeneration` never puts a placeholder on a new world, by procedural chance or guaranteed slot. The procedural roll is still taken, so placeholders never shift the rest of a system's generation (names, seeds, other rolls).
 - **Display:** `WorldRecord.ModifierDefinitions` yields only implemented modifiers. The System badges, the setup screen and gameplay all read it, so a placeholder saved on an older world stays hidden and inactive.
 
-Close to the Sun and Continuous Rotation are placeholders. They stay in the catalog's procedural pool with their icons, but they appear nowhere until each gets its own modifier type with gameplay. Their 25% chances already apply then.
+Continuous Rotation is a placeholder (Close to the Sun has since become a climate modifier; see Modifiers.md). They stay in the catalog's procedural pool with their icons, but they appear nowhere until each gets its own modifier type with gameplay. Their 25% chances already apply then.
 
 `WorldCatalogTools.Validate` checks:
 - 59 generated systems carry no placeholder;

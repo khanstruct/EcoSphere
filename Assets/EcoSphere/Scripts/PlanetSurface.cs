@@ -47,6 +47,9 @@ namespace EcoSphere
             =>PlanetStatCalculator.Influence(elements,ElementId.Water,fullInfluence,dominanceBonus);
         public static float Influence(IReadOnlyList<double> elements,ElementId element,float fullInfluence=250,float dominanceBonus=.25f)
             =>PlanetStatCalculator.Influence(elements,element,fullInfluence,dominanceBonus);
+        // The world's climate modifiers (Close to / Far From the Sun); changing it re-evaluates on the next composition.
+        public PlanetClimate Climate {get;private set;}=PlanetClimate.Neutral;
+        public void SetClimate(PlanetClimate climate){Climate=climate;previousComposition=Array.Empty<double>();appliedCatalog=null;}
         public void ApplyComposition(IReadOnlyList<double> elements)
         {
             var catalog=PlanetStatCatalog.Current;int count=elements?.Count ?? 0;
@@ -55,7 +58,7 @@ namespace EcoSphere
             if(unchanged)return;
             if(previousComposition.Length!=count)previousComposition=new double[count];
             for(int i=0;i<count;i++)previousComposition[i]=ElementComposition.PositiveFinite(elements[i]);
-            PlanetStatCalculator.Evaluate(elements,catalog,Stats);
+            PlanetStatCalculator.Evaluate(elements,catalog,Stats,Climate);
             appliedCatalog=catalog;appliedCatalogRevision=catalog.Revision;EvaluationCount++;
             if(elevationCdf==null)elevationCdf=ElevationDistribution(surface.sharedMaterial);
             TargetSeaLevel=LevelForCoverage(WaterCoverage);compositionDriven=true;

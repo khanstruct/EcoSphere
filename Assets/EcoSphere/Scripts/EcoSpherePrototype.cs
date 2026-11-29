@@ -92,6 +92,7 @@ namespace EcoSphere
             BuildBoard();
             CaptureCompositionBaseline();
             ApplyInfestation();
+            if (planet) planet.GetComponent<PlanetSurface>().SetClimate(PlanetClimate.For(preparedWorld));   // Close to / Far From the Sun
             LoadNext();
             if (levelLayout==LevelLayout.FirstTutorial && (!smoke || FirstTutorialTesting)) ShowTutorial(0);
             else if (StoneTutorial && (!smoke || TutorialTesting)) ShowTutorial(2);

@@ -50,8 +50,18 @@ namespace EcoSphere
                 foreach (var modifier in catalog.proceduralModifiers)
                     // The roll is always taken so locked or placeholder modifiers never shift the rest of generation; only modifiers
                     // with gameplay whose anomaly is unlocked (IsAvailableTo) apply.
-                    if (modifier.proceduralChance>0 && random.NextDouble() < modifier.proceduralChance && modifier.IsAvailableTo(save)) world.modifiers.Add(modifier.id);
+                    if (modifier.proceduralChance>0 && random.NextDouble() < modifier.proceduralChance && modifier.IsAvailableTo(save) && modifier.AllowsSlot(slot, slots.Length)) world.modifiers.Add(modifier.id);
                 slots[slot] = world;
+            }
+            // Sun-distance modifiers fill inward from their edge: once a slot in the chain lacks one, no slot past it keeps it.
+            foreach(var modifier in catalog.proceduralModifiers)
+            {
+                bool chained=true;
+                foreach(int slot in modifier.SlotsFromEdge(slots.Length))
+                {
+                    if(!chained)slots[slot].modifiers.Remove(modifier.id);
+                    else if(!slots[slot].modifiers.Contains(modifier.id))chained=false;
+                }
             }
             foreach(var modifier in catalog.proceduralModifiers)
                 if(modifier.IsAvailableTo(save) && modifier.guaranteedSystem==number && !slots[modifier.guaranteedSlot].modifiers.Contains(modifier.id))

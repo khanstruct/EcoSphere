@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace EcoSphere
@@ -13,6 +14,19 @@ namespace EcoSphere
         public int guaranteedSystem;
         [Min(0),Tooltip("Zero-based world slot for guaranteed placement.")]
         public int guaranteedSlot;
+        public enum SunDistance { AnySlot, NearestSlots, FarthestSlots }
+        [Tooltip("Which of a system's worlds this modifier can appear on, by distance from the sun (slot 0 is nearest).")]
+        public SunDistance placement = SunDistance.AnySlot;
+        [Min(1),Tooltip("How many of the nearest or farthest slots qualify.")] public int placementSlots = 2;
+        public bool AllowsSlot(int slot, int slotCount) =>
+            placement == SunDistance.AnySlot || (placement == SunDistance.NearestSlots ? slot < placementSlots : slot >= slotCount - placementSlots);
+        // Sun-distance placements fill inward from their edge: Close to the Sun can reach the second slot only if the first
+        // (nearest) has it, Far From the Sun the next-farthest only if the farthest has it. Returns the slots in that order.
+        public IEnumerable<int> SlotsFromEdge(int slotCount)
+        {
+            if (placement == SunDistance.NearestSlots) for (int slot = 0; slot < Mathf.Min(placementSlots, slotCount); slot++) yield return slot;
+            else if (placement == SunDistance.FarthestSlots) for (int slot = slotCount - 1; slot >= Mathf.Max(0, slotCount - placementSlots); slot--) yield return slot;
+        }
         // Whether gameplay actually implements this modifier. A plain definition is a placeholder (a name, text and icon only);
         // a modifier type with real behavior (e.g. InfestationModifierDefinition) overrides this. Placeholders are never
         // placed on new worlds and never shown, so the icons on screen always match what a level really does.

@@ -86,7 +86,7 @@ namespace EcoSphere
             var world = new CompletedWorld { system = system, planet = planet, seaLevel = seaLevel, rotation = rotation, score=levelScore, terrainSeed=record.seed, terrainStyleId=record.terrainStyleId };
             if(elements!=null)
             {
-                world.SetStats(PlanetStatCalculator.Evaluate(elements));
+                world.SetStats(PlanetStatCalculator.Evaluate(elements,PlanetClimate.For(record)));   // the world's climate modifiers
                 if(DevelopmentMode.Enabled)
                 {
                     double total=0;for(int i=0;i<elements.Count;i++)total+=Math.Max(0,elements[i]);

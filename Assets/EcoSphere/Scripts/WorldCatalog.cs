@@ -145,6 +145,7 @@ namespace EcoSphere
                     throw new InvalidOperationException("Invalid procedural modifier pool");
                 modifier.Validate();
                 if(modifier.guaranteedSlot>=planetsPerSystem)throw new InvalidOperationException("Modifier guaranteed slot outside system");
+                if(modifier.placement!=WorldModifierDefinition.SunDistance.AnySlot && modifier.placementSlots>planetsPerSystem)throw new InvalidOperationException(modifier.id+" names more sun-distance slots than a system has");
                 if(modifier.unlockedBy && !anomalies.Contains(modifier.unlockedBy))throw new InvalidOperationException(modifier.id+" is unlocked by an anomaly missing from the catalog");
             }
         }

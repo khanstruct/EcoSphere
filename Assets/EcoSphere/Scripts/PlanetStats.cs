@@ -159,8 +159,11 @@ namespace EcoSphere
     {
         public static float Influence(IReadOnlyList<double> elements,ElementId element,float fullInfluence=250,float dominanceBonus=.25f)
             =>new ElementComposition(elements).Influence(element,fullInfluence,dominanceBonus);
-        public static PlanetStats Evaluate(IReadOnlyList<double> elements) {var result=new PlanetStats();Evaluate(elements,PlanetStatCatalog.Current,result);return result;}
-        public static void Evaluate(IReadOnlyList<double> elements,PlanetStatCatalog catalog,PlanetStats result)
+        public static PlanetStats Evaluate(IReadOnlyList<double> elements) =>Evaluate(elements,PlanetClimate.Neutral);
+        // climate: the world's heating/cooling scale (ClimateModifierDefinition), applied to each temperature contribution by sign.
+        public static PlanetStats Evaluate(IReadOnlyList<double> elements,PlanetClimate climate) {var result=new PlanetStats();Evaluate(elements,PlanetStatCatalog.Current,result,climate);return result;}
+        public static void Evaluate(IReadOnlyList<double> elements,PlanetStatCatalog catalog,PlanetStats result) =>Evaluate(elements,catalog,result,PlanetClimate.Neutral);
+        public static void Evaluate(IReadOnlyList<double> elements,PlanetStatCatalog catalog,PlanetStats result,PlanetClimate climate)
         {
             result.Clear();result.atmosphereWidth=catalog.baseAtmosphereWidth;
             result.freezingStartsAt=catalog.freezingStartsAt;result.fullyFrozenAt=catalog.fullyFrozenAt;
@@ -176,7 +179,7 @@ namespace EcoSphere
                 if(influence<=0)continue;
                 float temperatureInfluence=Mathf.Clamp01(composition.BoostedShare(profile.element,catalog.dominanceBonus)*temperatureBuildup);
                 foreach(var effect in profile.effects)
-                    result[effect.stat]+=effect.amount*(effect.stat==PlanetStat.Temperature ? temperatureInfluence : influence);
+                    result[effect.stat]+=effect.stat==PlanetStat.Temperature ? climate.Scale(effect.amount*temperatureInfluence) : effect.amount*influence;
                 float weight=profile.atmosphereStrength*influence;
                 atmosphereWeight+=weight;color+=profile.atmosphereColor*weight;
                 foreach(var tint in profile.colors)
