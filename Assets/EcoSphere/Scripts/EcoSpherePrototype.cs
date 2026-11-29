@@ -321,7 +321,15 @@ namespace EcoSphere
                     new ShotBounds(Left+Radius,Right-Radius,Top-Radius,Bottom),collisionSnapshot.Centers,Radius*2,aimPoints,FieldFor(loadedType));
                 aim.positionCount = path.Count;
                 for (int i = 0; i < path.Count; i++) aim.SetPosition(i, new Vector3(path[i].x, path[i].y, -2));
-                aim.startColor = aim.endColor = ColorFor(loadedType);
+                // A multicolor sphere (Rainbow) runs its gradient along the line; others use their color.
+                var loadedDefinition = Definition(loadedType);
+                if (loadedDefinition.HasGradient) aim.colorGradient = loadedDefinition.colorGradient;
+                else
+                {
+                    var c = loadedDefinition.color;
+                    aimSolid.SetKeys(new[] { new GradientColorKey(c, 0), new GradientColorKey(c, 1) }, new[] { new GradientAlphaKey(c.a, 0), new GradientAlphaKey(c.a, 1) });
+                    aim.colorGradient = aimSolid;
+                }
             }
             if (projectile) AdvanceProjectile(Mathf.Min(Time.deltaTime, .1f) * shotSpeed);
             UpdateEclipse();
@@ -329,6 +337,7 @@ namespace EcoSphere
         }
 
 
+        readonly Gradient aimSolid = new Gradient();
         void Fire()
         {
             if (tutorialPaused || !ready || !loaded || armBusy) return;

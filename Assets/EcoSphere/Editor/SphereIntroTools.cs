@@ -6,7 +6,7 @@ namespace EcoSphere.Editor
     public static class SphereIntroTools
     {
         // (label, art version). Fish has only an icon in its folder (it borrows Water's surface); Civilization's v2 is its house icon; Bird uses its v1 surface and v2 icon.
-        static readonly (string label,string version)[] Spheres = { ("Civilization","v2"), ("Magic","v1"), ("Technology","v1"), ("Spirit","v1"), ("Forest","v1"), ("Fish","v2"), ("Sand","v1"), ("Bird","v1"), ("Bird","v2"), ("Metal","v1"), ("Wind","v1"), ("Lava","v1"), ("Mountain","v1"), ("Obsidian","v1"), ("Volcano","v1"), ("Lightning","v1"), ("Tools","v1"), ("Moon","v1"), ("Reptile","v1"), ("Mammal","v1"), ("Human","v1"), ("Gravity","v1"), ("Magnet","v1"), ("Beast","v1"), ("Livestock","v1") };
+        static readonly (string label,string version)[] Spheres = { ("Civilization","v2"), ("Magic","v1"), ("Technology","v1"), ("Spirit","v1"), ("Forest","v1"), ("Fish","v2"), ("Sand","v1"), ("Bird","v1"), ("Bird","v2"), ("Metal","v1"), ("Wind","v1"), ("Lava","v1"), ("Mountain","v1"), ("Obsidian","v1"), ("Volcano","v1"), ("Lightning","v1"), ("Tools","v1"), ("Moon","v1"), ("Reptile","v1"), ("Mammal","v1"), ("Human","v1"), ("Gravity","v1"), ("Magnet","v1"), ("Beast","v1"), ("Livestock","v1"), ("Storm","v1"), ("Rainbow","v1"), ("Rainbow","v2") };
 
         // Imports the art, seeds the spheres and their planet profiles, then validates the catalog and city light data.
         public static void Configure()
@@ -33,6 +33,10 @@ namespace EcoSphere.Editor
             planetStats.SeedEffects(ElementId.Lava,(PlanetStat.Magma,1),(PlanetStat.Temperature,.3f));
             // Moon puts moons in orbit: one at a low share, more as it grows (thresholds on PlanetVisualStyle).
             planetStats.SeedEffects(ElementId.Moon,(PlanetStat.Moons,1));
+            // Storm thickens and darkens the clouds, stirs the weather (more lightning) and raises humidity.
+            planetStats.SeedEffects(ElementId.Storm,(PlanetStat.CloudCover,.4f),(PlanetStat.CloudThickness,.6f),(PlanetStat.CloudDarkness,.6f),(PlanetStat.WeatherActivity,.6f),(PlanetStat.ElectricalActivity,.4f),(PlanetStat.Moisture,.5f));
+            // Rainbow rings the skies with rainbows (moderately, through the Rainbow stat).
+            planetStats.SeedEffects(ElementId.Rainbow,(PlanetStat.Rainbow,.6f));
             // Magnet lights the poles with auroras.
             planetStats.SeedEffects(ElementId.Magnet,(PlanetStat.Aurora,1));
             // Volcano also shakes the world, adds a few clouds darkened with ash, and builds new land.

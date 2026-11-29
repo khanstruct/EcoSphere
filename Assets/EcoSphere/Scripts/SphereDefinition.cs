@@ -7,7 +7,7 @@ namespace EcoSphere
     // Sphere IDs remain stable so existing boards and discovery saves keep their meaning.
     public static class SphereIds
     {
-        public const int Core = -1, Ice = 0, Sunlight = 1, Laser = 2, Stone = 3, Fire = 4, Void = 5, Water = 6, Plant = 7, Life = 8, Mud = 9, Air = 10, Crystal = 11, Civilization = 12, Magic = 13, Technology = 14, Spirit = 15, Forest = 16, Fish = 17, Sand = 18, Bird = 19, Metal = 20, Wind = 21, Lava = 22, Mountain = 23, Obsidian = 24, Volcano = 25, Lightning = 26, Tools = 27, Moon = 28, Reptile = 29, Mammal = 30, Human = 31, Gravity = 32, Magnet = 33, Beast = 34, Livestock = 35;
+        public const int Core = -1, Ice = 0, Sunlight = 1, Laser = 2, Stone = 3, Fire = 4, Void = 5, Water = 6, Plant = 7, Life = 8, Mud = 9, Air = 10, Crystal = 11, Civilization = 12, Magic = 13, Technology = 14, Spirit = 15, Forest = 16, Fish = 17, Sand = 18, Bird = 19, Metal = 20, Wind = 21, Lava = 22, Mountain = 23, Obsidian = 24, Volcano = 25, Lightning = 26, Tools = 27, Moon = 28, Reptile = 29, Mammal = 30, Human = 31, Gravity = 32, Magnet = 33, Beast = 34, Livestock = 35, Storm = 36, Rainbow = 37;
     }
 
     // Append new IDs only: existing sphere assets and saves serialize these numeric values.
@@ -19,7 +19,7 @@ namespace EcoSphere
         Plant, Algae, Moss, Fungus, Flower,
         [Obsolete("Retired: unused (Forest covers it). The slot keeps later element IDs stable.")] RetiredTree,
         Bacteria, Insect, Fish, Bird, Reptile,
-        Mammal, Human, Ocean, Swamp, Energy, Magic, Technology, Sound, City, Mud, Civilization, Spirit, Forest, Mountain, Volcano, Tools, Moon, Magnet, Beast, Livestock }
+        Mammal, Human, Ocean, Swamp, Energy, Magic, Technology, Sound, City, Mud, Civilization, Spirit, Forest, Mountain, Volcano, Tools, Moon, Magnet, Beast, Livestock, Storm, Rainbow }
     public static class ElementIds
     {
         static readonly HashSet<ElementId> retired = Retired();
@@ -77,6 +77,21 @@ namespace EcoSphere
         public Color surfaceTint = Color.white;
         public Sprite icon;
         public Color color = Color.white;
+        [Tooltip("Optional multicolor version of the color (e.g. Rainbow), drawn along the visualizer bar and the aiming line. Empty or single-colored: the plain color everywhere.")]
+        public Gradient colorGradient;
+        // Unity always stores a Gradient (two white keys by default), so only keys of different colors count as multicolor.
+        public bool HasGradient
+        {
+            get
+            {
+                if (colorGradient == null) return false;
+                var keys = colorGradient.colorKeys;
+                for (int i = 1; i < keys.Length; i++) if (keys[i].color != keys[0].color) return true;
+                return false;
+            }
+        }
+        // The color at t (0..1) along a strip: the gradient when there is one, else the plain color.
+        public Color ColorAt(float t) => HasGradient ? colorGradient.Evaluate(Mathf.Clamp01(t)) : color;
         [Tooltip("Visual body only. Collision, matching and scoring always use the round sphere footprint.")]
         public SphereShape shape;
         [Header("Optional sphere halo")]

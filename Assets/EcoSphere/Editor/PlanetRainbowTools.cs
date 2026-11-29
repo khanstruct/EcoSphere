@@ -59,10 +59,18 @@ namespace EcoSphere.Editor
             float sunOnly = PlanetStatCalculator.Evaluate(World((ElementId.Sunlight, 600), (ElementId.Stone, 600))).RainbowPotential;
             float waterOnly = PlanetStatCalculator.Evaluate(World((ElementId.Water, 600), (ElementId.Stone, 600))).RainbowPotential;
             float both = PlanetStatCalculator.Evaluate(World((ElementId.Sunlight, 600), (ElementId.Water, 600))).RainbowPotential;
-            Expect(sunOnly == 0 && waterOnly == 0 && both > .1f, $"rainbows need Sunlight with water (sun {sunOnly:0.00}, water {waterOnly:0.00}, both {both:0.00})");
+            float share = PlanetStatCatalog.Current.rainbowFromLightAndWater;
+            Expect(sunOnly == 0 && waterOnly == 0 && both > 0, $"rainbows need Sunlight with water (sun {sunOnly:0.00}, water {waterOnly:0.00}, both {both:0.00})");
+            Expect(share > 0 && share < starts[Mathf.Min(1, starts.Length - 1)] && both <= share + .0001f,
+                $"light and water are a subtle source: at most {share:0.00}, never a second rainbow (got {both:0.00})");
             var humid = new PlanetStats(); humid[PlanetStat.Sunlight] = 1; humid[PlanetStat.Moisture] = .5f; humid[PlanetStat.SurfaceWater] = .2f;
-            Expect(Mathf.Approximately(humid.RainbowPotential, .5f), "the stronger of water and moisture counts");
-            Debug.Log("ECOSPHERE_PLANET_RAINBOW_DATA_PASSED: rainbow material, Sunlight with water, seeded non-overlapping layouts within ±" + style.rainbowMaxLatitude + "°; Sunlight + Water gives " + both.ToString("0.00"));
+            Expect(Mathf.Approximately(humid.RainbowPotential, .5f * share), "the stronger of water and moisture counts");
+            // The Rainbow sphere (1 Magic, 1 Sunlight, 2 Rainbow) raises rainbows moderately, well past light and water alone.
+            float rainbowWorld = PlanetStatCalculator.Evaluate(World((ElementId.Rainbow, 600), (ElementId.Sunlight, 300), (ElementId.Magic, 300), (ElementId.Stone, 600))).RainbowPotential;
+            Expect(rainbowWorld > both + .1f && rainbowWorld < 1, $"a Rainbow world builds more rainbows than light and water ({rainbowWorld:0.00} vs {both:0.00})");
+            var direct = new PlanetStats(); direct[PlanetStat.Rainbow] = .7f;
+            Expect(Mathf.Approximately(direct.RainbowPotential, .7f), "the Rainbow stat counts in full");
+            Debug.Log("ECOSPHERE_PLANET_RAINBOW_DATA_PASSED: rainbow material, Sunlight with water, seeded non-overlapping layouts within ±" + style.rainbowMaxLatitude + "°; Sunlight + Water gives " + both.ToString("0.00") + " (subtle)");
         }
         // Run with -planetRainbowSmoke (DEV mode).
         public static void Smoke() { SphereIntroTools.Configure(); UnityEditor.SceneManagement.EditorSceneManager.OpenScene(FirstTutorialTools.ScenePath); EditorApplication.isPlaying = true; }

@@ -69,6 +69,10 @@ namespace EcoSphere.Editor
             SeedRecipe(catalog,ElementId.Beast,ElementId.Human,SphereIds.Livestock);
             SeedRecipe(catalog,ElementId.Human,ElementId.Tools,SphereIds.Civilization);
             SeedRecipe(catalog,ElementId.Human,ElementId.Livestock,SphereIds.Civilization);
+            SeedRecipe(catalog,ElementId.Wind,ElementId.Water,SphereIds.Storm);
+            SeedRecipe(catalog,ElementId.Wind,ElementId.Lightning,SphereIds.Storm);
+            SeedRecipe(catalog,ElementId.Sunlight,ElementId.Storm,SphereIds.Rainbow);
+            SeedRecipe(catalog,ElementId.Sunlight,ElementId.Crystal,SphereIds.Rainbow);
             SeedRecipe(catalog,ElementId.Plant,ElementId.Plant,SphereIds.Forest);
             SeedRecipe(catalog,ElementId.Life,ElementId.Water,SphereIds.Fish);
             RetireRecipe(catalog,ElementId.Stone,ElementId.Sunlight);   // Sand moved to Wind + Stone
@@ -93,6 +97,7 @@ namespace EcoSphere.Editor
             {SphereIds.Civilization,("Spheres/Civilization/civilization-surface-v1.png","Spheres/Civilization/civilization-icon-v2.png")},   // house icon, distinct from Sand
             {SphereIds.Bird,("Spheres/Bird/bird-surface-v1.png","Spheres/Bird/bird-icon-v2.png")},   // the red bird (v2) icon
             {SphereIds.Mountain,("Spheres/Stone/stone-surface-v2.png","Spheres/Mountain/mountain-icon-v1.png")},   // Stone's surface, tinted pale purple (surfaceTint)
+            {SphereIds.Rainbow,("Spheres/Rainbow/rainbow-surface-v1.png","Spheres/Rainbow/rainbow-icon-v2.png")},   // the v2 icon
         };
 
         // The one place that picks a sphere's surface and icon: the default folder files, Core's art, or an ArtOverrides entry.
@@ -403,6 +408,24 @@ namespace EcoSphere.Editor
             Expect(catalog.recipeBook.TryCombine(ElementId.Forest,ElementId.Mammal,out var beastFrom) && beastFrom.id==SphereIds.Beast,"Mammal + Forest must unlock Beast");
             Expect(catalog.recipeBook.TryCombine(ElementId.Human,ElementId.Mammal,out var livestockFromMammal) && livestockFromMammal.id==SphereIds.Livestock &&
                 catalog.recipeBook.TryCombine(ElementId.Human,ElementId.Beast,out var livestockFromBeast) && livestockFromBeast.id==SphereIds.Livestock,"Mammal + Human and Beast + Human must unlock Livestock");
+            // Weather: Storm (Wind + Water or Wind + Lightning) and Rainbow (Sunlight + Storm or Sunlight + Crystal), with a spectrum.
+            var storm=catalog.Get(SphereIds.Storm);
+            Expect(storm.namesakeElement==ElementId.Storm && storm.color==(Color)new Color32(112,118,130,255) && storm.category==SphereCategory.Weather && storm.AmmoEligible && !storm.availableAtStart &&
+                storm.surface && storm.surface.name=="storm-surface-v1" && storm.icon && storm.icon.texture.name=="storm-icon-v1" && !storm.HasGradient &&
+                storm.ContributionSummary()=="Wind 50% · Water 25% · Storm 25%" && storm.unallocatedWeight==0 && storm.resourceVoice && storm.resourceVoice.name=="atmosphere" &&
+                catalog.ElementAppearance(ElementId.Storm)==storm,"Storm identity: gray, Weather, 1 Water / 2 Wind / 1 Storm, atmosphere (" + storm.ContributionSummary() + ")");
+            Expect(catalog.recipeBook.TryCombine(ElementId.Water,ElementId.Wind,out var stormFromWater) && stormFromWater==storm &&
+                catalog.recipeBook.TryCombine(ElementId.Lightning,ElementId.Wind,out var stormFromLightning) && stormFromLightning==storm,"Wind + Water and Wind + Lightning must unlock Storm");
+            var rainbow=catalog.Get(SphereIds.Rainbow);
+            Expect(rainbow.namesakeElement==ElementId.Rainbow && rainbow.category==SphereCategory.Weather && rainbow.AmmoEligible && !rainbow.availableAtStart &&
+                rainbow.surface && rainbow.surface.name=="rainbow-surface-v1" && rainbow.icon && rainbow.icon.texture.name=="rainbow-icon-v2" &&
+                rainbow.ContributionSummary()=="Rainbow 50% · Magic 25% · Sunlight 25%" && rainbow.unallocatedWeight==0 && rainbow.resourceVoice && rainbow.resourceVoice.name=="chromasphere",
+                "Rainbow identity: Weather, 1 Magic / 1 Sunlight / 2 Rainbow, chromasphere (" + rainbow.ContributionSummary() + ")");
+            Expect(rainbow.HasGradient && rainbow.colorGradient.colorKeys.Length>=6 && catalog.ElementGradient(ElementId.Rainbow)==rainbow.colorGradient &&
+                rainbow.ColorAt(0).r>rainbow.ColorAt(0).b && rainbow.ColorAt(1).b>rainbow.ColorAt(1).g && catalog.ElementGradient(ElementId.Storm)==null,
+                "Rainbow carries a red-to-violet spectrum for its visualizer bar and aiming line; plain spheres have none");
+            Expect(catalog.recipeBook.TryCombine(ElementId.Storm,ElementId.Sunlight,out var rainbowFromStorm) && rainbowFromStorm==rainbow &&
+                catalog.recipeBook.TryCombine(ElementId.Crystal,ElementId.Sunlight,out var rainbowFromCrystal) && rainbowFromCrystal==rainbow,"Sunlight + Storm and Sunlight + Crystal must unlock Rainbow");
             var gravity=catalog.Get(SphereIds.Gravity);
             Expect(gravity.namesakeElement==ElementId.Gravity && gravity.color==(Color)new Color32(123,63,228,255) && gravity.category==SphereCategory.Forces && gravity.AmmoEligible && !gravity.availableAtStart &&
                 gravity.surface && gravity.surface.name=="gravity-surface-v1" && gravity.icon && gravity.icon.texture.name=="gravity-icon-v1" &&

@@ -77,6 +77,12 @@ namespace EcoSphere
                     if(contribution.element==element && sphere.ContributionShare(contribution)>bestShare){bestShare=sphere.ContributionShare(contribution);color=sphere.color;}
             return color;
         }
+        // The element's multicolor gradient, when its namesake sphere has one (Rainbow); otherwise null (use ElementColor).
+        public Gradient ElementGradient(ElementId element)
+        {
+            var canonical=ElementAppearance(element);
+            return canonical && canonical.HasGradient ? canonical.colorGradient : null;
+        }
         public AudioClip ElementVoice(ElementId element)
         {
             var canonical=ElementAppearance(element);

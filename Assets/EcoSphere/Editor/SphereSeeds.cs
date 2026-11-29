@@ -152,8 +152,26 @@ namespace EcoSphere.Editor
             new SphereSeed { id = SphereIds.Livestock, label = "Livestock", element = ElementId.Livestock, color = new Color32(244,239,228,255), category = SphereCategory.Life, voice = "biosphere",
                 description = "Brings herds of tame animals to graze beside the settlements.",
                 contributions = new[] { C(ElementId.Mammal,1), C(ElementId.Livestock,2) }, unallocated = 1 },
+            new SphereSeed { id = SphereIds.Storm, label = "Storm", element = ElementId.Storm, color = new Color32(112,118,130,255), category = SphereCategory.Weather, voice = "atmosphere",
+                description = "Gathers heavy, dark clouds full of rain, and sets them flickering with lightning.",
+                contributions = new[] { C(ElementId.Water,1), C(ElementId.Wind,2), C(ElementId.Storm,1) } },
+            new SphereSeed { id = SphereIds.Rainbow, label = "Rainbow", element = ElementId.Rainbow, color = new Color32(214,150,236,255), category = SphereCategory.Weather, voice = "chromasphere",
+                description = "Bends sunlight into color, ringing the planet's skies with rainbows.",
+                contributions = new[] { C(ElementId.Magic,1), C(ElementId.Sunlight,1), C(ElementId.Rainbow,2) },
+                extra = d => d.colorGradient = Spectrum() },   // shown as a full spectrum on the visualizer bar and aiming line
             new SphereSeed { id = SphereIds.Core, label = "Core", element = ElementId.Core, color = new Color32(163,64,255,255), role = SphereRole.Core, extra = d => d.unlit = true },
         };
+
+        // Red, orange, yellow, green, blue, violet.
+        static Gradient Spectrum()
+        {
+            var gradient = new Gradient();
+            Color32[] colors = { new Color32(240,70,70,255), new Color32(250,155,50,255), new Color32(250,225,70,255), new Color32(90,210,110,255), new Color32(70,140,240,255), new Color32(160,90,230,255) };
+            var keys = new GradientColorKey[colors.Length];
+            for (int i = 0; i < colors.Length; i++) keys[i] = new GradientColorKey(colors[i], i / (colors.Length - 1f));
+            gradient.SetKeys(keys, new[] { new GradientAlphaKey(1, 0), new GradientAlphaKey(1, 1) });
+            return gradient;
+        }
 
         public static SphereSeed Get(int id) => Array.Find(All, seed => seed.id == id) ?? throw new ArgumentException("No seed for sphere " + id);
     }

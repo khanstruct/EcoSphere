@@ -55,9 +55,9 @@ namespace EcoSphere
                 if(file!=null)Render(camera,target,file);
                 return best;
             }
-            IEnumerator Set(float sunlight,float moisture,float water=0)
+            IEnumerator Set(float sunlight,float moisture,float rainbow=0)
             {
-                surface.Stats.Clear();surface.Stats[PlanetStat.Sunlight]=sunlight;surface.Stats[PlanetStat.Moisture]=moisture;surface.Stats[PlanetStat.SurfaceWater]=water;
+                surface.Stats.Clear();surface.Stats[PlanetStat.Sunlight]=sunlight;surface.Stats[PlanetStat.Moisture]=moisture;surface.Stats[PlanetStat.Rainbow]=rainbow;
                 yield return new WaitForSeconds(2.5f);
             }
 
@@ -67,16 +67,19 @@ namespace EcoSphere
             Expect(!rainbows.ShellEnabled && rainbows.VisibleCount==0,"water without sunlight makes no rainbow");
 
             Expect(rainbows.Layout.Count==style.rainbowStarts.Length,"the planet has a place for each rainbow");
-            yield return Set(1,.15f);
+            yield return Set(1,1);
+            Expect(rainbows.VisibleCount==1 && rainbows.IntensityOf(1)==0,"full sunlight and water alone give one subtle rainbow ("+rainbows.IntensityOf(0)+")");
+            // The Rainbow stat (the Rainbow element) builds them up.
+            yield return Set(0,0,.15f);
             Expect(rainbows.VisibleCount==1 && rainbows.IntensityOf(0)>.2f && rainbows.IntensityOf(0)<.9f,"a little light and water makes one faint rainbow ("+rainbows.IntensityOf(0)+")");
             long faint=Best("Planet-rainbow-one.png");
             Expect(faint>0,"the faint first rainbow shows on its lit side");
-            yield return Set(1,.42f);
+            yield return Set(0,0,.42f);
             Expect(rainbows.IntensityOf(0)>.95f && rainbows.IntensityOf(1)>.05f && rainbows.IntensityOf(1)<.9f && rainbows.IntensityOf(2)==0,
                 $"once the first is nearly full, a second builds ({rainbows.IntensityOf(0):0.00}, {rainbows.IntensityOf(1):0.00})");
             long two=Best("Planet-rainbow-two.png");
             Expect(two>faint,$"the first at full with a second building is brighter ({faint} -> {two})");
-            yield return Set(1,1);
+            yield return Set(0,0,1);
             Expect(rainbows.VisibleCount==3,"plenty of light and water makes three rainbows, and no more");
             long full=Best("Planet-rainbow-three.png");
             Expect(full>faint && full>0,$"rainbows show on the lit side, brighter as they build ({faint} -> {full})");
@@ -97,7 +100,7 @@ namespace EcoSphere
             sun.transform.rotation=sunRotation;
             // A completed world's preview (Results, System) places the same rainbows from the world's seed.
             var go=new GameObject("Rainbow preview",typeof(RectTransform),typeof(UnityEngine.UI.RawImage));var preview=go.AddComponent<SpherePreview>();
-            preview.surfaceMaterial=surface.GetComponent<Renderer>().sharedMaterial;var stats=new PlanetStats();stats[PlanetStat.Sunlight]=1;stats[PlanetStat.Moisture]=1;
+            preview.surfaceMaterial=surface.GetComponent<Renderer>().sharedMaterial;var stats=new PlanetStats();stats[PlanetStat.Rainbow]=1;
             preview.planetStats=stats;preview.featureSeed=1234;yield return null;yield return null;
             Expect(preview.Rainbows && preview.Rainbows.VisibleCount==3 && preview.Rainbows.Layout[0].longitude==rainbows.Layout[0].longitude,"the preview shows the same rainbows");
             camera.targetTexture=null;target.Release();Destroy(target);

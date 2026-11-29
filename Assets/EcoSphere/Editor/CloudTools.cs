@@ -33,6 +33,10 @@ namespace EcoSphere.Editor
             var fire=Sample(ElementId.Fire);var air=Sample(ElementId.Air);var water=Sample(ElementId.Water);
             if(fire[PlanetStat.CloudCover]!=0 || fire[PlanetStat.CloudThickness]!=0 || fire[PlanetStat.CloudDarkness]<=0 || air[PlanetStat.CloudCover]<=0 || air[PlanetStat.CloudThickness]!=0 || water[PlanetStat.CloudCover]<=0 || water[PlanetStat.CloudCover]>=air[PlanetStat.CloudCover] || water[PlanetStat.CloudThickness]<=0)
                 throw new Exception("Cloud coverage, thickness and darkness must remain independent");
+            // Storm: denser, darker clouds, more lightning and more humidity than plain water.
+            var storm=Sample(ElementId.Storm);
+            if(storm[PlanetStat.CloudThickness]<water[PlanetStat.CloudThickness] || storm[PlanetStat.CloudDarkness]<=water[PlanetStat.CloudDarkness] || storm.CloudLightning<=0 || storm[PlanetStat.Moisture]<=0)
+                throw new Exception($"Storm must bring dense dark clouds, lightning and humidity (thickness {storm[PlanetStat.CloudThickness]:0.00}, darkness {storm[PlanetStat.CloudDarkness]:0.00}, lightning {storm.CloudLightning:0.00}, moisture {storm[PlanetStat.Moisture]:0.00})");
             var saved=JsonUtility.FromJson<PlanetStats>(JsonUtility.ToJson(fire));if(saved[PlanetStat.CloudDarkness]!=fire[PlanetStat.CloudDarkness])throw new Exception("Cloud snapshot lost darkness");
             var material=Resources.Load<PlanetVisualStyle>("PlanetVisualStyle").cloudMaterial;
             if(!material || ShaderUtil.ShaderHasError(material.shader))throw new Exception("Cloud shader/material failed");

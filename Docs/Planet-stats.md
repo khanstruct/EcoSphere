@@ -226,7 +226,7 @@ Two appended stats drive circular rainbows in the atmosphere:
 - **`Sunlight`:** raised by the Sunlight element (alongside its warmth).
 - **`Rainbow`:** a direct contribution for the future Rainbow element.
 
-`PlanetStats.RainbowPotential` is `Sunlight × max(liquid surface water, Moisture) + Rainbow`, clamped to 0..1. Light and water are both needed: Sunlight alone or water alone gives no rainbow.
+`PlanetStats.RainbowPotential` is `Sunlight × max(liquid surface water, Moisture) × rainbowFromLightAndWater + Rainbow`, clamped to 0..1. Light and water are a subtle source: they need each other (either alone gives nothing), and with `PlanetStatCatalog.rainbowFromLightAndWater` at 0.2 they raise at most one faint rainbow. The Rainbow sphere's `Rainbow` stat is the main source.
 
 `PlanetRainbows` draws them with `EcoSphere/Planet Rainbow` on a shell just above the clouds, with no texture. It's shared by the gameplay planet (`PlanetSurface`) and completed-world previews (`SpherePreview`: Results and the System screen).
 

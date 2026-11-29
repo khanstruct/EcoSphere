@@ -57,6 +57,7 @@ namespace EcoSphere
         public float neutralTemperatureFahrenheit=59, coldTemperatureFahrenheit=-60, hotTemperatureFahrenheit=250;
         public Vector4 vegetationTemperatureRangeFahrenheit=new Vector4(-25,45,85,180);
         public float dryVegetationGrowth=.55f;
+        public float rainbowFromLightAndWater=.2f;   // from PlanetStatCatalog
         public float this[PlanetStat stat] {
             get => values!=null && (int)stat<values.Length ? values[(int)stat] : 0;
             set { EnsureSize();values[(int)stat]=value; }
@@ -87,6 +88,7 @@ namespace EcoSphere
             neutralTemperatureFahrenheit=other.neutralTemperatureFahrenheit;
             coldTemperatureFahrenheit=other.coldTemperatureFahrenheit;hotTemperatureFahrenheit=other.hotTemperatureFahrenheit;
             vegetationTemperatureRangeFahrenheit=other.vegetationTemperatureRangeFahrenheit;dryVegetationGrowth=other.dryVegetationGrowth;
+            rainbowFromLightAndWater=other.rainbowFromLightAndWater;
         }
         public void CopyFrom(PlanetStats other)
         {
@@ -114,9 +116,9 @@ namespace EcoSphere
         public float Magma => this[PlanetStat.Magma];
         public float Moons => this[PlanetStat.Moons];
         public float Aurora => this[PlanetStat.Aurora];
-        // Rainbows need light and water together: Sunlight times the stronger of liquid surface water and moisture, plus any
-        // direct Rainbow. Drives PlanetRainbows (one rainbow, then a second and third as it rises).
-        public float RainbowPotential => Mathf.Clamp01(this[PlanetStat.Sunlight]*Mathf.Max(LiquidWater,this[PlanetStat.Moisture])+this[PlanetStat.Rainbow]);
+        // Rainbows: mostly the Rainbow stat (the Rainbow element), plus a subtle share (rainbowFromLightAndWater) of light and
+        // water together, Sunlight times the stronger of liquid surface water and moisture. Drives PlanetRainbows.
+        public float RainbowPotential => Mathf.Clamp01(this[PlanetStat.Sunlight]*Mathf.Max(LiquidWater,this[PlanetStat.Moisture])*rainbowFromLightAndWater+this[PlanetStat.Rainbow]);
         public float VolcanicPotential => Magma;
         public float FrozenWater => SurfaceWater*IceCoverage;
         public float LiquidWater => SurfaceWater*(1-IceCoverage);
@@ -176,6 +178,7 @@ namespace EcoSphere
             result.freezingStartsAt=catalog.freezingStartsAt;result.fullyFrozenAt=catalog.fullyFrozenAt;
             result.neutralTemperatureFahrenheit=catalog.neutralTemperatureFahrenheit;result.coldTemperatureFahrenheit=catalog.coldTemperatureFahrenheit;result.hotTemperatureFahrenheit=catalog.hotTemperatureFahrenheit;
             result.vegetationTemperatureRangeFahrenheit=catalog.vegetationTemperatureRangeFahrenheit;result.dryVegetationGrowth=catalog.dryVegetationGrowth;
+            result.rainbowFromLightAndWater=catalog.rainbowFromLightAndWater;
             var composition=new ElementComposition(elements);
             float temperatureBuildup=Mathf.Clamp01((float)(composition.Total/Math.Max(1,catalog.temperaturePointsForFullInfluence)));
             float atmosphereWeight=0;Color color=Color.clear;

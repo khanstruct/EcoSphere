@@ -45,6 +45,8 @@ Each definition has a stable integer ID, explicit namesake element, category, di
 | Magnet | 33 | Magnet: 2, Metal: 1, Null: 1 | Element; cobalt #3A4FD0, Forces category, magnetosphere voice, pushes shots without Metal (stronger in groups), aurora, DEV available, Metal + Lightning recipe |
 | Beast | 34 | Beast: 2, Life: 1, Mammal: 1 | Element; warm gray #7E7A78, Life category, biosphere voice, DEV available, Mammal + Forest recipe |
 | Livestock | 35 | Livestock: 2, Mammal: 1, Null: 1 | Element; cream white #F4EFE4, Life category, biosphere voice, DEV available, Mammal + Human or Beast + Human recipes |
+| Storm | 36 | Wind: 2, Water: 1, Storm: 1 | Element; gray #707682, Weather category, atmosphere voice, DEV available, Wind + Water or Wind + Lightning recipes |
+| Rainbow | 37 | Rainbow: 2, Magic: 1, Sunlight: 1 | Element; spectrum gradient (representative #D696EC), Weather category, chromasphere voice, DEV available, Sunlight + Storm or Sunlight + Crystal recipes |
 
 Fire and Void contribute only their namesake elements. Ice contributes Water plus Ice; Sunlight contributes Fire plus Sunlight. All six playable elemental spheres now use four total units including Null. Water now has its own registered sphere definition and matching surface/icon. Its assigned blue is #1464E1, darker than Ice, and its voice is hydrosphere. Laser now contributes its own resource when consumed, while retaining zero total score for the consumed powerup. Core has the same attribute schema but its structural role prevents collection. Its existing halo serves as its artwork icon, while the board keeps its special halo presentation.
 
@@ -345,6 +347,12 @@ The animal chain uses the existing Reptile, Mammal and Human elements and their 
 
 Neither element changes the planet yet. `SphereIntroSmoke 34` and `35` cover them.
 With a Human sphere, the existing Human recipes can be reached: Human + Void (Magic) and Human + Metal (Tools). The Human element's planet profile was already in place for city lights. Catalog validation checks all three in one data-driven loop. `SphereIntroSmoke 29`, `30` and `31` cover them, and the city-light smoke passes with Human as a sphere.
+**Storm** (ID 36) and **Rainbow** (ID 37) are Weather spheres with new appended elements (`ElementId.Storm`, `ElementId.Rainbow`).
+
+- **Storm:** gray #707682, atmosphere voice, art `storm-{surface,icon}-v1`. Wind + Water or Wind + Lightning unlocks it. Its planet profile thickens and darkens the clouds (CloudCover .4, CloudThickness .6, CloudDarkness .6), stirs the weather for more lightning (WeatherActivity .6, ElectricalActivity .4), and raises humidity (Moisture .5).
+- **Rainbow:** chromasphere voice, art `rainbow-surface-v1` with the `rainbow-icon-v2` icon. Sunlight + Storm or Sunlight + Crystal unlocks it. Its planet profile raises the `Rainbow` stat (.6), a moderate boost to the planet's rainbows next to the subtle share from Sunlight with water (see Planet-stats.md, Rainbows).
+- **Color gradients:** a sphere can carry an optional `colorGradient` (`SphereDefinition.HasGradient`, `ColorAt`; `SphereCatalog.ElementGradient`). Rainbow's runs red, orange, yellow, green, blue, violet. The visualizer's element bar (`EnergyBarGraphic`, drawn as a strip of columns) and the aiming line show the full gradient. Everywhere else that needs one color uses the representative `color`.
+
 ## Gravity sphere and shot fields
 
 Gravity (ID 32, the existing `ElementId.Gravity`) is violet #7B3FE4. It uses `gravity-{surface,icon}-v1.png`, the stellarsphere voice and the Forces category, and contributes 3 Gravity and 1 Void. Moon + Void unlocks it.

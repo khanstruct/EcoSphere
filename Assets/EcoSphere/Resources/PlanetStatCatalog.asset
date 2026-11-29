@@ -19,6 +19,7 @@ MonoBehaviour:
   hotTemperatureFahrenheit: 250
   vegetationTemperatureRangeFahrenheit: {x: -25, y: 45, z: 85, w: 180}
   dryVegetationGrowth: 0.55
+  rainbowFromLightAndWater: 0.2
   dominanceBonus: 0.25
   freezingStartsAt: -0.02
   fullyFrozenAt: -0.45
@@ -632,6 +633,30 @@ MonoBehaviour:
     atmosphereStrength: 0
   - element: 62
     effects: []
+    colors: []
+    atmosphereColor: {r: 1, g: 1, b: 1, a: 1}
+    atmosphereStrength: 0
+  - element: 63
+    effects:
+    - stat: 9
+      amount: 0.4
+    - stat: 10
+      amount: 0.6
+    - stat: 19
+      amount: 0.6
+    - stat: 11
+      amount: 0.6
+    - stat: 12
+      amount: 0.4
+    - stat: 5
+      amount: 0.5
+    colors: []
+    atmosphereColor: {r: 1, g: 1, b: 1, a: 1}
+    atmosphereStrength: 0
+  - element: 64
+    effects:
+    - stat: 25
+      amount: 0.6
     colors: []
     atmosphereColor: {r: 1, g: 1, b: 1, a: 1}
     atmosphereStrength: 0

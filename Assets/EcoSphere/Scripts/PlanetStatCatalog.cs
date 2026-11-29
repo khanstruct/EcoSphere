@@ -72,6 +72,8 @@ namespace EcoSphere
         [Tooltip("Vegetation temperature: cold limit, cool comfort, warm comfort, hot limit (F).")]
         public Vector4 vegetationTemperatureRangeFahrenheit=new Vector4(-25,45,85,180);
         [Range(0,1)] public float dryVegetationGrowth=.55f;
+        [Range(0,1),Tooltip("How much Sunlight with water adds to rainbows: a subtle source next to the Rainbow stat (the Rainbow element).")]
+        public float rainbowFromLightAndWater=.2f;
         [Range(0,.5f)] public float dominanceBonus=.25f;
         [Range(-1,0)] public float freezingStartsAt=-.02f;
         [Range(-1,0)] public float fullyFrozenAt=-.45f;
