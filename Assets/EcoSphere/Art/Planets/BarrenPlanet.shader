@@ -74,7 +74,7 @@ Shader "EcoSphere/Barren Planet"
                 float4 _TerrainBounds;
             CBUFFER_END
             // Global, set by PlanetDayNight: 0 = day view, 1 = night view (luminescent effects at full night strength everywhere).
-            float _PlanetNight, _PlanetNightAmbientDim;
+            float _PlanetNight, _PlanetNightAmbientDim, _PlanetNightLightDim;
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float4 tangentOS : TANGENT; float2 uv : TEXCOORD0; };
             struct Varyings { float4 positionCS : SV_POSITION; half3 normalWS : TEXCOORD0; float2 uv : TEXCOORD1; float3 positionWS : TEXCOORD2; half4 tangentWS : TEXCOORD3; float3 planetDirection : TEXCOORD4; };
             float IceHash(float3 p)
@@ -207,7 +207,9 @@ Shader "EcoSphere/Barren Planet"
                 Light light = GetMainLight();
                 half diffuse = saturate(dot(normal, light.direction));
                 // _PlanetNightAmbientDim (global, 0 by default) dims the ambient term in the day/night view.
-                half3 illumination = max(SampleSH(normal), half3(.18, .18, .18))*(1-_PlanetNightAmbientDim) + light.color * diffuse * .65;
+                // _PlanetNightLightDim (global, 0 by default) dims the sunlight on the planet only, for a night look without dimming the scene light.
+                half3 sunlight = light.color * (1 - _PlanetNightLightDim);
+                half3 illumination = max(SampleSH(normal), half3(.18, .18, .18))*(1-_PlanetNightAmbientDim) + sunlight * diffuse * .65;
                 half3 halfDirection = normalize(light.direction + GetWorldSpaceNormalizeViewDir(input.positionWS));
                 half glint = pow(saturate(dot(normal, halfDirection)), 64) * water * diffuse * (1-ice*.8);
                 // City lights. Civilization sets coverage: regions light up in a stable order with scattered settlements;
@@ -238,7 +240,7 @@ Shader "EcoSphere/Barren Planet"
                     // Built-up land reads slightly darker, so the lights keep their contrast on the daylit face.
                     albedo*=1-_CityLightsUrbanShade*footprint;
                 }
-                return half4(albedo * illumination + light.color * glint * .45 + lavaColor*lava*1.6 + cityLight, 1);
+                return half4(albedo * illumination + sunlight * glint * .45 + lavaColor*lava*1.6 + cityLight, 1);
             }
             ENDHLSL
         }

@@ -32,7 +32,7 @@ namespace EcoSphere.Editor
             Validate();
         }
 
-        static AnomalyDefinition Ensure(WorldCatalog catalog, string id, string label, string text, string imagePath, ElementId first, ElementId second)
+        public static AnomalyDefinition Ensure(WorldCatalog catalog, string id, string label, string text, string imagePath, ElementId first, ElementId second)
         {
             string path = Folder + id + ".asset";
             var anomaly = AssetDatabase.LoadAssetAtPath<AnomalyDefinition>(path);
@@ -48,7 +48,7 @@ namespace EcoSphere.Editor
         }
 
         // Discovery images are 256px transparent sprites.
-        static void ImportImage(string path)
+        public static void ImportImage(string path)
         {
             var importer = (TextureImporter)AssetImporter.GetAtPath(path) ?? throw new Exception("Missing anomaly image " + path);
             importer.textureType = TextureImporterType.Sprite; importer.spriteImportMode = SpriteImportMode.Single; importer.alphaIsTransparency = true;

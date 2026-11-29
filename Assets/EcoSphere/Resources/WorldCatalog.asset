@@ -21,8 +21,10 @@ MonoBehaviour:
   - {fileID: 11400000, guid: a077c671175e0d24ea5120f1afa5fe64, type: 2}
   - {fileID: 11400000, guid: d852c3dfe8e39ae458a3af4ab6d09179, type: 2}
   - {fileID: 11400000, guid: e3973a45fd861844d981d6abee7ff0ab, type: 2}
+  - {fileID: 11400000, guid: bb53451c70110ac49a5d5b73e52989ef, type: 2}
   anomalies:
   - {fileID: 11400000, guid: 32f146d02c6152544968dd9397785759, type: 2}
+  - {fileID: 11400000, guid: 5bcfc81469e7c264ab9afea9c0dfb801, type: 2}
   ratingStar: {fileID: 21300000, guid: ca6f1238cc9e45cd9cb6d4970e383018, type: 3}
   defaultSunTypeId: yellow-star
   defaultTerrainStyleId: barren-v1
@@ -32,6 +34,7 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: 4a244a87d5b1ebd4284379a29807b657, type: 3}
     material: {fileID: 0}
     displayScale: 1
+    isStar: 1
     appearance:
       coreColor: {r: 1, g: 0.97, b: 0.8, a: 1}
       surfaceColor: {r: 1, g: 0.72, b: 0.2, a: 1}
@@ -47,6 +50,7 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: 9a42fcd0709aa164d9acdb0c466fce02, type: 3}
     material: {fileID: 2100000, guid: 1d9266e97c1115a4c9054c016a064ec4, type: 2}
     displayScale: 2.375
+    isStar: 0
     appearance:
       coreColor: {r: 1, g: 0.96, b: 0.85, a: 1}
       surfaceColor: {r: 1, g: 0.6, b: 0.2, a: 1}

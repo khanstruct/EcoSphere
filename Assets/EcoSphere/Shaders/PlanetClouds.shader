@@ -27,7 +27,7 @@ Shader "EcoSphere/Planet Clouds"
                 float _Coverage,_Density,_Darkness,_Drift,_LightningStrength;
                 float4 _LightningCenter;
             CBUFFER_END
-            float _PlanetNightAmbientDim;
+            float _PlanetNightAmbientDim, _PlanetNightLightDim;
             struct Attributes{float4 positionOS:POSITION;float3 normalOS:NORMAL;float2 uv:TEXCOORD0;};
             struct Varyings{float4 positionCS:SV_POSITION;float3 normalWS:TEXCOORD0;float3 normalOS:TEXCOORD1;float2 uv:TEXCOORD2;float3 positionWS:TEXCOORD3;};
             Varyings Vert(Attributes input)
@@ -49,7 +49,7 @@ Shader "EcoSphere/Planet Clouds"
                 Light light=GetMainLight();float diffuse=saturate(dot(normalize(i.normalWS),light.direction));
                 float3 color=lerp(float3(.97,.98,1),float3(.18,.19,.22),_Darkness);
                 // _PlanetNightAmbientDim (global, 0 by default) dims the fixed ambient term in the day/night view.
-                color*=(float3(.23,.25,.3)*(1-_PlanetNightAmbientDim)+light.color*diffuse*.77)*lerp(.8,1,mask);
+                color*=(float3(.23,.25,.3)*(1-_PlanetNightAmbientDim)+light.color*(1-_PlanetNightLightDim)*diffuse*.77)*lerp(.8,1,mask);
                 float distanceFromFlash=1-dot(normalize(i.normalOS),normalize(_LightningCenter.xyz));
                 // A soft glow with a sharper hot core, only inside cloud. Blending toward bright blue-white (rather than
                 // adding) keeps the flash readable on sunlit clouds that are already near white.

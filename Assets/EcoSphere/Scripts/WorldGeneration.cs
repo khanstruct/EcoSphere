@@ -20,6 +20,8 @@ namespace EcoSphere
             catalog.Validate();
             var system = new SystemRecord { number = number, seed = Seed(save.universeSeed, number), id="system:"+number, displayName="System "+number.ToString("D2") };
             system.sunTypeId=catalog.defaultSunTypeId;
+            // The sun is settled before any modifier is placed, so sun-dependent modifiers (AllowsSun) can check it.
+            var sun=catalog.Sun(system.sunTypeId);
             var random = new System.Random(system.seed);
             var slots = new WorldRecord[catalog.planetsPerSystem];
             var placed = new HashSet<string>(save.placedPredefinedWorlds);
@@ -50,7 +52,7 @@ namespace EcoSphere
                 foreach (var modifier in catalog.proceduralModifiers)
                     // The roll is always taken so locked or placeholder modifiers never shift the rest of generation; only modifiers
                     // with gameplay whose anomaly is unlocked (IsAvailableTo) apply.
-                    if (modifier.proceduralChance>0 && random.NextDouble() < modifier.proceduralChance && modifier.IsAvailableTo(save) && modifier.AllowsSlot(slot, slots.Length)) world.modifiers.Add(modifier.id);
+                    if (modifier.proceduralChance>0 && random.NextDouble() < modifier.proceduralChance && modifier.IsAvailableTo(save) && modifier.AllowsSlot(slot, slots.Length) && modifier.AllowsSun(sun)) world.modifiers.Add(modifier.id);
                 slots[slot] = world;
             }
             // Sun-distance modifiers fill inward from their edge: once a slot in the chain lacks one, no slot past it keeps it.
@@ -64,7 +66,7 @@ namespace EcoSphere
                 }
             }
             foreach(var modifier in catalog.proceduralModifiers)
-                if(modifier.IsAvailableTo(save) && modifier.guaranteedSystem==number && !slots[modifier.guaranteedSlot].modifiers.Contains(modifier.id))
+                if(modifier.IsAvailableTo(save) && modifier.AllowsSun(sun) && modifier.guaranteedSystem==number && !slots[modifier.guaranteedSlot].modifiers.Contains(modifier.id))
                     slots[modifier.guaranteedSlot].modifiers.Add(modifier.id);
             // At most one naturally occurring sphere in the whole system, after modifiers so it never shifts them.
             NaturalOccurrence.Roll(system, slots, save, SphereCatalog.Current, catalog.naturalOccurrenceChance);

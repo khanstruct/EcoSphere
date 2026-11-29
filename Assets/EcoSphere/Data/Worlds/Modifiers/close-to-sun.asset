@@ -21,6 +21,7 @@ MonoBehaviour:
   guaranteedSlot: 0
   placement: 1
   placementSlots: 2
+  requiresStar: 1
   unlockedBy: {fileID: 0}
   heating: 1.5
   cooling: 0.6

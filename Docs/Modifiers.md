@@ -19,9 +19,9 @@ The planned order of work:
 | Black Hole | System | A system with a black hole in place of its sun. It changes the chance of other level modifiers in that system; which ones is undecided. | Black Hole anomaly: Gravity + Gravity | discovery image `Art/Suns/black-hole-sprite-v1.png`; no modifier icon yet | Not built |
 | Alien Infestation | Level | Aliens infest some spheres; attaching beside an alien removes it. A 15% chance on each new procedural world once Alien Life is discovered (no fixed slot). | Alien Life anomaly: Life + Void | `alien-infestation-v3` | Built, unlockable |
 | Alien Hive | Level | Like Alien Infestation, but new aliens keep spawning during play; the spawning mechanic is undecided. | Alien Egg anomaly: Reptile + Void (discovery image `Art/Creatures/alien-egg-v1.png`) | `alien-hive-v1` | Not built |
-| Eclipse | Level | How it works is undecided. | Eclipse anomaly: Moon + Sunlight | `eclipse-v4` | Not built |
-| Close to the Sun | Level | The two levels nearest the sun (slots 0–1, bottom of the System screen), filled from the nearest: 35% on the nearest, and the second only if the nearest has it (about 12%). Heats up 1.5× as easily and cools 0.6× as easily. | Natural (no anomaly, for now) | `close-to-sun-v1` | Built |
-| Far From the Sun | Level | The two levels farthest from the sun (the last two slots, top of the System screen), filled from the farthest: 35% on the farthest, and the next only if the farthest has it (about 12%). Cools 1.5× as easily and heats 0.6× as easily. | Natural (no anomaly, for now) | `far-from-sun-v2` | Built |
+| Eclipse | Level | From the second shot, every other shot is blind: the board and background fade to black, the sun shows only its corona and the planet takes its night look; the cannon, ammo, chamber, aim line and UI stay visible. Light returns once the blind shot resolves. 15% per new world once unlocked, only in systems whose sun is a star (any color; never a Black Hole or other non-star sun). | Eclipse anomaly: Sunlight + Moon | `eclipse-v4` | Built |
+| Close to the Sun | Level | The two levels nearest the sun (slots 0–1, bottom of the System screen), filled from the nearest: 35% on the nearest, and the second only if the nearest has it (about 12%). Heats up 1.5× as easily and cools 0.6× as easily. Star systems only. | Natural (no anomaly, for now) | `close-to-sun-v1` | Built |
+| Far From the Sun | Level | The two levels farthest from the sun (the last two slots, top of the System screen), filled from the farthest: 35% on the farthest, and the next only if the farthest has it (about 12%). Cools 1.5× as easily and heats 0.6× as easily. Star systems only. | Natural (no anomaly, for now) | `far-from-sun-v2` | Built |
 | Continuous Rotation | Level | The cluster rotates throughout play. Never on the same world as Stationary. | Undecided | `continuous-rotation-v1` | Placeholder (hidden) |
 | Stationary | Level | Never on the same world as Continuous Rotation. | Undecided | `static-cluster-v1` (assumed) | Not built |
 | Limited Shots | Level | Planned; details undecided. | Undecided | `limited-shots-v1` | Not built |
@@ -33,6 +33,7 @@ The planned order of work:
 - **Anomalies** are unlocked like sphere recipes, from an element pair. A discovery shows on Results after any sphere unlocks, with the anomaly-detected voice and its own text and image. Once unlocked, its modifier has a chance of appearing in future systems.
 - **Mutually exclusive:** Continuous Rotation and Stationary can't appear on the same world.
 - **Positional:** Close to the Sun is limited to the two levels nearest the sun, and Far From the Sun to the two farthest.
+- **Star systems only:** Eclipse, Close to the Sun and Far From the Sun need a sun that is a star (any color). They never appear around a Black Hole or any other sun type with Is Star off.
 - **System-level influence:** a Black Hole system changes the chances of some level modifiers on its levels.
 - **Sun color:** some systems get a randomly colored sun, and a sun's color can give its levels a chance of further level modifiers (e.g. Fertile, Magic). Like the Black Hole, the sun acts as a system-level source of modifier chances. The groundwork exists: `WorldCatalog.sunTypes` holds sun types (currently Yellow Star and Black Hole), and each system stores a `sunTypeId`, which is always the default yellow star for now.
 - **Placeholders:** a modifier with no gameplay yet (`WorldModifierDefinition.HasGameplay` false) is never placed or shown (see Worlds.md, Placeholder modifiers).
@@ -44,7 +45,7 @@ The planned order of work:
 
 - Which level modifiers a Black Hole system makes more or less likely, and by how much.
 - How Close/Far From the Sun, Continuous Rotation, Stationary and Limited Shots are unlocked.
-- Alien Hive: how new aliens spawn during play (it builds on Alien Infestation's rules). Eclipse: what it does, and its final name.
+- Alien Hive: how new aliens spawn during play (it builds on Alien Infestation's rules).
 
 ## Alien Infestation (done)
 

@@ -17,6 +17,9 @@ namespace EcoSphere
         public enum SunDistance { AnySlot, NearestSlots, FarthestSlots }
         [Tooltip("Which of a system's worlds this modifier can appear on, by distance from the sun (slot 0 is nearest).")]
         public SunDistance placement = SunDistance.AnySlot;
+        [Tooltip("Only systems whose sun is a star (SunTypeDefinition.isStar) can have this modifier, e.g. Eclipse.")]
+        public bool requiresStar;
+        public bool AllowsSun(SunTypeDefinition sun) => !requiresStar || (sun != null && sun.isStar);
         [Min(1),Tooltip("How many of the nearest or farthest slots qualify.")] public int placementSlots = 2;
         public bool AllowsSlot(int slot, int slotCount) =>
             placement == SunDistance.AnySlot || (placement == SunDistance.NearestSlots ? slot < placementSlots : slot >= slotCount - placementSlots);

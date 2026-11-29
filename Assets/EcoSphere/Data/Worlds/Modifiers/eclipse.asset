@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 55f3ef77e88621041bb3373bfc19a420, type: 3}
+  m_Name: eclipse
+  m_EditorClassIdentifier: Assembly-CSharp::EcoSphere.EclipseModifierDefinition
+  id: eclipse
+  displayName: Eclipse
+  description: An eclipse darkens this world every other shot. You'll have to fire blind and remember where everything was.
+  icon: {fileID: 21300000, guid: 2e40a55c708b4b84cb88137fbeeab093, type: 3}
+  proceduralChance: 0.15
+  guaranteedSystem: 0
+  guaranteedSlot: 0
+  placement: 0
+  requiresStar: 1
+  placementSlots: 2
+  unlockedBy: {fileID: 11400000, guid: 5bcfc81469e7c264ab9afea9c0dfb801, type: 2}
+  shadeMaterial: {fileID: 2100000, guid: 0fb7059e7e5053c41b470efbc93f4c0e, type: 2}
+  fadeSeconds: 0.4
+  darkness: 1
+  cycle: 2

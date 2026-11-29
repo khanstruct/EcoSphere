@@ -93,6 +93,7 @@ namespace EcoSphere
             CaptureCompositionBaseline();
             ApplyInfestation();
             if (planet) planet.GetComponent<PlanetSurface>().SetClimate(PlanetClimate.For(preparedWorld));   // Close to / Far From the Sun
+            ApplyEclipse();
             LoadNext();
             if (levelLayout==LevelLayout.FirstTutorial && (!smoke || FirstTutorialTesting)) ShowTutorial(0);
             else if (StoneTutorial && (!smoke || TutorialTesting)) ShowTutorial(2);
@@ -321,6 +322,7 @@ namespace EcoSphere
                 aim.startColor = aim.endColor = ColorFor(loadedType);
             }
             if (projectile) AdvanceProjectile(Mathf.Min(Time.deltaTime, .1f) * shotSpeed);
+            UpdateEclipse();
             UpdateVisualizer();
         }
 
@@ -708,6 +710,7 @@ namespace EcoSphere
         void OnDestroy()
         {
             GameServices.Pause.Release(this);
+            OnEclipseDestroyed();
             if (tutorialBackingTexture) Destroy(tutorialBackingTexture);
             if (tutorialSolidTexture) Destroy(tutorialSolidTexture);
             if (placeholderChamberTexture) Destroy(placeholderChamberTexture);

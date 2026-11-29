@@ -13,6 +13,8 @@ namespace EcoSphere
         public Material material;
         [Tooltip("Display size relative to the System sun slot. Use it to match core sizes across types, e.g. a black hole's horizon to a sun's disc.")]
         [Min(.1f)] public float displayScale=1;
+        [Tooltip("A real star of any color. Off for suns that are not stars (a black hole, a Dyson sphere), so star-only modifiers such as Eclipse never appear there.")]
+        public bool isStar=true;
         public SunAppearance appearance=new SunAppearance();
     }
 

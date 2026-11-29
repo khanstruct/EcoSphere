@@ -48,7 +48,7 @@ namespace EcoSphere
             float discFraction = catalog.animatedSunMaterial ? catalog.animatedSunMaterial.GetFloat("_DiscRadius") : 1;
             float width = radius * 2 / discFraction * levelSunScale;
             levelSun.transform.localScale = Vector3.one * width / levelSun.sprite.bounds.size.x;
-            levelSun.transform.position = new Vector3(GameplayGeometry.ClusterCenter.x, top - radius, LevelSunDepth);
+            levelSun.transform.position = new Vector3(GameplayGeometry.ClusterCenter.x, top - radius, LevelSunZ);
         }
     }
 }

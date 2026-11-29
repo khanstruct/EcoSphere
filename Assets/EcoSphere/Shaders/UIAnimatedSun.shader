@@ -13,6 +13,7 @@ Shader "EcoSphere/UI/Animated Sun"
         _SpotColor ("Cool spots",Color)=(.6,.18,.02,1)
         _CoronaColor ("Corona",Color)=(1,.78,.35,1)
         _DiscRadius ("Disc radius (0-1 of image)",Range(.2,.8))=.475
+        _Eclipse ("Eclipse (0 none, 1 total: black disc, corona only)",Range(0,1))=0
         _SurfaceSpeed ("Surface speed",Float)=.015
         _SurfaceContrast ("Surface contrast",Float)=1.6
         _CoronaSpeed ("Corona turn speed",Float)=.02
@@ -48,7 +49,7 @@ Shader "EcoSphere/UI/Animated Sun"
             struct v2f {float4 vertex:SV_POSITION;float4 color:COLOR;float2 uv:TEXCOORD0;float2 localPosition:TEXCOORD1;};
             sampler2D _PlasmaTex,_CoronaTex;
             float4 _Color,_ClipRect,_CoreColor,_SurfaceColor,_SpotColor,_CoronaColor;
-            float _DiscRadius,_SurfaceSpeed,_SurfaceContrast,_CoronaSpeed,_CoronaStrength,_GlowStrength,_CoronaExtent;
+            float _DiscRadius,_SurfaceSpeed,_SurfaceContrast,_CoronaSpeed,_CoronaStrength,_GlowStrength,_CoronaExtent,_Eclipse;
 
             v2f vert(appdata v)
             {
@@ -90,7 +91,8 @@ Shader "EcoSphere/UI/Animated Sun"
                 float edgeFade=1-smoothstep(.62,.98,r);           // fade well inside the image so no circular edge shows
                 float3 halo=_CoronaColor.rgb*(corona*_CoronaStrength+glow)*outside*edgeFade;
 
-                float3 rgb=surface*disc+halo;
+                // An eclipse blacks out the disc (it still occludes) and leaves the corona glowing around it.
+                float3 rgb=surface*disc*(1-_Eclipse)+halo;
                 // Only the disc occludes; corona and glow add light, so stars stay visible through them.
                 float alpha=disc;
                 half4 color=half4(rgb*i.color.rgb,alpha)*i.color.a;

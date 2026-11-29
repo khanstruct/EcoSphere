@@ -38,7 +38,7 @@ namespace EcoSphere.Editor
                 modifier.id = id; modifier.displayName = label; modifier.description = description;
                 modifier.icon = AssetDatabase.LoadAssetAtPath<Sprite>(Icons + icon);
                 modifier.heating = heating; modifier.cooling = cooling;
-                modifier.placement = placement; modifier.placementSlots = 2; modifier.proceduralChance = Chance;
+                modifier.placement = placement; modifier.placementSlots = 2; modifier.proceduralChance = Chance; modifier.requiresStar = true;
                 AssetDatabase.CreateAsset(modifier, path);
             }
             catalog.proceduralModifiers.RemoveAll(entry => !entry);
@@ -67,6 +67,7 @@ namespace EcoSphere.Editor
                 close.placementSlots + far.placementSlots <= catalog.planetsPerSystem, "Close sits on the nearest slots and Far on the farthest, never overlapping");
             foreach (var icon in new[] { close.icon, far.icon }) Expect(icon && icon.texture.width <= 256 && icon.texture.height <= 256, "icons stay within 256px");
             Expect(far.icon.texture.name == "far-from-sun-v2", "Far From the Sun uses its v2 icon");
+            StarRequirementTools.Validate(catalog, close); StarRequirementTools.Validate(catalog, far);
 
             // The same composition under each climate: Close is warmer for heat and milder for cold, Far the reverse.
             // A partial share (with Void), so neither extreme is already pinned at the temperature limit.
