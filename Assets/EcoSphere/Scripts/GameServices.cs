@@ -9,6 +9,8 @@ namespace EcoSphere
     {
         public int SystemNumber=1,PlanetIndex;
         public bool ReturningToSystem;
+        // Set when completing a system's last world creates the next system; the System screen announces it once.
+        public bool NewSystemAvailable;
         public GamePhase Phase {get;internal set;}
         public WorldResult PendingResults {get;internal set;}
         // DEV-only composition readouts, keyed by world, handed from the level to the Results screen.

@@ -88,7 +88,7 @@ namespace EcoSphere
         }
         static void CheckWorldBadges(SystemView system)
         {
-            for(int i=0;i<system.planets.Length;i++)
+            for(int i=0;i<system.VisiblePlanets;i++)   // systems have 4-6 planets; unused slots are hidden
             {
                 var world=WorldLevels.Get(system.systemNumber,i);
                 var requirement=(RectTransform)system.planets[i].transform.Find("Sphere Requirement");

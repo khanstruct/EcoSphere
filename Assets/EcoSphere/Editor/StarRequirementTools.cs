@@ -2,10 +2,11 @@ using System;
 namespace EcoSphere.Editor
 {
     // Shared check for modifiers that need a star (WorldModifierDefinition.requiresStar): through the real WorldGeneration
-    // path, systems around a star roll the modifier and systems around a sun that is not a star (the black hole) never do.
+    // path, with the modifier and every unlockable sun (the black hole) unlocked, systems around a star roll the modifier
+    // and systems around a sun that is not a star never do.
     public static class StarRequirementTools
     {
-        const int Systems = 60;
+        const int Systems = 150;
 
         public static void Validate(WorldCatalog catalog, WorldModifierDefinition modifier)
         {
@@ -14,24 +15,23 @@ namespace EcoSphere.Editor
             var notStar = catalog.sunTypes.Find(sun => !sun.isStar);
             Expect(modifier.requiresStar && star != null && star.isStar && notStar != null && modifier.AllowsSun(star) && !modifier.AllowsSun(notStar),
                 "needs a star: any star qualifies, a sun that is not a star does not");
-            Expect(Count(catalog, modifier, star.id) > 0 && Count(catalog, modifier, notStar.id) == 0,
-                "star systems roll it; " + notStar.displayName + " systems never do");
-        }
-
-        // Generates the systems with every system's sun set to sunTypeId, for a profile that has the modifier unlocked.
-        static int Count(WorldCatalog catalog, WorldModifierDefinition modifier, string sunTypeId)
-        {
-            string previous = catalog.defaultSunTypeId; int count = 0;
-            try
+            var profile = new PlayerProfile { universeSeed = 4242 };
+            if (modifier.unlockedBy) profile.unlockedAnomalies.Add(modifier.unlockedBy.id);
+            foreach (var sun in catalog.sunTypes) if (sun.unlockedBy) profile.unlockedAnomalies.Add(sun.unlockedBy.id);
+            int onStars = 0, nonStarSystems = 0;
+            for (int number = 1; number <= Systems; number++)
             {
-                catalog.defaultSunTypeId = sunTypeId;
-                var profile = new PlayerProfile { universeSeed = 4242 };
-                if (modifier.unlockedBy) profile.unlockedAnomalies.Add(modifier.unlockedBy.id);
-                for (int number = 1; number <= Systems; number++)
-                    foreach (var world in WorldGeneration.GetOrCreate(profile, catalog, number).worlds) if (world.modifiers.Contains(modifier.id)) count++;
+                var system = WorldGeneration.GetOrCreate(profile, catalog, number);
+                bool isStar = catalog.Sun(system.sunTypeId).isStar;
+                if (!isStar) nonStarSystems++;
+                foreach (var world in system.worlds)
+                {
+                    if (!world.modifiers.Contains(modifier.id)) continue;
+                    Expect(isStar, "appeared around " + catalog.Sun(system.sunTypeId).displayName);
+                    onStars++;
+                }
             }
-            finally { catalog.defaultSunTypeId = previous; }
-            return count;
+            Expect(onStars > 0 && nonStarSystems > 0, $"star systems roll it ({onStars} worlds), and the check saw non-star systems ({nonStarSystems})");
         }
     }
 }

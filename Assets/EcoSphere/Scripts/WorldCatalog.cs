@@ -19,6 +19,7 @@ namespace EcoSphere
         public AnomalyDefinition unlockedBy;
         [Range(0,1),Tooltip("Once unlocked, the chance that a new system gets this sun instead of the default.")] public float systemChance;
         [Min(1),Tooltip("The first system that can get this sun (System 1 keeps the default).")] public int minimumSystem=2;
+        [Min(0),Tooltip("For stars: this color's weight when a new system picks its sun's color (0 never picks it).")] public float colorWeight;
         // Whether a new system with this number may roll this sun for the profile (shared ownership: DEV owns every anomaly).
         public bool IsAvailableTo(PlayerProfile profile,int system)=>unlockedBy && systemChance>0 && system>=minimumSystem && ProfileService.OwnsAnomaly(profile,unlockedBy.id);
         public SunAppearance appearance=new SunAppearance();
@@ -75,10 +76,13 @@ namespace EcoSphere
         [Tooltip("Starting group shapes for procedural clusters. Each world's clustering value tilts these sizes and merge chances.")]
         public ClusterGroupSettings clusterGroups=new ClusterGroupSettings();
         public string proceduralGameplayScene=WorldLevels.ProceduralSceneName;
-        public int planetsPerSystem = 5;
+        [Tooltip("Each new system has between these many planets (both inclusive). Guaranteed slots must fit the minimum.")]
+        public int minimumPlanetsPerSystem = 4, maximumPlanetsPerSystem = 6;
         public string[] nameOpenings = { "Av", "El", "Ner", "Or", "Tal", "Vael", "Caer", "Ith", "Ser", "Vel", "Ar", "Mer", "Sol", "Thal", "Esh", "Lir" };
         public string[] nameMiddles = { "a", "e", "i", "o", "ara", "ela", "eri", "ora", "ali", "une", "ira", "eth" };
         public string[] nameEndings = { "ra", "ris", "reth", "on", "ara", "en", "is", "ith", "ora", "une", "avel", "ian", "os", "elle", "an", "iel" };
+        // The System screen lays out at most this many planets.
+        public const int MaximumSystemSlots = 6;
         static WorldCatalog current;
         public static WorldCatalog Current
         {
@@ -100,7 +104,7 @@ namespace EcoSphere
 
         public void Validate()
         {
-            if (planetsPerSystem < 2 || planetsPerSystem > 5 || minimumProceduralSpheres < 4 || maximumProceduralSpheres < minimumProceduralSpheres)
+            if (minimumPlanetsPerSystem < 2 || maximumPlanetsPerSystem < minimumPlanetsPerSystem || maximumPlanetsPerSystem > MaximumSystemSlots || minimumProceduralSpheres < 4 || maximumProceduralSpheres < minimumProceduralSpheres)
                 throw new InvalidOperationException("World catalog requires at least two slots and procedural sphere requirements of at least four");
             ValidateRules(proceduralRules);
             if (nameOpenings == null || nameOpenings.Length == 0 || nameMiddles == null || nameMiddles.Length == 0 || nameEndings == null || nameEndings.Length == 0)
@@ -129,7 +133,7 @@ namespace EcoSphere
                 if(world.setupTutorial!=null) foreach(var step in world.setupTutorial)
                     if(step==null || string.IsNullOrWhiteSpace(step.message) || !Enum.IsDefined(typeof(SetupTutorialTarget),step.target))
                         throw new InvalidOperationException("Invalid setup tutorial step: "+world.name);
-                if (world.guaranteedSystem < 0 || world.guaranteedSlot < 0 || world.guaranteedSlot >= planetsPerSystem ||
+                if (world.guaranteedSystem < 0 || world.guaranteedSlot < 0 || world.guaranteedSlot >= minimumPlanetsPerSystem ||
                     world.minimumSystem < 1 || (world.maximumSystem > 0 && world.maximumSystem < world.minimumSystem) ||
                     float.IsNaN(world.appearanceChance) || world.appearanceChance < 0 || world.appearanceChance > 1)
                     throw new InvalidOperationException("Invalid placement settings: " + world.name);
@@ -152,8 +156,8 @@ namespace EcoSphere
                     float.IsNaN(modifier.proceduralChance) || modifier.proceduralChance < 0 || modifier.proceduralChance > 1 || !ids.Add(modifier.id))
                     throw new InvalidOperationException("Invalid procedural modifier pool");
                 modifier.Validate();
-                if(modifier.guaranteedSlot>=planetsPerSystem)throw new InvalidOperationException("Modifier guaranteed slot outside system");
-                if(modifier.placement!=WorldModifierDefinition.SunDistance.AnySlot && modifier.placementSlots>planetsPerSystem)throw new InvalidOperationException(modifier.id+" names more sun-distance slots than a system has");
+                if(modifier.guaranteedSlot>=minimumPlanetsPerSystem)throw new InvalidOperationException("Modifier guaranteed slot outside system");
+                if(modifier.placement!=WorldModifierDefinition.SunDistance.AnySlot && modifier.placementSlots>minimumPlanetsPerSystem)throw new InvalidOperationException(modifier.id+" names more sun-distance slots than a system has");
                 if(modifier.unlockedBy && !anomalies.Contains(modifier.unlockedBy))throw new InvalidOperationException(modifier.id+" is unlocked by an anomaly missing from the catalog");
             }
         }

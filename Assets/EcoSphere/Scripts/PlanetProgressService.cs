@@ -26,6 +26,16 @@ namespace EcoSphere
         public int CurrentSystem => Mathf.Max(1, Data.currentSystem);
 
         public SystemRecord GetSystem(int number)=>GameServices.Profile.GetSystem(number);
+        // Every world of the system is complete.
+        public bool IsSystemComplete(int system)
+        {
+            if(!GameServices.Profile.TryGetSystem(system,out var record) || record.worlds.Count==0)return false;
+            foreach(var world in record.worlds)if(world.completion==null)return false;
+            return true;
+        }
+        // A system can be visited once the one before it is complete (System 1 always; DEV mode opens every system,
+        // as it owns every sphere and anomaly).
+        public bool IsSystemUnlocked(int system)=>system>=1 && (system==1 || DevelopmentMode.Enabled || IsSystemComplete(system-1));
         public void VisitSystem(int system)=>GameServices.Profile.VisitSystem(system);
         public bool IsSphereAvailable(int type)=>GameServices.Profile.OwnsSphere(type);
         public int AvailableSphereCount
@@ -97,6 +107,9 @@ namespace EcoSphere
                 }
             }
             record.completion=world;
+            // Completing a system's last world creates the next system, which the System screen's Next button then opens.
+            // The first system is never created this way, so it is never announced.
+            if(IsSystemComplete(system) && !GameServices.Profile.TryGetSystem(system+1,out _)){GetSystem(system+1);GameServices.Session.NewSystemAvailable=true;}
 
             Data.currentSystem = system;
             Pending = new WorldResult { world = world };

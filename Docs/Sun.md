@@ -29,7 +29,7 @@ A sun type can name its own `material`; empty uses the catalog's animated sun ma
 
 The same `SunAppearance` fields drive it: core/surface/spot colors are the disk's inner/middle/outer colors, corona color is the photon ring and glow, surface speed is disk rotation, corona speed is turbulence drift and corona strength is the lensed arc and ring.
 
-Per-system sun type: `SystemRecord.sunTypeId` is saved per system, but `WorldGeneration` currently assigns `WorldCatalog.defaultSunTypeId` (`yellow-star`) to every new system; there is no per-system selection yet. The Black Hole type is available in the catalog but is not chosen by generation.
+Per-system sun type: `SystemRecord.sunTypeId` is saved per system and chosen by `WorldGeneration.ChooseSun`. An unlocked sun type with a `systemChance` (the Black Hole, after the Gravity + Gravity anomaly) replaces the sun when it wins its roll; otherwise the system gets a star color picked by `colorWeight`: yellow, red, green, blue, white or purple, equally weighted for now (`SystemGenerationTools` seeds the colored types with their animated-sun colors). System 1 always keeps the yellow star. Color effects on modifiers are planned.
 
 ## Sun in gameplay levels
 

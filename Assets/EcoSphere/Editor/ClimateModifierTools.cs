@@ -64,7 +64,7 @@ namespace EcoSphere.Editor
             Expect(close && far && close.HasGameplay && far.HasGameplay && !close.unlockedBy && !far.unlockedBy, "both are natural climate modifiers with gameplay");
             Expect(close.heating > 1 && close.cooling < 1 && far.heating < 1 && far.cooling > 1, "Close heats easily and cools slowly; Far the reverse");
             Expect(close.placement == WorldModifierDefinition.SunDistance.NearestSlots && far.placement == WorldModifierDefinition.SunDistance.FarthestSlots &&
-                close.placementSlots + far.placementSlots <= catalog.planetsPerSystem, "Close sits on the nearest slots and Far on the farthest, never overlapping");
+                close.placementSlots + far.placementSlots <= catalog.minimumPlanetsPerSystem, "Close sits on the nearest slots and Far on the farthest, never overlapping");
             foreach (var icon in new[] { close.icon, far.icon }) Expect(icon && icon.texture.width <= 256 && icon.texture.height <= 256, "icons stay within 256px");
             Expect(far.icon.texture.name == "far-from-sun-v2", "Far From the Sun uses its v2 icon");
             StarRequirementTools.Validate(catalog, close); StarRequirementTools.Validate(catalog, far);

@@ -66,6 +66,7 @@ namespace EcoSphere
         void LateUpdate(){if(previous!=new Vector2(Screen.width,Screen.height)||previousSafe!=Screen.safeArea)Apply();}
         public void Apply(Camera capture=null)
         {
+            if(!safeRoot)return;   // laid out once Start has built the safe area
             previous=new Vector2(Screen.width,Screen.height); previousSafe=Screen.safeArea;
             var m=ScreenLayout.Apply(canvas,safeRoot,capture);
             var heading=(RectTransform)safeRoot.Find("System Heading");
@@ -73,15 +74,22 @@ namespace EcoSphere
             var sun=(RectTransform)safeRoot.Find("Yellow Sun");
             sun.anchorMin=sun.anchorMax=new Vector2(.5f,m.wide?.21f:.18f);
             sun.sizeDelta=Vector2.one*(m.wide?440:Mathf.Min(620,m.width*.7f));
-            float[] heights=m.wide?new[]{.39f,.49f,.58f,.67f,.76f}:new[]{.40f,.50f,.60f,.70f,.80f};
-            var random=new System.Random(3187);
-            for(int i=1;i<heights.Length-1;i++)heights[i]+=(float)(random.NextDouble()*2-1)*.022f;
+            // The shown system's planets spread evenly between the innermost and outermost orbit, with a little variation
+            // between them that is the same each time that system is shown; unused orbits are hidden.
+            float inner=m.wide?.39f:.40f,outer=m.wide?.76f:.80f;
+            int count=Mathf.Max(2,system.VisiblePlanets);
+            var random=new System.Random(3187+system.systemNumber);
+            float spacing=(outer-inner)/(count-1);
             for(int i=0;i<system.planets.Length;i++)
             {
                 var orbit=safeRoot.Find("Orbit "+(i+1)).GetComponent<SystemMapGraphic>();
-                orbit.orbitHeight=heights[i]; orbit.SetVerticesDirty();
+                orbit.gameObject.SetActive(i<system.VisiblePlanets);
+                float height=inner+spacing*Mathf.Min(i,count-1);
+                if(i>0 && i<count-1)height+=(float)(random.NextDouble()*2-1)*spacing*.22f;
+                float x=i<system.planetXs.Length ? system.planetXs[i] : orbit.planetX;
+                orbit.orbitHeight=height; orbit.planetX=x; orbit.SetVerticesDirty();
                 var planet=system.planets[i].GetComponent<RectTransform>();
-                planet.anchorMin=planet.anchorMax=new Vector2(.5f+orbit.planetX,SystemMapGraphic.OrbitY(orbit.planetX,heights[i]));
+                planet.anchorMin=planet.anchorMax=new Vector2(.5f+x,SystemMapGraphic.OrbitY(x,height));
             }
         }
     }

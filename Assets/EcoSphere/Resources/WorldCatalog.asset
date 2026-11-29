@@ -41,6 +41,7 @@ MonoBehaviour:
     unlockedBy: {fileID: 0}
     systemChance: 0
     minimumSystem: 2
+    colorWeight: 1
     appearance:
       coreColor: {r: 1, g: 0.97, b: 0.8, a: 1}
       surfaceColor: {r: 1, g: 0.72, b: 0.2, a: 1}
@@ -60,11 +61,112 @@ MonoBehaviour:
     unlockedBy: {fileID: 11400000, guid: e05ad453f2f90f24fa8e673e596a2dcc, type: 2}
     systemChance: 0.2
     minimumSystem: 2
+    colorWeight: 0
     appearance:
       coreColor: {r: 1, g: 0.96, b: 0.85, a: 1}
       surfaceColor: {r: 1, g: 0.6, b: 0.2, a: 1}
       spotColor: {r: 0.45, g: 0.08, b: 0.02, a: 1}
       coronaColor: {r: 1, g: 0.85, b: 0.6, a: 1}
+      surfaceSpeed: 0.025
+      coronaSpeed: 0.032
+      surfaceContrast: 1.6
+      coronaStrength: 1.2
+      glowStrength: 0.8
+  - id: red-star
+    displayName: Red Star
+    sprite: {fileID: 21300000, guid: c85be22486e08754eb88e7885d05bac1, type: 3}
+    material: {fileID: 0}
+    displayScale: 1
+    isStar: 1
+    unlockedBy: {fileID: 0}
+    systemChance: 0
+    minimumSystem: 2
+    colorWeight: 1
+    appearance:
+      coreColor: {r: 1, g: 0.86, b: 0.72, a: 1}
+      surfaceColor: {r: 0.95, g: 0.36, b: 0.12, a: 1}
+      spotColor: {r: 0.42, g: 0.05, b: 0.02, a: 1}
+      coronaColor: {r: 1, g: 0.46, b: 0.26, a: 1}
+      surfaceSpeed: 0.025
+      coronaSpeed: 0.032
+      surfaceContrast: 1.6
+      coronaStrength: 1.2
+      glowStrength: 0.8
+  - id: green-star
+    displayName: Green Star
+    sprite: {fileID: 21300000, guid: a4f8d5985498e484ea0643df4915a154, type: 3}
+    material: {fileID: 0}
+    displayScale: 1
+    isStar: 1
+    unlockedBy: {fileID: 0}
+    systemChance: 0
+    minimumSystem: 2
+    colorWeight: 1
+    appearance:
+      coreColor: {r: 0.9, g: 1, b: 0.86, a: 1}
+      surfaceColor: {r: 0.38, g: 0.86, b: 0.32, a: 1}
+      spotColor: {r: 0.05, g: 0.3, b: 0.08, a: 1}
+      coronaColor: {r: 0.56, g: 1, b: 0.5, a: 1}
+      surfaceSpeed: 0.025
+      coronaSpeed: 0.032
+      surfaceContrast: 1.6
+      coronaStrength: 1.2
+      glowStrength: 0.8
+  - id: blue-star
+    displayName: Blue Star
+    sprite: {fileID: 21300000, guid: a74aa804723836446ad5004cf402099f, type: 3}
+    material: {fileID: 0}
+    displayScale: 1
+    isStar: 1
+    unlockedBy: {fileID: 0}
+    systemChance: 0
+    minimumSystem: 2
+    colorWeight: 1
+    appearance:
+      coreColor: {r: 0.9, g: 0.95, b: 1, a: 1}
+      surfaceColor: {r: 0.36, g: 0.6, b: 1, a: 1}
+      spotColor: {r: 0.08, g: 0.16, b: 0.5, a: 1}
+      coronaColor: {r: 0.56, g: 0.76, b: 1, a: 1}
+      surfaceSpeed: 0.025
+      coronaSpeed: 0.032
+      surfaceContrast: 1.6
+      coronaStrength: 1.2
+      glowStrength: 0.8
+  - id: white-star
+    displayName: White Star
+    sprite: {fileID: 21300000, guid: d9668395b909e1c42afee4acc242acd9, type: 3}
+    material: {fileID: 0}
+    displayScale: 1
+    isStar: 1
+    unlockedBy: {fileID: 0}
+    systemChance: 0
+    minimumSystem: 2
+    colorWeight: 1
+    appearance:
+      coreColor: {r: 1, g: 1, b: 1, a: 1}
+      surfaceColor: {r: 0.93, g: 0.95, b: 1, a: 1}
+      spotColor: {r: 0.6, g: 0.64, b: 0.74, a: 1}
+      coronaColor: {r: 0.95, g: 0.97, b: 1, a: 1}
+      surfaceSpeed: 0.025
+      coronaSpeed: 0.032
+      surfaceContrast: 1.6
+      coronaStrength: 1.2
+      glowStrength: 0.8
+  - id: purple-star
+    displayName: Purple Star
+    sprite: {fileID: 21300000, guid: 29eb0a14b3762c043865681cae8ac47c, type: 3}
+    material: {fileID: 0}
+    displayScale: 1
+    isStar: 1
+    unlockedBy: {fileID: 0}
+    systemChance: 0
+    minimumSystem: 2
+    colorWeight: 1
+    appearance:
+      coreColor: {r: 0.97, g: 0.88, b: 1, a: 1}
+      surfaceColor: {r: 0.7, g: 0.36, b: 0.95, a: 1}
+      spotColor: {r: 0.24, g: 0.05, b: 0.4, a: 1}
+      coronaColor: {r: 0.86, g: 0.56, b: 1, a: 1}
       surfaceSpeed: 0.025
       coronaSpeed: 0.032
       surfaceContrast: 1.6
@@ -98,7 +200,8 @@ MonoBehaviour:
     minimumMergeChance: 0.02
     maximumMergeChance: 0.12
   proceduralGameplayScene: Procedural
-  planetsPerSystem: 5
+  minimumPlanetsPerSystem: 4
+  maximumPlanetsPerSystem: 6
   nameOpenings:
   - Av
   - El

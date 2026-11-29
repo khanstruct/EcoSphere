@@ -15,6 +15,6 @@ MonoBehaviour:
   id: eclipse
   displayName: Eclipse
   discoveryText: The moon has slipped in front of the sun. From now on, some worlds you discover may fall into darkness during an eclipse.
-  image: {fileID: 21300000, guid: 2e40a55c708b4b84cb88137fbeeab093, type: 3}
+  image: {fileID: 21300000, guid: 418e7f24ab607b445bf910b1a3d786e7, type: 3}
   first: 1
   second: 59

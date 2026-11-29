@@ -24,6 +24,11 @@ namespace EcoSphere
         public Color orbitColor = new Color(1, .76f, .24f);
         public int SelectedPlanet { get; private set; } = -1;
         public SystemCornerButtons CornerButtons { get; private set; }
+        [Tooltip("Each planet slot's horizontal place on its orbit (fraction of the width from centre), nearest the sun first.")]
+        public float[] planetXs = { -.32f, .24f, -.12f, .28f, -.26f, .18f };
+        public Button PreviousSystem { get; private set; }
+        public Button NextSystem { get; private set; }
+        public int VisiblePlanets { get; private set; }
 
         void Awake()
         {
@@ -34,6 +39,9 @@ namespace EcoSphere
             CornerButtons = SystemCornerButtons.Create(transform);
             if (GameServices.Session.ReturningToSystem) { systemNumber = GameServices.Session.SystemNumber; GameServices.Session.ReturningToSystem = false; }
             else systemNumber = GameServices.Progress.CurrentSystem;
+            EnsurePlanetSlots();
+            PreviousSystem = Navigation("Previous System", -1);
+            NextSystem = Navigation("Next System", 1);
             RefreshSystemHeading();
             for (int i = 0; i < planets.Length; i++)
             {
@@ -43,9 +51,52 @@ namespace EcoSphere
             }
         }
 
+        // The scene has five planet slots; more (up to WorldCatalog.MaximumSystemSlots) are copies of the last slot and its
+        // orbit. The layout (SystemResponsiveLayout) places however many the shown system has.
+        void EnsurePlanetSlots()
+        {
+            if (planets.Length >= WorldCatalog.MaximumSystemSlots) return;
+            var slots = new List<Button>(planets);
+            var template = planets[planets.Length - 1];
+            var orbitTemplate = template.transform.parent.Find("Orbit " + planets.Length).GetComponent<SystemMapGraphic>();
+            while (slots.Count < WorldCatalog.MaximumSystemSlots)
+            {
+                int number = slots.Count + 1;
+                var orbit = Instantiate(orbitTemplate, orbitTemplate.transform.parent); orbit.name = "Orbit " + number;
+                orbit.transform.SetSiblingIndex(orbitTemplate.transform.GetSiblingIndex() + 1);
+                var slot = Instantiate(template, template.transform.parent); slot.name = "Planet " + number;
+                slot.transform.SetSiblingIndex(template.transform.GetSiblingIndex() + 1);
+                slot.onClick = new Button.ButtonClickedEvent();
+                var completed = slot.transform.Find("Completed world"); if (completed) DestroyImmediate(completed.gameObject);
+                orbit.planetSlot = (RectTransform)slot.transform;
+                slots.Add(slot);
+            }
+            planets = slots.ToArray();
+        }
+
+        // Previous / Next move one system at a time; each shows only when that system can be visited.
+        Button Navigation(string name, int step)
+        {
+            Button button = null;
+            foreach (var candidate in GetComponentsInChildren<Button>(true)) if (candidate.name == name) button = candidate;
+            if (button) button.onClick.AddListener(() => { if (!(Dialog && Dialog.IsOpen)) SetSystemNumber(systemNumber + step); });
+            return button;
+        }
+
+        public static int NewSystemAnnouncements { get; private set; }
         void Start()
         {
             RefreshCompletedWorlds();
+            if (GameServices.Session.NewSystemAvailable)
+            {
+                GameServices.Session.NewSystemAvailable = false;
+                var voice = GameAudioSettings.Current.newSystemAvailable;
+                if (voice)
+                {
+                    var audio = GameServices.Audio.CreateSource(gameObject, "New system announcement", AudioChannel.Voice, 1, true);
+                    audio.spatialBlend = 0; audio.ignoreListenerPause = true; audio.PlayOneShot(voice); NewSystemAnnouncements++;
+                }
+            }
             if (systemNumber == 1 && !GameServices.Progress.SystemIntroductionSeen && GameServices.Progress.Find(1,0) == null && GameServices.Progress.AvailableSphereCount == 2)
                 EnsureDialog().ShowIntroduction();
             else if(GameServices.Progress.TryGetNextWorldTutorial(systemNumber,out var source,out var definition,out int target) && target<planets.Length)
@@ -122,6 +173,7 @@ namespace EcoSphere
 
         public void SetSystemNumber(int number)
         {
+            if (Mathf.Max(1, number) != systemNumber) ClearSelection();
             systemNumber = Mathf.Max(1, number);
             GameServices.Progress.VisitSystem(systemNumber);
             RefreshSystemHeading();
@@ -142,6 +194,10 @@ namespace EcoSphere
                         if(!view)view=image.gameObject.AddComponent<SunView>();
                         view.Show(sun,WorldCatalog.Current.SunMaterial(sun));
                     }
+            VisiblePlanets = Mathf.Min(planets.Length, generated.worlds.Count);
+            if (PreviousSystem) PreviousSystem.gameObject.SetActive(systemNumber > 1 && GameServices.Progress.IsSystemUnlocked(systemNumber - 1));
+            if (NextSystem) NextSystem.gameObject.SetActive(GameServices.Progress.IsSystemUnlocked(systemNumber + 1));
+            var layout = GetComponent<SystemResponsiveLayout>(); if (layout) layout.Apply();
             for (int i = 0; i < planets.Length; i++)
             {
                 planets[i].gameObject.SetActive(i < generated.worlds.Count);
@@ -230,6 +286,17 @@ namespace EcoSphere
                 image.preserveAspect=true;image.raycastTarget=false;image.rectTransform.sizeDelta=Vector2.one*size;
                 image.rectTransform.anchoredPosition=Position(i+1);
             }
+        }
+
+        void ClearSelection()
+        {
+            SelectedPlanet = -1;
+            foreach (var planet in planets)
+            {
+                var ring = planet.GetComponent<SystemMapGraphic>();
+                ring.selected = false; ring.color = orbitColor; ring.thickness = 2; ring.SetVerticesDirty();
+            }
+            if (selection) selection.text = "Choose a planet";
         }
 
         public void SelectPlanet(int index)

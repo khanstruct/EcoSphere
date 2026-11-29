@@ -7,6 +7,7 @@ namespace EcoSphere.Editor
     public static class EclipseTools
     {
         const string Icon = "Assets/EcoSphere/Art/UI/Modifiers/eclipse-v4.png";
+        const string DiscoveryImage = "Assets/EcoSphere/Art/Suns/solar-eclipse-v1.png";   // shown on Results
         const string ModifierPath = "Assets/EcoSphere/Data/Worlds/Modifiers/eclipse.asset";
         const string Sound = "Assets/EcoSphere/Audio/eclipse.mp3";
         const string ShadePath = "Assets/EcoSphere/Art/Effects/eclipse-shade.mat";
@@ -17,8 +18,11 @@ namespace EcoSphere.Editor
         // Creates or relinks the assets without validating, so it can run before steps that validate the catalog.
         public static void Seed(WorldCatalog catalog)
         {
-            AnomalyTools.ImportImage(Icon);
-            var anomaly = AnomalyTools.Ensure(catalog, "eclipse", "Eclipse", AnomalyText, Icon, ElementId.Sunlight, ElementId.Moon);
+            AnomalyTools.ImportImage(Icon); AnomalyTools.ImportImage(DiscoveryImage);
+            var anomaly = AnomalyTools.Ensure(catalog, "eclipse", "Eclipse", AnomalyText, DiscoveryImage, ElementId.Sunlight, ElementId.Moon);
+            // Earlier seeds showed the modifier icon on Results; move them to the discovery image.
+            var icon = AssetDatabase.LoadAssetAtPath<Sprite>(Icon);
+            if (!anomaly.image || anomaly.image == icon) { anomaly.image = AssetDatabase.LoadAssetAtPath<Sprite>(DiscoveryImage); EditorUtility.SetDirty(anomaly); }
             System.IO.Directory.CreateDirectory("Assets/EcoSphere/Art/Effects");
             var shader = Shader.Find("EcoSphere/Eclipse Shade");
             if (!shader || ShaderUtil.ShaderHasError(shader)) throw new Exception("Eclipse shade shader failed");
@@ -44,8 +48,8 @@ namespace EcoSphere.Editor
             void Expect(bool value, string message) { if (!value) throw new Exception("Eclipse: " + message); }
             var catalog = WorldCatalog.Current; catalog.Validate();
             var anomaly = catalog.Anomaly("eclipse");
-            Expect(anomaly && anomaly.first == ElementId.Sunlight && anomaly.second == ElementId.Moon && anomaly.image && anomaly.image.texture.name == "eclipse-v4",
-                "the Eclipse anomaly is Sunlight + Moon, shown with the eclipse image");
+            Expect(anomaly && anomaly.first == ElementId.Sunlight && anomaly.second == ElementId.Moon && anomaly.image && anomaly.image.texture.name == "solar-eclipse-v1" &&
+                anomaly.image.texture.width <= 256 && anomaly.image.texture.height <= 256, "the Eclipse anomaly is Sunlight + Moon, shown on Results with solar-eclipse-v1");
             var modifier = catalog.Modifier("eclipse") as EclipseModifierDefinition;
             Expect(modifier && modifier.HasGameplay && modifier.unlockedBy == anomaly && modifier.proceduralChance > 0 && modifier.shadeMaterial &&
                 modifier.shadeMaterial.shader.name == "EcoSphere/Eclipse Shade" && modifier.darkenSound && modifier.darkenSound.name == "eclipse" && modifier.icon && modifier.icon.texture.width <= 256,

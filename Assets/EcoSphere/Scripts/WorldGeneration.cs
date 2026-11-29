@@ -12,19 +12,27 @@ namespace EcoSphere
             unchecked { uint value = (uint)universe ^ (uint)system * 0x9e3779b9u; value ^= value >> 16; value *= 0x85ebca6bu; value ^= value >> 13; return (int)(value & 0x7fffffff); }
         }
 
-        // The system's sun: the default, or an unlocked sun type that wins its roll (first in catalog order). Its own random
-        // stream, and every roll is always taken, so unlocking a sun never reshuffles the rest of generation.
+        // The system's sun: an unlocked sun type that wins its roll (first in catalog order, e.g. a black hole), otherwise a
+        // star color picked by weight (System 1 keeps the default). Its own random stream, and every roll is always taken,
+        // so unlocking a sun never reshuffles the rest of generation.
         static string ChooseSun(PlayerProfile save, WorldCatalog catalog, int number, int seed)
         {
             var random = new System.Random(seed ^ 0x50a1);
-            string chosen = catalog.defaultSunTypeId;
+            string chosen = null;
             foreach (var sun in catalog.sunTypes)
             {
                 if (sun.systemChance <= 0) continue;
                 bool rolled = random.NextDouble() < sun.systemChance;
-                if (rolled && chosen == catalog.defaultSunTypeId && sun.IsAvailableTo(save, number)) chosen = sun.id;
+                if (rolled && chosen == null && sun.IsAvailableTo(save, number)) chosen = sun.id;
             }
-            return chosen;
+            bool ColorCandidate(SunTypeDefinition sun) => sun.isStar && sun.colorWeight > 0 && number >= sun.minimumSystem;
+            float total = 0;
+            foreach (var sun in catalog.sunTypes) if (ColorCandidate(sun)) total += sun.colorWeight;
+            double pick = random.NextDouble() * total;
+            if (chosen != null) return chosen;
+            foreach (var sun in catalog.sunTypes)
+                if (ColorCandidate(sun) && (pick -= sun.colorWeight) < 0) return sun.id;
+            return catalog.defaultSunTypeId;
         }
 
         public static SystemRecord GetOrCreate(PlayerProfile save, WorldCatalog catalog, int number)
@@ -38,7 +46,8 @@ namespace EcoSphere
             // The sun is settled before any modifier is placed, so sun-dependent modifiers (AllowsSun) can check it.
             var sun=catalog.Sun(system.sunTypeId);
             var random = new System.Random(system.seed);
-            var slots = new WorldRecord[catalog.planetsPerSystem];
+            // The planet count has its own stream, so the rest of generation keeps its rolls.
+            var slots = new WorldRecord[new System.Random(system.seed ^ 0x9c0).Next(catalog.minimumPlanetsPerSystem, catalog.maximumPlanetsPerSystem + 1)];
             var placed = new HashSet<string>(save.placedPredefinedWorlds);
             var newlyPlaced = new List<string>();
             var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);

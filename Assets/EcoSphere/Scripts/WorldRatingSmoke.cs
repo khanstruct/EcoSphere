@@ -37,6 +37,7 @@ namespace EcoSphere
             view.SetSystemNumber(2);
             foreach(var planet in view.planets)
             {
+                if(!planet.gameObject.activeSelf)continue;   // systems have 4-6 planets; unused slots are hidden
                 var badges=planet.transform.Find("Sphere Requirement");
                 Expect(badges.Find("Sphere Icon").gameObject.activeSelf && !badges.Find("World Stars").gameObject.activeSelf,"stale completed badges in another system");
             }
@@ -54,7 +55,8 @@ namespace EcoSphere
         static void Check(SystemView view)
         {
             for(int i=0;i<4;i++)CheckStars(view.planets[i].transform,i);
-            Expect(view.planets[4].transform.Find("Sphere Requirement/Sphere Icon").gameObject.activeSelf,"unfinished world lost requirements");
+            for(int i=4;i<view.VisiblePlanets;i++)
+                Expect(view.planets[i].transform.Find("Sphere Requirement/Sphere Icon").gameObject.activeSelf,"unfinished world lost requirements");
         }
         static void CheckStars(Transform planet,int expected)
         {

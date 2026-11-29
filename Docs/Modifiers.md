@@ -51,7 +51,7 @@ The planned order of work:
 - **Anomaly:** Alien Life (`Data/Worlds/Anomalies/alien.asset`), discovered when Life and Void lead a completed world.
 - **Discovery text** (Results, with `alien-standalone-v1`): "Something has crawled out of the void. Alien life now lurks among the stars, and some worlds you discover may be infested."
 - **Setup screen text:** "Aliens have infested some spheres. An infested sphere can't be matched until you knock its alien off by attaching a sphere beside it."
-- **Chance:** 15% per new procedural world after the discovery. With four or five generated worlds per system, roughly every other system has one infested world. Predefined (Genesis) worlds never get it.
+- **Chance:** 15% per new procedural world after the discovery. With four to six worlds per system, roughly every other system has one infested world. Predefined (Genesis) worlds never get it.
 
 ## Alien Hive (done)
 
