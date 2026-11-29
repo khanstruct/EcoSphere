@@ -91,10 +91,12 @@ namespace EcoSphere.Editor
                     Expect(!hasClose || slot < close.placementSlots, "Close to the Sun landed on slot " + slot);
                     Expect(!hasFar || slot >= system.worlds.Count - far.placementSlots, "Far From the Sun landed on slot " + slot);
                     Expect(!(hasClose && hasFar), "a world got both Close and Far");
+                    Expect(close.AllowsSun(catalog.Sun(system.sunTypeId)) || (!hasClose && !hasFar), "a black hole system got Close or Far From the Sun");
                     // Filled inward from the edge: the inner slot keeps it only when the edge slot has it.
                     Expect(!hasClose || slot == 0 || system.worlds[slot - 1].modifiers.Contains(close.id), "Close to the Sun on slot " + slot + " without the nearer slot");
                     Expect(!hasFar || slot == system.worlds.Count - 1 || system.worlds[slot + 1].modifiers.Contains(far.id), "Far From the Sun on slot " + slot + " without the farther slot");
-                    if (world.IsProcedural && slot == 0) { eligible++; if (hasClose) edgeClose++; }
+                    // Only systems around a star can have them (requiresStar); black hole systems are left out of the share.
+                    if (world.IsProcedural && slot == 0 && close.AllowsSun(catalog.Sun(system.sunTypeId))) { eligible++; if (hasClose) edgeClose++; }
                     if (hasClose) closeCount++; if (hasFar) farCount++;
                 }
             }

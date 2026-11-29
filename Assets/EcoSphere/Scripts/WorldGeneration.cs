@@ -12,6 +12,21 @@ namespace EcoSphere
             unchecked { uint value = (uint)universe ^ (uint)system * 0x9e3779b9u; value ^= value >> 16; value *= 0x85ebca6bu; value ^= value >> 13; return (int)(value & 0x7fffffff); }
         }
 
+        // The system's sun: the default, or an unlocked sun type that wins its roll (first in catalog order). Its own random
+        // stream, and every roll is always taken, so unlocking a sun never reshuffles the rest of generation.
+        static string ChooseSun(PlayerProfile save, WorldCatalog catalog, int number, int seed)
+        {
+            var random = new System.Random(seed ^ 0x50a1);
+            string chosen = catalog.defaultSunTypeId;
+            foreach (var sun in catalog.sunTypes)
+            {
+                if (sun.systemChance <= 0) continue;
+                bool rolled = random.NextDouble() < sun.systemChance;
+                if (rolled && chosen == catalog.defaultSunTypeId && sun.IsAvailableTo(save, number)) chosen = sun.id;
+            }
+            return chosen;
+        }
+
         public static SystemRecord GetOrCreate(PlayerProfile save, WorldCatalog catalog, int number)
         {
             if (number < 1) throw new ArgumentOutOfRangeException(nameof(number));
@@ -19,7 +34,7 @@ namespace EcoSphere
             if (existing != null) return existing;
             catalog.Validate();
             var system = new SystemRecord { number = number, seed = Seed(save.universeSeed, number), id="system:"+number, displayName="System "+number.ToString("D2") };
-            system.sunTypeId=catalog.defaultSunTypeId;
+            system.sunTypeId=ChooseSun(save,catalog,number,system.seed);
             // The sun is settled before any modifier is placed, so sun-dependent modifiers (AllowsSun) can check it.
             var sun=catalog.Sun(system.sunTypeId);
             var random = new System.Random(system.seed);

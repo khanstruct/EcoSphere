@@ -15,6 +15,12 @@ namespace EcoSphere
         [Min(.1f)] public float displayScale=1;
         [Tooltip("A real star of any color. Off for suns that are not stars (a black hole, a Dyson sphere), so star-only modifiers such as Eclipse never appear there.")]
         public bool isStar=true;
+        [Tooltip("The anomaly that lets new systems have this sun. Empty: only used as the catalog's default sun.")]
+        public AnomalyDefinition unlockedBy;
+        [Range(0,1),Tooltip("Once unlocked, the chance that a new system gets this sun instead of the default.")] public float systemChance;
+        [Min(1),Tooltip("The first system that can get this sun (System 1 keeps the default).")] public int minimumSystem=2;
+        // Whether a new system with this number may roll this sun for the profile (shared ownership: DEV owns every anomaly).
+        public bool IsAvailableTo(PlayerProfile profile,int system)=>unlockedBy && systemChance>0 && system>=minimumSystem && ProfileService.OwnsAnomaly(profile,unlockedBy.id);
         public SunAppearance appearance=new SunAppearance();
     }
 

@@ -28,12 +28,14 @@ namespace EcoSphere.Editor
             AddWorld(catalog, "genesis-beta", "Genesis Beta", "FirstLight", 1, 3, false, 3000000);
             // Seeds come before any step that validates the whole catalog, so new fields are relinked first.
             EclipseTools.Seed(catalog);
+            BlackHoleTools.Seed(catalog);
             HiveTools.Seed(catalog, InfestationTools.EnsureModifier(catalog));   // Alien Egg / Alien Hive share the infestation species
             ClimateModifierTools.Configure(catalog);   // Close to the Sun and Far From the Sun
             AddModifier(catalog, "continuous-rotation", "Continuous Rotation", "The cluster rotates throughout play.", "continuous-rotation-v1.png");
             AnomalyTools.Configure(catalog);
             EclipseTools.Validate();
             HiveTools.Validate();
+            BlackHoleTools.Validate();
             catalog.ratingStar=AssetDatabase.LoadAssetAtPath<Sprite>("Assets/EcoSphere/Art/UI/world-rating-star-v1.png");
             if(string.IsNullOrWhiteSpace(catalog.proceduralGameplayScene))catalog.proceduralGameplayScene=WorldLevels.ProceduralSceneName;
             EditorUtility.SetDirty(catalog); AssetDatabase.SaveAssets();

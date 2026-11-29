@@ -27,6 +27,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 32f146d02c6152544968dd9397785759, type: 2}
   - {fileID: 11400000, guid: 5bcfc81469e7c264ab9afea9c0dfb801, type: 2}
   - {fileID: 11400000, guid: 997882add45113b42aadd2d2b15403d3, type: 2}
+  - {fileID: 11400000, guid: e05ad453f2f90f24fa8e673e596a2dcc, type: 2}
   ratingStar: {fileID: 21300000, guid: ca6f1238cc9e45cd9cb6d4970e383018, type: 3}
   defaultSunTypeId: yellow-star
   defaultTerrainStyleId: barren-v1
@@ -37,6 +38,9 @@ MonoBehaviour:
     material: {fileID: 0}
     displayScale: 1
     isStar: 1
+    unlockedBy: {fileID: 0}
+    systemChance: 0
+    minimumSystem: 2
     appearance:
       coreColor: {r: 1, g: 0.97, b: 0.8, a: 1}
       surfaceColor: {r: 1, g: 0.72, b: 0.2, a: 1}
@@ -53,6 +57,9 @@ MonoBehaviour:
     material: {fileID: 2100000, guid: 1d9266e97c1115a4c9054c016a064ec4, type: 2}
     displayScale: 2.375
     isStar: 0
+    unlockedBy: {fileID: 11400000, guid: e05ad453f2f90f24fa8e673e596a2dcc, type: 2}
+    systemChance: 0.2
+    minimumSystem: 2
     appearance:
       coreColor: {r: 1, g: 0.96, b: 0.85, a: 1}
       surfaceColor: {r: 1, g: 0.6, b: 0.2, a: 1}
