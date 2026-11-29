@@ -19,12 +19,10 @@ namespace EcoSphere
         [Tooltip("Bonus points per ricochet on a shot that makes a match. Bonus points count toward stars but not element shares.")]
         [Min(0)] public int ricochetBonus = 15;
 
-        [Header("Recipe thresholds (relative to the number of element bars)")]
-        [Tooltip("An element qualifies for a recipe at this multiple of its fair share (100% / bars).")]
-        [Min(1)] public float recipeShareMultiple = 1.1f;
-        [Tooltip("The recipe threshold never exceeds this share, so levels with few bars keep their pairs reachable.")]
-        [Range(1, 100)] public float maximumRecipePercent = 35;
-        [Tooltip("A self-pair needs strictly more than this multiple of the fair share.")]
+        [Header("Recipe thresholds")]
+        [Tooltip("A world's two highest elements make its pair recipe (and anomaly) when each holds at least this share.")]
+        [Range(1, 50)] public float recipeFloorPercent = 15;
+        [Tooltip("A self-pair needs strictly more than this multiple of the fair share (100% / bars).")]
         [Min(1)] public float selfShareMultiple = 1.6f;
         [Tooltip("The self-pair threshold never exceeds this share (a strict majority).")]
         [Range(1, 100)] public float maximumSelfPercent = 50;
@@ -34,15 +32,18 @@ namespace EcoSphere
 
         public int MatchRate(int count) => count < 3 ? 0 :
             Mathf.Min(maximumMatchPointsPerSphere, matchPointsPerSphere + streakBonusPerExtraSphere * (count - 3));
-        public double RecipePercent(int channels) => Math.Min(maximumRecipePercent, 100.0 / Math.Max(1, channels) * recipeShareMultiple);
-        public double SelfPercent(int channels) => Math.Min(maximumSelfPercent, 100.0 / Math.Max(1, channels) * selfShareMultiple);
+        // The two leaders (the two highest elements) qualify for a pair at this share or more.
+        public const int RecipeLeaders = 2;
+        public double RecipeFloorPercent => recipeFloorPercent;
+        // Never below the pair floor: a self-pair's element must also lead.
+        public double SelfPercent(int channels) => Math.Max(recipeFloorPercent, Math.Min(maximumSelfPercent, 100.0 / Math.Max(1, channels) * selfShareMultiple));
         public double Par(int cells) => cells * (double)breakawayPoints;
 
         public void Validate()
         {
             if (maximumMatchPointsPerSphere < matchPointsPerSphere) throw new InvalidOperationException("Match point cap is below the base match rate");
             if (!(oneStarPar > 0 && twoStarPar > oneStarPar && threeStarPar > twoStarPar)) throw new InvalidOperationException("Star fractions of par must increase from one to three stars");
-            if (maximumSelfPercent < maximumRecipePercent || selfShareMultiple < recipeShareMultiple) throw new InvalidOperationException("Self-pair thresholds must not be below recipe thresholds");
+            if (recipeFloorPercent <= 0 || recipeFloorPercent > 50 || maximumSelfPercent < recipeFloorPercent) throw new InvalidOperationException("The recipe floor must allow a pair and stay below the self-pair threshold");
         }
 
         static ScoringSettings current;

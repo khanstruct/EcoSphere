@@ -35,12 +35,12 @@ namespace EcoSphere.Editor
             Expect(scoring.MatchRate(4) == Math.Min(scoring.maximumMatchPointsPerSphere, scoring.matchPointsPerSphere + scoring.streakBonusPerExtraSphere), "streak bonus");
             Expect(scoring.MatchRate(100) == scoring.maximumMatchPointsPerSphere, "match rate cap");
 
-            // Recipe thresholds: relative to the bar count, capped for few bars, self above recipe.
+            // Recipe thresholds: the top two at a 15% floor; self-pairs relative to the bar count, capped, never below the floor.
+            Expect(Math.Abs(scoring.RecipeFloorPercent - 15) < 1e-9 && ScoringSettings.RecipeLeaders == 2, "pairs are the top two at a 15% floor");
             for (int bars = 1; bars <= 20; bars++)
             {
-                Expect(scoring.RecipePercent(bars) <= scoring.maximumRecipePercent && scoring.SelfPercent(bars) <= scoring.maximumSelfPercent, "thresholds above their caps at " + bars);
-                Expect(scoring.SelfPercent(bars) >= scoring.RecipePercent(bars), "self threshold below recipe threshold at " + bars);
-                Expect(scoring.RecipePercent(bars) * 2 <= 100 + 1e-9, "a distinct pair must stay possible at " + bars);
+                Expect(scoring.SelfPercent(bars) <= scoring.maximumSelfPercent, "self threshold above its cap at " + bars);
+                Expect(scoring.SelfPercent(bars) >= scoring.RecipeFloorPercent, "self threshold below the recipe floor at " + bars);
             }
             Debug.Log("ECOSPHERE_SCORING_CHECKS_PASSED " + checks + ": level score bonuses, par-based stars, streak rates and relative recipe thresholds");
         }

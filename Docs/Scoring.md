@@ -12,7 +12,13 @@ All values live in `Resources/ScoringSettings.asset` (`ScoringSettings`); `Eleme
 
 **Stars** are shared fractions of par, where par = starting cluster cells × breakaway points (36 × 75 = 2,700 for three rings): 1 star at 30%, 2 at 46%, 3 at 60% (810 / 1,242 / 1,620). They follow board size and point values automatically; there are no per-world star numbers. Tuned from playtests: a first round of three 4-bar levels scored 1,179–1,325; a second round of six procedural levels (4 and 5 bars) scored 1,470–1,658, all earning 2 stars, with the best two (1,643 and 1,658) reaching 3 stars at 60%.
 
-**Recipe thresholds** are relative to the number of element bars: an element qualifies at 1.1× its fair share (100% ÷ bars), capped at 35%; a self-pair needs strictly more than 1.6× its fair share, capped at 50%. Two or three bars (the Genesis tutorials) keep 35% / 50%; four bars use 27.5% / 40%; five use 22% / 32%; six use 18.3% / 26.7%. Gameplay and completion use the same bar count.
+**Recipe thresholds:**
+
+- **Pair recipes and anomalies:** a world's **two highest elements** make its pair, when each holds at least `ScoringSettings.recipeFloorPercent` (15%). Ties keep the incumbent in place. So a world discovers at most one pair recipe, which the player steers by what they score.
+- **Self-pairs:** an element combines with itself (e.g. Plant + Plant) when it holds strictly more than 1.6× its fair share (100% ÷ bars), capped at 50%. Two or three bars need 50%; four bars 40%; five 32%; six 26.7%.
+- **Multiple discoveries:** a self-pair can unlock alongside the pair, as can a naturally occurring sphere.
+
+The visualizer flares the two leaders (`ElementStandings.IsLeading`). Its MATCH guide marks the floor share. Gameplay and completion use the same rule, through the shared `ElementRecipeBook.Qualifies`.
 
 **No point minimum.** Shares alone decide recipe eligibility. Recipes are only evaluated on completion, when the board has been cleared, so element totals are always full-board amounts and a fixed minimum only blocked otherwise qualifying elements. Worlds can switch recipe discoveries off entirely with `WorldRules.recipeDiscoveries` (Genesis Beta, which teaches the natural Stone discovery); such worlds also hide the visualizer's flares and recipe guides. The old `inclusionGoal` (500, Beta's 1,000,000) is removed.
 

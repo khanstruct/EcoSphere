@@ -7,9 +7,10 @@ namespace EcoSphere
     public sealed class ElementStandings
     {
         readonly List<ElementId> ranked = new List<ElementId>();
-        // Recipe thresholds are relative to how many element bars compete (see ScoringSettings).
+        // The self-pair threshold is relative to how many element bars compete (see ScoringSettings); the pair rule is the
+        // top two with a floor share.
         public int ChannelCount { get; private set; }
-        public double RecipePercent => ScoringSettings.Current.RecipePercent(ChannelCount);
+        public double RecipePercent => ScoringSettings.Current.RecipeFloorPercent;
         public double SelfPercent => ScoringSettings.Current.SelfPercent(ChannelCount);
         readonly Comparison<ElementId> comparison;
         IReadOnlyList<double> amounts;
@@ -51,7 +52,9 @@ namespace EcoSphere
         }
         public double Amount(ElementId element) => amounts != null && (int)element >= 0 && (int)element < amounts.Count ? ElementComposition.PositiveFinite(amounts[(int)element]) : 0;
         public int Rank(ElementId element) { int index = ranked.IndexOf(element); return index < 0 ? 0 : index+1; }
-        public bool IsLeading(ElementId element) => Total > 0 && Amount(element)*100 >= Total*RecipePercent;
+        // One of the planet's two highest elements (ties keep the incumbent), holding at least the floor share. A world's pair
+        // recipe and anomaly come from these two leaders.
+        public bool IsLeading(ElementId element) => Total > 0 && Rank(element) >= 1 && Rank(element) <= ScoringSettings.RecipeLeaders && Amount(element)*100 >= Total*RecipePercent;
         public float Percentage(ElementId element) => Total > 0 ? (float)(Amount(element)*100.0/Total) : 0;
         // Strictly above the self threshold (with two or three bars, a strict majority, as before).
         public bool CanSelfCombine(ElementId element) => Total > 0 && Amount(element)*100 > Total*SelfPercent;

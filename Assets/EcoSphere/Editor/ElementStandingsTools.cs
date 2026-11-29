@@ -36,45 +36,42 @@ namespace EcoSphere.Editor
             Expect(standings.CanSelfCombine(ElementId.Fire),"just over 50 percent must permit a self-pair");
             totals[(int)ElementId.Fire]=totals[(int)ElementId.Void]=int.MaxValue; standings.Update(totals,order);
             Expect(standings.Total==2L*int.MaxValue && !standings.CanSelfCombine(ElementId.Fire),"majority math must not overflow");
+            // The pair rule: a world's two highest elements, each with at least the floor share, make its one pair recipe;
+            // a clear majority also makes its self-pair, so both can unlock from one world.
+            var scoring = ScoringSettings.Current; double floor = scoring.RecipeFloorPercent;   // 15% by default
             Array.Clear(totals,0,totals.Length);
             totals[(int)ElementId.Fire]=3000; totals[(int)ElementId.Void]=900; totals[(int)ElementId.Water]=800; totals[(int)ElementId.Stone]=700;
             standings.Update(totals,order);
             var possible = new[] { ElementId.Fire,ElementId.Void,ElementId.Water,ElementId.Stone }; int eligible=0;
             for (int i=0;i<possible.Length;i++) for (int j=i;j<possible.Length;j++)
                 if (ElementRecipeBook.Qualifies(new ElementRecipe { first=possible[i],second=possible[j] },standings)) eligible++;
-            Expect(eligible==1,"only the majority self-pair qualifies in a diluted composition");
-            Expect(!ElementRecipeBook.Qualifies(new ElementRecipe { first=ElementId.Fire,second=ElementId.Stone },standings),"an element under the recipe share must not qualify");
+            Expect(eligible==2 && ElementRecipeBook.Qualifies(new ElementRecipe { first=ElementId.Fire,second=ElementId.Void },standings) &&
+                ElementRecipeBook.Qualifies(new ElementRecipe { first=ElementId.Fire,second=ElementId.Fire },standings),"the top pair and the majority self-pair both qualify, nothing else");
+            Expect(!ElementRecipeBook.Qualifies(new ElementRecipe { first=ElementId.Fire,second=ElementId.Stone },standings) &&
+                !ElementRecipeBook.Qualifies(new ElementRecipe { first=ElementId.Void,second=ElementId.Water },standings),"only the two leaders make a pair");
             var fractional = new double[totals.Length];
             fractional[(int)ElementId.Fire]=500.25; fractional[(int)ElementId.Void]=499.75;
             standings.Update(fractional,order);
             Expect(standings.CanSelfCombine(ElementId.Fire),"fractional majority must not be truncated before ranking");
             Array.Clear(fractional,0,fractional.Length);
-            fractional[(int)ElementId.Fire]=350; fractional[(int)ElementId.Void]=350; fractional[(int)ElementId.Water]=300;
+            fractional[(int)ElementId.Fire]=350; fractional[(int)ElementId.Void]=340; fractional[(int)ElementId.Water]=310;
             standings.Update(fractional,order);
-            Expect(standings.IsLeading(ElementId.Fire) && standings.IsLeading(ElementId.Void) && !standings.IsLeading(ElementId.Water),"exactly 35 percent qualifies; 30 percent does not");
-            Expect(ElementRecipeBook.Qualifies(new ElementRecipe { first=ElementId.Fire,second=ElementId.Void },standings),"two 35-percent ingredients must qualify");
+            Expect(standings.IsLeading(ElementId.Fire) && standings.IsLeading(ElementId.Void) && !standings.IsLeading(ElementId.Water),"the top two lead; the third does not, however close");
             // No point minimum: tiny totals with the same shares qualify the same way.
             for (int i=0;i<fractional.Length;i++) fractional[i]/=1000;
             standings.Update(fractional,order);
             Expect(ElementRecipeBook.Qualifies(new ElementRecipe { first=ElementId.Fire,second=ElementId.Void },standings),"shares alone decide, whatever the point totals");
-            for (int i=0;i<fractional.Length;i++) fractional[i]*=1000;   // restore 350/350/300 for the next checks
-            fractional[(int)ElementId.Fire]=349.999; fractional[(int)ElementId.Water]=300.001; standings.Update(fractional,order);
-            Expect(!standings.IsLeading(ElementId.Fire),"just below 35 percent must not round up");
             fractional[(int)ElementId.Fire]=fractional[(int)ElementId.Void]=fractional[(int)ElementId.Water]=1;
             standings.Update(fractional,order);
-            Expect(!standings.IsLeading(ElementId.Fire) && !standings.IsLeading(ElementId.Void) && !standings.IsLeading(ElementId.Water),"a three-way equal split has no leaders");
-
-            // Thresholds relative to the number of element bars (ScoringSettings): capped at 35% / 50% for few bars.
-            var scoring = ScoringSettings.Current;
-            Expect(Math.Abs(standings.RecipePercent - scoring.RecipePercent(3)) < 1e-9 && scoring.RecipePercent(2) <= scoring.maximumRecipePercent && scoring.RecipePercent(3) <= scoring.maximumRecipePercent,"two and three bars keep the capped threshold");
-            Expect(scoring.RecipePercent(4) < scoring.RecipePercent(3) && scoring.RecipePercent(5) < scoring.RecipePercent(4),"more bars must lower the recipe threshold");
+            Expect(standings.IsLeading(ElementId.Fire) && standings.IsLeading(ElementId.Void) && !standings.IsLeading(ElementId.Water),"an equal split keeps the incumbents as leaders");
+            // The floor: second place below it makes no pair (exactly the floor qualifies).
             Array.Clear(fractional,0,fractional.Length);
-            double four = scoring.RecipePercent(4);   // 30% by default
-            fractional[(int)ElementId.Fire]=four; fractional[(int)ElementId.Void]=four; fractional[(int)ElementId.Water]=100-2*four-1; fractional[(int)ElementId.Stone]=1;
+            fractional[(int)ElementId.Water]=100-floor-10; fractional[(int)ElementId.Fire]=floor; fractional[(int)ElementId.Void]=6; fractional[(int)ElementId.Stone]=4;
             standings.Update(fractional,order,4);
-            Expect(standings.IsLeading(ElementId.Fire) && standings.IsLeading(ElementId.Void) && ElementRecipeBook.Qualifies(new ElementRecipe { first=ElementId.Fire,second=ElementId.Void },standings),"exactly the four-bar threshold qualifies a pair");
-            fractional[(int)ElementId.Fire]=four-.001; fractional[(int)ElementId.Water]+=.001; standings.Update(fractional,order,4);
-            Expect(!standings.IsLeading(ElementId.Fire),"just below the four-bar threshold must not qualify");
+            Expect(standings.IsLeading(ElementId.Fire) && ElementRecipeBook.Qualifies(new ElementRecipe { first=ElementId.Water,second=ElementId.Fire },standings),"exactly the floor qualifies the second leader");
+            fractional[(int)ElementId.Fire]=floor-.001; fractional[(int)ElementId.Water]+=.001; standings.Update(fractional,order,4);
+            Expect(!standings.IsLeading(ElementId.Fire) && !ElementRecipeBook.Qualifies(new ElementRecipe { first=ElementId.Water,second=ElementId.Fire },standings) &&
+                ElementRecipeBook.Qualifies(new ElementRecipe { first=ElementId.Water,second=ElementId.Water },standings),"below the floor the pair fails, while a dominant leader still self-pairs");
             double self4 = scoring.SelfPercent(4);    // 40% by default
             Array.Clear(fractional,0,fractional.Length);
             fractional[(int)ElementId.Fire]=self4; fractional[(int)ElementId.Void]=100-self4;
