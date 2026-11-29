@@ -29,6 +29,7 @@ namespace EcoSphere.Editor
             // Seeds come before any step that validates the whole catalog, so new fields are relinked first.
             EclipseTools.Seed(catalog);
             BlackHoleTools.Seed(catalog);
+            DarkMatterTools.Seed(catalog);
             SystemGenerationTools.Seed(catalog);   // star colors
             HiveTools.Seed(catalog, InfestationTools.EnsureModifier(catalog));   // Alien Egg / Alien Hive share the infestation species
             ClimateModifierTools.Configure(catalog);   // Close to the Sun and Far From the Sun
@@ -37,6 +38,7 @@ namespace EcoSphere.Editor
             EclipseTools.Validate();
             HiveTools.Validate();
             BlackHoleTools.Validate();
+            DarkMatterTools.Validate();
             SystemGenerationTools.Validate();
             catalog.ratingStar=AssetDatabase.LoadAssetAtPath<Sprite>("Assets/EcoSphere/Art/UI/world-rating-star-v1.png");
             if(string.IsNullOrWhiteSpace(catalog.proceduralGameplayScene))catalog.proceduralGameplayScene=WorldLevels.ProceduralSceneName;

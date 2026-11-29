@@ -96,6 +96,7 @@ namespace EcoSphere
             if (planet && preparedWorld != null) planet.GetComponent<PlanetSurface>().SetFeatureSeed(preparedWorld.seed);   // rainbows, as in its previews
             ApplyEclipse();
             ApplyHive();
+            Targeting = TargetingLevel.For(preparedWorld);   // Dark Matter hides the targeting line
             LoadNext();
             if (levelLayout==LevelLayout.FirstTutorial && (!smoke || FirstTutorialTesting)) ShowTutorial(0);
             else if (StoneTutorial && (!smoke || TutorialTesting)) ShowTutorial(2);
@@ -312,7 +313,8 @@ namespace EcoSphere
                 GameServices.UI.Retry();
             if (ready && !smoke) HandleShooterInput();
             // Only show the guide once the cannon sphere has settled, not while the ring is turning.
-            aim.enabled = ready && loaded && !touchCancelled && ringTurn == null;
+            // No line at all when the level's targeting is None (Dark Matter).
+            aim.enabled = ready && loaded && !touchCancelled && ringTurn == null && Targeting > TargetingLevel.None;
             if (aim.enabled)
             {
                 Vector2 muzzle = (Vector2)loaded.transform.position + direction * (.55f * VisualScale);
@@ -338,6 +340,8 @@ namespace EcoSphere
 
 
         readonly Gradient aimSolid = new Gradient();
+        // The level's targeting (TargetingLevel): 0 no line, 1 the normal line.
+        internal int Targeting { get; private set; } = TargetingLevel.Normal;
         void Fire()
         {
             if (tutorialPaused || !ready || !loaded || armBusy) return;

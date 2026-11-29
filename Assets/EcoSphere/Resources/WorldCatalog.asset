@@ -23,11 +23,13 @@ MonoBehaviour:
   - {fileID: 11400000, guid: e3973a45fd861844d981d6abee7ff0ab, type: 2}
   - {fileID: 11400000, guid: bb53451c70110ac49a5d5b73e52989ef, type: 2}
   - {fileID: 11400000, guid: f29dbca316edd0d4dbb54bf51026bd31, type: 2}
+  - {fileID: 11400000, guid: 9a19d686c820dcf438d5f9ffa4df3a4f, type: 2}
   anomalies:
   - {fileID: 11400000, guid: 32f146d02c6152544968dd9397785759, type: 2}
   - {fileID: 11400000, guid: 5bcfc81469e7c264ab9afea9c0dfb801, type: 2}
   - {fileID: 11400000, guid: 997882add45113b42aadd2d2b15403d3, type: 2}
   - {fileID: 11400000, guid: e05ad453f2f90f24fa8e673e596a2dcc, type: 2}
+  - {fileID: 11400000, guid: a471a6c53c2f9dc498f123ab5ef64cc0, type: 2}
   ratingStar: {fileID: 21300000, guid: ca6f1238cc9e45cd9cb6d4970e383018, type: 3}
   defaultSunTypeId: yellow-star
   defaultTerrainStyleId: barren-v1
