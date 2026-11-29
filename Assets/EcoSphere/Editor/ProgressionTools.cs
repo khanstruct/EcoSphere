@@ -8,6 +8,8 @@ namespace EcoSphere.Editor
     // predefined worlds, or occurring naturally), walks every recipe and checks that each sphere can be discovered.
     // A pair needs both elements in a world's top two, so an element only counts once some owned sphere gives it as its
     // largest contribution (a sphere that always gives more of something else can never put it in the top two).
+    // Some spheres exist only to add more of another element (Air, Wind and Storm all raise Air), so an ingredient that
+    // never leads is a warning; a self-match recipe (X + X) is stricter: X's own sphere must give more X than anything else.
     public static class ProgressionTools
     {
         // Whether this sphere can put the element first (its largest contribution, ties allowed).
@@ -44,6 +46,17 @@ namespace EcoSphere.Editor
             }
             var missing = spheres.spheres.Where(s => s && s.AmmoEligible && !owned.Contains(s)).Select(s => s.displayName).ToList();
             Expect(missing.Count == 0, "unreachable in normal play from " + start + ": " + string.Join(", ", missing));
+
+            // A self-match (X + X) needs X to be the clear majority, so X's own sphere must give more X than anything else.
+            foreach (var recipe in book.recipes)
+            {
+                if (!recipe.output || recipe.first != recipe.second) continue;
+                var source = spheres.ElementAppearance(recipe.first);
+                Expect(source, recipe.first + " + " + recipe.first + " needs a sphere for " + recipe.first);
+                int own = 0, other = 0;
+                foreach (var entry in source.contributions) { if (entry.element == recipe.first) own += entry.amount; else other = Mathf.Max(other, entry.amount); }
+                Expect(own > other, source.displayName + " must contribute more " + recipe.first + " than anything else, since " + recipe.first + " + " + recipe.first + " makes " + recipe.output.displayName);
+            }
 
             // Recipes with an ingredient no sphere leads with can never be made (another recipe may still reach the sphere).
             var dead = book.recipes.Where(r => r.output && !(spheres.spheres.Any(s => s && Leads(s, r.first)) && spheres.spheres.Any(s => s && Leads(s, r.second))))

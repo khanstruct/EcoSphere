@@ -437,4 +437,5 @@ A new player starts with Fire and Void, discovers Sunlight in Genesis Alpha (Fir
 - **Namesakes lead their spheres:** Mountain (2 Mountain, 1 Stone), Wind (2 Wind, 1 Air) and Fish (2 Fish, 1 Life, 1 Water) give their own element most, so Volcano, Moon, Reptile, Sand, Lightning (via Wind), Bird (via Wind) and Storm can be reached.
 - **Technology:** Tools + Lightning.
 - **Check:** `ProgressionTools.Validate` (run at the end of `SphereIntroTools.Configure`) walks the recipes from the starting set in rounds and fails if any sphere can't be reached. It also warns about recipes with an ingredient that no sphere leads with. Sunlight + Storm → Rainbow is one: Storm gives 2 Wind, 1 Water, 1 Storm. Rainbow is still reachable through Sunlight + Crystal.
+- **Self-match rule:** if an element has a self-match recipe (X + X), its own sphere must contribute more X than anything else. ``ProgressionTools.Validate`` fails otherwise. Other spheres may lead with a different element on purpose, to boost it in a level (Air, Wind and Storm all add Air), so an ingredient that never leads is only a warning.
 - **Still open:** Void + Void, and some other early pairs, make nothing yet.
