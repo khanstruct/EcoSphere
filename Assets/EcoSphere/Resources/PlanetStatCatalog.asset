@@ -80,6 +80,8 @@ MonoBehaviour:
     effects:
     - stat: 0
       amount: 1
+    - stat: 24
+      amount: 1
     colors: []
     atmosphereColor: {r: 1, g: 1, b: 1, a: 1}
     atmosphereStrength: 0
@@ -704,6 +706,12 @@ MonoBehaviour:
     contributionForFullEffect: 0.45
     negativeContributionForFullEffect: 0.45
   - stat: 23
+    contributionForFullEffect: 0.45
+    negativeContributionForFullEffect: 0.45
+  - stat: 24
+    contributionForFullEffect: 0.45
+    negativeContributionForFullEffect: 0.45
+  - stat: 25
     contributionForFullEffect: 0.45
     negativeContributionForFullEffect: 0.45
   colorResponses:

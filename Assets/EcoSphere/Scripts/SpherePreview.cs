@@ -14,6 +14,7 @@ namespace EcoSphere
         public float fireHeat, atmosphereStrength, atmosphereWidth;
         public Color atmosphereColor;
         public PlanetStats planetStats;
+        [Tooltip("Seeds world features such as rainbows (the world's seed), matching its gameplay planet.")] public int featureSeed;
         static int serial;
         GameObject stage;
         Transform globe;
@@ -25,13 +26,15 @@ namespace EcoSphere
         PlanetMoons moons;
         PlanetAurora aurora;
         internal PlanetAurora Aurora => aurora;
+        PlanetRainbows rainbows;
+        internal PlanetRainbows Rainbows => rainbows;
         internal PlanetMoons Moons => moons;
         public Renderer BodyRenderer { get; private set; }
         public Quaternion SurfaceRotation => globe ? globe.localRotation : Quaternion.identity;
         public void ConfigurePlanet(CompletedWorld world,Material planetMaterial,float spin=2)
         {
             var style=PlanetVisualStyle.Current;
-            surfaceMaterial=style ? style.Terrain(world.terrainStyleId,planetMaterial) : planetMaterial;planetStats=world.AppearanceStats;
+            surfaceMaterial=style ? style.Terrain(world.terrainStyleId,planetMaterial) : planetMaterial;planetStats=world.AppearanceStats;featureSeed=world.terrainSeed;
             seaLevel=world.seaLevel;initialRotation=world.rotation;rotationSpeed=spin;
             stoneRuggedness=world.stoneRuggedness;iceCoverage=world.iceCoverage;fireHeat=world.fireHeat;
             atmosphereColor=world.atmosphereColor;atmosphereStrength=world.atmosphereStrength;atmosphereWidth=world.atmosphereWidth;
@@ -65,6 +68,7 @@ namespace EcoSphere
                 var atmosphere=PlanetAtmosphere.Create(globe);
                 if(atmosphere)atmosphere.SetAppearance(stats.atmosphereColor,stats.AtmosphereDensity,stats.atmosphereWidth);
                 var clouds=PlanetClouds.Create(globe);if(clouds)clouds.SetAppearance(stats);
+                rainbows=PlanetRainbows.Create(globe,clouds);if(rainbows)rainbows.SetAppearance(stats,featureSeed);
                 moons=PlanetMoons.Create(globe);if(moons){moons.SetAppearance(stats);moons.Settle();}
                 aurora=PlanetAurora.Create(globe);if(aurora)aurora.SetAppearance(stats);
             }

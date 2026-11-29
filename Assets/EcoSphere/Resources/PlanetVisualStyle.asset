@@ -54,6 +54,17 @@ MonoBehaviour:
   auroraShellScale: 1.03
   auroraUpperShellScale: 1.055
   auroraBrightness: 1.2
+  rainbowMaterial: {fileID: 2100000, guid: d5726ee7264f8ea4cbb5b9543da4cd4e, type: 2}
+  rainbowShellScale: 1.016
+  rainbowStarts:
+  - 0
+  - 0.3
+  - 0.6
+  rainbowRamp: 0.33
+  rainbowRadiusDegrees: {x: 6, y: 13}
+  rainbowMaxLatitude: 45
+  rainbowGapDegrees: 8
+  rainbowBrightness: 0.4
   nightLightScale: 0.25
   nightAmbientScale: 0.4
   nightAtmosphereScale: 0.5

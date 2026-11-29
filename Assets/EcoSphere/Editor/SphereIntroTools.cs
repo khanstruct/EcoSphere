@@ -41,6 +41,7 @@ namespace EcoSphere.Editor
             CityLightTools.Configure();
             PlanetMoonTools.Configure();
             PlanetAuroraTools.Configure();
+            PlanetRainbowTools.Configure();
             ConfigureCrumble();
             SphereCatalogTools.Validate();
             PlanetStatChecks.Validate();

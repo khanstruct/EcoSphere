@@ -13,6 +13,7 @@ namespace EcoSphere
         float flashAge=-1,waitLeft,flashPeak;
         bool flicker;
         internal int FlashCount {get;private set;}
+        internal float Phase=>phase;   // the drift, shared with the rainbows
         internal float FlashStrength {get;private set;}
         internal Vector3 FlashDirection {get;private set;}
         internal Vector2 FlashUV {get;private set;}   // where on the cloud mask the current flash was placed

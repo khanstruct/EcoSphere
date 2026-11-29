@@ -25,6 +25,11 @@ namespace EcoSphere
         PlanetMoons moons;
         PlanetAurora aurora;
         internal PlanetAurora Aurora => aurora;
+        PlanetRainbows rainbows;
+        internal PlanetRainbows Rainbows => rainbows;
+        // Places seeded features (rainbows) the same way the world's previews do; the world's seed.
+        public int FeatureSeed {get;private set;}
+        public void SetFeatureSeed(int seed)=>FeatureSeed=seed;
         internal PlanetMoons Moons => moons;
         float[] elevationCdf;
         Vector4 terrainBounds;
@@ -42,6 +47,7 @@ namespace EcoSphere
             clouds=PlanetClouds.Create(transform);
             moons=PlanetMoons.Create(transform);
             aurora=PlanetAurora.Create(transform);
+            rainbows=PlanetRainbows.Create(transform,clouds);
         }
         public static float Coverage(IReadOnlyList<double> elements,float fullInfluence=250,float dominanceBonus=.25f)
             =>PlanetStatCalculator.Influence(elements,ElementId.Water,fullInfluence,dominanceBonus);
@@ -122,6 +128,7 @@ namespace EcoSphere
             if(clouds)clouds.SetAppearance(shownStats);
             if(moons)moons.SetAppearance(shownStats);
             if(aurora)aurora.SetAppearance(shownStats);
+            if(rainbows)rainbows.SetAppearance(shownStats,FeatureSeed);
         }
     }
 }

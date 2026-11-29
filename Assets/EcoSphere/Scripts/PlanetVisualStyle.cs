@@ -60,6 +60,17 @@ namespace EcoSphere
         [Range(1.001f,1.1f),Tooltip("The lower curtain shell.")] public float auroraShellScale=1.025f;
         [Range(1.001f,1.15f),Tooltip("A fainter, taller shell above it for depth; at or below the lower scale it is left out.")] public float auroraUpperShellScale=1.055f;
         [Range(0,2),Tooltip("Ring brightness at full Aurora.")] public float auroraBrightness=1.2f;
+        [Header("Rainbows (driven by RainbowPotential: Sunlight with water)")]
+        [Tooltip("Additive rainbow material (EcoSphere/Planet Rainbow). Band width, glow and softness live on the material.")]
+        public Material rainbowMaterial;
+        [Range(1.001f,1.05f),Tooltip("The rainbow shell, just above the clouds.")] public float rainbowShellScale=1.016f;
+        [Tooltip("Each rainbow's start on RainbowPotential (at most three): the next begins as the one before it nears full.")]
+        public float[] rainbowStarts={0,.3f,.6f};
+        [Range(.05f,1),Tooltip("How much more RainbowPotential takes a rainbow from its start to full.")] public float rainbowRamp=.33f;
+        [Tooltip("Rainbow sizes: angular radius in degrees (x smallest, y largest).")] public Vector2 rainbowRadiusDegrees=new Vector2(6,13);
+        [Range(0,80),Tooltip("Rainbows stay within this latitude (degrees), away from the poles.")] public float rainbowMaxLatitude=45;
+        [Range(0,30),Tooltip("The least space between two rainbows, in degrees.")] public float rainbowGapDegrees=8;
+        [Range(0,2),Tooltip("Rainbow brightness at full intensity.")] public float rainbowBrightness=.4f;
         [Header("Day/night view (Results)")]
         [Range(0,1),Tooltip("Sunlight at night, as a share of daylight. Kept above zero so the planet never goes fully dark.")]
         public float nightLightScale=.25f;

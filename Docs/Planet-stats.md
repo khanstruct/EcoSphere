@@ -218,3 +218,22 @@ Previews show their moons fully grown at once. A preview with moons zooms its ca
 ## Aurora
 
 The Magnet element raises the appended `Aurora` stat, which `PlanetAurora` renders as glowing polar rings on the live planet and on completed-world previews. See Spheres.md, Magnet sphere.
+
+## Rainbows
+
+Two appended stats drive circular rainbows in the atmosphere:
+
+- **`Sunlight`:** raised by the Sunlight element (alongside its warmth).
+- **`Rainbow`:** a direct contribution for the future Rainbow element.
+
+`PlanetStats.RainbowPotential` is `Sunlight × max(liquid surface water, Moisture) + Rainbow`, clamped to 0..1. Light and water are both needed: Sunlight alone or water alone gives no rainbow.
+
+`PlanetRainbows` draws them with `EcoSphere/Planet Rainbow` on a shell just above the clouds, with no texture. It's shared by the gameplay planet (`PlanetSurface`) and completed-world previews (`SpherePreview`: Results and the System screen).
+
+- **Layout:** `RainbowLayout` places up to three rainbows from the world's seed, so a world looks the same everywhere. Each has a random angular radius (`rainbowRadiusDegrees`, 6–13°), stays within ±`rainbowMaxLatitude` (45°) away from the poles, and is spaced at least `rainbowGapDegrees` from the others, never overlapping.
+- **Build-up:** the first rainbow builds from RainbowPotential 0. Each next one starts as the one before it nears full (`rainbowStarts` 0 / .3 / .6, each taking `rainbowRamp` .33 to reach full). Live stats ease toward their targets, so new rainbows build slowly during play.
+- **Motion:** rainbows drift with the clouds (the shader reads the clouds' drift phase), not with the surface.
+- **Darkness:** they show only on the sunlit side, and fade out with the night look (`_PlanetNight`: the Results Day/Night toggle and Eclipse).
+- **Tuning:** band width, softness, inner glow, saturation and the light needed to show live on `Art/Planets/planet-rainbow.mat`; brightness and sizes live on `PlanetVisualStyle`.
+
+Checks: `PlanetRainbowTools.Validate` covers layouts over 500 worlds and the light-and-water rule. `PlanetRainbowTools.Smoke -planetRainbowSmoke` checks the live planet: none without both, then one, two and three as they build, drift with the clouds, fully faded at night, and the preview matches (`Logs/Planet-rainbow-*.png`).

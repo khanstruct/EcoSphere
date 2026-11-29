@@ -20,7 +20,11 @@ namespace EcoSphere
         // How many moons orbit the planet (PlanetVisualStyle.moonOrbits thresholds). Supplied by the Moon element.
         Moons,
         // Glowing polar rings (PlanetAurora). Supplied by the Magnet element.
-        Aurora }
+        Aurora,
+        // Light reaching the planet. Supplied by the Sunlight element; with water it makes rainbows (RainbowPotential).
+        Sunlight,
+        // Rainbows added directly (for a future Rainbow element), on top of Sunlight with water.
+        Rainbow }
 
     // Colors that elements tint, blended by weighted contribution. Append only: snapshots store this order.
     // Each maps to the planet shader property "_<Trait>Tint" (rgb = blended color, a = amount).
@@ -110,6 +114,9 @@ namespace EcoSphere
         public float Magma => this[PlanetStat.Magma];
         public float Moons => this[PlanetStat.Moons];
         public float Aurora => this[PlanetStat.Aurora];
+        // Rainbows need light and water together: Sunlight times the stronger of liquid surface water and moisture, plus any
+        // direct Rainbow. Drives PlanetRainbows (one rainbow, then a second and third as it rises).
+        public float RainbowPotential => Mathf.Clamp01(this[PlanetStat.Sunlight]*Mathf.Max(LiquidWater,this[PlanetStat.Moisture])+this[PlanetStat.Rainbow]);
         public float VolcanicPotential => Magma;
         public float FrozenWater => SurfaceWater*IceCoverage;
         public float LiquidWater => SurfaceWater*(1-IceCoverage);

@@ -93,6 +93,7 @@ namespace EcoSphere
             CaptureCompositionBaseline();
             ApplyInfestation();
             if (planet) planet.GetComponent<PlanetSurface>().SetClimate(PlanetClimate.For(preparedWorld));   // Close to / Far From the Sun
+            if (planet && preparedWorld != null) planet.GetComponent<PlanetSurface>().SetFeatureSeed(preparedWorld.seed);   // rainbows, as in its previews
             ApplyEclipse();
             ApplyHive();
             LoadNext();
