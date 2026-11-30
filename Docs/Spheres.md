@@ -17,7 +17,7 @@ Each definition has a stable integer ID, explicit namesake element, category, di
 | Void | 5 | Void: 2, Null: 2 | Starting element, unlit surface |
 | Water | 6 | Water: 3, Null: 1 | Element; DEV available, unlocked by Ice + Fire |
 | Plant Life | 7 | Life: 1, Plant: 2, Null: 1 | Element; DEV available, normal locked |
-| Life | 8 | Life: 3, Null: 1 | Element; DEV available, Water + Mud recipe |
+| Life | 8 | Life: 3, Null: 1 | Element; DEV available, Water + Mud, Mud + Lightning or Mud + Spirit recipes |
 | Mud | 9 | Water: 1, Stone: 1, Mud: 2 | Element; DEV available, Stone + Water recipe |
 | Air | 10 | Air: 3, Null: 1 | Element; DEV available, Fire + Sunlight recipe |
 | Crystal | 11 | Stone: 1, Magic: 1, Crystal: 2 | Element; faceted crystal shape, DEV available, Stone + Magic recipe |
@@ -113,7 +113,7 @@ Plant Life is registered as sphere ID 7 with medium green #3EA04A, the 256 x 128
 
 ## Life sphere
 
-Life uses the pink-white cellular surface and cell icon in Art/Spheres/Life, pale pink #F6B7CD, and the biosphere voice. It is the canonical namesake for ElementId.Life, so Life recipe ingredients and element callouts use this artwork and voice rather than borrowing Plant's. Its 3 Life / 1 Null split yields 9 Life from a 12-point match and 37.5 Life from a 50-point breakaway. The existing Life planet profile supplies biological coverage and soil tint. DEV mode exposes it through the shared catalog rules; ordinary starting availability is false. Its active creation recipe is Water + Mud.
+Life uses the pink-white cellular surface and cell icon in Art/Spheres/Life, pale pink #F6B7CD, and the biosphere voice. It is the canonical namesake for ElementId.Life, so Life recipe ingredients and element callouts use this artwork and voice rather than borrowing Plant's. Its 3 Life / 1 Null split yields 9 Life from a 12-point match and 37.5 Life from a 50-point breakaway. The existing Life planet profile supplies biological coverage and soil tint. DEV mode exposes it through the shared catalog rules; ordinary starting availability is false. Its creation recipes are Water + Mud, Mud + Lightning (a spark in the primordial mud) and Mud + Spirit.
 
 ## Mud sphere
 

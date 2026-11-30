@@ -39,6 +39,8 @@ namespace EcoSphere.Editor
             SeedRecipe(catalog,ElementId.Ice,ElementId.Fire,SphereIds.Water);
             SeedRecipe(catalog,ElementId.Stone,ElementId.Water,SphereIds.Mud);
             SeedRecipe(catalog,ElementId.Water,ElementId.Mud,SphereIds.Life);
+            SeedRecipe(catalog,ElementId.Mud,ElementId.Lightning,SphereIds.Life);   // a spark in the primordial mud
+            SeedRecipe(catalog,ElementId.Mud,ElementId.Spirit,SphereIds.Life);      // spirit breathed into the mud
             SeedRecipe(catalog,ElementId.Stone,ElementId.Magic,SphereIds.Crystal);
             SeedRecipe(catalog,ElementId.Human,ElementId.Void,SphereIds.Magic);
             // Plant + Spirit stood in for Forest + Spirit while Forest was not an element.
@@ -417,7 +419,7 @@ namespace EcoSphere.Editor
             // The foundations and Technology are reachable from the starting spheres (see ProgressionTools).
             foreach (var (first, second, output) in new[] { (ElementId.Void, ElementId.Stone, SphereIds.Ice), (ElementId.Fire, ElementId.Sunlight, SphereIds.Air),
                 (ElementId.Sunlight, ElementId.Water, SphereIds.Plant), (ElementId.Life, ElementId.Sunlight, SphereIds.Plant), (ElementId.Tools, ElementId.Lightning, SphereIds.Technology),
-                (ElementId.Human, ElementId.Tools, SphereIds.Civilization) })
+                (ElementId.Human, ElementId.Tools, SphereIds.Civilization), (ElementId.Mud, ElementId.Lightning, SphereIds.Life), (ElementId.Mud, ElementId.Spirit, SphereIds.Life) })
                 Expect(catalog.recipeBook.TryCombine(second, first, out var made) && made.id == output, first + " + " + second + " must unlock " + catalog.Get(output).displayName);
             // Weather: Storm (Wind + Water or Wind + Lightning) and Rainbow (Sunlight + Storm or Sunlight + Crystal), with a spectrum.
             var storm=catalog.Get(SphereIds.Storm);
