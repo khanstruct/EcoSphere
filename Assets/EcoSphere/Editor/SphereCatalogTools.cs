@@ -83,8 +83,8 @@ namespace EcoSphere.Editor
             SeedRecipe(catalog,ElementId.Sunlight,ElementId.Crystal,SphereIds.Rainbow);
             SeedRecipe(catalog,ElementId.Plant,ElementId.Plant,SphereIds.Forest);
             SeedRecipe(catalog,ElementId.Life,ElementId.Water,SphereIds.Fish);
-            RetireRecipe(catalog,ElementId.Stone,ElementId.Sunlight);   // Sand moved to Wind + Stone
             SeedRecipe(catalog,ElementId.Wind,ElementId.Stone,SphereIds.Sand);
+            SeedRecipe(catalog,ElementId.Sunlight,ElementId.Stone,SphereIds.Sand);   // restored: sun-baked stone
             // Stand-in visualizer colors are only for elements without a sphere; drop any whose element has gained one.
             catalog.InvalidateIndexes();catalog.elementColors.RemoveAll(entry=>catalog.ElementAppearance(entry.element));
             // Bursts when lost without points: sand crumbles in its own color, crystal shatters in purple.
@@ -419,7 +419,7 @@ namespace EcoSphere.Editor
             // The foundations and Technology are reachable from the starting spheres (see ProgressionTools).
             foreach (var (first, second, output) in new[] { (ElementId.Void, ElementId.Stone, SphereIds.Ice), (ElementId.Fire, ElementId.Sunlight, SphereIds.Air),
                 (ElementId.Sunlight, ElementId.Water, SphereIds.Plant), (ElementId.Life, ElementId.Sunlight, SphereIds.Plant), (ElementId.Tools, ElementId.Lightning, SphereIds.Technology),
-                (ElementId.Human, ElementId.Tools, SphereIds.Civilization), (ElementId.Mud, ElementId.Lightning, SphereIds.Life), (ElementId.Mud, ElementId.Spirit, SphereIds.Life) })
+                (ElementId.Human, ElementId.Tools, SphereIds.Civilization), (ElementId.Mud, ElementId.Lightning, SphereIds.Life), (ElementId.Mud, ElementId.Spirit, SphereIds.Life), (ElementId.Sunlight, ElementId.Stone, SphereIds.Sand) })
                 Expect(catalog.recipeBook.TryCombine(second, first, out var made) && made.id == output, first + " + " + second + " must unlock " + catalog.Get(output).displayName);
             // Weather: Storm (Wind + Water or Wind + Lightning) and Rainbow (Sunlight + Storm or Sunlight + Crystal), with a spectrum.
             var storm=catalog.Get(SphereIds.Storm);
@@ -479,7 +479,7 @@ namespace EcoSphere.Editor
             Expect(sand.lostBurst==SphereBurst.Crumble && sand.LostBurstColor==sand.color && crystal.lostBurst==SphereBurst.Shatter && crystal.LostBurstColor==(Color)new Color32(155,90,235,255),
                 "Sand must crumble in its own color; Crystal must shatter in purple");
             foreach(var other in catalog.spheres)Expect(other==sand || !other.erodesOnMiss,"only Sand erodes for now: "+other.displayName);
-            Expect(catalog.recipeBook.TryCombine(ElementId.Stone,ElementId.Wind,out var sandFrom) && sandFrom==sand && !catalog.recipeBook.TryCombine(ElementId.Stone,ElementId.Sunlight,out _),"Wind + Stone (not Stone + Sunlight) must unlock Sand");
+            Expect(catalog.recipeBook.TryCombine(ElementId.Stone,ElementId.Wind,out var sandFrom) && sandFrom==sand && catalog.recipeBook.TryCombine(ElementId.Stone,ElementId.Sunlight,out var sandFromSun) && sandFromSun==sand,"Wind + Stone and Sunlight + Stone must unlock Sand");
             Expect(catalog.recipeBook.TryCombine(ElementId.Plant,ElementId.Plant,out var forestFrom) && forestFrom==forest,"Plant + Plant must unlock Forest");
             Expect(catalog.ElementAppearance(ElementId.Plant)==catalog.Get(SphereIds.Plant) && catalog.ElementColor(ElementId.Plant)==catalog.Get(SphereIds.Plant).color,"Forest must not take over Plant's color or art");
             // Generated body: every corner stays inside the round footprint, faces point outward, front table stays behind the icon.

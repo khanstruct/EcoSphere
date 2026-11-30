@@ -27,7 +27,7 @@ Each definition has a stable integer ID, explicit namesake element, category, di
 | Spirit | 15 | Magic: 1, Spirit: 2, Void: 1 | Element; mint #A8E6C2, Beyond category, ectosphere voice, DEV available, no recipe; occurs naturally (at most one natural sphere per system) |
 | Forest | 16 | Forest: 2, Plant: 1, Water: 1 | Element; forest green #1F6B2A, Life category, florasphere voice, DEV available, Plant + Plant recipe |
 | Fish | 17 | Fish: 2, Life: 1 (capped by Water), Water: 1 | Element; orange #F76B0D, Life category, biosphere voice, Water's surface with the v2 fish icon, DEV available, Life + Water recipe |
-| Sand | 18 | Sunlight: 1, Sand: 2, Null: 1 | Element; pale yellow #FADE9B, Basic category, lithosphere voice, erodes on a miss (sandfall), DEV available, Wind + Stone recipe |
+| Sand | 18 | Sunlight: 1, Sand: 2, Null: 1 | Element; pale yellow #FADE9B, Basic category, lithosphere voice, erodes on a miss (sandfall), DEV available, Wind + Stone or Sunlight + Stone recipes |
 | Bird | 19 | Bird: 2, Life: 1 (capped by Air), Air: 1 | Element; sky blue #78BEF5, Life category, biosphere voice, feather surface with the v2 bird icon, DEV available, Life + Air or Life + Wind recipes |
 | Metal | 20 | Metal: 2, Null: 2 | Element; dark gray #5A6170, Basic category, ferrosphere voice, DEV available, Lava + Stone recipe; occurs naturally |
 | Wind | 21 | Wind: 2, Air: 1, Null: 1 | Element; pale lavender-white #DCD6F5, Weather category, atmosphere voice, DEV available, Air + Air or Sunlight + Air recipes |
@@ -218,7 +218,7 @@ Spheres whose art doesn't follow the `<label>-{surface,icon}-v1.png` pattern are
 
 ## Sand sphere and erosion
 
-Sand (ID 18) is pale yellow (#FADE9B, between the icon's highlights and mid-tones), uses the lithosphere voice, and contributes 1 Sunlight, 2 Sand and 1 Null. Wind + Stone unlocks it (the earlier Stone + Sunlight recipe was retired). Wind has no sphere yet, so this recipe becomes reachable once one supplies Wind.
+Sand (ID 18) is pale yellow (#FADE9B, between the icon's highlights and mid-tones), uses the lithosphere voice, and contributes 1 Sunlight, 2 Sand and 1 Null. Wind + Stone or Sunlight + Stone (sun-baked stone, restored as an early route) unlocks it. Wind has no sphere yet, so this recipe becomes reachable once one supplies Wind.
 
 Sand **erodes**: `SphereDefinition.erodesOnMiss` with `erodeSound` (`Audio/sandfall.mp3`). This is sphere data, not a Sand-only branch; validation requires an erode sound on a matchable sphere. After any shot of a matchable sphere that makes no match (it attaches without matching, breaks a Crystal without matching, or is lost out the bottom):
 
