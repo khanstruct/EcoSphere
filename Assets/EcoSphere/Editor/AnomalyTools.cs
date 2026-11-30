@@ -7,7 +7,7 @@ namespace EcoSphere.Editor
     public static class AnomalyTools
     {
         const string Folder = "Assets/EcoSphere/Data/Worlds/Anomalies/";
-        const string AlienImage = "Assets/EcoSphere/Art/Creatures/alien-standalone-v1.png";
+        const string AlienImage = "Assets/EcoSphere/Art/Anomalies/alien-standalone-v1.png";
         const string AnomalyVoice = "Assets/EcoSphere/Audio/Voice/anomaly-detected.mp3";
         public const string AlienId = "alien";
         public const string AlienText = "Something has crawled out of the void. Alien life now lurks among the stars, and some worlds you discover may be infested.";

@@ -7,7 +7,7 @@ namespace EcoSphere.Editor
     public static class EclipseTools
     {
         const string Icon = "Assets/EcoSphere/Art/UI/Modifiers/eclipse-v4.png";
-        const string DiscoveryImage = "Assets/EcoSphere/Art/Suns/solar-eclipse-v1.png";   // shown on Results
+        const string DiscoveryImage = "Assets/EcoSphere/Art/Anomalies/solar-eclipse-v1.png";   // shown on Results
         const string ModifierPath = "Assets/EcoSphere/Data/Worlds/Modifiers/eclipse.asset";
         const string Sound = "Assets/EcoSphere/Audio/eclipse.mp3";
         const string ShadePath = "Assets/EcoSphere/Art/Effects/eclipse-shade.mat";

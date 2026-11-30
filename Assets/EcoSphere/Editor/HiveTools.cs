@@ -7,7 +7,7 @@ namespace EcoSphere.Editor
     public static class HiveTools
     {
         const string Creatures = "Assets/EcoSphere/Art/Creatures/";
-        const string EggImage = Creatures + "alien-egg-v1.png";
+        const string EggImage = "Assets/EcoSphere/Art/Anomalies/alien-egg-v1.png";
         const string Icon = "Assets/EcoSphere/Art/UI/Modifiers/alien-hive-v1.png";
         const string ModifierPath = "Assets/EcoSphere/Data/Worlds/Modifiers/alien-hive.asset";
         static readonly string[] EggStages = { Creatures + "alien-egg-top-v1.png", Creatures + "alien-egg-top-open-v1.png", Creatures + "alien-egg-top-wide-open-v1.png" };

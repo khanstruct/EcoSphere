@@ -8,7 +8,7 @@ namespace EcoSphere.Editor
     public static class DarkMatterTools
     {
         const string Icon = "Assets/EcoSphere/Art/UI/Modifiers/dark-matter-v1.png";
-        const string DiscoveryImage = "Assets/EcoSphere/Art/Suns/dark-matter-discovery-v1.png";   // shown on Results
+        const string DiscoveryImage = "Assets/EcoSphere/Art/Anomalies/dark-matter-discovery-v1.png";   // shown on Results
         const string ModifierPath = "Assets/EcoSphere/Data/Worlds/Modifiers/dark-matter.asset";
         public const string AnomalyText = "Something unseen is pulling at the dark between the stars. From now on, some worlds you discover may be shrouded in dark matter.";
         public const string ModifierText = "Dark matter hides your aim. You'll have no targeting line on this world.";

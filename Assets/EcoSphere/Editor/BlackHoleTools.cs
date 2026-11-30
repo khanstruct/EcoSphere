@@ -7,7 +7,7 @@ namespace EcoSphere.Editor
     // New values are seeded once; later Inspector edits stay.
     public static class BlackHoleTools
     {
-        const string Image = "Assets/EcoSphere/Art/Suns/black-hole-sprite-v1.png";
+        const string Image = "Assets/EcoSphere/Art/Anomalies/black-hole-sprite-v1.png";
         public const string SunId = "black-hole";
         public const string AnomalyText = "Gravity has collapsed in on itself. From now on, some systems you discover may circle a black hole instead of a sun.";
         public const float Chance = .2f;
