@@ -67,8 +67,11 @@ namespace EcoSphere
             var mud=GameServices.Progress.Complete(7,0,-.02f,0,null,totals);
             if(!mud.discoveries.Contains(SphereIds.Mud))throw new Exception("Stone + Water failed to award Mud");
             Array.Clear(totals,0,totals.Length);totals[(int)ElementId.Water]=500;totals[(int)ElementId.Mud]=500;
+            var none=GameServices.Progress.Complete(9,0,-.02f,0,null,totals);
+            if(none.discoveries.Contains(SphereIds.Life))throw new Exception("Water + Mud must no longer award Life");
+            Array.Clear(totals,0,totals.Length);totals[(int)ElementId.Lightning]=500;totals[(int)ElementId.Mud]=500;
             var life=GameServices.Progress.Complete(8,0,-.02f,0,null,totals);
-            if(!life.discoveries.Contains(SphereIds.Life) || life.world.discoveryDetails[0].kind!=DiscoveryKind.Recipe)throw new Exception("Water + Mud failed to award Life");
+            if(!life.discoveries.Contains(SphereIds.Life) || life.world.discoveryDetails[0].kind!=DiscoveryKind.Recipe)throw new Exception("Mud + Lightning failed to award Life");
             if(!GameServices.Progress.TryOpenCompletedResults(8,0) || GameServices.Progress.Pending.discoveries.Count!=0 || !GameServices.Progress.Pending.world.discoveries.Contains(SphereIds.Life))throw new Exception("Historical Life discovery failed");
             settings.devModeEnabled=previous;
             yield return game.CheckMudTint();

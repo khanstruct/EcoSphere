@@ -15,9 +15,10 @@ namespace EcoSphere.Editor
                 throw new Exception("Life must use its biosphere voice");
             var totals=new double[ElementComposition.Capacity];sphere.AddContributions(totals,12);sphere.AddContributions(totals,50);
             if(totals[(int)ElementId.Life]!=46.5)throw new Exception("Life match/breakaway fractional yields incorrect");
-            if(SphereCatalog.Current.ElementAppearance(ElementId.Life)!=sphere || !SphereCatalog.Current.recipeBook.TryCombine(ElementId.Water,ElementId.Mud,out var result) || result!=sphere)
-                throw new Exception("Life namesake art or Water + Mud recipe incorrect");
-            Debug.Log("ECOSPHERE_LIFE_DATA_PASSED: pale pink #F6B7CD, biosphere, 3 Life / 1 Null, namesake art, 256px assets, Water + Mud recipe");
+            if(SphereCatalog.Current.ElementAppearance(ElementId.Life)!=sphere || !SphereCatalog.Current.recipeBook.TryCombine(ElementId.Mud,ElementId.Lightning,out var result) || result!=sphere ||
+                SphereCatalog.Current.recipeBook.TryCombine(ElementId.Water,ElementId.Mud,out _))
+                throw new Exception("Life namesake art or recipes incorrect (Mud + Lightning, not Water + Mud)");
+            Debug.Log("ECOSPHERE_LIFE_DATA_PASSED: pale pink #F6B7CD, biosphere, 3 Life / 1 Null, namesake art, 256px assets, Mud + Lightning / Mud + Spirit recipes");
         }
         public static void Smoke(){EditorSceneManager.OpenScene(SystemSceneTools.ScenePath);UnityEditor.EditorApplication.isPlaying=true;}
     }

@@ -38,7 +38,7 @@ namespace EcoSphere.Editor
             }
             SeedRecipe(catalog,ElementId.Ice,ElementId.Fire,SphereIds.Water);
             SeedRecipe(catalog,ElementId.Stone,ElementId.Water,SphereIds.Mud);
-            SeedRecipe(catalog,ElementId.Water,ElementId.Mud,SphereIds.Life);
+            RetireRecipe(catalog,ElementId.Water,ElementId.Mud);   // Life comes from Mud + Lightning or Mud + Spirit
             SeedRecipe(catalog,ElementId.Mud,ElementId.Lightning,SphereIds.Life);   // a spark in the primordial mud
             SeedRecipe(catalog,ElementId.Mud,ElementId.Spirit,SphereIds.Life);      // spirit breathed into the mud
             SeedRecipe(catalog,ElementId.Stone,ElementId.Magic,SphereIds.Crystal);

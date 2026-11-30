@@ -22,9 +22,6 @@ MonoBehaviour:
   - first: 2
     second: 5
     output: {fileID: 11400000, guid: e9c4ebddeecbe32429e8c4df4ef0129f, type: 2}
-  - first: 5
-    second: 52
-    output: {fileID: 11400000, guid: 5f9997e2d43507945bd590fa5a4665ce, type: 2}
   - first: 2
     second: 48
     output: {fileID: 11400000, guid: d8aed6f86478d8c438c83540d577646f, type: 2}
@@ -145,9 +142,9 @@ MonoBehaviour:
   - first: 52
     second: 54
     output: {fileID: 11400000, guid: 5f9997e2d43507945bd590fa5a4665ce, type: 2}
-  - first: 11
-    second: 8
-    output: {fileID: 11400000, guid: 15901fa2184e2d5479e112e44e294e56, type: 2}
   - first: 1
     second: 2
     output: {fileID: 11400000, guid: 30c98131d2e491f48abdf53a40e24c66, type: 2}
+  - first: 11
+    second: 8
+    output: {fileID: 11400000, guid: 15901fa2184e2d5479e112e44e294e56, type: 2}

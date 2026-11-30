@@ -22,7 +22,7 @@ namespace EcoSphere.Editor
             float soil=PlanetStatCalculator.Evaluate(totals)[PlanetStat.Soil];
             totals[(int)ElementId.Mud]=0;totals[(int)ElementId.Life]=500;
             if(soil<PlanetStatCalculator.Evaluate(totals)[PlanetStat.Soil]*4.9f)throw new Exception("Mud soil tint must be much stronger than Life");
-            Debug.Log("ECOSPHERE_MUD_DATA_PASSED: light brown #CA9C6B, pelitosphere, 1 Water / 1 Stone / 2 Mud, Stone + Water -> Mud, Water + Mud -> Life, strong Soil weight 1");
+            Debug.Log("ECOSPHERE_MUD_DATA_PASSED: light brown #CA9C6B, pelitosphere, 1 Water / 1 Stone / 2 Mud, Stone + Water -> Mud, Mud + Lightning or Mud + Spirit -> Life, strong Soil weight 1");
         }
         public static void Smoke(){EditorSceneManager.OpenScene(SystemSceneTools.ScenePath);UnityEditor.EditorApplication.isPlaying=true;}
     }
