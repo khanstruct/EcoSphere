@@ -127,7 +127,7 @@ namespace EcoSphere.Editor
             new SphereSeed { id = SphereIds.Moon, label = "Moon", element = ElementId.Moon, color = new Color32(230,224,138,255), category = SphereCategory.Forces, voice = "stellarsphere",
                 description = "Hangs in place when cut loose from the cluster, glowing softly until it is matched or reconnected.",
                 contributions = new[] { C(ElementId.Gravity,1), C(ElementId.Moon,3) },
-                extra = d => { d.staysWhenFreed = true; d.freedGlowColor = new Color32(170,210,255,255); d.freedGlowStrength = .55f; } },   // pale blue only while freed
+                extra = d => { d.staysWhenFreed = true; d.freedGlowColor = new Color32(170,210,255,255); d.freedGlowStrength = 1f; d.freedGlowWidth = 2.5f; } },   // a strong pale blue, only while freed
             new SphereSeed { id = SphereIds.Reptile, label = "Reptile", element = ElementId.Reptile, color = new Color32(141,184,58,255), category = SphereCategory.Life, voice = "biosphere",
                 description = "Brings scaled life up out of the water to bask on the land.",
                 contributions = new[] { C(ElementId.Reptile,2), C(ElementId.Life,1) }, unallocated = 1 },

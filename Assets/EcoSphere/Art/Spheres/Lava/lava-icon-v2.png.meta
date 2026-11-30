@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: c5c5dc587a6cd5b418e4d5bd784c143b
+guid: 11dc3f60a6022264f9da8de3807a89fc
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -1068953852686328880
-    second: lava-icon-v1_0
+      213: 592321638948074019
+    second: lava-icon-v2_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -115,7 +115,7 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: lava-icon-v1_0
+      name: lava-icon-v2_0
       rect:
         serializedVersion: 2
         x: 0
@@ -130,8 +130,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 0db985172205a21f0800000000000000
-      internalID: -1068953852686328880
+      spriteID: 322f6427469583800800000000000000
+      internalID: 592321638948074019
       vertices: []
       indices: 
       edges: []

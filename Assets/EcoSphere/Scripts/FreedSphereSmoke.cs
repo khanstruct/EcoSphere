@@ -51,6 +51,24 @@ namespace EcoSphere
             RefreshFreedGlows();yield return null;
             Expect(!FreedCells().Contains(freeMoon) && !Glows(freeMoon),"a Moon reconnected to the cluster must lose its glow");
             Debug.Log("ECOSPHERE_FREED_MOON: stayed with glow after a real match, lost it on reconnection");
+
+            // A Moon already floating free anchors what attaches to it: real shots land on it and stay, chaining outward, with
+            // nothing released. Only the Moon glows.
+            var floating=new Vector2Int(0,-3);
+            SetTestBoard("Floating Moon test",(1,0,SphereIds.Void,false),(0,-3,SphereIds.Moon,false));
+            Expect(FreedCells().Contains(floating) && Glows(floating),"the test Moon starts floating free");
+            var before=new HashSet<Vector2Int>(board.Cells.Keys);
+            yield return RealShot(SphereIds.Stone,floating);
+            while(!ready)yield return null;
+            Vector2Int attached=default;foreach(var cell in board.Cells.Keys)if(!before.Contains(cell))attached=cell;
+            Expect(board.Cells.Count==before.Count+1 && lastRelease==0,"a shot that lands on a floating Moon stays ("+board.Cells.Count+" cells, "+lastRelease+" released)");
+            bool touchesMoon=false;foreach(var d in BoardRules.Directions)if(attached+d==floating)touchesMoon=true;
+            Expect(touchesMoon && board.Disconnected().Contains(attached) && !Glows(attached),"it hangs on the Moon, off the core, without a glow of its own");
+            var chain=new HashSet<Vector2Int>(board.Cells.Keys);
+            yield return RealShot(SphereIds.Fire,attached);
+            while(!ready)yield return null;
+            Expect(board.Cells.Count==chain.Count+1 && lastRelease==0,"a shot onto what hangs on the Moon stays too");
+            Debug.Log("ECOSPHERE_FLOATING_MOON_ANCHOR: two real shots attached to a floating Moon and stayed");
         }
     }
 

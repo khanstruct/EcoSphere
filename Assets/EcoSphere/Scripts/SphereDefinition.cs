@@ -144,6 +144,7 @@ namespace EcoSphere
         [Tooltip("Glow shown only while this sphere is on the board and cut off from the core; never on ammo or connected spheres.")]
         public Color freedGlowColor=Color.white;
         [Range(0,1)] public float freedGlowStrength;
+        [Range(1,3),Tooltip("How far the freed glow spreads beyond the sphere (1 = the standard thin rim).")] public float freedGlowWidth=1;
         [Header("Natural occurrence")]
         [Min(0), UnityEngine.Serialization.FormerlySerializedAs("naturalChance"),
          Tooltip("Relative weight of this sphere when a system's natural occurrence picks one of the spheres the player doesn't own yet " +

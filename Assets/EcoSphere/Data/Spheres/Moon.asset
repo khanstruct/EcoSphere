@@ -49,7 +49,8 @@ MonoBehaviour:
   erodeSound: {fileID: 0}
   staysWhenFreed: 1
   freedGlowColor: {r: 0.6666667, g: 0.8235294, b: 1, a: 1}
-  freedGlowStrength: 0.55
+  freedGlowStrength: 1
+  freedGlowWidth: 2.5
   naturalWeight: 0
   lostBurst: 0
   lostBurstColor: {r: 0, g: 0, b: 0, a: 0}

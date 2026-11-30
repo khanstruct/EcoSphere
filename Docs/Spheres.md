@@ -37,7 +37,7 @@ Each definition has a stable integer ID, explicit namesake element, category, di
 | Volcano | 25 | Volcano: 1, Mountain: 1, Lava: 2 | Element; amber-orange #F59628, Basic category, lithosphere voice, orange glow, DEV available, Mountain + Lava recipe |
 | Lightning | 26 | Lightning: 2, Air: 1, Null: 1 | Element; blue-white #B0C8FF, Weather category, atmosphere voice, blue glow, DEV available, Air + Fire or Wind + Fire recipes |
 | Tools | 27 | Tools: 2, Civilization: 1, Metal: 1 | Element; light gray #AAAFB8, Technology category, technosphere voice, DEV available, Human + Metal recipe |
-| Moon | 28 | Moon: 3, Gravity: 1 | Element; pale yellow #E6E08A, Forces category, stellarsphere voice, stays when freed with a pale blue freed glow, DEV available, Mountain + Void recipe |
+| Moon | 28 | Moon: 3, Gravity: 1 | Element; pale yellow #E6E08A, Forces category, stellarsphere voice, stays when freed with a strong, wide pale blue freed glow (strength 1, width 2.5), DEV available, Mountain + Void recipe |
 | Reptile | 29 | Reptile: 2, Life: 1, Null: 1 | Element; olive green #8DB83A, Life category, biosphere voice, DEV available, Fish + Stone or Fish + Mud recipes |
 | Mammal | 30 | Mammal: 2, Life: 1, Null: 1 | Element; red-brown #A55A2A, Life category, biosphere voice, DEV available, Reptile + Life recipe |
 | Human | 31 | Human: 2, Life: 1, Mammal: 1 | Element; warm peach #F7C4A5, Life category, politosphere voice, DEV available, Mammal + Fire recipe |
@@ -315,7 +315,7 @@ Its color is light gray #AAAFB8, darker than Stone's pale gray #D0D3D8 so their 
 
 Moon (ID 28) adds the appended `ElementId.Moon`. It uses `moon-{surface,icon}-v1.png` (a cratered gray surface with a gold crescent), the stellarsphere voice and the Forces category. Its color is pale yellow #E6E08A, more lemon than Sand's peachy #FADE9B. It contributes 3 Moon and 1 Gravity, with no Null. Mountain + Void unlocks it. Its world gains orbiting moons, one to three depending on how much Moon it has (see Planet-stats.md, Moons). Its Gravity bar uses the Gravity sphere's violet.
 
-**Stays when freed.** `SphereDefinition.staysWhenFreed` is general sphere data; only Moon sets it for now. Every breakaway asks the shared `FallingAfterBreak` instead of `BoardRules.Disconnected`: normal shots, lost shots (erosion) and the laser. It drops from the falling set any cut-off sphere that stays when freed, unless it is hazarded (currently: infested).
+**Stays when freed.** `SphereDefinition.staysWhenFreed` is general sphere data; only Moon sets it for now. Every breakaway asks the shared `FallingAfterBreak` instead of `BoardRules.Disconnected`: normal shots, lost shots (erosion) and the laser. It drops from the falling set any cut-off sphere that stays when freed, unless it is hazarded (currently: infested). **Floating anchors:** once a freed sphere has settled (it was already free when the last resolution ended), it anchors anything attached to it, the way the core anchors the cluster. Shots that land on a floating Moon stay, and so does whatever attaches to them. A sphere cut loose in the current breakaway still keeps only itself, so the chunk it broke off with falls. If the Moon is matched away, what hung on it breaks away in that same resolution. `FreedSphereSmoke` checks two real shots chaining onto a floating Moon with nothing released.
 
 - **What happens to it:** that sphere keeps its cell, earns nothing and doesn't count as released.
 - **What it held:** anything that hung only from it still falls and scores as a normal breakaway.

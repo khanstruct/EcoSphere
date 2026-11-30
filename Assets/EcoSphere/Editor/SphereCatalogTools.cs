@@ -106,6 +106,8 @@ namespace EcoSphere.Editor
             {SphereIds.Bird,("Spheres/Bird/bird-surface-v1.png","Spheres/Bird/bird-icon-v2.png")},   // the red bird (v2) icon
             {SphereIds.Mountain,("Spheres/Stone/stone-surface-v2.png","Spheres/Mountain/mountain-icon-v1.png")},   // Stone's surface, tinted pale purple (surfaceTint)
             {SphereIds.Rainbow,("Spheres/Rainbow/rainbow-surface-v1.png","Spheres/Rainbow/rainbow-icon-v2.png")},   // the v2 icon
+            {SphereIds.Lava,("Spheres/Lava/lava-surface-v1.png","Spheres/Lava/lava-icon-v2.png")},   // the v2 icon
+            {SphereIds.Metal,("Spheres/Metal/metal-surface-v2.png","Spheres/Metal/metal-icon-v1.png")},   // the v2 surface
         };
 
         // The one place that picks a sphere's surface and icon: the default folder files, Core's art, or an ArtOverrides entry.
@@ -219,6 +221,8 @@ namespace EcoSphere.Editor
                 AssignArt(definition, seed.id, seed.label, seed.role);
                 AssetDatabase.CreateAsset(definition, path);
             }
+            // Art replaced by a newer version (the old file deleted): pick it up again from the art table.
+            else if (!definition.surface || !definition.icon) { AssignArt(definition, seed.id, seed.label, seed.role); EditorUtility.SetDirty(definition); }
             if (!catalog.spheres.Contains(definition)) catalog.spheres.Add(definition);
             // Seed missing assignments without replacing designer-authored clips.
             if (!definition.resourceVoice && seed.voice != null)
@@ -323,7 +327,7 @@ namespace EcoSphere.Editor
                 catalog.recipeBook.TryCombine(ElementId.Wind,ElementId.Life,out var birdFromWind) && birdFromWind==bird,"Life + Air and Life + Wind must unlock Bird");
             var metal=catalog.Get(SphereIds.Metal);
             Expect(metal.namesakeElement==ElementId.Metal && metal.color==(Color)new Color32(90,97,112,255) && metal.category==SphereCategory.Basic && metal.AmmoEligible && !metal.availableAtStart &&
-                metal.surface && metal.surface.name=="metal-surface-v1" && metal.icon && metal.icon.texture.name=="metal-icon-v1" &&
+                metal.surface && metal.surface.name=="metal-surface-v2" && metal.icon && metal.icon.texture.name=="metal-icon-v1" &&
                 metal.ContributionSummary()=="Metal 50%" && metal.unallocatedWeight==2 && metal.resourceVoice && metal.resourceVoice.name=="ferrosphere" && metal.OccursNaturally,
                 "Metal identity: dark gray, Basic, 2 Metal / 2 Null, ferrosphere, occurs naturally");
             Expect(catalog.recipeBook.TryCombine(ElementId.Stone,ElementId.Lava,out var metalFrom) && metalFrom==metal,"Lava + Stone must unlock Metal");
@@ -336,7 +340,7 @@ namespace EcoSphere.Editor
             Expect(catalog.ElementAppearance(ElementId.Wind)==wind && !catalog.elementColors.Exists(entry=>entry.element==ElementId.Wind),"Wind's sphere must supply its element color");
             var lava=catalog.Get(SphereIds.Lava);
             Expect(lava.namesakeElement==ElementId.Lava && lava.color==(Color)new Color32(204,42,20,255) && lava.category==SphereCategory.Basic && lava.AmmoEligible && !lava.availableAtStart &&
-                lava.surface && lava.surface.name=="lava-surface-v1" && lava.icon && lava.icon.texture.name=="lava-icon-v1" && lava.unlit && lava.glowStrength>0 &&
+                lava.surface && lava.surface.name=="lava-surface-v1" && lava.icon && lava.icon.texture.name=="lava-icon-v2" && lava.unlit && lava.glowStrength>0 &&
                 lava.ContributionSummary()=="Lava 50% · Fire 25%" && lava.unallocatedWeight==1 && lava.resourceVoice && lava.resourceVoice.name=="pyrosphere",
                 "Lava identity: deep red-orange, Basic, self-lit with an orange glow, 2 Lava / 1 Fire / 1 Null, pyrosphere");
             Expect(catalog.recipeBook.TryCombine(ElementId.Stone,ElementId.Fire,out var lavaFrom) && lavaFrom==lava,"Fire + Stone must unlock Lava");
