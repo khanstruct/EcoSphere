@@ -16,11 +16,14 @@ namespace EcoSphere
             float scale=Mathf.Min(safe.width/(wide?1600:900),safe.height/(wide?900:1600));
             return new Metrics{width=safe.width/scale,height=safe.height/scale,scale=scale,wide=wide,safe=safe};
         }
+        // Offscreen captures (target textures) have no device safe area; checks may set one to simulate notches and home bars.
+        public static Rect? PreviewSafeArea;
+        public static Rect SafeArea(int width,int height,bool capture)=>capture ? PreviewSafeArea ?? new Rect(0,0,width,height) : Screen.safeArea;
         public static Metrics Apply(Canvas canvas,RectTransform root,Camera captureCamera=null)
         {
             int width=captureCamera&&captureCamera.targetTexture?captureCamera.targetTexture.width:Screen.width;
             int height=captureCamera&&captureCamera.targetTexture?captureCamera.targetTexture.height:Screen.height;
-            Rect safe=captureCamera&&captureCamera.targetTexture?new Rect(0,0,width,height):Screen.safeArea;
+            Rect safe=SafeArea(width,height,captureCamera&&captureCamera.targetTexture);
             var metrics=Measure(width,height,safe);
             var scaler=canvas.GetComponent<CanvasScaler>(); if(scaler)scaler.enabled=false;
             canvas.scaleFactor=metrics.scale;
@@ -36,7 +39,7 @@ namespace EcoSphere
         }
         public static Rect Playfield(Rect safe)
         {
-            const float aspect=9f/16;
+            const float aspect=GameplayGeometry.PlayfieldAspect;
             float width=Mathf.Min(safe.width,safe.height*aspect),height=width/aspect;
             return new Rect(safe.center.x-width*.5f,safe.center.y-height*.5f,width,height);
         }

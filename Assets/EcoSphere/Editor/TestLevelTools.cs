@@ -160,16 +160,16 @@ namespace EcoSphere.Editor
             Expect((BoardRules.Reflect(Vector2.up, Vector2.down) - Vector2.down).sqrMagnitude < .0001f, "Top ricochet must return downward");
             Debug.Log("ECOSPHERE_RULE_CHECKS_PASSED " + checks);
             float radius = EcoSpherePrototype.Radius;
-            var path = BoardRules.AimPath(new Vector2(0, -5), new Vector2(.97f, .26f), 4.35f,
-                -4.35f + radius, 4.35f - radius, 6.5f - radius, -5.9f);
+            var path = BoardRules.AimPath(new Vector2(0, -5), new Vector2(.97f, .26f), GameplayGeometry.Right,
+                GameplayGeometry.Left + radius, GameplayGeometry.Right - radius, GameplayGeometry.Top - radius, GameplayGeometry.Bottom);
             Expect(path.Count == 3, "Half-width guide must show a first side ricochet at shallow angles");
-            Expect(Mathf.Abs(path[1].x - (4.35f - radius)) < .001f && path[2].x < path[1].x,
+            Expect(Mathf.Abs(path[1].x - (GameplayGeometry.Right - radius)) < .001f && path[2].x < path[1].x,
                 "Guide must reflect at the projectile center's wall boundary");
             float pathLength = 0;
             for (int i = 1; i < path.Count; i++) pathLength += Vector2.Distance(path[i - 1], path[i]);
-            Expect(Mathf.Abs(pathLength - 4.35f) < .001f, "Reflected guide must preserve its total half-width length");
+            Expect(Mathf.Abs(pathLength - GameplayGeometry.Right) < .001f, "Reflected guide must preserve its total half-width length");
             path = BoardRules.AimPath(new Vector2(0, 6), Vector2.up, 2,
-                -4.35f + radius, 4.35f - radius, 6.5f - radius, -5.9f);
+                GameplayGeometry.Left + radius, GameplayGeometry.Right - radius, GameplayGeometry.Top - radius, GameplayGeometry.Bottom);
             Expect(path.Count == 3 && path[2].y < path[1].y, "Guide must reflect downward off the top");
             Debug.Log("ECOSPHERE_GUIDE_CHECKS_PASSED 4");
             path = BoardRules.AimPath(new Vector2(0, -3), Vector2.up, 8,

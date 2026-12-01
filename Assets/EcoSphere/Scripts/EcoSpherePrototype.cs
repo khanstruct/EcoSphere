@@ -52,6 +52,7 @@ namespace EcoSphere
         readonly float[] shown = new float[Enum.GetValues(typeof(ElementId)).Length];
         readonly List<Material> materials = new List<Material>();
         readonly List<Sprite> generatedSprites = new List<Sprite>();
+        readonly List<Mesh> generatedMeshes = new List<Mesh>();
         Transform cluster, gun, gunArtwork, leftHinge, rightHinge, halo, planet;
         Camera view;
         SpaceBackground spaceBackground;
@@ -191,14 +192,7 @@ namespace EcoSphere
             if (receivingPlanetMaterial) materials.Add(pm);
             globe.GetComponent<Renderer>().sharedMaterial = pm;
             globe.AddComponent<PlanetSurface>();
-            foreach (float x in new[] { Left, Right })
-            {
-                var boundary = Line("Ricochet boundary", transform, new Color(.2f, .38f, .52f, .65f), .025f);
-                boundary.positionCount = 2;
-                boundary.SetPosition(0, new Vector3(x, Bottom, 1)); boundary.SetPosition(1, new Vector3(x, Top, 1));
-            }
-            var ceiling = Line("Top ricochet boundary", transform, new Color(.2f, .38f, .52f, .65f), .025f);
-            ceiling.positionCount = 2; ceiling.SetPosition(0, new Vector3(Left, Top, 1)); ceiling.SetPosition(1, new Vector3(Right, Top, 1));
+            BuildPlayAreaBorder();
             BuildGun();
         }
 
@@ -747,6 +741,7 @@ namespace EcoSphere
             if (placeholderChamberTexture) Destroy(placeholderChamberTexture);
             foreach (var material in materials) if (material) Destroy(material);
             foreach (var sprite in generatedSprites) if (sprite) Destroy(sprite);
+            foreach (var mesh in generatedMeshes) if (mesh) Destroy(mesh);
         }
     }
 }

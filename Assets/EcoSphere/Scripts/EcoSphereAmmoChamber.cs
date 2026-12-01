@@ -226,7 +226,7 @@ namespace EcoSphere
             if (chamber >= 0) { if (pressed) TrySwap(); return; }
             AimAt(target);
             if (pressed && playableScreen.Contains(pointer) && AboveCannon(target) &&
-                Mathf.Abs(target.x) <= 4.65f && target.y <= 7.8f) Fire();
+                Mathf.Abs(target.x) <= GameplayGeometry.Right && target.y <= GameplayGeometry.FireCeiling) Fire();
         }
 
         void HandleTouch(Vector2 screen, bool began, bool released)
@@ -260,12 +260,11 @@ namespace EcoSphere
             }
         }
 
+        // The mouse and keyboard hint. Touch screens don't show a hint line (InputModes.TouchPrimary); the tutorial teaches touch.
         string ShooterInstructions()
         {
             bool chambers = ChamberCount > 0;
-            return Application.isMobilePlatform
-                ? "Drag to aim · Release to fire · Drag onto the meters to cancel" + (chambers ? " · Tap the chamber to swap" : "")
-                : "Mouse to aim · Click to fire" + (chambers ? " · Space or click the chamber to swap" : "") + " · R to restart";
+            return "Mouse to aim · Click to fire" + (chambers ? " · Space or click the chamber to swap" : "") + " · R to restart";
         }
     }
 }

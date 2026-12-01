@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8c34dd840c94cdc4394c58d47d67784c, type: 3}
+  m_Name: PlayAreaStyle
+  m_EditorClassIdentifier: Assembly-CSharp::EcoSphere.PlayAreaStyle
+  color: {r: 0.62, g: 0.38, b: 1, a: 1}
+  lineWidth: 0.045
+  lineAlpha: 0.95
+  strip: {fileID: 2800000, guid: 5eda1abe6b56db54f8fa9d55c8632732, type: 3}
+  corner: {fileID: 2800000, guid: a21004aa91dff2c4ea57148fc62f8697, type: 3}
+  innerCorner: {x: 0.504, y: 0.496}
+  noise: {fileID: 2800000, guid: cd69ed719322b1345963646de3ba35c1, type: 3}
+  reach: 0.9
+  smokeAlpha: 0.55
+  waver: 0.12
+  noiseScale: 1.5
+  drift: {x: 0.07, y: 0.14}
+  bottomFade: 1.2
+  smokeShader: {fileID: 4800000, guid: 791a1c2e7b98dfa4f9a209d70363642a, type: 3}
