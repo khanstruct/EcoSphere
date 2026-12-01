@@ -43,6 +43,13 @@ namespace EcoSphere
         public bool OwnsSphere(int id)=>Owns(Active,id);
         // The one ownership rule (collection, selection, discoveries, rewards and world generation): available at start,
         // unlocked on this profile, or any ammo-eligible sphere in DEV mode.
+        // How many playable spheres the profile can take into a level (the shared ownership rule; DEV owns them all).
+        public static int OwnedSphereCount(PlayerProfile profile)
+        {
+            int count=0;
+            foreach(var sphere in SphereCatalog.Current.spheres)if(sphere.AmmoEligible && Owns(profile,sphere.id))count++;
+            return count;
+        }
         public static bool Owns(PlayerProfile profile,int id)
         {
             var sphere=SphereCatalog.Current.Get(id);
@@ -51,6 +58,20 @@ namespace EcoSphere
         // The one anomaly ownership rule (generation, discoveries): unlocked on this profile, or every anomaly in DEV mode.
         public static bool OwnsAnomaly(PlayerProfile profile,string id)=>DevelopmentMode.Enabled || profile.unlockedAnomalies.Contains(id);
         public bool OwnsAnomaly(string id)=>OwnsAnomaly(Active,id);
+        public IReadOnlyList<string> Powerups=>Active.powerups;
+        // Adds a power-up when a slot is open; false when all slots are full (the award is lost).
+        public bool GrantPowerup(PowerupDefinition powerup)
+        {
+            if(!powerup || Active.powerups.Count>=PowerupCatalog.Current.maximumHeld)return false;
+            Active.powerups.Add(powerup.id);Save();return true;
+        }
+        // Removes and returns the power-up held in a slot (null when empty).
+        public PowerupDefinition TakePowerup(int slot)
+        {
+            if(slot<0 || slot>=Active.powerups.Count)return null;
+            var powerup=PowerupCatalog.Current.Get(Active.powerups[slot]);
+            Active.powerups.RemoveAt(slot);Save();return powerup;
+        }
         internal bool GrantAnomaly(string id)
         {
             if(OwnsAnomaly(id))return false;

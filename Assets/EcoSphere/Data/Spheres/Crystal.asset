@@ -89,6 +89,8 @@ MonoBehaviour:
   staysWhenFreed: 0
   freedGlowColor: {r: 1, g: 1, b: 1, a: 1}
   freedGlowStrength: 0
+  freedGlowWidth: 1
+  powerup: {fileID: 0}
   naturalWeight: 0
   lostBurst: 2
   lostBurstColor: {r: 0.60784316, g: 0.3529412, b: 0.92156863, a: 1}

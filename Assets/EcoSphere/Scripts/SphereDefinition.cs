@@ -145,6 +145,8 @@ namespace EcoSphere
         public Color freedGlowColor=Color.white;
         [Range(0,1)] public float freedGlowStrength;
         [Range(1,3),Tooltip("How far the freed glow spreads beyond the sphere (1 = the standard thin rim).")] public float freedGlowWidth=1;
+        [Tooltip("Awarded when this sphere's voice plays for a big match or breakaway (the top-scoring sphere if several qualify). Empty: none.")]
+        public PowerupDefinition powerup;
         [Header("Natural occurrence")]
         [Min(0), UnityEngine.Serialization.FormerlySerializedAs("naturalChance"),
          Tooltip("Relative weight of this sphere when a system's natural occurrence picks one of the spheres the player doesn't own yet " +

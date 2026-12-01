@@ -33,6 +33,7 @@ namespace EcoSphere
             if(save==null || save.systems==null || save.placedPredefinedWorlds==null || save.unlockedSpheres==null || save.version<1 || save.version>2)
                 throw new InvalidDataException("Invalid EcoSphere player profile");
             save.unlockedAnomalies=save.unlockedAnomalies ?? new List<string>();   // saves from before anomalies
+            save.powerups=save.powerups ?? new List<string>();   // saves from before power-ups
             if(save.version==1)
             {
                 var legacy=JsonUtility.FromJson<LegacySave>(json);

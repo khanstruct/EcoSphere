@@ -230,6 +230,7 @@ namespace EcoSphere
             aim = Line("Loaded element aiming line", transform, ColorFor(activeSphereTypes[0]), .03f, 9);
             aim.positionCount = 2;
             BuildChambers();
+            BuildPowerupSlots();
         }
 
         Transform MakeArm(string name, Sprite source, Vector3 position, Vector2 pivot)
@@ -296,7 +297,9 @@ namespace EcoSphere
         {
             if (complete || failed) return;
             bool advanced = !(shots == 0 && LaserTesting);
-            if (!advanced) loadedType = LaserType;
+            // A sphere displaced by a power-up comes back first, without advancing the ring.
+            if (TryLoadHeldBack(out int heldBack)) { loadedType = heldBack; advanced = false; }
+            else if (!advanced) loadedType = LaserType;
             else if (!TryLoadFromRing(out loadedType)) return;
             loaded = MakeSphere("Loaded " + Definition(loadedType).displayName, loadedType, gun, LoadedLocal);
             AfterLoad(advanced);
@@ -499,6 +502,7 @@ namespace EcoSphere
             }
             if (levelAudio) levelAudio.Resolve(lastMatch, lastRelease);
             if (levelAudio)shotHasElementCallout=levelAudio.AnnounceResolution(resolutionSpherePoints);
+            AwardPowerups(resolutionSpherePoints);   // the voiced sphere's power-up
             RefreshFreedGlows();
             complete = board.Cells.Count == 0;
             // Resolve the callout in the impact frame, not after the rotation animation.
@@ -537,7 +541,11 @@ namespace EcoSphere
                     delays!=null && cell==representative ? type : (int?)null));
             }
             // Several aliens breaking away together get their own callout.
-            if(released && infestation && levelAudio && freedAliens>=infestation.breakawayVoiceMinimum)levelAudio.Announce(infestation.breakawayVoice);
+            if(released && infestation && freedAliens>=infestation.breakawayVoiceMinimum)
+            {
+                if(levelAudio)levelAudio.Announce(infestation.breakawayVoice);
+                GrantPowerup(infestation.breakawayPowerup);   // Xenosphere: the aliens' power-up (the Laser)
+            }
         }
 
         Material matchFlareMaterial;
@@ -728,6 +736,7 @@ namespace EcoSphere
         {
             GameServices.Pause.Release(this);
             OnEclipseDestroyed();
+            OnPowerupsDestroyed();
             if (tutorialBackingTexture) Destroy(tutorialBackingTexture);
             if (tutorialSolidTexture) Destroy(tutorialSolidTexture);
             if (placeholderChamberTexture) Destroy(placeholderChamberTexture);

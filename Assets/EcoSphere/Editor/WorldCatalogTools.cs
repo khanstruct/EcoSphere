@@ -31,7 +31,9 @@ namespace EcoSphere.Editor
             BlackHoleTools.Seed(catalog);
             DarkMatterTools.Seed(catalog);
             SystemGenerationTools.Seed(catalog);   // star colors
-            HiveTools.Seed(catalog, InfestationTools.EnsureModifier(catalog));   // Alien Egg / Alien Hive share the infestation species
+            var aliens = InfestationTools.EnsureModifier(catalog);
+            HiveTools.Seed(catalog, aliens);   // Alien Egg / Alien Hive share the infestation species
+            PowerupTools.Seed(aliens);   // the Laser power-up, awarded by the alien breakaway
             ClimateModifierTools.Configure(catalog);   // Close to the Sun and Far From the Sun
             AddModifier(catalog, "continuous-rotation", "Continuous Rotation", "The cluster rotates throughout play.", "continuous-rotation-v1.png");
             AnomalyTools.Configure(catalog);
@@ -39,6 +41,7 @@ namespace EcoSphere.Editor
             HiveTools.Validate();
             BlackHoleTools.Validate();
             DarkMatterTools.Validate();
+            PowerupTools.Validate();
             SystemGenerationTools.Validate();
             catalog.ratingStar=AssetDatabase.LoadAssetAtPath<Sprite>("Assets/EcoSphere/Art/UI/world-rating-star-v1.png");
             if(string.IsNullOrWhiteSpace(catalog.proceduralGameplayScene))catalog.proceduralGameplayScene=WorldLevels.ProceduralSceneName;

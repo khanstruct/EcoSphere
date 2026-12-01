@@ -1,0 +1,49 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+namespace EcoSphere
+{
+    // Every power-up and how they are held: up to maximumHeld at a time, kept between levels and systems (on the profile),
+    // shown as slots left of the cannon.
+    [CreateAssetMenu(menuName = "EcoSphere/Powerup Catalog")]
+    public sealed class PowerupCatalog : ScriptableObject
+    {
+        [Min(1)] public int maximumHeld = 3;
+        public List<PowerupDefinition> powerups = new List<PowerupDefinition>();
+        [Header("Slots left of the cannon")]
+        [Tooltip("Frame of an empty slot (red light).")] public Sprite emptySlot;
+        [Tooltip("Frame of a slot holding a power-up (green light). Same canvas as the empty frame.")] public Sprite fullSlot;
+        [Tooltip("The first slot's centre: x from the cannon pivot, y from the ammo chamber row's height. Later slots continue left.")]
+        public Vector2 firstSlotOffset = new Vector2(-1.75f, 0);
+        [Min(.1f), Tooltip("Slot frame width in world units (an ammo chamber frame is about 1.7).")] public float slotWidth = 1.35f;
+        [Range(.1f, 1), Tooltip("The frame's visible width as a share of its canvas (the art has a transparent margin).")] public float frameVisibleFraction = .84f;
+        [Tooltip("Space between neighbouring frames, in world units; 0 = flush.")] public float slotGap = 0;
+        // Centre-to-centre distance: the visible frame width plus the gap, so frames touch when the gap is 0.
+        public float SlotSpacing => slotWidth * frameVisibleFraction + slotGap;
+        [Range(.1f, 1.5f), Tooltip("A held power-up's sphere, relative to a board sphere.")] public float sphereScale = .8f;
+
+        public PowerupDefinition Get(string id) => powerups.Find(p => p && p.id == id);
+        public void Validate()
+        {
+            if (maximumHeld < 1 || !emptySlot || !fullSlot) throw new InvalidOperationException("Power-ups need at least one slot and both slot frames");
+            if (emptySlot.rect.size != fullSlot.rect.size) throw new InvalidOperationException("The empty and full slot frames must share a canvas size");
+            var ids = new HashSet<string>();
+            foreach (var powerup in powerups)
+            {
+                if (!powerup) throw new InvalidOperationException("Missing power-up in the catalog");
+                powerup.Validate();
+                if (!ids.Add(powerup.id)) throw new InvalidOperationException("Duplicate power-up id " + powerup.id);
+            }
+        }
+        static PowerupCatalog current;
+        public static PowerupCatalog Current
+        {
+            get
+            {
+                if (!current) current = Resources.Load<PowerupCatalog>("PowerupCatalog");
+                if (!current) throw new InvalidOperationException("Missing PowerupCatalog. Run EcoSphere power-up setup.");
+                return current;
+            }
+        }
+    }
+}

@@ -50,6 +50,18 @@ namespace EcoSphere.Editor
             }
             Expect(GameAudioSettings.Current.newSystemAvailable && GameAudioSettings.Current.newSystemAvailable.name == "new-system-available", "a new system is announced with new-system-available");
             Expect(catalog.minimumPlanetsPerSystem == 4 && catalog.maximumPlanetsPerSystem == 6, "systems have 4-6 planets");
+            // No world asks for more spheres than the player owns when it is made (never below the minimum of 4).
+            int[] extra = { SphereIds.Sunlight, SphereIds.Stone, SphereIds.Lava };
+            for (int owned = 0; owned <= extra.Length; owned++)
+            {
+                var player = new PlayerProfile { universeSeed = 99 + owned };
+                for (int i = 0; i < owned; i++) player.unlockedSpheres.Add(extra[i]);
+                int cap = Mathf.Max(catalog.minimumProceduralSpheres, ProfileService.OwnedSphereCount(player));
+                for (int number = 1; number <= 40; number++)
+                    foreach (var world in WorldGeneration.GetOrCreate(player, catalog, number).worlds)
+                        if (world.IsProcedural) Expect(world.RequiredSpheres >= 4 && world.RequiredSpheres <= cap,
+                            $"a world needs {world.RequiredSpheres} spheres while the player owns {ProfileService.OwnedSphereCount(player)}");
+            }
 
             // Through the real generation path, with black holes unlocked.
             var profile = new PlayerProfile { universeSeed = 2024 };

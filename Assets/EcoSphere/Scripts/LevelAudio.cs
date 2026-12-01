@@ -159,18 +159,32 @@ namespace EcoSphere
             return true;
         }
 
+        // A sphere type earns its voice for a shot when it scored at least the voice minimum and has a voice.
+        static bool Voiced(KeyValuePair<int,int> pair)
+        {
+            if(pair.Value<SphereVoiceMinimumPoints)return false;
+            var definition=SphereCatalog.Current.Get(pair.Key);
+            return definition.Matchable && definition.resourceVoice;
+        }
         public static AudioClip ResolutionVoice(IReadOnlyDictionary<int,int> spherePoints)
         {
-            AudioClip selected=null;int minimum=SphereVoiceMinimumPoints;
+            AudioClip selected=null;
             foreach(var pair in spherePoints)
             {
-                if(pair.Value<minimum)continue;
-                var definition=SphereCatalog.Current.Get(pair.Key);
-                if(!definition.Matchable || !definition.resourceVoice)continue;
+                if(!Voiced(pair))continue;
                 if(selected)return GameAudioSettings.Current.ecosphere;
-                selected=definition.resourceVoice;
+                selected=SphereCatalog.Current.Get(pair.Key).resourceVoice;
             }
             return selected;
+        }
+        // The voiced sphere type that scored most this shot (lowest id on a tie), or -1 when none was voiced. Power-ups
+        // follow it, so the Ecosphere voice awards the top sphere's power-up.
+        public static int TopVoicedSphere(IReadOnlyDictionary<int,int> spherePoints)
+        {
+            int best=-1,bestPoints=0;
+            foreach(var pair in spherePoints)
+                if(Voiced(pair) && (pair.Value>bestPoints || (pair.Value==bestPoints && pair.Key<best))){best=pair.Key;bestPoints=pair.Value;}
+            return best;
         }
         public bool AnnounceResolution(IReadOnlyDictionary<int,int> spherePoints)
         {

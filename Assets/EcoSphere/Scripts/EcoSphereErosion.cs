@@ -53,6 +53,7 @@ namespace EcoSphere
                 RemoveCells(released, ElementScoring.Breakaway, true, voicePoints: resolutionSpherePoints);
             }
             if (levelAudio) { levelAudio.Resolve(0, lastRelease); levelAudio.AnnounceResolution(resolutionSpherePoints); }
+            AwardPowerups(resolutionSpherePoints);
             RefreshFreedGlows();
             complete = board.Cells.Count == 0;
         }

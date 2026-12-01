@@ -17,7 +17,7 @@ namespace EcoSphere
         Texture2D placeholderChamberTexture;
         // Touch: drag to aim, release to fire, release over the meters (or below the cannon) to cancel.
         bool touchAiming, touchOnChamber, touchCancelled;
-        int touchChamber = -1;
+        int touchChamber = -1, touchPowerup = -1;
         float lastTouchTime = -10;
 
         public int ChamberCount => ammoRing?.ChamberCount ?? 0;
@@ -219,6 +219,9 @@ namespace EcoSphere
             Vector2 pointer = Mouse.current.position.ReadValue();
             Vector2 target = PointerWorld(pointer);
             bool pressed = Mouse.current.leftButton.wasPressedThisFrame;
+            // A power-up slot or a chamber takes the click instead of the cannon.
+            int powerupSlot = PowerupSlotAt(target);
+            if (powerupSlot >= 0) { if (pressed) TryUsePowerup(powerupSlot); return; }
             int chamber = ChamberAt(target);
             if (chamber >= 0) { if (pressed) TrySwap(); return; }
             AimAt(target);
@@ -231,9 +234,15 @@ namespace EcoSphere
             Vector2 target = PointerWorld(screen);
             if (began)
             {
-                touchChamber = ChamberAt(target);
+                touchPowerup = PowerupSlotAt(target);
+                touchChamber = touchPowerup >= 0 ? -1 : ChamberAt(target);
                 touchOnChamber = touchChamber >= 0;
-                touchAiming = !touchOnChamber && playableScreen.Contains(screen);
+                touchAiming = !touchOnChamber && touchPowerup < 0 && playableScreen.Contains(screen);
+            }
+            if (touchPowerup >= 0)
+            {
+                if (released) { if (PowerupSlotAt(target) == touchPowerup) TryUsePowerup(touchPowerup); touchPowerup = -1; }
+                return;
             }
             if (touchOnChamber)
             {

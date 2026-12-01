@@ -12,6 +12,8 @@ namespace EcoSphere
         public List<SystemRecord> systems=new List<SystemRecord>();
         public List<int> unlockedSpheres=new List<int>();
         public List<string> unlockedAnomalies=new List<string>();
+        // Held power-up ids, oldest first (at most PowerupCatalog.maximumHeld); they carry over between levels and systems.
+        public List<string> powerups=new List<string>();
         public List<string> placedPredefinedWorlds=new List<string>();
         public bool systemIntroductionSeen;
         public List<SetupTutorialProgress> setupTutorials=new List<SetupTutorialProgress>();

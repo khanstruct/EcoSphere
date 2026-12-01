@@ -15,6 +15,7 @@ namespace EcoSphere
         [Tooltip("Voice when several aliens break away from the cluster together (xenosphere).")]
         public AudioClip breakawayVoice;
         [Min(2),Tooltip("Aliens that must break away in one breakaway to play the voice.")] public int breakawayVoiceMinimum=2;
+        [Tooltip("Awarded with the breakaway voice (Xenosphere), when a slot is open.")] public PowerupDefinition breakawayPowerup;
         [Range(1,1.6f)] public float alienScale=1.25f;
         [Tooltip("Optional host rim; leave disabled when the creature artwork provides sufficient contrast.")]
         public bool showHostMarker;

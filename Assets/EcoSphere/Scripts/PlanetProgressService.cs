@@ -38,16 +38,7 @@ namespace EcoSphere
         public bool IsSystemUnlocked(int system)=>system>=1 && (system==1 || DevelopmentMode.Enabled || IsSystemComplete(system-1));
         public void VisitSystem(int system)=>GameServices.Profile.VisitSystem(system);
         public bool IsSphereAvailable(int type)=>GameServices.Profile.OwnsSphere(type);
-        public int AvailableSphereCount
-        {
-            get
-            {
-                int count = 0;
-                foreach (var sphere in SphereCatalog.Current.spheres)
-                    if (sphere.AmmoEligible && IsSphereAvailable(sphere.id)) count++;
-                return count;
-            }
-        }
+        public int AvailableSphereCount => ProfileService.OwnedSphereCount(Data);
         public bool SystemIntroductionSeen => Data.systemIntroductionSeen;
         public void FinishSystemIntroduction() { Data.systemIntroductionSeen = true; Save(); }
 

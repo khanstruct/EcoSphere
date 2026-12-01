@@ -69,7 +69,8 @@ namespace EcoSphere
                 if (slots[slot] != null) continue;
                 var rules = catalog.proceduralRules.Copy();
                 int minimum = Mathf.Max(4, catalog.minimumProceduralSpheres), maximum = Mathf.Max(minimum, catalog.maximumProceduralSpheres);
-                rules.requiredSpheres = random.Next(minimum, maximum + 1);
+                // Never more spheres than the player owns when the world is made (owned spheres only grow), and never below the minimum.
+                rules.requiredSpheres = random.Next(minimum, Mathf.Clamp(ProfileService.OwnedSphereCount(save), minimum, maximum) + 1);
                 rules.clustering=Mathf.Lerp(catalog.minimumClustering,catalog.maximumClustering,(float)random.NextDouble());
                 var world = new WorldRecord { id = number + ":" + slot, seed = random.Next(), rules = rules,
                     displayName = GenerateName(random, catalog, names), gameplayScene = catalog.proceduralGameplayScene, terrainStyleId=catalog.defaultTerrainStyleId };

@@ -179,7 +179,7 @@ MonoBehaviour:
   levelSunRadius: 7.5
   levelSunCoronaReach: 0.85
   minimumProceduralSpheres: 4
-  maximumProceduralSpheres: 4
+  maximumProceduralSpheres: 6
   proceduralRules:
     requiredSpheres: 4
     clusterRings: 3

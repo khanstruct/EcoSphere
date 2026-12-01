@@ -19,6 +19,9 @@ MonoBehaviour:
   proceduralChance: 0.15
   guaranteedSystem: 0
   guaranteedSlot: 2
+  placement: 0
+  requiresStar: 0
+  placementSlots: 2
   unlockedBy: {fileID: 11400000, guid: 32f146d02c6152544968dd9397785759, type: 2}
   minimumInfested: 8
   maximumInfested: 12
@@ -30,5 +33,6 @@ MonoBehaviour:
   hitAudio: {fileID: 8300000, guid: c6b067d85f3eb1d4eb34237e3b733e8f, type: 3}
   breakawayVoice: {fileID: 8300000, guid: 19430cc4a65c4dd44bd83f3a73312b96, type: 3}
   breakawayVoiceMinimum: 2
+  breakawayPowerup: {fileID: 11400000, guid: cecc689cb287be84d8057a425e9e7f72, type: 2}
   alienScale: 1.25
   showHostMarker: 0
