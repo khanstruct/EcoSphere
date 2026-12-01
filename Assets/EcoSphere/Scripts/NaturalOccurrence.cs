@@ -3,7 +3,8 @@ using UnityEngine;
 
 namespace EcoSphere
 {
-    // At most one naturally occurring sphere per system. When a system is created, each procedural world in slot order has
+    // At most one naturally occurring sphere per system, authored or rolled. When a system is created, unless an authored world
+    // in it already holds one, each procedural world in slot order has
     // WorldCatalog.naturalOccurrenceChance to hold one; the first that rolls it gets a sphere the player doesn't own yet
     // (weighted by SphereDefinition.naturalWeight) and the rest of the system gets none. The sphere joins that world's
     // natural placements, so the board, the release check and the Natural discovery are the same ones authored natural
@@ -22,6 +23,8 @@ namespace EcoSphere
         // Returns the world that received a natural sphere, or null.
         public static WorldRecord Roll(SystemRecord system, IReadOnlyList<WorldRecord> worlds, PlayerProfile profile, SphereCatalog catalog, float chance)
         {
+            // One per system, authored placements included: a system already holding one (Genesis Beta's Stone) gets no other.
+            foreach (var world in worlds) if (world != null && world.naturalSpheres.Count > 0) return null;
             var random = new System.Random(system.seed ^ StreamSalt);
             foreach (var world in worlds)
             {

@@ -98,8 +98,11 @@ namespace EcoSphere
             ApplyHive();
             Targeting = TargetingLevel.For(preparedWorld);   // Dark Matter hides the targeting line
             LoadNext();
-            if (levelLayout==LevelLayout.FirstTutorial && (!smoke || FirstTutorialTesting)) ShowTutorial(0);
-            else if (StoneTutorial && (!smoke || TutorialTesting)) ShowTutorial(2);
+            // A level holding a natural sphere first shows it (EcoSphereNaturalIntro); its tutorial follows.
+            Action openingTutorial = null;
+            if (levelLayout==LevelLayout.FirstTutorial && (!smoke || FirstTutorialTesting)) openingTutorial = () => ShowTutorial(0);
+            else if (StoneTutorial && (!smoke || TutorialTesting)) openingTutorial = () => ShowTutorial(2);
+            StartLevel(openingTutorial);
             if (CompositionTesting) StartCoroutine(CompositionSmokeRun());
             else if (SphereDataTesting) StartCoroutine(SphereDataSmokeRun());
             else if (FirstTutorialTesting) StartCoroutine(FirstTutorialSmokeRun());

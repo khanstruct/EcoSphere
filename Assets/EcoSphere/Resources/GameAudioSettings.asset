@@ -28,5 +28,6 @@ MonoBehaviour:
   ammoSwap: {fileID: 8300000, guid: 86051bad216af4548a5d9de6c8445db3, type: 3}
   anomalyDetected: {fileID: 8300000, guid: 843b30d5e4937ed4aa3549c9fd2ecd00, type: 3}
   newSystemAvailable: {fileID: 8300000, guid: 13cf7c6c614a14b49968c3916db6a9c5, type: 3}
+  naturalElement: {fileID: 8300000, guid: 134b22a4e68a06841933b0964b6d03b7, type: 3}
   ammoSwapVolume: 0.3
   minimumMatchedSpheresForVoice: 6

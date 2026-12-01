@@ -192,6 +192,15 @@ MonoBehaviour:
   minimumClustering: 0.1
   maximumClustering: 0.9
   naturalOccurrenceChance: 0.1
+  naturalElementIntro:
+    title: Natural Element
+    scale: 5
+    holdSeconds: 1
+    settleSeconds: 0.6
+    titleGap: 0.35
+    titleFontSize: 7
+    titleOutline: 0.15
+    titleDilate: 0.2
   clusterGroups:
     sizeWeights:
     - 20

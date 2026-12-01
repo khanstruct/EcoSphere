@@ -101,7 +101,7 @@ namespace EcoSphere
             Expect(prep.Begin.interactable,"setup cannot begin");
             prep.Begin.onClick.Invoke();yield return null;yield return null;
             var game=FindAnyObjectByType<EcoSpherePrototype>();
-            for(float t=0;t<1f;t+=Time.deltaTime)yield return null;
+            yield return game.CheckNaturalIntro(naturalId,naturalCell);   // shown large under "Natural Element", then settles
             game.CheckNaturalPlacement(naturalId,naturalCell);
             yield return game.ExerciseProceduralShot();
             if(!game.ReleasedNatural(naturalId))game.CheckNaturalPlacement(naturalId,naturalCell);   // ammo stays clear after a real reload
@@ -122,7 +122,7 @@ namespace EcoSphere
                 Expect(GameServices.Profile.OwnsSphere(naturalId),"the discovery must grant the natural sphere");
             }
             finally{settings.devModeEnabled=previousDev;}
-            Debug.Log("ECOSPHERE_NATURAL_OCCURRENCE_PASSED: at most one per system (first procedural world to roll), weighted pick among unowned candidates, never touching the core, deterministic, no reshuffle, none when owned or in DEV, on the board but never ammo through a real shot, released and discovered as Natural on results");
+            Debug.Log("ECOSPHERE_NATURAL_OCCURRENCE_PASSED: at most one per system (first procedural world to roll), weighted pick among unowned candidates, never touching the core, deterministic, no reshuffle, none when owned or in DEV, opens with the Natural Element intro, on the board but never ammo through a real shot, released and discovered as Natural on results");
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.Exit(0);
 #endif

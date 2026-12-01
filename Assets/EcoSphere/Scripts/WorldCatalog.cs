@@ -71,8 +71,11 @@ namespace EcoSphere
         public WorldRules proceduralRules = new WorldRules();
         [Range(0,1)] public float minimumClustering=.1f, maximumClustering=.9f;
         [Range(0,1), Tooltip("When a system is created, each procedural world in turn has this chance to hold a naturally occurring sphere. " +
-            "The first world that rolls it gets one and no other world in that system does (see NaturalOccurrence).")]
+            "The first world that rolls it gets one and no other world in that system does; a system whose authored world already " +
+            "holds one (Genesis Beta's Stone) gets no rolled one (see NaturalOccurrence).")]
         public float naturalOccurrenceChance=.1f;
+        [Tooltip("How a level holding a natural sphere opens: the sphere large in the middle of the screen under a title, then it settles into its cell.")]
+        public NaturalElementIntro naturalElementIntro=new NaturalElementIntro();
         [Tooltip("Starting group shapes for procedural clusters. Each world's clustering value tilts these sizes and merge chances.")]
         public ClusterGroupSettings clusterGroups=new ClusterGroupSettings();
         public string proceduralGameplayScene=WorldLevels.ProceduralSceneName;

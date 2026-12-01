@@ -35,6 +35,8 @@ namespace EcoSphere
         static readonly System.Random calloutRandom = new System.Random();
         readonly Queue<AudioClip> voiceQueue = new Queue<AudioClip>();
         Coroutine voiceRoutine;
+        // The voice clip currently on the announcer, if any.
+        public AudioClip CurrentVoice => voiceSource && voiceSource.isPlaying ? voiceSource.clip : null;
         public bool IsAnnouncing => voiceRoutine != null || voiceQueue.Count > 0 || (voiceSource && voiceSource.isPlaying);
         float shootEmphasisUntil, backgroundGain = 1;
 

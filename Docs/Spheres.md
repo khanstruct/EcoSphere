@@ -408,7 +408,7 @@ The planet smoke (`-planetMoonSmoke`) checks the aurora:
 `SphereIntroSmoke 33` covers the sphere.
 ## Natural occurrence
 
-A system holds at most one naturally occurring sphere. When a system is created, `NaturalOccurrence.Roll` goes through its procedural worlds in slot order and gives each one `WorldCatalog.naturalOccurrenceChance` (10%) to hold one. The first world that rolls it gets one, and the rest of that system is not checked. That world then gets one sphere the player doesn't own yet, picked from the spheres with a `SphereDefinition.naturalWeight` above 0. The weight is relative, so a sphere with weight 2 is picked twice as often as one with weight 1. Spirit and Metal each have weight 1. If the player owns every candidate, nothing is placed. Predefined worlds keep only their authored placements.
+A system holds at most one naturally occurring sphere, authored or rolled. A system whose predefined world already holds one gets no rolled one, so Genesis Beta's Stone is System 1's only natural sphere. Otherwise, when a system is created, `NaturalOccurrence.Roll` goes through its procedural worlds in slot order and gives each one `WorldCatalog.naturalOccurrenceChance` (10%) to hold one. The first world that rolls it gets one, and the rest of that system is not checked. That world then gets one sphere the player doesn't own yet, picked from the spheres with a `SphereDefinition.naturalWeight` above 0. The weight is relative, so a sphere with weight 2 is picked twice as often as one with weight 1. Spirit and Metal each have weight 1. If the player owns every candidate, nothing is placed. Predefined worlds keep only their authored placements.
 
 The roll uses its own random stream from the system seed, so tuning the chance or the weights never changes world names, rules or boards.
 
@@ -420,6 +420,15 @@ A rolled sphere becomes an ordinary `NaturalSpherePlacement` on the world record
 - **Ownership:** generation uses the shared `ProfileService.Owns(profile, id)`, the same rule as collection, selection and rewards. In DEV mode every collectable sphere is owned, so nothing occurs naturally there. `WorldGeneration.Eligible` (predefined-world sphere requirements) uses the same rule.
 - **Existing saves:** only systems generated after this change roll. Systems already in a save don't gain natural spheres.
 
+### Natural Element intro
+
+Players weren't noticing natural spheres, so a level holding one opens by showing it (`EcoSphereNaturalIntro`):
+1. The sphere appears large in the middle of the screen, in front of the board, with "Natural Element" above it (outlined so it reads over the cluster), and the `natural-element` voice plays (`GameAudioSettings.naturalElement`).
+2. After about a second the title goes and the sphere shrinks into its cell.
+3. Only then is the cannon ready. Clicks during the intro fire nothing, and a level's opening tutorial (Genesis Beta's) follows the intro.
+
+The title, size and timings are `WorldCatalog.naturalElementIntro`. Automated gameplay smokes skip it, as they skip tutorials. `NaturalIntroTools` seeds the voice and checks the data and the one-per-system rule (every one of Systems 1–6 holds exactly one at chance 1, and System 1's is Genesis Beta's Stone).
+
 The natural-occurrence smoke (`SphereIntroTools.Smoke -naturalSmoke`) checks these cases on throwaway profiles:
 - at chance 1, only the first procedural world gets one;
 - over 200 systems, never more than one per system, never touching the core, some on the outer ring, and roughly the expected number of systems with one;
@@ -427,7 +436,7 @@ The natural-occurrence smoke (`SphereIntroTools.Smoke -naturalSmoke`) checks the
 - nothing is placed when every candidate is owned, at chance 0, or in DEV;
 - rolls are deterministic and don't reshuffle the rest of generation.
 
-It then plays a real world record: the rolled Spirit stays out of ammo through setup and a real shot, then releases and is discovered as Natural on Results.
+It then plays a real world record: the level opens with the Natural Element intro (sphere large in the middle, title above, voice playing, a real click firing nothing, then the sphere settles into its cell; Logs/Natural-intro.png), and the rolled Spirit stays out of ammo through setup and a real shot, then releases and is discovered as Natural on Results.
 
 ## Progression in normal play
 
