@@ -1,6 +1,6 @@
 # Laser prototype
 
-First Light starts with one laser loaded; subsequent ammunition is ordinary Ice/Sunlight. The laser attaches without matching. Its mechanism follows cluster rotation; its countdown stays upright. A fired sphere attaching in any neighboring hex slot turns the mechanism 60 degrees clockwise. Direct collision alone does not rotate it; attachment is the only trigger.
+First Light starts with one laser loaded; subsequent ammunition is ordinary Ice/Sunlight. The laser attaches without matching, facing one of the six hex directions at random. Its mechanism follows cluster rotation; its countdown stays upright. A fired sphere attaching in any neighboring hex slot turns the mechanism 60 degrees clockwise. Direct collision alone does not rotate it; attachment is the only trigger.
 
 Placement does not decrement its three-turn timer. Later turns, including lost shots, resolve matches, breakaways and cluster rotation before decrementing surviving lasers. Disconnected lasers are consumed without contributing elements. At zero, the laser pierces along its indicated direction, stops at the first wall or core surface without reflecting, consumes itself and resolves resulting breakaways. Pierced ordinary spheres contribute 50 points each, consistent with breakaway rewards. The beam starts at half a sphere diameter and thins/fades over 0.28 seconds. No new sounds were added.
 

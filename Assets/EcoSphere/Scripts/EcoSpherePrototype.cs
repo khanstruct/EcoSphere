@@ -477,7 +477,9 @@ namespace EcoSphere
             if (loadedType == LaserType)
             {
                 visuals[chosen].transform.localRotation = Quaternion.identity;
-                visuals[chosen].GetComponent<LaserSphere>().placedTurn = shots;
+                var laser = visuals[chosen].GetComponent<LaserSphere>();
+                laser.placedTurn = shots;
+                laser.FaceRandomly();
             }
             foreach (var offset in BoardRules.Directions) RotateLaserContact(chosen + offset);
             var cleansedInfestation=ClearAdjacentInfestations(chosen);

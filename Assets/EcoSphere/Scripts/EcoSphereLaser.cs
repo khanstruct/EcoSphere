@@ -39,6 +39,15 @@ namespace EcoSphere
             Expect(laser.directionIndex == 1 && laser.LocalDirection.y < 0, "Hit rotates clockwise 60 degrees");
             for (int i = 0; i < 5; i++) laser.RotateClockwise();
             Expect(laser.directionIndex == 0, "Six rotations wrap");
+            // Attachment picks a random facing: every one of the six directions occurs, and the mechanism always shows it.
+            var faced = new HashSet<int>();
+            for (int i = 0; i < 200; i++)
+            {
+                laser.FaceRandomly(); faced.Add(laser.directionIndex);
+                Expect(Quaternion.Angle(laser.mechanism.localRotation, laser.MechanismRotation) < .01f, "The mechanism shows the random facing");
+            }
+            Expect(faced.Count == LaserSphere.Directions, "Attachment can face all six directions (saw " + faced.Count + ")");
+            laser.Face(0);
             // A glancing shot can snap beside a laser after colliding with another sphere.
             for (int shot = 0; shot < 3; shot++)
             {
@@ -71,7 +80,7 @@ namespace EcoSphere
             shots++; yield return ResolveLasers();
             Expect(board.Cells.Count == 0 && score==expectedScore,"Beam consumes laser, pierces all targets and scores");
             for(int i=0;i<totals.Length;i++)Expect(totals[i]==expected[i],"Beam uses the target definitions' weighted elemental yields");
-            Debug.Log("ECOSPHERE_LASER_SMOKE_PASSED: first shot, placement grace, six aiming steps, core/wall stop, countdown, piercing, consumption, scoring.");
+            Debug.Log("ECOSPHERE_LASER_SMOKE_PASSED: first shot, placement grace, random facing, six aiming steps, core/wall stop, countdown, piercing, consumption, scoring.");
             #if UNITY_EDITOR
             UnityEditor.EditorApplication.Exit(0);
             #endif

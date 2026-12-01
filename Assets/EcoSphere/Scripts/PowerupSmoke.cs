@@ -43,6 +43,9 @@ namespace EcoSphere
             CaptureGameplay("Powerup-loaded.png");
             yield return RealShot(SphereIds.Laser,new Vector2Int(1,0));
             while(!ready && !complete && !failed)yield return null;
+            LaserSphere fired=null;
+            foreach(var sphere in visuals.Values)if(sphere.TryGetComponent<LaserSphere>(out var found))fired=found;
+            Expect(fired && Quaternion.Angle(fired.mechanism.localRotation,fired.MechanismRotation)<.01f,"the fired Laser attaches facing its (random) direction");
             Expect(loadedType==displaced,"the displaced "+Definition(displaced).displayName+" is the next shot (got "+Definition(loadedType).displayName+")");
             Debug.Log("ECOSPHERE_POWERUPS: alien breakaway awarded a Laser; three slots; a real click loaded it and the displaced sphere came next");
         }
