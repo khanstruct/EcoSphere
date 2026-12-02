@@ -295,7 +295,7 @@ namespace EcoSphere.Editor
             Expect(civilization.icon.texture.name=="civilization-icon-v2" && civilization.surface.name=="civilization-surface-v1","Civilization must use its house icon (v2) and v1 surface");
             Expect(civilization.resourceVoice && civilization.resourceVoice.name=="politosphere" && LevelAudio.MatchVoice(SphereIds.Civilization,voiceMinimum)==civilization.resourceVoice,"Civilization must use politosphere");
             var civilizationLine=civilization.contributions.Find(entry=>entry.element==ElementId.Civilization);
-            Expect(civilizationLine.limited && civilizationLine.limitedBy==ElementId.Human && Mathf.Approximately(civilizationLine.limitRatio,1),"Civilization's Civilization must be capped by the planet's Human");
+            Expect(!civilizationLine.limited,"Civilization's Civilization must be uncapped, so it can lead and pair with elements other than Human");
             var stone=catalog.Get(SphereIds.Stone);Expect(stone.icon.texture.name=="stone-icon-v3" && stone.surface.name=="stone-surface-v2","Stone must use its v3 icon");
             Expect(catalog.recipeBook.TryCombine(ElementId.Tools,ElementId.Human,out var civilizationFromTools) && civilizationFromTools==civilization &&
                 catalog.recipeBook.TryCombine(ElementId.Livestock,ElementId.Human,out var civilizationFromLivestock) && civilizationFromLivestock==civilization,"Human + Tools and Human + Livestock must unlock Civilization");

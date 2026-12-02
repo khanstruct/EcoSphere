@@ -67,9 +67,9 @@ MonoBehaviour:
     limitRatio: 0
   - element: 53
     amount: 2
-    limited: 1
-    limitedBy: 44
-    limitRatio: 1
+    limited: 0
+    limitedBy: 0
+    limitRatio: 0
   unallocatedWeight: 1
   deflectedHits: 0
   deflectSound: {fileID: 0}

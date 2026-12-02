@@ -21,7 +21,7 @@ Each definition has a stable integer ID, explicit namesake element, category, di
 | Mud | 9 | Water: 1, Stone: 1, Mud: 2 | Element; DEV available, Stone + Water recipe |
 | Air | 10 | Air: 3, Null: 1 | Element; DEV available, Fire + Sunlight recipe |
 | Crystal | 11 | Stone: 1, Magic: 1, Crystal: 2 | Element; faceted crystal shape, DEV available, Stone + Magic recipe |
-| Civilization | 12 | Human: 1, Civilization: 2 (capped by Human), Null: 1 | Element; sandstone #E8B772, technology category, politosphere voice, DEV available, Human + Tools or Human + Livestock recipes |
+| Civilization | 12 | Human: 1, Civilization: 2, Null: 1 | Element; sandstone #E8B772, technology category, politosphere voice, DEV available, Human + Tools or Human + Livestock recipes |
 | Magic | 13 | Magic: 3, Void: 1 | Element; turquoise #35CBB6, Beyond category, arcanosphere voice, DEV available, Human + Void or Forest + Spirit recipes |
 | Technology | 14 | Civilization: 1, Technology: 2, Null: 1 | Element; electric blue #0D98ED, Technology category, technosphere voice, DEV available, Tools + Lightning recipe |
 | Spirit | 15 | Magic: 1, Spirit: 2, Void: 1 | Element; mint #A8E6C2, Beyond category, ectosphere voice, DEV available, no recipe; occurs naturally (at most one natural sphere per system) |
@@ -247,9 +247,9 @@ Both share the saved particle material `Art/Effects/sphere-crumble.mat` (`burstM
 
 Civilization uses its house icon (`civilization-icon-v2.png`) so it no longer resembles Sand. The art table (`ArtOverrides`) is the single source for spheres whose art doesn't follow the default file names, and `ReapplyArt` updates an existing sphere asset from it.
 
-## Civilization cap and xenosphere
+## Civilization and xenosphere
 
-Civilization's 2 Civilization units are capped by Human (an `ElementContribution` limited by Human, ratio 1), the same limited-contribution rule Fish uses: without Human in the world it adds no Civilization, and the shortage notice reports the clipped line. `SphereIntroSmoke 12` checks the capped yield.
+Civilization's 2 Civilization units are not capped. An earlier cap by Human meant Civilization could never outscore Human, so it could only ever pair with Human in a recipe. Without the cap it can lead the world's elements and pair with others. `SphereIntroSmoke 12` checks its yield.
 
 When one breakaway frees at least `InfestationModifierDefinition.breakawayVoiceMinimum` (default 2) infested spheres, the infestation's `breakawayVoice` (`Audio/Voice/xenosphere.mp3`) plays through `LevelAudio.Announce`. Both are modifier data seeded by `InfestationTools.Configure`. The erosion smoke drops two, then one, infested sphere with real shots and expects xenosphere only for two.
 
@@ -259,7 +259,7 @@ When one breakaway frees at least `InfestationModifierDefinition.breakawayVoiceM
 
 ## Bird sphere
 
-Bird (ID 19, the existing `ElementId.Bird`) is sky blue #78BEF5, sampled from its feather surface. It uses `bird-surface-v1.png` and the red-bird `bird-icon-v2.png` through `ArtOverrides`, plus the biosphere voice and the Life category. It contributes 2 Bird, 1 Life and 1 Air, with no Null. Its Life is capped by the planet's Air, the same limited-contribution rule as Fish (Life by Water) and Civilization (Civilization by Human). Life + Air and Life + Wind both unlock it. Wind has no sphere yet, so the second recipe becomes reachable once one supplies Wind. Bird's planet profile is empty for now (`EnsureProfiles`), so it doesn't change the globe yet. `SphereIntroSmoke 19` covers it.
+Bird (ID 19, the existing `ElementId.Bird`) is sky blue #78BEF5, sampled from its feather surface. It uses `bird-surface-v1.png` and the red-bird `bird-icon-v2.png` through `ArtOverrides`, plus the biosphere voice and the Life category. It contributes 2 Bird, 1 Life and 1 Air, with no Null. Its Life is capped by the planet's Air, the same limited-contribution rule as Fish (Life by Water). Life + Air and Life + Wind both unlock it. Wind has no sphere yet, so the second recipe becomes reachable once one supplies Wind. Bird's planet profile is empty for now (`EnsureProfiles`), so it doesn't change the globe yet. `SphereIntroSmoke 19` covers it.
 
 ## Metal sphere
 
@@ -310,7 +310,7 @@ Its world shows lightning flashes inside the clouds (see Planet-stats.md, clouds
 
 Tools (ID 27) adds the appended `ElementId.Tools` and uses `tools-{surface,icon}-v1.png` (a leather-brown surface with a crossed hammer and wrench), the technosphere voice and the Technology category. It contributes 2 Tools, 1 Civilization and 1 Metal, with no Null. Human + Metal unlocks it. Human has no sphere yet, so outside DEV, Tools stays locked until Human exists.
 
-Its color is light gray #AAAFB8, darker than Stone's pale gray #D0D3D8 so their bars stay apart. Because it contributes Metal, magnets won't repel Tools shots once Magnet exists. Its Civilization unit isn't capped by Human, unlike the Civilization sphere's. Its Civilization and Metal units use their existing planet profiles, and the Tools element's own profile is empty for now. `SphereIntroSmoke 27` covers it.
+Its color is light gray #AAAFB8, darker than Stone's pale gray #D0D3D8 so their bars stay apart. Because it contributes Metal, magnets won't repel Tools shots once Magnet exists. Its Civilization and Metal units use their existing planet profiles, and the Tools element's own profile is empty for now. `SphereIntroSmoke 27` covers it.
 ## Moon sphere and freed spheres
 
 Moon (ID 28) adds the appended `ElementId.Moon`. It uses `moon-{surface,icon}-v1.png` (a cratered gray surface with a gold crescent), the stellarsphere voice and the Forces category. Its color is pale yellow #E6E08A, more lemon than Sand's peachy #FADE9B. It contributes 3 Moon and 1 Gravity, with no Null. Mountain + Void unlocks it. Its world gains orbiting moons, one to three depending on how much Moon it has (see Planet-stats.md, Moons). Its Gravity bar uses the Gravity sphere's violet.

@@ -71,7 +71,7 @@ namespace EcoSphere.Editor
                     d.deflectSound = Clip("crystal-hit.mp3"); d.breakSound = Clip("crystal-breaking.mp3"); } },
             new SphereSeed { id = SphereIds.Civilization, label = "Civilization", element = ElementId.Civilization, color = new Color32(232,183,114,255), category = SphereCategory.Technology, voice = "politosphere",
                 description = "Spreads settlements across the land. Their lights glow brighter as technology advances.",
-                contributions = new[] { C(ElementId.Human,1), Capped(ElementId.Civilization,2,ElementId.Human) }, unallocated = 1 },
+                contributions = new[] { C(ElementId.Human,1), C(ElementId.Civilization,2) }, unallocated = 1 },   // uncapped, so Civilization can lead and pair with other elements
             new SphereSeed { id = SphereIds.Magic, label = "Magic", element = ElementId.Magic, color = new Color32(53,203,182,255), category = SphereCategory.Beyond, voice = "arcanosphere",
                 description = "Fills the world with wonder, tinting its plant life and city lights in strange colors.",
                 contributions = new[] { C(ElementId.Magic,3), C(ElementId.Void,1) } },
