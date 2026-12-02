@@ -46,4 +46,4 @@ MonoBehaviour:
   closeLabel: Close
   modifierIconSize: 48
   systemSunHitFraction: 0.38
-  systemInfoOffset: {x: 0.2, y: 0.2}
+  systemInfoOffset: {x: 0.3, y: -0.3}

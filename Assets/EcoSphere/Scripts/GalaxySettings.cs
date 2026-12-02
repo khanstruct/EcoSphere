@@ -46,8 +46,8 @@ namespace EcoSphere
         [Min(16)] public float modifierIconSize = 48;
         [Range(.05f, 1), Tooltip("System screen: the tappable disc on its sun, as a fraction of the sun slot (before the type's displayScale).")]
         public float systemSunHitFraction = .38f;
-        [Tooltip("System screen: the info button's offset from the sun's centre, as fractions of the sun slot.")]
-        public Vector2 systemInfoOffset = new Vector2(.2f, .2f);
+        [Tooltip("System screen: the info button's offset from the sun's centre, as fractions of the drawn sun (the slot times the type's displayScale). (.3, -.3) sits on the lower right edge of the corona.")]
+        public Vector2 systemInfoOffset = new Vector2(.3f, -.3f);
 
         static GalaxySettings current;
         public static GalaxySettings Current

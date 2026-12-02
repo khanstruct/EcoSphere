@@ -100,16 +100,17 @@ namespace EcoSphere
             }
         }
 
-        // Keeps the info button beside the sun and the tappable disc on its visible core, whatever the layout or sun type.
+        // Keeps the info button on the edge of the sun's corona and the tappable disc on its visible core, whatever the layout
+        // or sun type (the offset follows the drawn size, so larger-drawn suns keep it on their own corona).
         internal void PlaceSunInfo()
         {
             if (!SunRect || !SunInfoButton) return;
             var settings = GalaxySettings.Current;
-            var info = (RectTransform)SunInfoButton.transform;
-            info.anchorMin = info.anchorMax = SunRect.anchorMin;
-            info.anchoredPosition = SunRect.anchoredPosition + Vector2.Scale(SunRect.sizeDelta, settings.systemInfoOffset);
             var view = SunRect.GetComponent<SunView>();
             float scale = view && view.Current != null ? view.Current.displayScale : 1;
+            var info = (RectTransform)SunInfoButton.transform;
+            info.anchorMin = info.anchorMax = SunRect.anchorMin;
+            info.anchoredPosition = SunRect.anchoredPosition + Vector2.Scale(SunRect.sizeDelta * scale, settings.systemInfoOffset);
             ((RectTransform)SunTapTarget.transform).sizeDelta = SunRect.sizeDelta * settings.systemSunHitFraction / scale;
         }
 
