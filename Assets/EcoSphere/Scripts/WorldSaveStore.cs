@@ -34,6 +34,7 @@ namespace EcoSphere
                 throw new InvalidDataException("Invalid EcoSphere player profile");
             save.unlockedAnomalies=save.unlockedAnomalies ?? new List<string>();   // saves from before anomalies
             save.powerups=save.powerups ?? new List<string>();   // saves from before power-ups
+            save.candidates=save.candidates ?? new List<SystemRecord>();   // saves from before the Galaxy map
             if(save.version==1)
             {
                 var legacy=JsonUtility.FromJson<LegacySave>(json);
@@ -61,20 +62,39 @@ namespace EcoSphere
             var numbers=new HashSet<int>();var ids=new HashSet<string>();
             foreach(var system in save.systems)
             {
-                if(system==null || system.number<1 || !numbers.Add(system.number) || system.worlds==null)throw new InvalidDataException("Invalid or duplicate system");
-                if(string.IsNullOrEmpty(system.id))system.id="system:"+system.number;
-                if(string.IsNullOrEmpty(system.displayName))system.displayName="System "+system.number.ToString("D2");
-                for(int i=0;i<system.worlds.Count;i++)
-                {
-                    var planet=system.worlds[i];
-                    if(planet==null || string.IsNullOrEmpty(planet.id) || !ids.Add(planet.id))throw new InvalidDataException("Invalid or duplicate planet");
-                    if(planet.naturalSpheres==null)planet.naturalSpheres=new List<NaturalSpherePlacement>();
-                    var completion=planet.completion;if(completion==null)continue;
-                    completion.system=system.number;completion.planet=i;
-                    completion.discoveries=completion.discoveries ?? new List<int>();completion.discoveryDetails=completion.discoveryDetails ?? new List<DiscoveryRecord>();completion.anomalyDiscoveries=completion.anomalyDiscoveries ?? new List<string>();
-                }
+                if(system==null || !numbers.Add(system.number))throw new InvalidDataException("Invalid or duplicate system");
+                LoadSystem(system,ids);
             }
+            // The trail is ordered by system number; pending candidates must lead on from its newest system.
+            save.systems.Sort((a,b)=>a.number.CompareTo(b.number));
+            int frontier=save.systems.Count==0 ? 0 : save.systems[save.systems.Count-1].number;
+            if(save.candidates.Count>0 && (save.candidates.Count!=WorldGeneration.BranchCount || !save.candidates.TrueForAll(candidate=>candidate!=null && candidate.number==frontier+1 && candidate.worlds!=null)))
+                save.candidates.Clear();   // stale or damaged: offered again from the seed
+            // Candidates are not on the trail yet: each has its own planet ids (the three share one system number).
+            foreach(var candidate in save.candidates)LoadSystem(candidate,new HashSet<string>());
             return save;
+        }
+
+        // Validates and normalizes one saved system (on the trail or a pending candidate).
+        static void LoadSystem(SystemRecord system,HashSet<string> ids)
+        {
+            if(system==null || system.number<1 || system.worlds==null)throw new InvalidDataException("Invalid system");
+            system.turn=Mathf.Clamp(system.turn,-1,1);
+            if(string.IsNullOrEmpty(system.id))system.id="system:"+system.number;
+            if(string.IsNullOrEmpty(system.displayName))system.displayName="System "+system.number.ToString("D2");
+            for(int i=0;i<system.worlds.Count;i++)
+            {
+                var planet=system.worlds[i];
+                if(planet==null || string.IsNullOrEmpty(planet.id) || !ids.Add(planet.id))throw new InvalidDataException("Invalid or duplicate planet");
+                if(planet.naturalSpheres==null)planet.naturalSpheres=new List<NaturalSpherePlacement>();
+                if(planet.modifiers==null)planet.modifiers=new List<string>();
+                var completion=planet.completion;if(completion==null)continue;
+                // JsonUtility cannot write null: an unfinished world's completion is saved as an empty placeholder. Every real
+                // completion records its world's terrain seed (PlanetProgressService.Complete, v1 migration); placeholders do not.
+                if(completion.terrainSeed!=planet.seed){planet.completion=null;continue;}
+                completion.system=system.number;completion.planet=i;
+                completion.discoveries=completion.discoveries ?? new List<int>();completion.discoveryDetails=completion.discoveryDetails ?? new List<DiscoveryRecord>();completion.anomalyDiscoveries=completion.anomalyDiscoveries ?? new List<string>();
+            }
         }
         public static void Save(string path,PlayerProfile data)
         {

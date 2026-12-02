@@ -246,10 +246,8 @@ namespace EcoSphere
         void Continue()
         {
             if (!Settled || !ContinueButton.interactable || (DiscoveryTutorial && DiscoveryTutorial.IsOpen) || Time.frameCount<=tutorialDismissFrame) return;
-            GameServices.Session.SystemNumber = result.world.system;
-            GameServices.Session.ReturningToSystem = true;
             GameServices.Progress.ClearPending();
-            GameServices.UI.ShowSystem();
+            GameServices.UI.LeaveResults(result.world.system);
         }
 
         void Update()

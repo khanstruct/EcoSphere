@@ -26,8 +26,9 @@ namespace EcoSphere
         public SystemCornerButtons CornerButtons { get; private set; }
         [Tooltip("Each planet slot's horizontal place on its orbit (fraction of the width from centre), nearest the sun first.")]
         public float[] planetXs = { -.32f, .24f, -.12f, .28f, -.26f, .18f };
-        public Button PreviousSystem { get; private set; }
-        public Button NextSystem { get; private set; }
+        // The sun's info button and the tappable disc on the sun; both open the sun info popup.
+        public Button SunInfoButton { get; private set; }
+        public Button SunTapTarget { get; private set; }
         public int VisiblePlanets { get; private set; }
 
         void Awake()
@@ -39,9 +40,11 @@ namespace EcoSphere
             CornerButtons = SystemCornerButtons.Create(transform);
             if (GameServices.Session.ReturningToSystem) { systemNumber = GameServices.Session.SystemNumber; GameServices.Session.ReturningToSystem = false; }
             else systemNumber = GameServices.Progress.CurrentSystem;
+            // Opening a system makes it the one last visited (the Galaxy map reopens on it).
+            GameServices.Progress.VisitSystem(systemNumber);
             EnsurePlanetSlots();
-            PreviousSystem = Navigation("Previous System", -1);
-            NextSystem = Navigation("Next System", 1);
+            CornerButtons.Selected += id => { if (!(Dialog && Dialog.IsOpen) && id == SystemMenuEntry.GalaxyId) GameServices.UI.ShowGalaxy(); };
+            CreateSunInfo();
             RefreshSystemHeading();
             for (int i = 0; i < planets.Length; i++)
             {
@@ -74,29 +77,45 @@ namespace EcoSphere
             planets = slots.ToArray();
         }
 
-        // Previous / Next move one system at a time; each shows only when that system can be visited.
-        Button Navigation(string name, int step)
+        public RectTransform SunRect { get; private set; }
+        // Systems are left and chosen on the Galaxy map (the corner Galaxy button); the sun opens its info popup.
+        void CreateSunInfo()
         {
-            Button button = null;
-            foreach (var candidate in GetComponentsInChildren<Button>(true)) if (candidate.name == name) button = candidate;
-            if (button) button.onClick.AddListener(() => { if (!(Dialog && Dialog.IsOpen)) SetSystemNumber(systemNumber + step); });
-            return button;
+            foreach (var image in GetComponentsInChildren<Image>(true)) if (image.name == "Yellow Sun") SunRect = image.rectTransform;
+            if (!SunRect) return;
+            var settings = GalaxySettings.Current;
+            var tap = new GameObject("Sun Tap Target", typeof(RectTransform), typeof(Image), typeof(CircleHitArea)).GetComponent<RectTransform>();
+            tap.SetParent(SunRect, false); tap.anchorMin = tap.anchorMax = new Vector2(.5f, .5f);
+            tap.GetComponent<Image>().color = Color.clear;
+            SunTapTarget = tap.gameObject.AddComponent<Button>(); SunTapTarget.transition = Selectable.Transition.None;
+            var info = new GameObject("Sun Info", typeof(RectTransform), typeof(Image)).GetComponent<RectTransform>();
+            info.SetParent(SunRect.parent, false); info.SetSiblingIndex(SunRect.GetSiblingIndex() + 1);
+            info.sizeDelta = Vector2.one * settings.infoButtonSize;
+            var icon = info.GetComponent<Image>(); icon.sprite = settings.infoIcon; icon.preserveAspect = true;
+            SunInfoButton = info.gameObject.AddComponent<Button>();
+            foreach (var button in new[] { SunTapTarget, SunInfoButton })
+            {
+                ButtonClickSound.Attach(button);
+                button.onClick.AddListener(() => { if (!(Dialog && Dialog.IsOpen) && SunRect.GetComponent<SunView>()) SunInfoPopup.Open(SunRect.GetComponent<SunView>().Current); });
+            }
         }
 
-        public static int NewSystemAnnouncements { get; private set; }
+        // Keeps the info button beside the sun and the tappable disc on its visible core, whatever the layout or sun type.
+        internal void PlaceSunInfo()
+        {
+            if (!SunRect || !SunInfoButton) return;
+            var settings = GalaxySettings.Current;
+            var info = (RectTransform)SunInfoButton.transform;
+            info.anchorMin = info.anchorMax = SunRect.anchorMin;
+            info.anchoredPosition = SunRect.anchoredPosition + Vector2.Scale(SunRect.sizeDelta, settings.systemInfoOffset);
+            var view = SunRect.GetComponent<SunView>();
+            float scale = view && view.Current != null ? view.Current.displayScale : 1;
+            ((RectTransform)SunTapTarget.transform).sizeDelta = SunRect.sizeDelta * settings.systemSunHitFraction / scale;
+        }
+
         void Start()
         {
             RefreshCompletedWorlds();
-            if (GameServices.Session.NewSystemAvailable)
-            {
-                GameServices.Session.NewSystemAvailable = false;
-                var voice = GameAudioSettings.Current.newSystemAvailable;
-                if (voice)
-                {
-                    var audio = GameServices.Audio.CreateSource(gameObject, "New system announcement", AudioChannel.Voice, 1, true);
-                    audio.spatialBlend = 0; audio.ignoreListenerPause = true; audio.PlayOneShot(voice); NewSystemAnnouncements++;
-                }
-            }
             if (systemNumber == 1 && !GameServices.Progress.SystemIntroductionSeen && GameServices.Progress.Find(1,0) == null && GameServices.Progress.AvailableSphereCount == 2)
                 EnsureDialog().ShowIntroduction();
             else if(GameServices.Progress.TryGetNextWorldTutorial(systemNumber,out var source,out var definition,out int target) && target<planets.Length)
@@ -195,9 +214,8 @@ namespace EcoSphere
                         view.Show(sun,WorldCatalog.Current.SunMaterial(sun));
                     }
             VisiblePlanets = Mathf.Min(planets.Length, generated.worlds.Count);
-            if (PreviousSystem) PreviousSystem.gameObject.SetActive(systemNumber > 1 && GameServices.Progress.IsSystemUnlocked(systemNumber - 1));
-            if (NextSystem) NextSystem.gameObject.SetActive(GameServices.Progress.IsSystemUnlocked(systemNumber + 1));
             var layout = GetComponent<SystemResponsiveLayout>(); if (layout) layout.Apply();
+            PlaceSunInfo();
             for (int i = 0; i < planets.Length; i++)
             {
                 planets[i].gameObject.SetActive(i < generated.worlds.Count);

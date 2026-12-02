@@ -19,11 +19,13 @@ namespace EcoSphere
 
         IEnumerator Start()
         {
+            DontDestroyOnLoad(gameObject);   // the Galaxy button changes scene
             yield return null; yield return null;
             var view = FindAnyObjectByType<SystemView>(); view.DismissIntroductionForSmoke(); yield return null;
             var settings = SystemMenuSettings.Current; var menu = view.CornerButtons;
             Expect(menu && menu.Buttons.Count == settings.entries.Count && settings.entries.Count >= 2, "buttons not built from settings");
             string selected = null; menu.Selected += id => selected = id;
+            Vector2? galaxyPoint = null;
             var mouse = Mouse.current ?? InputSystem.AddDevice<Mouse>();
             InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
             InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
@@ -39,6 +41,8 @@ namespace EcoSphere
                 bool top = entry.corner == ScreenCorner.TopLeft || entry.corner == ScreenCorner.TopRight;
                 Expect((right ? min.x > safe.center.x : max.x < safe.center.x) && (top ? min.y > safe.center.y : max.y < safe.center.y), entry.id + " is not in its corner");
                 Vector2 point = (min + max) * .5f;
+                // The Galaxy entry opens another scene, so it is clicked last, after the captures.
+                if (entry.id == SystemMenuEntry.GalaxyId) { galaxyPoint = point; continue; }
                 var hits = new System.Collections.Generic.List<RaycastResult>();
                 EventSystem.current.RaycastAll(new PointerEventData(EventSystem.current) { position = point }, hits);
                 Expect(hits.Count > 0 && hits[0].gameObject == button.gameObject, entry.id + " is blocked from pointer raycasts");
@@ -51,7 +55,14 @@ namespace EcoSphere
                 Expect(view.SelectedPlanet < 0 && FindAnyObjectByType<SystemView>() == view, entry.id + " triggered another action");
             }
             Capture(view, 900, 1600, "SystemMenu-portrait"); Capture(view, 1600, 900, "SystemMenu-wide");
-            Debug.Log("ECOSPHERE_SYSTEM_MENU_PASSED: corner buttons from settings, safe-area corners, real pointer clicks, click sound and ids");
+            Expect(galaxyPoint.HasValue, "the menu has a Galaxy button");
+            selected = null;
+            InputSystem.QueueStateEvent(mouse, new MouseState { position = galaxyPoint.Value }); yield return null; yield return null;
+            InputSystem.QueueStateEvent(mouse, new MouseState { position = galaxyPoint.Value, buttons = 1 }); yield return null; yield return null;
+            InputSystem.QueueStateEvent(mouse, new MouseState { position = galaxyPoint.Value }); yield return null; yield return null;
+            for (int frame = 0; frame < 30 && !FindAnyObjectByType<GalaxyView>(); frame++) yield return null;
+            Expect(selected == SystemMenuEntry.GalaxyId && FindAnyObjectByType<GalaxyView>(), "the Galaxy button did not open the Galaxy map");
+            Debug.Log("ECOSPHERE_SYSTEM_MENU_PASSED: corner buttons from settings, safe-area corners, real pointer clicks, click sound and ids; Galaxy opens the map");
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.Exit(0);
 #endif

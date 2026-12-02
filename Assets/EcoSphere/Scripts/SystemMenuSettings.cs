@@ -12,6 +12,8 @@ namespace EcoSphere
         public string id, label;
         public Sprite icon;
         public ScreenCorner corner;
+        // The entry that opens the Galaxy map (the other entries' screens are not built yet).
+        public const string GalaxyId = "galaxy";
     }
 
     [CreateAssetMenu(menuName = "EcoSphere/System Menu Settings")]

@@ -27,3 +27,7 @@ MonoBehaviour:
     label: Collection
     icon: {fileID: 21300000, guid: dadfa9cb51e20a846b3f32a6b1ee36d9, type: 3}
     corner: 1
+  - id: galaxy
+    label: Galaxy
+    icon: {fileID: 21300000, guid: 8fe5a02b7ce0f654687182ecebac974c, type: 3}
+    corner: 2

@@ -54,6 +54,12 @@ MonoBehaviour:
       surfaceContrast: 1.6
       coronaStrength: 1.2
       glowStrength: 0.8
+    info:
+      flavor: A steady, middle-aged star. Its worlds are forgiving.
+      always: 
+      often: []
+      rarely: []
+      never: []
   - id: black-hole
     displayName: Black Hole
     sprite: {fileID: 21300000, guid: 9a42fcd0709aa164d9acdb0c466fce02, type: 3}
@@ -74,6 +80,12 @@ MonoBehaviour:
       surfaceContrast: 1.6
       coronaStrength: 1.2
       glowStrength: 0.8
+    info:
+      flavor: A collapsed star. Nothing escapes it, not even light.
+      always: 
+      often: []
+      rarely: []
+      never: []
   - id: red-star
     displayName: Red Star
     sprite: {fileID: 21300000, guid: c85be22486e08754eb88e7885d05bac1, type: 3}
@@ -94,6 +106,12 @@ MonoBehaviour:
       surfaceContrast: 1.6
       coronaStrength: 1.2
       glowStrength: 0.8
+    info:
+      flavor: A cool, ancient ember that has burned for aeons.
+      always: 
+      often: []
+      rarely: []
+      never: []
   - id: green-star
     displayName: Green Star
     sprite: {fileID: 21300000, guid: a4f8d5985498e484ea0643df4915a154, type: 3}
@@ -114,6 +132,12 @@ MonoBehaviour:
       surfaceContrast: 1.6
       coronaStrength: 1.2
       glowStrength: 0.8
+    info:
+      flavor: A rare green fire, humming with strange energy.
+      always: 
+      often: []
+      rarely: []
+      never: []
   - id: blue-star
     displayName: Blue Star
     sprite: {fileID: 21300000, guid: a74aa804723836446ad5004cf402099f, type: 3}
@@ -134,6 +158,12 @@ MonoBehaviour:
       surfaceContrast: 1.6
       coronaStrength: 1.2
       glowStrength: 0.8
+    info:
+      flavor: A young giant, blazing hot and quick to temper.
+      always: 
+      often: []
+      rarely: []
+      never: []
   - id: white-star
     displayName: White Star
     sprite: {fileID: 21300000, guid: d9668395b909e1c42afee4acc242acd9, type: 3}
@@ -154,6 +184,12 @@ MonoBehaviour:
       surfaceContrast: 1.6
       coronaStrength: 1.2
       glowStrength: 0.8
+    info:
+      flavor: A brilliant white star that hides nothing in its light.
+      always: 
+      often: []
+      rarely: []
+      never: []
   - id: purple-star
     displayName: Purple Star
     sprite: {fileID: 21300000, guid: 29eb0a14b3762c043865681cae8ac47c, type: 3}
@@ -174,6 +210,12 @@ MonoBehaviour:
       surfaceContrast: 1.6
       coronaStrength: 1.2
       glowStrength: 0.8
+    info:
+      flavor: A violet star whose light bends in unusual ways.
+      always: 
+      often: []
+      rarely: []
+      never: []
   animatedSunMaterial: {fileID: 2100000, guid: 42be39d41d56e51438e635123d579663, type: 2}
   levelSunTopBelowCannon: 3.2
   levelSunRadius: 7.5

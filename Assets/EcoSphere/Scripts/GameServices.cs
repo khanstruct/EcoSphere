@@ -4,12 +4,13 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 namespace EcoSphere
 {
-    public enum GamePhase { System, Setup, Playing, Completing, Rating, Results, Failed }
+    public enum GamePhase { System, Galaxy, Setup, Playing, Completing, Rating, Results, Failed }
     public sealed class GameSession
     {
         public int SystemNumber=1,PlanetIndex;
         public bool ReturningToSystem;
-        // Set when completing a system's last world creates the next system; the System screen announces it once.
+        // Set when completing the newest system's last world offers the next system's paths; Results then opens the Galaxy,
+        // which announces them once and draws the paths forward.
         public bool NewSystemAvailable;
         public GamePhase Phase {get;internal set;}
         public WorldResult PendingResults {get;internal set;}
@@ -35,7 +36,13 @@ namespace EcoSphere
     }
     public sealed class SceneNavigation
     {
-        public void ShowSystem(){GameServices.Session.ReturningToSystem=true;Load("System",GamePhase.System);}
+        public const string SystemScene="System",GalaxyScene="Galaxy";
+        public void ShowSystem(){GameServices.Session.ReturningToSystem=true;Load(SystemScene,GamePhase.System);}
+        // Opens a system's System screen (from the Galaxy map).
+        public void ShowSystem(int number){GameServices.Session.SystemNumber=number;ShowSystem();}
+        public void ShowGalaxy(){Load(GalaxyScene,GamePhase.Galaxy);}
+        // Leaving Results: the Galaxy when a completed system just opened new paths, otherwise back to the system.
+        public void LeaveResults(int system){if(GameServices.Session.NewSystemAvailable)ShowGalaxy();else ShowSystem(system);}
         public void ShowSetup(){Load("LevelPrep",GamePhase.Setup);}
         public void ShowResults(){Load("Results",GamePhase.Results);}
         public void Play(string scene){Load(scene,GamePhase.Playing);}

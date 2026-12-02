@@ -153,7 +153,6 @@ namespace EcoSphere.Editor
             }
             controller.selection = Label("Selection", root, new Vector2(.5f, .96f), "Choose a planet", 30);
             SystemHeadingTools.Add(controller);
-            CelestialButtonTools.AddToCanvas(root);
             new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
             EditorSceneManager.SaveScene(scene, ScenePath);
             if (!replaceEmpty)

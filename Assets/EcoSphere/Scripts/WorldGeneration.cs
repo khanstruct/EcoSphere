@@ -12,10 +12,22 @@ namespace EcoSphere
             unchecked { uint value = (uint)universe ^ (uint)system * 0x9e3779b9u; value ^= value >> 16; value *= 0x85ebca6bu; value ^= value >> 13; return (int)(value & 0x7fffffff); }
         }
 
+        // Branch-aware seed. The straight branch keeps the original per-system seed, so a system reached straight ahead (and
+        // every system made by GetOrCreate) generates exactly as before branching existed.
+        public static int SystemSeed(int universe, int system, int branch)
+        {
+            int salt = branch == StraightBranch ? 0 : unchecked((int)(0x2545f491u * (uint)(branch + 1)));
+            return Seed(universe ^ salt, system);
+        }
+
+        // The three paths that open from a completed system's sun: left, straight and right. A system's turn (SystemRecord.turn)
+        // is its branch index minus StraightBranch.
+        public const int BranchCount = 3, StraightBranch = 1;
+
         // The system's sun: an unlocked sun type that wins its roll (first in catalog order, e.g. a black hole), otherwise a
         // star color picked by weight (System 1 keeps the default). Its own random stream, and every roll is always taken,
-        // so unlocking a sun never reshuffles the rest of generation.
-        static string ChooseSun(PlayerProfile save, WorldCatalog catalog, int number, int seed)
+        // so unlocking a sun never reshuffles the rest of generation. Rare reports a roll win (not a color pick).
+        static string ChooseSun(PlayerProfile save, WorldCatalog catalog, int number, int seed, out bool rare)
         {
             var random = new System.Random(seed ^ 0x50a1);
             string chosen = null;
@@ -25,31 +37,80 @@ namespace EcoSphere
                 bool rolled = random.NextDouble() < sun.systemChance;
                 if (rolled && chosen == null && sun.IsAvailableTo(save, number)) chosen = sun.id;
             }
-            bool ColorCandidate(SunTypeDefinition sun) => sun.isStar && sun.colorWeight > 0 && number >= sun.minimumSystem;
-            float total = 0;
-            foreach (var sun in catalog.sunTypes) if (ColorCandidate(sun)) total += sun.colorWeight;
-            double pick = random.NextDouble() * total;
-            if (chosen != null) return chosen;
-            foreach (var sun in catalog.sunTypes)
-                if (ColorCandidate(sun) && (pick -= sun.colorWeight) < 0) return sun.id;
-            return catalog.defaultSunTypeId;
+            string color = ChooseColor(catalog, number, random.NextDouble(), null);
+            rare = chosen != null;
+            return chosen ?? color;
         }
 
+        static bool ColorCandidate(SunTypeDefinition sun, int number, string excluded) =>
+            sun.isStar && sun.colorWeight > 0 && number >= sun.minimumSystem && sun.id != excluded;
+
+        // A star color picked by colorWeight from a uniform roll in [0,1), optionally leaving one type out.
+        static string ChooseColor(WorldCatalog catalog, int number, double roll, string excluded)
+        {
+            float total = 0;
+            foreach (var sun in catalog.sunTypes) if (ColorCandidate(sun, number, excluded)) total += sun.colorWeight;
+            double pick = roll * total;
+            foreach (var sun in catalog.sunTypes)
+                if (ColorCandidate(sun, number, excluded) && (pick -= sun.colorWeight) < 0) return sun.id;
+            return excluded == null ? catalog.defaultSunTypeId : ChooseColor(catalog, number, roll, null);
+        }
+
+        // Creates (and saves into the profile) a system: System 1 directly, any later one as the straight-ahead branch of
+        // Candidates, so a system made here is exactly the one the Galaxy would offer straight ahead.
         public static SystemRecord GetOrCreate(PlayerProfile save, WorldCatalog catalog, int number)
         {
             if (number < 1) throw new ArgumentOutOfRangeException(nameof(number));
             var existing = save.systems.Find(system => system.number == number);
             if (existing != null) return existing;
+            var created = number == 1 ? Build(save, catalog, number, StraightBranch, null) : Candidates(save, catalog, number)[StraightBranch];
+            Commit(save, created);
+            return created;
+        }
+
+        // The three systems a completed system's paths lead to, made from the universe seed, the system number and the branch
+        // index without touching the profile. Their suns follow the shared sun rules (unlockedBy, systemChance, colorWeight,
+        // minimumSystem), and the three never all share one sun type and are never all rare suns: when they would be, the right
+        // branch takes a different star color (the straight branch is never changed, so GetOrCreate stays as before).
+        public static List<SystemRecord> Candidates(PlayerProfile save, WorldCatalog catalog, int number)
+        {
+            if (number < 2) throw new ArgumentOutOfRangeException(nameof(number), "System 1 has no previous system to branch from");
+            var suns = new string[BranchCount]; var rare = new bool[BranchCount];
+            for (int branch = 0; branch < BranchCount; branch++)
+                suns[branch] = ChooseSun(save, catalog, number, SystemSeed(save.universeSeed, number, branch), out rare[branch]);
+            bool same = true, allRare = true;
+            for (int branch = 0; branch < BranchCount; branch++) { same &= suns[branch] == suns[0]; allRare &= rare[branch]; }
+            const int Repicked = BranchCount - 1;
+            if (same || allRare)
+            {
+                double roll = new System.Random(SystemSeed(save.universeSeed, number, Repicked) ^ 0x7e57).NextDouble();
+                suns[Repicked] = ChooseColor(catalog, number, roll, same ? suns[0] : null);
+            }
+            var result = new List<SystemRecord>();
+            for (int branch = 0; branch < BranchCount; branch++) result.Add(Build(save, catalog, number, branch, suns[branch]));
+            return result;
+        }
+
+        // Adds a built system to the profile with its predefined-world placements; the only place generation writes a profile.
+        public static void Commit(PlayerProfile save, SystemRecord system)
+        {
+            if (save.systems.Exists(existing => existing.number == system.number)) throw new InvalidOperationException("System " + system.number + " already exists");
+            save.systems.Add(system);
+            foreach (var world in system.worlds) if (!world.IsProcedural && !save.placedPredefinedWorlds.Contains(world.predefinedId)) save.placedPredefinedWorlds.Add(world.predefinedId);
+        }
+
+        // Generates one system without changing the profile. sunTypeId null rolls the sun from the system's own seed.
+        static SystemRecord Build(PlayerProfile save, WorldCatalog catalog, int number, int branch, string sunTypeId)
+        {
             catalog.Validate();
-            var system = new SystemRecord { number = number, seed = Seed(save.universeSeed, number), id="system:"+number, displayName="System "+number.ToString("D2") };
-            system.sunTypeId=ChooseSun(save,catalog,number,system.seed);
-            // The sun is settled before any modifier is placed, so sun-dependent modifiers (AllowsSun) can check it.
+            var system = new SystemRecord { number = number, seed = SystemSeed(save.universeSeed, number, branch), turn = branch - StraightBranch,
+                id="system:"+number, displayName="System "+number.ToString("D2") };
+            system.sunTypeId = sunTypeId ?? ChooseSun(save, catalog, number, system.seed, out _);
             var sun=catalog.Sun(system.sunTypeId);
             var random = new System.Random(system.seed);
             // The planet count has its own stream, so the rest of generation keeps its rolls.
             var slots = new WorldRecord[new System.Random(system.seed ^ 0x9c0).Next(catalog.minimumPlanetsPerSystem, catalog.maximumPlanetsPerSystem + 1)];
             var placed = new HashSet<string>(save.placedPredefinedWorlds);
-            var newlyPlaced = new List<string>();
             var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             // Guaranteed worlds reserve their slots before conditional worlds are considered.
             foreach (var definition in catalog.predefinedWorlds)
@@ -96,8 +157,6 @@ namespace EcoSphere
             // At most one naturally occurring sphere in the whole system, after modifiers so it never shifts them.
             NaturalOccurrence.Roll(system, slots, save, SphereCatalog.Current, catalog.naturalOccurrenceChance);
             system.worlds.AddRange(slots);
-            // Commit placement and the finished system together; no reservation is made for incomplete generation.
-            save.systems.Add(system); save.placedPredefinedWorlds.AddRange(newlyPlaced);
             return system;
 
             void Place(PredefinedWorld definition, int slot)
@@ -106,7 +165,7 @@ namespace EcoSphere
                     gameplayScene = definition.gameplayScene, seed = random.Next(), rules = definition.rules.Copy(), terrainStyleId=catalog.defaultTerrainStyleId };
                 foreach (var modifier in definition.modifiers) world.modifiers.Add(modifier.id);
                 foreach(var natural in definition.naturalSpheres)world.naturalSpheres.Add(natural.Copy());
-                slots[slot] = world; placed.Add(definition.id); newlyPlaced.Add(definition.id); names.Add(world.displayName);
+                slots[slot] = world; placed.Add(definition.id); names.Add(world.displayName);
             }
         }
 

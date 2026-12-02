@@ -15,8 +15,6 @@ namespace EcoSphere
         Canvas canvas;
         RectTransform root, box, textRect, leader, tip;
         TMP_Text message;
-        Texture2D roundedTexture;
-        Sprite roundedSprite;
         int step;
         CompletedWorld followupSource;
         Transform followupTarget;
@@ -47,15 +45,7 @@ namespace EcoSphere
             tip = Panel("System tutorial endpoint",root,Vector2.one*12,Vector2.zero,new Color(1,.85f,.48f)); tip.localRotation = Quaternion.Euler(0,0,45);
             box = Panel("System tutorial frame",root,new Vector2(740,450),Vector2.zero,Color.clear);
             var fill = Panel("Rounded interior",box,new Vector2(615,325),Vector2.zero,new Color(.015f,.025f,.045f,.98f)).GetComponent<Image>();
-            roundedTexture = new Texture2D(64,64,TextureFormat.RGBA32,false);
-            for (int y=0;y<64;y++) for (int x=0;x<64;x++)
-            {
-                var nearest = new Vector2(Mathf.Clamp(x,10,53),Mathf.Clamp(y,10,53));
-                roundedTexture.SetPixel(x,y,new Color(1,1,1,Mathf.Clamp01(10-Vector2.Distance(new Vector2(x,y),nearest))));
-            }
-            roundedTexture.Apply();
-            roundedSprite = Sprite.Create(roundedTexture,new Rect(0,0,64,64),Vector2.one*.5f,25,0,SpriteMeshType.FullRect,Vector4.one*12);
-            fill.sprite = roundedSprite; fill.type = Image.Type.Sliced;
+            fill.sprite = UIShapes.RoundedPanel; fill.type = Image.Type.Sliced;
             var border = Panel("Frame artwork",box,box.sizeDelta,Vector2.zero,Color.white).GetComponent<Image>();
             border.sprite = frame; border.type = Image.Type.Sliced; border.pixelsPerUnitMultiplier = 2;
             textRect = new GameObject("System tutorial message",typeof(RectTransform)).GetComponent<RectTransform>();
@@ -119,8 +109,6 @@ namespace EcoSphere
         void OnDestroy()
         {
             if (IsOpen) GameServices.Pause.Release(this);
-            if (roundedSprite) Destroy(roundedSprite);
-            if (roundedTexture) Destroy(roundedTexture);
         }
     }
 }

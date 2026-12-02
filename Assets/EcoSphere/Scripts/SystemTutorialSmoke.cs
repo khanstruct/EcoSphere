@@ -22,7 +22,8 @@ namespace EcoSphere
         {
             DontDestroyOnLoad(gameObject); yield return null; yield return null;
             var system = FindAnyObjectByType<SystemView>(); var dialog = system.Dialog;
-            Expect(SceneUtility.GetScenePathByBuildIndex(0).EndsWith("System.unity"),"System must be the game entry scene");
+            // The game opens on the Galaxy map; System 1's welcome shows when its sun is entered.
+            Expect(SceneUtility.GetScenePathByBuildIndex(0).EndsWith(SceneNavigation.GalaxyScene+".unity") && SceneUtility.GetBuildIndexByScenePath("Assets/EcoSphere/Scenes/System.unity")>0,"Galaxy must be the game entry scene, with System in the build");
             Expect(dialog && dialog.IsOpen && dialog.IsIntroduction && Time.timeScale == 0,"first System did not pause for its introduction");
             Expect(dialog.Message == "Welcome to EcoSphere. This is your first Star System.","welcome wording");
             Expect(!dialog.PointerVisible && GameServices.Progress.AvailableSphereCount == 2,"welcome pointer or starting sphere count");

@@ -24,11 +24,54 @@ namespace EcoSphere
                 return active;
             }
         }
+        // A saved system, creating it when missing. Systems past the newest are reached straight ahead (the Galaxy's straight
+        // branch, through ChooseNextSystem), so the trail never has gaps; the Galaxy map is how players pick other branches.
         public SystemRecord GetSystem(int number)
         {
             _=Active;number=Mathf.Max(1,number);
             if(systems.TryGetValue(number,out var found))return found;
+            if(number>1 && number>Frontier)
+            {
+                while(Frontier<number)ChooseNextSystem(WorldGeneration.StraightBranch);
+                return systems[number];
+            }
             var system=WorldGeneration.GetOrCreate(Active,WorldCatalog.Current,number);systems.Add(number,system);Save();return system;
+        }
+        // The newest system on the trail (System 1 is created on first use).
+        public int Frontier
+        {
+            get{_=Active;int newest=0;foreach(int number in systems.Keys)newest=Mathf.Max(newest,number);if(newest>0)return newest;GetSystem(1);return 1;}
+        }
+        // The systems on the trail, oldest first.
+        public IReadOnlyList<SystemRecord> Trail
+        {
+            get{int newest=Frontier;var trail=new List<SystemRecord>();for(int number=1;number<=newest;number++)if(systems.TryGetValue(number,out var system))trail.Add(system);return trail;}
+        }
+        // The three systems offered after the newest one (left, straight, right). Made once from the universe seed and saved,
+        // so a reload offers exactly the same suns; the caller decides when they may be offered.
+        public IReadOnlyList<SystemRecord> NextCandidates()
+        {
+            int next=Frontier+1;
+            if(Active.candidates.Count==WorldGeneration.BranchCount && Active.candidates[0].number==next)return Active.candidates;
+            Active.candidates.Clear();Active.candidates.AddRange(WorldGeneration.Candidates(Active,WorldCatalog.Current,next));Save();
+            return Active.candidates;
+        }
+        public bool HasPendingCandidates=>Active.candidates.Count==WorldGeneration.BranchCount && Active.candidates[0].number==Frontier+1;
+        // Saves the chosen branch as the next system (and the visited one); the other two candidates are discarded.
+        public SystemRecord ChooseNextSystem(int branch)
+        {
+            if(branch<0 || branch>=WorldGeneration.BranchCount)throw new ArgumentOutOfRangeException(nameof(branch));
+            var chosen=NextCandidates()[branch];
+            WorldGeneration.Commit(Active,chosen);systems.Add(chosen.number,chosen);
+            Active.candidates.Clear();Active.currentSystem=chosen.number;Save();
+            return chosen;
+        }
+        // Swaps in another profile as if it had just been loaded (used to check reloads without touching disk saves).
+        public void ReplaceForReload(PlayerProfile profile)
+        {
+            active=profile;systems.Clear();
+            foreach(var system in active.systems)systems.Add(system.number,system);
+            Changed?.Invoke();
         }
         public bool TryGetSystem(int number,out SystemRecord system){_=Active;return systems.TryGetValue(number,out system);}
         public CompletedWorld FindCompletion(int system,int planet)

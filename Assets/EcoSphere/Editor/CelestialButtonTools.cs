@@ -10,7 +10,7 @@ namespace EcoSphere.Editor
     public static class CelestialButtonTools
     {
         const string Art = "Assets/EcoSphere/Art/UI/Buttons/";
-        const string PrefabPath = "Assets/EcoSphere/Prefabs/UI/CelestialButton.prefab";
+        public const string PrefabPath = "Assets/EcoSphere/Prefabs/UI/CelestialButton.prefab";
 
         static Image Layer(string name, Transform parent, Sprite sprite)
         {
@@ -78,36 +78,6 @@ namespace EcoSphere.Editor
             var prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
             Object.DestroyImmediate(root);
             return prefab;
-        }
-
-        public static void AddToCanvas(Transform canvas)
-        {
-            var prefab = CreatePrefab();
-            for (int i = 0; i < 2; i++)
-            {
-                string name = i == 0 ? "Previous" : "Next";
-                var existing = canvas.Find(name + " System");
-                if (existing) Object.DestroyImmediate(existing.gameObject);
-                var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, canvas);
-                go.name = name + " System";
-                var rect = go.GetComponent<RectTransform>();
-                rect.anchorMin = rect.anchorMax = new Vector2(i, 0);
-                rect.anchoredPosition = new Vector2(i == 0 ? 180 : -180, 62);
-                var style = go.GetComponent<CelestialButton>();
-                style.label.text = name; style.phase = i * 2.1f;
-                go.GetComponent<Button>().interactable = true;
-            }
-        }
-
-        [MenuItem("EcoSphere/Setup System Navigation Buttons")]
-        public static void Setup()
-        {
-            var scene = EditorSceneManager.OpenScene(SystemSceneTools.ScenePath);
-            AddToCanvas(Object.FindAnyObjectByType<SystemView>().transform);
-            EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene);
-            AssetDatabase.SaveAssets();
-            Debug.Log("ECOSPHERE_NAV_BUTTONS_CREATED: Previous and Next active, no navigation callbacks.");
-            SystemSceneTools.ValidateAndRender();
         }
     }
 }

@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a41f6c141dde4b40a9ca7ad6edca1af3, type: 3}
+  m_Name: GalaxySettings
+  m_EditorClassIdentifier: Assembly-CSharp::EcoSphere.GalaxySettings
+  spacing: 330
+  turnAngle: 34
+  pathTension: 0.8
+  sunSize: 150
+  hereHeightPortrait: 0.4
+  hereHeightWide: 0.3
+  pathThickness: 5
+  trailColor: {r: 1, g: 0.82, b: 0.45, a: 0.55}
+  candidateColor: {r: 0.65, g: 0.85, b: 1, a: 0.85}
+  sunHitFraction: 0.6
+  labelColor: {r: 0.9, g: 0.91, b: 0.96, a: 1}
+  labelSize: 24
+  title: Galaxy
+  chooseHint: Choose your next system
+  revealDelay: 0.3
+  pathDrawDuration: 1.2
+  sunRevealDuration: 0.6
+  chooseDuration: 1.6
+  rejectedBend: 1.2
+  wheelStep: 0.5
+  scrollFollow: 10
+  infoIcon: {fileID: 21300000, guid: 5bfc1cdea3e2bf942b829f113dce9ba6, type: 3}
+  infoButtonSize: 56
+  popupFrame: {fileID: 21300000, guid: dfb41c8b962732f46affc4a0d1f4ae7a, type: 3}
+  popupButtonPrefab: {fileID: 222641970439823138, guid: 543a0177d55e1994da1a9fa38be28b55, type: 3}
+  font: {fileID: 11400000, guid: 0bb58ff850d4db84383aaa564c57f5ba, type: 2}
+  alwaysHeading: Always
+  oftenHeading: Often
+  rarelyHeading: Rarely
+  neverHeading: Never
+  closeLabel: Close
+  modifierIconSize: 48
+  systemSunHitFraction: 0.38
+  systemInfoOffset: {x: 0.2, y: 0.2}

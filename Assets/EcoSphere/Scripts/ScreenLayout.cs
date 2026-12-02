@@ -77,6 +77,7 @@ namespace EcoSphere
             var sun=(RectTransform)safeRoot.Find("Yellow Sun");
             sun.anchorMin=sun.anchorMax=new Vector2(.5f,m.wide?.21f:.18f);
             sun.sizeDelta=Vector2.one*(m.wide?440:Mathf.Min(620,m.width*.7f));
+            system.PlaceSunInfo();
             // The shown system's planets spread evenly between the innermost and outermost orbit, with a little variation
             // between them that is the same each time that system is shown; unused orbits are hidden.
             float inner=m.wide?.39f:.40f,outer=m.wide?.76f:.80f;

@@ -33,10 +33,15 @@ namespace EcoSphere
             foreach(var world in record.worlds)if(world.completion==null)return false;
             return true;
         }
-        // A system can be visited once the one before it is complete (System 1 always; DEV mode opens every system,
-        // as it owns every sphere and anomaly).
-        public bool IsSystemUnlocked(int system)=>system>=1 && (system==1 || DevelopmentMode.Enabled || IsSystemComplete(system-1));
         public void VisitSystem(int system)=>GameServices.Profile.VisitSystem(system);
+        // The Galaxy offers the next system's three paths once every world of the newest system is complete (DEV mode too).
+        public bool CanChooseNextSystem=>IsSystemComplete(GameServices.Profile.Frontier);
+        public IReadOnlyList<SystemRecord> NextSystemCandidates=>CanChooseNextSystem ? GameServices.Profile.NextCandidates() : Array.Empty<SystemRecord>();
+        public SystemRecord ChooseNextSystem(int branch)
+        {
+            if(!CanChooseNextSystem)throw new InvalidOperationException("The newest system is not complete");
+            return GameServices.Profile.ChooseNextSystem(branch);
+        }
         public bool IsSphereAvailable(int type)=>GameServices.Profile.OwnsSphere(type);
         public int AvailableSphereCount => ProfileService.OwnedSphereCount(Data);
         public bool SystemIntroductionSeen => Data.systemIntroductionSeen;
@@ -98,9 +103,9 @@ namespace EcoSphere
                 }
             }
             record.completion=world;
-            // Completing a system's last world creates the next system, which the System screen's Next button then opens.
-            // The first system is never created this way, so it is never announced.
-            if(IsSystemComplete(system) && !GameServices.Profile.TryGetSystem(system+1,out _)){GetSystem(system+1);GameServices.Session.NewSystemAvailable=true;}
+            // Completing the newest system's last world offers the next system's three paths (made and saved now, so what the
+            // player is shown cannot change); Results then goes to the Galaxy, which announces them once.
+            if(IsSystemComplete(system) && system==GameServices.Profile.Frontier){GameServices.Profile.NextCandidates();GameServices.Session.NewSystemAvailable=true;}
 
             Data.currentSystem = system;
             Pending = new WorldResult { world = world };

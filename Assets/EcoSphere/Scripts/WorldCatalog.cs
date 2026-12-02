@@ -23,6 +23,29 @@ namespace EcoSphere
         // Whether a new system with this number may roll this sun for the profile (shared ownership: DEV owns every anomaly).
         public bool IsAvailableTo(PlayerProfile profile,int system)=>unlockedBy && systemChance>0 && system>=minimumSystem && ProfileService.OwnsAnomaly(profile,unlockedBy.id);
         public SunAppearance appearance=new SunAppearance();
+        [Tooltip("What the sun info popup says about this type (Galaxy map and System screen). Empty parts are left out.")]
+        public SunInfo info=new SunInfo();
+        // Level modifiers worlds around this sun never get: the authored list plus every catalog modifier this sun's own rules
+        // exclude (AllowsSun, e.g. star-only modifiers around a black hole). Only modifiers with gameplay are listed.
+        public List<WorldModifierDefinition> NeverModifiers(WorldCatalog catalog)
+        {
+            var never=new List<WorldModifierDefinition>();
+            void Add(WorldModifierDefinition modifier){if(modifier && modifier.HasGameplay && !never.Contains(modifier))never.Add(modifier);}
+            foreach(var modifier in info.never)Add(modifier);
+            foreach(var modifier in catalog.proceduralModifiers)if(modifier && !modifier.AllowsSun(this))Add(modifier);
+            return never;
+        }
+    }
+
+    // The sun info popup's content. Certainties (Always, Never) and tendencies (Often, Rarely) are words, never percentages.
+    // Gameplay that makes these true (signature traits, modifier weighting) is defined elsewhere; this is only what is shown.
+    [System.Serializable] public sealed class SunInfo
+    {
+        [Tooltip("One line of flavor under the sun's name.")] public string flavor;
+        [Tooltip("The sun's signature trait, shown under Always.")] public string always;
+        [Tooltip("Level modifiers that often appear around this sun.")] public List<WorldModifierDefinition> often=new List<WorldModifierDefinition>();
+        [Tooltip("Level modifiers that rarely appear around this sun.")] public List<WorldModifierDefinition> rarely=new List<WorldModifierDefinition>();
+        [Tooltip("Level modifiers that never appear around this sun, in addition to those the sun's own rules exclude.")] public List<WorldModifierDefinition> never=new List<WorldModifierDefinition>();
     }
 
     // Per-sun look for the shared animated sun shader. Every sun type uses the same textures and shader.

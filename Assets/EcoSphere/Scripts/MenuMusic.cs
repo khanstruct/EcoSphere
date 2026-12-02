@@ -6,6 +6,8 @@ namespace EcoSphere
     public sealed class MenuMusic : MonoBehaviour
     {
         static MenuMusic instance;
+        // The menu scenes the music keeps playing through.
+        static readonly string[] ContinuesIn = { SceneNavigation.SystemScene, SceneNavigation.GalaxyScene, "LevelPrep" };
         public AudioClip clip;
         [Range(0, 1)] public float volume = .18f;
         public AudioSource Source { get; private set; }
@@ -32,7 +34,7 @@ namespace EcoSphere
 
         void SceneLoaded(Scene scene, LoadSceneMode mode)
         {
-            if (scene.name == "System" || scene.name == "LevelPrep") return;
+            if (System.Array.IndexOf(ContinuesIn, scene.name) >= 0) return;
             Source.Stop();
             Destroy(gameObject);
         }

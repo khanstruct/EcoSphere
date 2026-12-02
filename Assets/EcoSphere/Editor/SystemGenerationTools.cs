@@ -86,7 +86,5 @@ namespace EcoSphere.Editor
             Expect(suns.ContainsKey(BlackHoleTools.SunId), "unlocked black holes still replace some suns");
             Debug.Log("ECOSPHERE_SYSTEM_GENERATION_PASSED: 4-6 planets (" + planets[4] + "/" + planets[5] + "/" + planets[6] + "); six equally weighted star colors; black holes when unlocked");
         }
-        // Run with -noDevMode -systemNavigationSmoke.
-        public static void Smoke() { WorldCatalogTools.Configure(); UnityEditor.SceneManagement.EditorSceneManager.OpenScene(SystemSceneTools.ScenePath); EditorApplication.isPlaying = true; }
     }
 }
