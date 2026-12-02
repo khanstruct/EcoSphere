@@ -27,11 +27,12 @@ namespace EcoSphere
         [Min(8)] public float labelSize = 24;
         public string title = "Galaxy", chooseHint = "Choose your next system";
         [Header("Timing (seconds)")]
-        [Min(0), Tooltip("Pause after the system-complete voice before the new paths start drawing.")] public float revealDelay = .3f;
+        [Min(0), Tooltip("Pause after the Galaxy opens before the system-complete voice plays and the new paths start drawing.")] public float revealDelay = .3f;
         [Min(.1f), Tooltip("How long the three new paths take to draw forward from the current sun.")] public float pathDrawDuration = 1.2f;
         [Min(.05f), Tooltip("How long each candidate sun takes to appear once its path is drawn.")] public float sunRevealDuration = .6f;
         [Min(.1f), Tooltip("How long the chosen path takes to bend straight ahead and bring its sun to the current point.")] public float chooseDuration = 1.6f;
         [Range(0, 3), Tooltip("How much further the paths not chosen bend away while they fade, as a multiple of turnAngle.")] public float rejectedBend = 1.2f;
+        [Min(0), Tooltip("Pause once the chosen sun reaches the current point before its System scene opens.")] public float enterChosenDelay = .35f;
         [Header("Scrolling back along the trail")]
         [Min(.01f), Tooltip("Systems moved per mouse-wheel notch.")] public float wheelStep = .5f;
         [Min(.1f), Tooltip("How quickly the view catches up with scrolling (higher is snappier).")] public float scrollFollow = 10;

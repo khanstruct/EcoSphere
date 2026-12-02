@@ -12,8 +12,8 @@ The game opens on the Galaxy scene (`Assets/EcoSphere/Scenes/Galaxy.unity`, firs
 
 ## Flow
 1. Completing the newest system's last world saves the three candidates. Results then goes to the Galaxy (`SceneNavigation.LeaveResults`).
-2. The Galaxy plays the system-complete voice (`GameAudioSettings.newSystemAvailable`), slowly draws the three paths forward, then shows the three suns.
-3. Clicking a candidate saves it at once (`ChooseNextSystem`). The camera never moves: the galaxy root moves and turns so the chosen path bends straight ahead and its sun slides to "here", while the other two paths curve away and fade.
+2. The Galaxy plays the system-complete voice (`GameAudioSettings.newSystemAvailable`), draws the three paths forward at the same time, then shows the three suns.
+3. Clicking a candidate saves it at once (`ChooseNextSystem`). The camera never moves: the galaxy root moves and turns so the chosen path bends straight ahead and its sun slides to "here", while the other two paths curve away and fade. After a short pause (`enterChosenDelay`) the chosen system's scene opens by itself.
 4. Clicking a trail sun enters its System scene. The mouse wheel, a drag or a touch swipe scrolls back along the trail. The System screen's bottom-left Galaxy button (`SystemMenuSettings`, id `galaxy`) returns to the map.
 
 ## Sun info popup

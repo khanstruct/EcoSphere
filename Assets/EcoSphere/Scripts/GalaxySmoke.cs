@@ -80,8 +80,11 @@ namespace EcoSphere
             Expect(GameServices.Session.NewSystemAvailable, "completing the last world marks new paths");
             GameServices.UI.LeaveResults(1);
             yield return Until(() => (galaxy = FindAnyObjectByType<GalaxyView>()) != null && galaxy.Candidates.Count == 3, "Results continues to the Galaxy");
-            Expect(galaxy.Busy && galaxy.Candidates.All(node => node.Group.alpha < .01f) && GalaxyView.Announcements == 1, "the system-complete voice plays before the paths appear");
+            Expect(galaxy.Busy && galaxy.Candidates.All(node => node.Group.alpha < .01f), "the candidate suns start hidden");
             yield return Until(() => galaxy.CandidatePaths[0].reveal > .05f && galaxy.CandidatePaths[0].reveal < .95f, "the paths draw forward", 20);
+            var voice = GameAudioSettings.Current.newSystemAvailable;
+            Expect(GalaxyView.Announcements == 1, "the system-complete voice starts with the paths");
+            Expect(!voice || galaxy.RevealElapsed < voice.length, "the paths draw while the voice is still playing");
             yield return Until(() => !galaxy.Busy, "the candidate suns appear", 20);
             var suns = galaxy.Candidates.Select(node => node.Sun.id).ToList();
             Expect(suns.Distinct().Count() > 1 && galaxy.Candidates.All(node => node.Group.alpha > .99f), "three candidate suns, not all one type: " + string.Join(",", suns));
@@ -117,17 +120,20 @@ namespace EcoSphere
                 "a reload offers exactly the same candidates");
             Expect(galaxy.CandidatesReady && GalaxyView.Announcements == 1, "after a reload the paths show at once");
 
-            // Choosing the left path saves it immediately; the transition brings its sun to "here".
+            // Choosing the left path saves it immediately; the transition brings its sun to "here", then its system opens.
             string chosenSun = galaxy.Candidates[0].Sun.id;
             yield return Click(galaxy.Candidates[0].Button);
             Expect(GameServices.Profile.TryGetSystem(2, out var second) && second.turn == -1 && second.sunTypeId == chosenSun && GameServices.Profile.Active.candidates.Count == 0 && GameServices.Progress.CurrentSystem == 2,
                 "a click on a candidate saves it as System 2 at once");
             Expect(galaxy.Busy, "the transition is playing");
-            yield return Until(() => !galaxy.Busy, "the transition finishes", 10);
-            yield return Settle(galaxy);
+            yield return Until(() => galaxy.Arrived, "the transition finishes", 10);
+            Expect(galaxy.Busy, "input stays blocked until the chosen system opens");
             Expect(galaxy.Trail.Count == 2 && galaxy.Candidates.Count == 0 && galaxy.Trail[1].Sun.id == chosenSun, $"the chosen sun is the current system (trail {galaxy.Trail.Count}, candidates {galaxy.Candidates.Count}, newest {(galaxy.Trail.Count > 0 ? galaxy.Trail[galaxy.Trail.Count - 1].Sun.id : "-")}, chosen {chosenSun})");
             Expect(Near(galaxy.ScreenPoint(galaxy.Trail[1].Rect), galaxy.HereScreenPoint), "the chosen sun sits at the here point");
             Expect(Mathf.Abs(Mathf.DeltaAngle(galaxy.Root.localEulerAngles.z, -GalaxySettings.Current.turnAngle)) < 1, "the map turned so the chosen path points straight ahead");
+            yield return Until(() => (view = FindAnyObjectByType<SystemView>()) != null, "the chosen system opens without another click", 10);
+            yield return null;
+            Expect(view.systemNumber == 2, $"the chosen system's scene opens (System {view.systemNumber})");
 
             // The choice survives a reload.
             yield return Reload();
@@ -163,7 +169,7 @@ namespace EcoSphere
             Expect(Mathf.Abs(galaxy.Place) < .01f && galaxy.Trail.Count == 2, "the map opens on the system last visited");
 
             Debug.Log("ECOSPHERE_GALAXY_PASSED: opens on System 1's sun; real clicks enter systems and open sun popups (Galaxy and System); completing a system announces and draws three distinct candidates; " +
-                $"the choice ({chosenSun}, left) saves at once, slides to here and survives reloads; wheel, mouse drag and touch swipe scroll back; previous systems revisit");
+                $"the choice ({chosenSun}, left) saves at once, slides to here, opens its system and survives reloads; wheel, mouse drag and touch swipe scroll back; previous systems revisit");
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.Exit(0);
 #endif

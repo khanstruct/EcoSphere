@@ -31,6 +31,7 @@ MonoBehaviour:
   sunRevealDuration: 0.6
   chooseDuration: 1.6
   rejectedBend: 1.2
+  enterChosenDelay: 0.35
   wheelStep: 0.5
   scrollFollow: 10
   infoIcon: {fileID: 21300000, guid: 5bfc1cdea3e2bf942b829f113dce9ba6, type: 3}

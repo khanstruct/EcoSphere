@@ -20,6 +20,11 @@ namespace EcoSphere
         public IReadOnlyList<GalaxySunNode> Candidates => candidateNodes;
         public IReadOnlyList<GalaxyPathGraphic> CandidatePaths => candidatePaths;
         public bool Busy => revealing || choosing;
+        // Seconds since the system-complete voice started (for checks that the paths draw alongside it).
+        public float RevealElapsed => Time.unscaledTime - voiceStarted;
+        float voiceStarted;
+        // True once a chosen sun has reached "here", just before its System scene opens.
+        public bool Arrived { get; private set; }
         public bool CandidatesReady => candidateNodes.Count > 0 && !revealing;
         // The focused place along the trail (0 is System 1) and where scrolling is heading.
         public float Place => place;
@@ -128,14 +133,15 @@ namespace EcoSphere
         IEnumerator Reveal()
         {
             revealing = true;
+            yield return new WaitForSecondsRealtime(Settings.revealDelay);
+            // The system-complete voice plays while the paths draw; the reveal does not wait for it to finish.
+            voiceStarted = Time.unscaledTime;
             var voice = GameAudioSettings.Current.newSystemAvailable;
             if (voice)
             {
                 var audio = GameServices.Audio.CreateSource(gameObject, "System complete announcement", AudioChannel.Voice, 1, true);
                 audio.spatialBlend = 0; audio.ignoreListenerPause = true; audio.PlayOneShot(voice); Announcements++;
-                yield return new WaitForSecondsRealtime(voice.length);
             }
-            yield return new WaitForSecondsRealtime(Settings.revealDelay);
             for (float time = 0; time < Settings.pathDrawDuration; time += Time.unscaledDeltaTime)
             {
                 foreach (var path in candidatePaths) path.reveal = Mathf.SmoothStep(0, 1, time / Settings.pathDrawDuration);
@@ -169,8 +175,10 @@ namespace EcoSphere
         }
 
         // The chosen path bends into the straight-ahead direction as its sun slides into "here"; the others curve away and fade.
+        // The chosen system then opens by itself, so the player does not have to click it again.
         IEnumerator Transition(int branch)
         {
+            int chosen = candidateNodes[branch].System.number;
             hint.gameObject.SetActive(false);
             var frontier = poses[poses.Count - 1];
             float start = place, end = poses.Count;   // one past the newest trail sun: the chosen candidate
@@ -195,7 +203,9 @@ namespace EcoSphere
             Rebuild(true);
             place = target = trailNodes.Count - 1;
             ApplyFocus(poses[poses.Count - 1]);
-            choosing = false;
+            Arrived = true;
+            yield return new WaitForSecondsRealtime(Settings.enterChosenDelay);
+            GameServices.UI.ShowSystem(chosen);   // still "choosing", so no other input lands while the scene loads
         }
 
         static bool PopupOpen => SunInfoPopup.Current && SunInfoPopup.Current.IsOpen;
