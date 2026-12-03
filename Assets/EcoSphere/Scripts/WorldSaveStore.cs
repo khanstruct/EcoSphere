@@ -34,6 +34,7 @@ namespace EcoSphere
                 throw new InvalidDataException("Invalid EcoSphere player profile");
             save.unlockedAnomalies=save.unlockedAnomalies ?? new List<string>();   // saves from before anomalies
             save.powerups=save.powerups ?? new List<string>();   // saves from before power-ups
+            save.unlockedUpgrades=save.unlockedUpgrades ?? new List<string>();   // saves from before upgrades
             save.candidates=save.candidates ?? new List<SystemRecord>();   // saves from before the Galaxy map
             if(save.version==1)
             {

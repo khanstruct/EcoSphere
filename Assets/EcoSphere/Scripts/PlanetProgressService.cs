@@ -119,10 +119,11 @@ namespace EcoSphere
                 var standings = new ElementStandings(); standings.Update(elements,leaderOrder,channelCount);
                 foreach (var recipe in SphereCatalog.Current.recipeBook.recipes)
                     if (ElementRecipeBook.Qualifies(recipe,standings)) Discover(new DiscoveryRecord{sphereId=recipe.output.id,kind=DiscoveryKind.Recipe,first=recipe.first,second=recipe.second});
-                // Anomalies use the same pair rule and ownership semantics (DEV already owns them all, so nothing is rediscovered).
-                foreach (var anomaly in WorldCatalog.Current.anomalies)
-                    if (anomaly && ElementRecipeBook.Qualifies(anomaly.first,anomaly.second,standings) && GameServices.Profile.GrantAnomaly(anomaly.id))
-                        Pending.anomalies.Add(anomaly.id);
+                // Pair unlocks (anomalies and upgrades) use the same pair rule; each kind owns its ownership rule (DEV owns them all,
+                // so nothing is rediscovered).
+                foreach (var unlock in PairUnlocks.All)
+                    if (ElementRecipeBook.Qualifies(unlock.first,unlock.second,standings) && GameServices.Profile.GrantUnlock(unlock))
+                        Pending.anomalies.Add(unlock.id);
             }
             world.discoveries.AddRange(Pending.discoveries);
             world.anomalyDiscoveries.AddRange(Pending.anomalies);

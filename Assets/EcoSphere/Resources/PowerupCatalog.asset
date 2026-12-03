@@ -12,7 +12,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: eaaf879a82f9a6f468f54eb681e42516, type: 3}
   m_Name: PowerupCatalog
   m_EditorClassIdentifier: Assembly-CSharp::EcoSphere.PowerupCatalog
-  maximumHeld: 3
+  startingSlots: 1
+  maximumSlots: 3
+  slotUpgrades:
+  - {fileID: 11400000, guid: 7005953fd42f8ef40a186858b824e70a, type: 2}
+  - {fileID: 11400000, guid: 76ea6c7b8eadcfe4b866d2804a648ef7, type: 2}
   powerups:
   - {fileID: 11400000, guid: cecc689cb287be84d8057a425e9e7f72, type: 2}
   emptySlot: {fileID: 21300000, guid: fd31d720e69210a4abc747166f2a0145, type: 3}

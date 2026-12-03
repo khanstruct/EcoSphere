@@ -21,9 +21,12 @@ namespace EcoSphere
         internal bool TryGetDevReport(out string report)=>devReports.TryGetValue(DevReportKey,out report);
         int[] pendingLoadout,activeLoadout;
         public WorldRecord Planet=>GameServices.Profile.GetPlanet(SystemNumber,PlanetIndex);
-        public void PrepareLoadout(int[] selected){pendingLoadout=(int[])selected.Clone();}
+        // Power-ups setup assigned to the level's slots (null = empty slot); a retry keeps the same assignment.
+        string[] pendingPowerups,activePowerups;
+        public void PrepareLoadout(int[] selected,string[] powerups=null){pendingLoadout=(int[])selected.Clone();pendingPowerups=powerups!=null ? (string[])powerups.Clone() : null;}
         public int[] TakeLoadout(){var result=pendingLoadout;pendingLoadout=null;if(result!=null)activeLoadout=(int[])result.Clone();return result;}
-        public void PrepareRetry(){if(activeLoadout!=null)pendingLoadout=(int[])activeLoadout.Clone();}
+        public string[] TakePowerups(){var result=pendingPowerups;pendingPowerups=null;activePowerups=result!=null ? (string[])result.Clone() : null;return result;}
+        public void PrepareRetry(){if(activeLoadout!=null)pendingLoadout=(int[])activeLoadout.Clone();if(activePowerups!=null)pendingPowerups=(string[])activePowerups.Clone();}
     }
     public sealed class PauseService
     {

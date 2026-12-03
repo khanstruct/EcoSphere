@@ -124,6 +124,7 @@ namespace EcoSphere
                 int index=i; button.onClick.AddListener(()=>Remove(index)); slots.Add(slot);
             }
             count=Text("Selection count",loadout.transform,"",24,new Vector2(245,60),new Vector2(0,-405));
+            BuildPowerupSlots(loadout.transform);
             var conditions=Frame("World Conditions",root,new Vector2(880,270),new Vector2(0,-505));
             Text("Conditions heading",conditions.transform,"World Conditions",29,new Vector2(750,45),new Vector2(0,88));
             var modifierViewport = Rect("Modifier viewport", conditions.transform, new Vector2(780,170), new Vector2(0,-30));
@@ -210,13 +211,15 @@ namespace EcoSphere
                 int cols=m.wide?Mathf.Min(2,RequiredSpheres):1;
                 int rows=Mathf.CeilToInt(RequiredSpheres/(float)cols);
                 float horizontal=(rightWidth-45)/cols;
-                float vertical=Mathf.Min(180,Mathf.Max(30,loadoutHeight-180)/rows);
+                // The bottom band holds the power-up slots, so the sphere slots share the space above it.
+                float vertical=Mathf.Min(180,Mathf.Max(30,loadoutHeight-180-PowerupBand)/rows);
                 float slotSize=Mathf.Max(16,Mathf.Min(140,horizontal-18,vertical*.8f));
-                ScreenLayout.Place(slots[i],Vector2.one*slotSize,new Vector2((i%cols-(cols-1)*.5f)*horizontal,(rows-1)*vertical*.5f-(i/cols)*vertical));
+                ScreenLayout.Place(slots[i],Vector2.one*slotSize,new Vector2((i%cols-(cols-1)*.5f)*horizontal,PowerupBand*.5f+(rows-1)*vertical*.5f-(i/cols)*vertical));
                 var preview=slots[i].Find("Selected sphere") as RectTransform;
                 if(preview)preview.sizeDelta=slots[i].sizeDelta-Vector2.one*10;
             }
             In(loadout,"Selection count",new Vector2(rightWidth-35,m.wide?30:50),new Vector2(0,-loadoutHeight*.5f+(m.wide?46:65)));
+            LayoutPowerupSlots(loadout,rightWidth,loadoutHeight,m.wide);
             In(conditions,"Midnight backing",new Vector2((m.wide?rightWidth:m.width-20)-42,conditionsHeight-42),Vector2.zero);
             In(conditions,"Conditions heading",new Vector2((m.wide?rightWidth:m.width)-60,40),new Vector2(0,conditionsHeight*.5f-40));
             float conditionWidth=m.wide?rightWidth:m.width-20;
@@ -317,7 +320,7 @@ namespace EcoSphere
                 return;
             }
             string scene=world.GameplayScene;
-            if(!string.IsNullOrEmpty(scene)) { FinishBeginTutorial(); GameServices.Session.PrepareLoadout(Selected.ToArray()); GameServices.UI.Play(scene); }
+            if(!string.IsNullOrEmpty(scene)) { FinishBeginTutorial(); GameServices.Session.PrepareLoadout(Selected.ToArray(),assignedPowerups); GameServices.UI.Play(scene); }
         }
         public void Remove(int index)
         {

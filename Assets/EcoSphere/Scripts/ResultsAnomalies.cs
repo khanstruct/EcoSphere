@@ -6,17 +6,18 @@ using UnityEngine.UI;
 
 namespace EcoSphere
 {
-    // Anomaly discoveries on Results: shown one at a time after any sphere discoveries have settled, each with its image,
-    // name and text and the shared anomaly-detected voice. Continue stays locked until the last one is dismissed.
+    // Pair unlock discoveries (anomalies and upgrades; see PairUnlockDefinition) on Results: shown one at a time after any sphere
+    // discoveries have settled, each with its kind's heading and voice, its image, name and text. Continue stays locked until the
+    // last one is dismissed.
     public sealed partial class ResultsView
     {
-        readonly List<AnomalyDefinition> pendingAnomalies = new List<AnomalyDefinition>();
+        readonly List<PairUnlockDefinition> pendingAnomalies = new List<PairUnlockDefinition>();
         RectTransform anomalyOverlay, anomalyPanel;
         Image anomalyImage;
         TMP_Text anomalyTitle, anomalyName, anomalyText;
         CanvasGroup anomalyGroup;
         public Button AnomalyButton { get; private set; }
-        public AnomalyDefinition ShownAnomaly { get; private set; }
+        public PairUnlockDefinition ShownAnomaly { get; private set; }
         public int AnomalyPlayCount { get; private set; }
         public int AnomaliesShown { get; private set; }
         bool HasPendingAnomalies => pendingAnomalies.Count > 0;
@@ -24,7 +25,7 @@ namespace EcoSphere
         void CollectAnomalies()
         {
             if (result.revisiting) return;
-            foreach (string id in result.anomalies) { var anomaly = WorldCatalog.Current.Anomaly(id); if (anomaly) pendingAnomalies.Add(anomaly); }
+            foreach (string id in result.anomalies) { var unlock = PairUnlocks.Find(id); if (unlock) pendingAnomalies.Add(unlock); }
         }
 
         // The one end of every discovery flow (simple modal, recipe reveal, or none): anomalies first, then Continue.
@@ -41,9 +42,10 @@ namespace EcoSphere
             if (!anomalyOverlay) BuildAnomalyPanel();
             anomalyOverlay.gameObject.SetActive(true);
             anomalyImage.sprite = ShownAnomaly.image; anomalyImage.preserveAspect = true;
+            anomalyTitle.text = ShownAnomaly.DiscoveryTitle;
             anomalyName.text = ShownAnomaly.displayName; anomalyText.text = ShownAnomaly.discoveryText;
             AnomalyButton.interactable = true;
-            var voice = GameAudioSettings.Current.anomalyDetected;
+            var voice = ShownAnomaly.DiscoveryVoice;
             if (voice)
             {
                 var audio = GameServices.Audio.CreateSource(gameObject, "Anomaly announcement", AudioChannel.Voice, 1, true);

@@ -21,7 +21,7 @@ namespace EcoSphere
         public List<int> discoveries = new List<int>();
         public bool discoveryTutorialSeen, nextWorldTutorialSeen;
         public List<DiscoveryRecord> discoveryDetails = new List<DiscoveryRecord>();
-        public List<string> anomalyDiscoveries = new List<string>();   // AnomalyDefinition ids discovered on this world
+        public List<string> anomalyDiscoveries = new List<string>();   // pair unlock ids (anomalies and upgrades; see PairUnlocks) discovered on this world
         public PlanetStats AppearanceStats=>planetStats ?? (planetStats=new PlanetStats());
         public void SetStats(PlanetStats stats){planetStats=stats.Copy();}
     }
@@ -32,7 +32,7 @@ namespace EcoSphere
         public IReadOnlyList<int> DisplayedDiscoveries => revisiting ? (IReadOnlyList<int>)world.discoveries : discoveries;
         public readonly List<int> discoveries = new List<int>();
         public readonly List<DiscoveryRecord> discoveryDetails = new List<DiscoveryRecord>();
-        public readonly List<string> anomalies = new List<string>();
+        public readonly List<string> anomalies = new List<string>();   // pair unlock ids (anomalies and upgrades) discovered now
         public IReadOnlyList<string> DisplayedAnomalies => revisiting ? (IReadOnlyList<string>)world.anomalyDiscoveries : anomalies;
     }
 

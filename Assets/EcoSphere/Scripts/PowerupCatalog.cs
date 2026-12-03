@@ -3,12 +3,15 @@ using System.Collections.Generic;
 using UnityEngine;
 namespace EcoSphere
 {
-    // Every power-up and how they are held: up to maximumHeld at a time, kept between levels and systems (on the profile),
-    // shown as slots left of the cannon.
+    // Every power-up and how they are used: stored on the profile in any number (kept between levels and systems), assigned
+    // in setup to the level's slots, shown left of the cannon. Players start with startingSlots; each owned slot upgrade
+    // (an UpgradeDefinition discovered from an element pair) adds more, up to maximumSlots.
     [CreateAssetMenu(menuName = "EcoSphere/Powerup Catalog")]
     public sealed class PowerupCatalog : ScriptableObject
     {
-        [Min(1)] public int maximumHeld = 3;
+        [Min(1), Tooltip("Power-up slots every player has.")] public int startingSlots = 1;
+        [Min(1), Tooltip("The most slots a player can have (the slots drawn left of the cannon).")] public int maximumSlots = 3;
+        [Tooltip("Upgrades that each add power-up slots, in any order.")] public List<UpgradeDefinition> slotUpgrades = new List<UpgradeDefinition>();
         public List<PowerupDefinition> powerups = new List<PowerupDefinition>();
         [Header("Slots left of the cannon")]
         [Tooltip("Frame of an empty slot (red light).")] public Sprite emptySlot;
@@ -25,7 +28,14 @@ namespace EcoSphere
         public PowerupDefinition Get(string id) => powerups.Find(p => p && p.id == id);
         public void Validate()
         {
-            if (maximumHeld < 1 || !emptySlot || !fullSlot) throw new InvalidOperationException("Power-ups need at least one slot and both slot frames");
+            if (startingSlots < 1 || maximumSlots < startingSlots || !emptySlot || !fullSlot) throw new InvalidOperationException("Power-ups need at least one slot and both slot frames");
+            int reachable = startingSlots;
+            foreach (var upgrade in slotUpgrades)
+            {
+                if (!upgrade) throw new InvalidOperationException("Missing slot upgrade in the power-up catalog");
+                upgrade.Validate(); reachable += upgrade.powerupSlots;
+            }
+            if (reachable != maximumSlots) throw new InvalidOperationException("Starting slots plus every slot upgrade must reach exactly the maximum (" + reachable + " vs " + maximumSlots + ")");
             if (emptySlot.rect.size != fullSlot.rect.size) throw new InvalidOperationException("The empty and full slot frames must share a canvas size");
             var ids = new HashSet<string>();
             foreach (var powerup in powerups)

@@ -730,7 +730,6 @@ namespace EcoSphere
         {
             GameServices.Pause.Release(this);
             OnEclipseDestroyed();
-            OnPowerupsDestroyed();
             if (tutorialBackingTexture) Destroy(tutorialBackingTexture);
             if (tutorialSolidTexture) Destroy(tutorialSolidTexture);
             if (placeholderChamberTexture) Destroy(placeholderChamberTexture);

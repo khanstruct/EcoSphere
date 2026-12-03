@@ -101,24 +101,32 @@ namespace EcoSphere
         // The one anomaly ownership rule (generation, discoveries): unlocked on this profile, or every anomaly in DEV mode.
         public static bool OwnsAnomaly(PlayerProfile profile,string id)=>DevelopmentMode.Enabled || profile.unlockedAnomalies.Contains(id);
         public bool OwnsAnomaly(string id)=>OwnsAnomaly(Active,id);
+        // The one upgrade ownership rule: discovered on this profile, or every upgrade in DEV mode.
+        public static bool OwnsUpgrade(PlayerProfile profile,string id)=>DevelopmentMode.Enabled || profile.unlockedUpgrades.Contains(id);
+        // Unlocks a pair discovery (anomaly or upgrade) the first time; false when it is already owned.
+        internal bool GrantUnlock(PairUnlockDefinition unlock)
+        {
+            if(!unlock || unlock.IsOwnedBy(Active))return false;
+            unlock.Unlock(Active);return true;
+        }
+        internal bool GrantAnomaly(string id)=>GrantUnlock(WorldCatalog.Current.Anomaly(id));
+        // Power-up slots: the catalog's starting slots plus each owned slot upgrade's, at most the catalog's maximum.
+        public static int PowerupSlots(PlayerProfile profile)
+        {
+            var catalog=PowerupCatalog.Current;int slots=catalog.startingSlots;
+            foreach(var upgrade in catalog.slotUpgrades)if(upgrade && upgrade.IsOwnedBy(profile))slots+=upgrade.powerupSlots;
+            return Mathf.Min(slots,catalog.maximumSlots);
+        }
+        public int PowerupSlots()=>PowerupSlots(Active);
+        // Stored power-ups: any number, kept between levels and systems.
         public IReadOnlyList<string> Powerups=>Active.powerups;
-        // Adds a power-up when a slot is open; false when all slots are full (the award is lost).
-        public bool GrantPowerup(PowerupDefinition powerup)
+        public int PowerupCount(string id){int count=0;foreach(var held in Active.powerups)if(held==id)count++;return count;}
+        public void GrantPowerup(PowerupDefinition powerup){if(!powerup)return;Active.powerups.Add(powerup.id);Save();}
+        // Spends one stored power-up of this id (when it is fired); false when none is stored.
+        public bool SpendPowerup(string id)
         {
-            if(!powerup || Active.powerups.Count>=PowerupCatalog.Current.maximumHeld)return false;
-            Active.powerups.Add(powerup.id);Save();return true;
-        }
-        // Removes and returns the power-up held in a slot (null when empty).
-        public PowerupDefinition TakePowerup(int slot)
-        {
-            if(slot<0 || slot>=Active.powerups.Count)return null;
-            var powerup=PowerupCatalog.Current.Get(Active.powerups[slot]);
-            Active.powerups.RemoveAt(slot);Save();return powerup;
-        }
-        internal bool GrantAnomaly(string id)
-        {
-            if(OwnsAnomaly(id))return false;
-            Active.unlockedAnomalies.Add(id);return true;
+            int index=Active.powerups.IndexOf(id);if(index<0)return false;
+            Active.powerups.RemoveAt(index);Save();return true;
         }
         public bool UnlockSphere(int id)
         {

@@ -4,13 +4,16 @@ using UnityEditor;
 using UnityEngine;
 namespace EcoSphere.Editor
 {
-    // The power-up catalog (3 slots) and the first power-up, the Laser, awarded by the alien breakaway (Xenosphere).
-    // New assets are seeded once; later Inspector edits stay.
+    // The power-up catalog (1 starting slot; Tools + Tools and Technology + Technology each unlock another, up to 3), and the
+    // first power-up, the Laser, awarded by the alien breakaway (Xenosphere). New assets are seeded once; later Inspector edits stay.
     public static class PowerupTools
     {
         const string CatalogPath = "Assets/EcoSphere/Resources/PowerupCatalog.asset";
         const string Folder = "Assets/EcoSphere/Data/Powerups/";
         const string EmptySlot = "Assets/EcoSphere/Art/Cannon/powerup-slot-v1.png", FullSlot = "Assets/EcoSphere/Art/Cannon/powerup-slot-green-v1.png";
+        const string UpgradeFolder = "Assets/EcoSphere/Data/Upgrades/";
+        // id, the element pair (a self-pair: that element must hold a clear majority), discovered on Results as an upgrade.
+        static readonly (string id, ElementId element)[] SlotUpgrades = { ("powerup-slot-tools", ElementId.Tools), ("powerup-slot-technology", ElementId.Technology) };
 
         public static void Seed(InfestationModifierDefinition aliens)
         {
@@ -32,6 +35,23 @@ namespace EcoSphere.Editor
                 EditorUtility.SetDirty(catalog);
             }
             if (aliens && !aliens.breakawayPowerup) { aliens.breakawayPowerup = laser; EditorUtility.SetDirty(aliens); }
+            // One starting slot; each slot upgrade adds one (any order), up to three.
+            if (catalog.slotUpgrades.Count == 0) { catalog.startingSlots = 1; catalog.maximumSlots = 3; EditorUtility.SetDirty(catalog); }
+            System.IO.Directory.CreateDirectory(UpgradeFolder);
+            foreach (var (id, element) in SlotUpgrades)
+            {
+                string path = UpgradeFolder + id + ".asset";
+                var upgrade = AssetDatabase.LoadAssetAtPath<UpgradeDefinition>(path);
+                if (!upgrade)
+                {
+                    upgrade = ScriptableObject.CreateInstance<UpgradeDefinition>();
+                    upgrade.id = id; upgrade.displayName = "Power-up Slot"; upgrade.first = upgrade.second = element; upgrade.powerupSlots = 1;
+                    upgrade.discoveryText = "You gain another power-up slot. Assign your stored power-ups to your slots during setup.";
+                    upgrade.image = catalog.fullSlot;   // the slot frame until dedicated art exists
+                    AssetDatabase.CreateAsset(upgrade, path);
+                }
+                if (!catalog.slotUpgrades.Contains(upgrade)) { catalog.slotUpgrades.Add(upgrade); EditorUtility.SetDirty(catalog); }
+            }
             AssetDatabase.SaveAssets();
         }
 
@@ -39,7 +59,26 @@ namespace EcoSphere.Editor
         {
             void Expect(bool value, string message) { if (!value) throw new Exception("Power-ups: " + message); }
             var catalog = PowerupCatalog.Current; catalog.Validate();
-            Expect(catalog.maximumHeld == 3, "a player holds up to three power-ups");
+            Expect(catalog.startingSlots == 1 && catalog.maximumSlots == 3, "players start with one power-up slot and can reach three");
+            Expect(catalog.slotUpgrades.Count == 2 && catalog.slotUpgrades.Exists(u => u.first == ElementId.Tools && u.second == ElementId.Tools) &&
+                catalog.slotUpgrades.Exists(u => u.first == ElementId.Technology && u.second == ElementId.Technology) && catalog.slotUpgrades.TrueForAll(u => u.powerupSlots == 1),
+                "Tools + Tools and Technology + Technology each add one slot");
+            PairUnlocks.Validate();
+            // Slots follow owned upgrades, in any order (outside DEV); DEV owns every upgrade.
+            var settings = Resources.Load<DevelopmentSettings>("DevelopmentSettings"); bool dev = settings.devModeEnabled;
+            try
+            {
+                settings.devModeEnabled = false;
+                var player = new PlayerProfile();
+                Expect(ProfileService.PowerupSlots(player) == 1, "a new player has one slot");
+                player.unlockedUpgrades.Add(catalog.slotUpgrades[1].id);
+                Expect(ProfileService.PowerupSlots(player) == 2, "either slot upgrade alone gives a second slot");
+                player.unlockedUpgrades.Add(catalog.slotUpgrades[0].id);
+                Expect(ProfileService.PowerupSlots(player) == 3, "both give three");
+                settings.devModeEnabled = true;
+                Expect(ProfileService.PowerupSlots(new PlayerProfile()) == 3, "DEV owns every slot upgrade");
+            }
+            finally { settings.devModeEnabled = dev; }
             Expect(catalog.emptySlot.texture.name == "powerup-slot-v1" && catalog.fullSlot.texture.name == "powerup-slot-green-v1" &&
                 catalog.emptySlot.texture.width <= 256 && catalog.fullSlot.texture.width <= 256, "slots use the red (empty) and green (held) frames");
             var laser = catalog.Get("laser");
@@ -52,7 +91,7 @@ namespace EcoSphere.Editor
             int minimum = LevelAudio.SphereVoiceMinimumPoints;
             Expect(LevelAudio.TopVoicedSphere(new Dictionary<int, int> { { SphereIds.Fire, minimum * 2 }, { SphereIds.Water, minimum } }) == SphereIds.Fire, "the top voiced sphere decides the power-up");
             Expect(LevelAudio.TopVoicedSphere(new Dictionary<int, int> { { SphereIds.Fire, minimum - 1 } }) == -1, "below the voice minimum, no power-up");
-            Debug.Log("ECOSPHERE_POWERUP_DATA_PASSED: 3 slots; Laser from the alien breakaway; top voiced sphere decides");
+            Debug.Log("ECOSPHERE_POWERUP_DATA_PASSED: 1 starting slot, +1 each from Tools + Tools and Technology + Technology (any order, up to 3); Laser from the alien breakaway; top voiced sphere decides");
         }
         // Run with -powerupSmoke (DEV mode).
         public static void Smoke() { WorldCatalogTools.Configure(); UnityEditor.SceneManagement.EditorSceneManager.OpenScene(SystemSceneTools.ScenePath); EditorApplication.isPlaying = true; }

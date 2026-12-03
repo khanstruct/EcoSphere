@@ -17,7 +17,9 @@ namespace EcoSphere
         public List<SystemRecord> candidates=new List<SystemRecord>();
         public List<int> unlockedSpheres=new List<int>();
         public List<string> unlockedAnomalies=new List<string>();
-        // Held power-up ids, oldest first (at most PowerupCatalog.maximumHeld); they carry over between levels and systems.
+        // UpgradeDefinition ids (e.g. extra power-up slots) this profile has discovered.
+        public List<string> unlockedUpgrades=new List<string>();
+        // Stored power-up ids, oldest first, as many as earned; setup assigns some to the level's slots, and only a fired one is spent.
         public List<string> powerups=new List<string>();
         public List<string> placedPredefinedWorlds=new List<string>();
         public bool systemIntroductionSeen;
