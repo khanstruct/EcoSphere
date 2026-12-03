@@ -43,15 +43,7 @@ namespace EcoSphere
     {
         public ElementId element;
         [Range(1,4)] public int amount;
-        [Tooltip("Caps the total this sphere type has added of this element at the planet's total of Limited By (times Limit Ratio). Yield past the cap is lost; score is unaffected.")]
-        public bool limited;
-        public ElementId limitedBy;
-        [Min(0)] public float limitRatio;
-        public ElementContribution(ElementId element, int amount) { this.element = element; this.amount = amount; limited = false; limitedBy = default; limitRatio = 0; }
-        public ElementContribution(ElementId element, int amount, ElementId limitedBy, float limitRatio = 1) : this(element, amount)
-        { limited = true; this.limitedBy = limitedBy; this.limitRatio = limitRatio; }
-        // The planet-wide amount that caps this line's accumulated yield. Unlimited lines have no cap.
-        public double Cap(double[] totals) => limited ? totals[(int)limitedBy] * limitRatio : double.PositiveInfinity;
+        public ElementContribution(ElementId element, int amount) { this.element = element; this.amount = amount; }
     }
 
     [CreateAssetMenu(menuName = "EcoSphere/Sphere Definition")]
@@ -176,8 +168,6 @@ namespace EcoSphere
             foreach (var entry in contributions)
                 if (!ElementIds.IsActive(entry.element) || entry.amount < 1 || entry.amount > 4 || !seen.Add(entry.element))
                     throw new InvalidOperationException(name + ": contributions must be positive and use distinct elements");
-                else if (entry.limited && (!ElementIds.IsActive(entry.limitedBy) || entry.limitedBy == entry.element || !(entry.limitRatio > 0)))
-                    throw new InvalidOperationException(name + ": a limited contribution needs a different, valid limiting element and a positive ratio");
             if (ContributionUnits + unallocatedWeight > 4) throw new InvalidOperationException(name + ": at most four contribution units including unallocated units");
             if (deflectedHits < 0 || deflectedHits > 10 || (deflectedHits > 0 && (!Matchable || !deflectSound || !breakSound)))
                 throw new InvalidOperationException(name + ": deflecting spheres must be elements with deflect and break sounds (0 to 10 hits)");
@@ -191,7 +181,7 @@ namespace EcoSphere
 
         // Share of each earned point that reaches an element (0-1). Unallocated units take their share without reaching any element.
         public float ContributionShare(ElementContribution entry) => TotalContributionUnits > 0 ? entry.amount / (float)TotalContributionUnits : 0;
-        // Uncapped yield of one contribution line for `rate` earned points. ElementLedger applies limits on top of this.
+        // Yield of one contribution line for `rate` earned points.
         public double ContributionYield(ElementContribution entry, double rate) => TotalContributionUnits > 0 ? rate * (entry.amount / (double)TotalContributionUnits) : 0;
         // Core is structural; Laser is collected when consumed but still never forms matches.
         public bool Contributes => role != SphereRole.Core;
@@ -211,7 +201,7 @@ namespace EcoSphere
             return string.Join(" · ", parts);
         }
 
-        // Raw yield, ignoring contribution limits (those depend on planet state; gameplay adds through ElementLedger).
+        // Yield of every line for `rate` earned points (gameplay adds through ElementLedger; this is for previews and expectations).
         public void AddContributions(double[] totals, int rate)
         {
             if (!Contributes) return;

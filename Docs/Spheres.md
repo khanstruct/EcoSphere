@@ -21,14 +21,14 @@ Each definition has a stable integer ID, explicit namesake element, category, di
 | Mud | 9 | Water: 1, Stone: 1, Mud: 2 | Element; DEV available, Stone + Water recipe |
 | Air | 10 | Air: 3, Null: 1 | Element; DEV available, Fire + Sunlight recipe |
 | Crystal | 11 | Stone: 1, Magic: 1, Crystal: 2 | Element; faceted crystal shape, DEV available, Stone + Magic recipe |
-| Civilization | 12 | Civilization: 3 (capped at 2× Human), Human: 1 | Element; sandstone #E8B772, technology category, politosphere voice, DEV available, Human + Tools or Human + Livestock recipes |
+| Civilization | 12 | Civilization: 2, Human: 1, Null: 1 | Element; sandstone #E8B772, technology category, politosphere voice, DEV available, Human + Tools or Human + Livestock recipes |
 | Magic | 13 | Magic: 3, Void: 1 | Element; turquoise #35CBB6, Beyond category, arcanosphere voice, DEV available, Human + Void or Forest + Spirit recipes |
 | Technology | 14 | Civilization: 1, Technology: 2, Null: 1 | Element; electric blue #0D98ED, Technology category, technosphere voice, DEV available, Tools + Lightning recipe |
 | Spirit | 15 | Magic: 1, Spirit: 2, Void: 1 | Element; mint #A8E6C2, Beyond category, ectosphere voice, DEV available, no recipe; occurs naturally (at most one natural sphere per system) |
 | Forest | 16 | Forest: 2, Plant: 1, Water: 1 | Element; forest green #1F6B2A, Life category, florasphere voice, DEV available, Plant + Plant recipe |
-| Fish | 17 | Fish: 3 (capped at 2× Water), Water: 1 | Element; orange #F76B0D, Life category, biosphere voice, Water's surface with the v2 fish icon, DEV available, Life + Water recipe |
+| Fish | 17 | Fish: 2, Life: 1, Water: 1 | Element; orange #F76B0D, Life category, biosphere voice, Water's surface with the v2 fish icon, DEV available, Life + Water recipe |
 | Sand | 18 | Sunlight: 1, Sand: 2, Null: 1 | Element; pale yellow #FADE9B, Basic category, lithosphere voice, erodes on a miss (sandfall), DEV available, Wind + Stone or Sunlight + Stone recipes |
-| Bird | 19 | Bird: 3 (capped at 2× Air), Air: 1 | Element; sky blue #78BEF5, Life category, biosphere voice, feather surface with the v2 bird icon, DEV available, Life + Air or Life + Wind recipes |
+| Bird | 19 | Bird: 2, Life: 1, Air: 1 | Element; sky blue #78BEF5, Life category, biosphere voice, feather surface with the v2 bird icon, DEV available, Life + Air or Life + Wind recipes |
 | Metal | 20 | Metal: 2, Null: 2 | Element; dark gray #5A6170, Basic category, ferrosphere voice, DEV available, Lava + Stone recipe; occurs naturally |
 | Wind | 21 | Wind: 2, Air: 1, Null: 1 | Element; pale lavender-white #DCD6F5, Weather category, atmosphere voice, DEV available, Air + Air or Sunlight + Air recipes |
 | Lava | 22 | Lava: 2, Fire: 1, Null: 1 | Element; deep red-orange #CC2A14, Basic category, pyrosphere voice, self-lit with an orange glow, DEV available, Fire + Stone recipe |
@@ -75,17 +75,11 @@ Recipes live separately in `Assets/EcoSphere/Data/ElementRecipes.asset`. Each ha
 
 **EcoSphere / Configure Sphere Catalog** creates missing built-in assets without resetting existing contributions, colors, artwork or recipes. Sphere textures and icons retain the 256px import limit.
 
-### Limited contributions
+### Element ledger
 
-A contribution line can be limited by another element. In the Inspector, tick `limited` on the line, choose `limitedBy` and set `limitRatio`; the tooling constructor is `new ElementContribution(ElementId.Life, 2, ElementId.Water)`. The rule is: the total of that element this sphere type has added may not exceed the planet's current `limitedBy` total × `limitRatio`. For example, Fish's Fish is limited by Water at ratio 2: Fish spheres can never have added more Fish than twice the planet's Water.
+No contribution is capped: a sphere's lines always yield their share of its earned points. (Lines could once be capped by another element's planet total, with a "Not enough…" notice; Fish, Bird and Civilization used it. It was removed.)
 
-- **Per sphere type.** Only that sphere type's own limited yield counts against its cap. Fish from other spheres never uses up the Fish sphere's budget.
-- **Excess is lost.** Yield above the cap is discarded. It is not converted or stored for later.
-- **Score is unaffected.** The cap only clips element yield; match and breakaway points are unchanged, as with unallocated units.
-- **Caps rise first.** One shot (its match plus its breakaway) or one laser firing resolves as a batch. Unlimited yield lands first and limited lines are checked when the batch ends, so Water gained anywhere in the same shot raises the cap before Fish's Fish is checked, regardless of removal order. Totals only increase during a level, so a cap never takes back yield.
-- **Notice.** When a line is clipped, `Not enough <element>` appears in that limiting element's visualizer color (`SphereCatalog.ElementColor`), just above the visualizer. It spans the visualizer's full width (auto-sized up to a large font), rises and fades. A heavy dark outline and a soft drop shadow (TextMeshPro underlay) keep it readable over any background, and its own sorting layer keeps it above the HUD text there. A repeat restarts the notice; different limiting elements at once stack upward. Text, font size, line height, timing, gap, outline and shadow live in `VisualizerStyle`, and `VisualizerStyle.ApplyShortageLook` is the one place that turns them into material properties. `ContributionLimitTools.Configure` bakes them into the saved `Fonts/Shortage notice.mat` (HUD font atlas, referenced as `shortageMaterial`) so builds include the outline + underlay shader variant; rerun it after changing those settings. Each level draws a practically invisible notice for three frames at start, so the first real notice never shows the editor's cyan placeholder while that shader variant compiles.
-
-`ElementLedger` (`Scripts/ElementLedger.cs`) is the only gameplay path from earned points to element totals; `RemoveCells` adds through it, and losing calls `ElementLedger.Clear`, which also resets limited yields. `SphereDefinition.ContributionYield` is the single per-line formula. `AddContributions` stays the raw, uncapped yield used for previews and expectations. Validation rejects a line limited by its own element, an undefined element, or a non-positive ratio. `ContributionLimitTools.Smoke` with `-contributionLimitSmoke` temporarily gives Fire a Fish-style line and checks the rules through a real mouse shot. It confirms that a Water breakaway raises the cap for the same shot's Fire match, and checks clipping and exact loss, unchanged score and Fire yield, the per-type budget, validation, reset, and the notice's text, color and placement. It renders `Logs/ContributionLimit-notice.png`.
+`ElementLedger` (`Scripts/ElementLedger.cs`) is the only gameplay path from earned points to element totals; `RemoveCells` adds through it, and losing calls `ElementLedger.Clear`. `SphereDefinition.ContributionYield` is the single per-line formula, and `AddContributions` gives the same yield for previews and expectations.
 
 ## Validation
 
@@ -210,17 +204,9 @@ Element IDs are saved as numbers, so an unused element is retired rather than de
 
 ## Fish sphere
 
-Fish (ID 17) is orange (#F76B0D, from the icon; close to Fire's orange-red) and uses the biosphere voice. It reuses Water's surface texture with its own `fish-icon-v2.png`. It contributes 3 Fish and 1 Water, in the Life category. Life + Water unlocks it.
+Fish (ID 17) is orange (#F76B0D, from the icon; close to Fire's orange-red) and uses the biosphere voice. It reuses Water's surface texture with its own `fish-icon-v2.png`. It contributes 2 Fish, 1 Life and 1 Water, in the Life category. Life + Water unlocks it.
 
-Its Fish line is a **limited contribution** (`Capped(ElementId.Fish, 3, ElementId.Water, 2)`): the Fish that Fish spheres have added can never exceed twice the planet's Water. The excess is lost, score is unchanged, and the visualizer shows "Not enough Water" (see Limited contributions).
-
-Fish, Bird and Civilization share this shape: 3 of their namesake, capped at 2× one element, plus 1 of that element.
-- **Alone,** their own 1 unit lets 2 of the 3 through, so they still give most of their namesake and can always match and self-match. The third is lost, and the shortage notice says so.
-- **With more of that element** from other spheres, the full 3 comes through.
-
-The sphere catalog checks confirm each of the three still leads alone and gains with more. An earlier Fish gave 1 Life capped by Water plus 1 Water of its own, which could never run short.
-
-Spheres whose art doesn't follow the `<label>-{surface,icon}-v1.png` pattern are listed in `SphereCatalogTools.ArtOverrides` (Stone's v2 art, Fish borrowing Water's surface). `ImportSphereArt` imports whichever files a folder has. `SphereIntroSmoke` now computes the expected yield with the same cap rule as the ledger and checks that a shortage is reported exactly when a line is clipped.
+Spheres whose art doesn't follow the `<label>-{surface,icon}-v1.png` pattern are listed in `SphereCatalogTools.ArtOverrides` (Stone's v2 art, Fish borrowing Water's surface). `ImportSphereArt` imports whichever files a folder has. `SphereIntroSmoke` checks each sphere's breakaway yield against its contribution lines.
 
 ## Sand sphere and erosion
 
@@ -255,7 +241,7 @@ Civilization uses its house icon (`civilization-icon-v2.png`) so it no longer re
 
 ## Civilization and xenosphere
 
-Civilization contributes 3 Civilization and 1 Human, with its Civilization capped at 2× the planet's Human (the same shape as Fish and Bird; see Fish). Its own Human always lets 2 of the 3 through, so it can still lead a world's elements, match and self-match. Human from other spheres lets the full 3 through. An earlier ratio-1 cap had made Human always at least as large, so Civilization could only ever pair with Human. `SphereIntroSmoke 12` checks its yield.
+Civilization contributes 2 Civilization, 1 Human and 1 Null, uncapped. `SphereIntroSmoke 12` checks its yield.
 
 When one breakaway frees at least `InfestationModifierDefinition.breakawayVoiceMinimum` (default 2) infested spheres, the infestation's `breakawayVoice` (`Audio/Voice/xenosphere.mp3`) plays through `LevelAudio.Announce`. Both are modifier data seeded by `InfestationTools.Configure`. The erosion smoke drops two, then one, infested sphere with real shots and expects xenosphere only for two.
 
@@ -265,7 +251,7 @@ When one breakaway frees at least `InfestationModifierDefinition.breakawayVoiceM
 
 ## Bird sphere
 
-Bird (ID 19, the existing `ElementId.Bird`) is sky blue #78BEF5, sampled from its feather surface. It uses `bird-surface-v1.png` and the red-bird `bird-icon-v2.png` through `ArtOverrides`, plus the biosphere voice and the Life category. It contributes 3 Bird and 1 Air, with its Bird capped at 2× the planet's Air, the same shape as Fish. Life + Air and Life + Wind both unlock it. Wind has no sphere yet, so the second recipe becomes reachable once one supplies Wind. Bird's planet profile is empty for now (`EnsureProfiles`), so it doesn't change the globe yet. `SphereIntroSmoke 19` covers it.
+Bird (ID 19, the existing `ElementId.Bird`) is sky blue #78BEF5, sampled from its feather surface. It uses `bird-surface-v1.png` and the red-bird `bird-icon-v2.png` through `ArtOverrides`, plus the biosphere voice and the Life category. It contributes 2 Bird, 1 Life and 1 Air. Life + Air and Life + Wind both unlock it. Wind has no sphere yet, so the second recipe becomes reachable once one supplies Wind. Bird's planet profile is empty for now (`EnsureProfiles`), so it doesn't change the globe yet. `SphereIntroSmoke 19` covers it.
 
 ## Metal sphere
 
@@ -449,7 +435,7 @@ It then plays a real world record: the level opens with the Natural Element intr
 A new player starts with Fire and Void, discovers Sunlight in Genesis Alpha (Fire + Void), and finds Stone naturally in Genesis Beta. Metal and Spirit can also occur naturally. A pair recipe needs both elements in a world's top two (see Scoring.md), so an element only helps once some owned sphere gives it as its largest contribution.
 
 - **Foundations from the early elements:** Void + Stone → Ice, Fire + Sunlight → Air, Sunlight + Water → Plant (also Life + Sunlight). Water follows from Ice + Fire, and Life, Mud and the rest from there.
-- **Namesakes lead their spheres:** Mountain (2 Mountain, 1 Stone), Wind (2 Wind, 1 Air) and Fish (3 Fish, 1 Water) give their own element most, so Volcano, Moon, Reptile, Sand, Lightning (via Wind), Bird (via Wind) and Storm can be reached.
+- **Namesakes lead their spheres:** Mountain (2 Mountain, 1 Stone), Wind (2 Wind, 1 Air) and Fish (2 Fish, 1 Life, 1 Water) give their own element most, so Volcano, Moon, Reptile, Sand, Lightning (via Wind), Bird (via Wind) and Storm can be reached.
 - **Technology:** Tools + Lightning.
 - **Check:** `ProgressionTools.Validate` (run at the end of `SphereIntroTools.Configure`) walks the recipes from the starting set in rounds and fails if any sphere can't be reached. It also warns about recipes with an ingredient that no sphere leads with. Sunlight + Storm → Rainbow is one: Storm gives 2 Wind, 1 Water, 1 Storm. Rainbow is still reachable through Sunlight + Crystal.
 - **Self-match rule:** if an element has a self-match recipe (X + X), its own sphere must contribute more X than anything else. ``ProgressionTools.Validate`` fails otherwise. Other spheres may lead with a different element on purpose, to boost it in a level (Air, Wind and Storm all add Air), so an ingredient that never leads is only a warning.

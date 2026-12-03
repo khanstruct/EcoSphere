@@ -15,7 +15,7 @@ MonoBehaviour:
   id: 19
   namesakeElement: 41
   displayName: Bird
-  description: Fills the skies with birdsong, though birds can only thrive as far as the planet's air allows. Requires air to flourish.
+  description: Fills the skies with birdsong, bringing life to the planet's air.
   category: 3
   surface: {fileID: 2800000, guid: edd9604bd0b75b5439d0319eec85bd44, type: 3}
   surfaceTint: {r: 1, g: 1, b: 1, a: 1}
@@ -61,15 +61,11 @@ MonoBehaviour:
   unlit: 0
   contributions:
   - element: 41
-    amount: 3
-    limited: 1
-    limitedBy: 8
-    limitRatio: 2
+    amount: 2
+  - element: 11
+    amount: 1
   - element: 8
     amount: 1
-    limited: 0
-    limitedBy: 0
-    limitRatio: 0
   unallocatedWeight: 0
   deflectedHits: 0
   deflectSound: {fileID: 0}

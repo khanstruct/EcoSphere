@@ -15,7 +15,7 @@ MonoBehaviour:
   id: 17
   namesakeElement: 40
   displayName: Fish
-  description: Fills the seas with fish, though they can only thrive as far as the planet's water allows. Requires water to flourish.
+  description: Fills the seas with fish, bringing life to the planet's waters.
   category: 3
   surface: {fileID: 2800000, guid: 29e37275ab254a72a1fbf87240b14c93, type: 3}
   surfaceTint: {r: 1, g: 1, b: 1, a: 1}
@@ -61,15 +61,11 @@ MonoBehaviour:
   unlit: 0
   contributions:
   - element: 40
-    amount: 3
-    limited: 1
-    limitedBy: 5
-    limitRatio: 2
+    amount: 2
+  - element: 11
+    amount: 1
   - element: 5
     amount: 1
-    limited: 0
-    limitedBy: 0
-    limitRatio: 0
   unallocatedWeight: 0
   deflectedHits: 0
   deflectSound: {fileID: 0}

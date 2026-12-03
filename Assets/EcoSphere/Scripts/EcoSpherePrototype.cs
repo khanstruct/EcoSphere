@@ -47,8 +47,8 @@ namespace EcoSphere
         readonly List<Vector2> aimPoints = new List<Vector2>(13);
         readonly double[] totals = new double[Enum.GetValues(typeof(ElementId)).Length];
         ElementLedger elementLedger;
-        // Every gameplay element gain goes through this ledger so contribution limits apply uniformly.
-        internal ElementLedger Elements { get { if (elementLedger == null) { elementLedger = new ElementLedger(totals); elementLedger.ShortageOccurred += ShowShortage; } return elementLedger; } }
+        // Every gameplay element gain goes through this ledger.
+        internal ElementLedger Elements => elementLedger ??= new ElementLedger(totals);
         readonly float[] shown = new float[Enum.GetValues(typeof(ElementId)).Length];
         readonly List<Material> materials = new List<Material>();
         readonly List<Sprite> generatedSprites = new List<Sprite>();
@@ -89,7 +89,6 @@ namespace EcoSphere
             if (!levelAudio) levelAudio = gameObject.AddComponent<LevelAudio>();
             levelAudio.Initialize();
             BuildInterface();
-            StartCoroutine(PrewarmShortageNotice());
             BuildBoard();
             CaptureCompositionBaseline();
             ApplyInfestation();
@@ -488,17 +487,13 @@ namespace EcoSphere
             var matches = board.MatchFrom(chosen,cleansedInfestation);
             lastMatch = matches.Count; matchedCount += matches.Count;
             HashSet<Vector2Int> released;
-            // One shot is one resolution: everything it gains raises contribution caps before they are checked.
-            using (Elements.Batch())
-            {
-                RemoveCells(matches, ElementScoring.MatchRate(matches.Count),matchOrigin:chosen,voicePoints:resolutionSpherePoints);
-                // No match: an eroding sphere disappears first, so what it held joins this shot's breakaway.
-                if (matches.Count == 0) ErodeAfterMiss(board.Cells[chosen]);
-                released = FallingAfterBreak(); lastRelease = released.Count;
-                RecordResolution(lastMatch, lastRelease, shotRicochets);
-                AdvanceTutorial(released);
-                RemoveCells(released, ElementScoring.Breakaway, true,voicePoints:resolutionSpherePoints);
-            }
+            RemoveCells(matches, ElementScoring.MatchRate(matches.Count),matchOrigin:chosen,voicePoints:resolutionSpherePoints);
+            // No match: an eroding sphere disappears first, so what it held joins this shot's breakaway.
+            if (matches.Count == 0) ErodeAfterMiss(board.Cells[chosen]);
+            released = FallingAfterBreak(); lastRelease = released.Count;
+            RecordResolution(lastMatch, lastRelease, shotRicochets);
+            AdvanceTutorial(released);
+            RemoveCells(released, ElementScoring.Breakaway, true,voicePoints:resolutionSpherePoints);
             if (levelAudio) levelAudio.Resolve(lastMatch, lastRelease);
             if (levelAudio)shotHasElementCallout=levelAudio.AnnounceResolution(resolutionSpherePoints);
             AwardPowerups(resolutionSpherePoints);   // the voiced sphere's power-up

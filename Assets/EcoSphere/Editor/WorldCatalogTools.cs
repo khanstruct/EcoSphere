@@ -35,6 +35,7 @@ namespace EcoSphere.Editor
             HiveTools.Seed(catalog, aliens);   // Alien Egg / Alien Hive share the infestation species
             PowerupTools.Seed(aliens);   // the Laser power-up, awarded by the alien breakaway
             NaturalIntroTools.Seed();   // the natural-element voice that opens a level holding a natural sphere
+            OutlinedTextTools.Configure();   // the natural-element title's outlined text material
             PlayAreaTools.Configure();   // the violet smoke border on the ricochet walls
             ClimateModifierTools.Configure(catalog);   // Close to the Sun and Far From the Sun
             AddModifier(catalog, "continuous-rotation", "Continuous Rotation", "The cluster rotates throughout play.", "continuous-rotation-v1.png");
@@ -45,6 +46,7 @@ namespace EcoSphere.Editor
             DarkMatterTools.Validate();
             PowerupTools.Validate();
             NaturalIntroTools.Validate();
+            OutlinedTextTools.Validate();
             PlayAreaTools.Validate();
             SystemGenerationTools.Validate();
             catalog.ratingStar=AssetDatabase.LoadAssetAtPath<Sprite>("Assets/EcoSphere/Art/UI/world-rating-star-v1.png");

@@ -46,12 +46,9 @@ namespace EcoSphere
         {
             if (!ErodeAfterMiss(shotType)) return;
             resolutionSpherePoints.Clear();
-            using (Elements.Batch())
-            {
-                var released = FallingAfterBreak(); lastRelease = released.Count;
-                RecordResolution(0, lastRelease, 0);
-                RemoveCells(released, ElementScoring.Breakaway, true, voicePoints: resolutionSpherePoints);
-            }
+            var released = FallingAfterBreak(); lastRelease = released.Count;
+            RecordResolution(0, lastRelease, 0);
+            RemoveCells(released, ElementScoring.Breakaway, true, voicePoints: resolutionSpherePoints);
             if (levelAudio) { levelAudio.Resolve(0, lastRelease); levelAudio.AnnounceResolution(resolutionSpherePoints); }
             AwardPowerups(resolutionSpherePoints);
             RefreshFreedGlows();

@@ -48,9 +48,9 @@ namespace EcoSphere
             float largeRadius = Radius * settings.scale * Mathf.Abs(cluster.lossyScale.y);
             naturalIntroTitle.transform.position = body.position + Vector3.up * (largeRadius + settings.titleGap + naturalIntroTitle.rectTransform.sizeDelta.y * .5f) + Vector3.back * .1f;
             naturalIntroTitle.GetComponent<MeshRenderer>().sortingOrder = 10;
-            // The shared notice look (dark outline and drop shadow; same shader variant, so builds include it), with a lighter
+            // The shared outlined notice look (dark outline and drop shadow; same shader variant, so builds include it), with a lighter
             // outline and a bolder face for this large world-space title, keeps it readable over the cluster.
-            var titleMaterial = new Material(ShortageMaterial(naturalIntroTitle)) { name = "Natural element title" }; materials.Add(titleMaterial);
+            var titleMaterial = new Material(OutlinedTextMaterial(naturalIntroTitle)) { name = "Natural element title" }; materials.Add(titleMaterial);
             titleMaterial.SetFloat(ShaderUtilities.ID_OutlineWidth, settings.titleOutline);
             titleMaterial.SetFloat(ShaderUtilities.ID_FaceDilate, settings.titleDilate);
             naturalIntroTitle.fontSharedMaterial = titleMaterial;
@@ -71,6 +71,16 @@ namespace EcoSphere
             if (complete || failed) yield break;
             if (loaded) ready = true;
             then?.Invoke();
+        }
+
+        // The saved outlined notice material (VisualizerStyle.noticeMaterial) for this label's font, or a runtime copy for another font.
+        Material OutlinedTextMaterial(TMP_Text label)
+        {
+            var saved = visualizerStyle.noticeMaterial;
+            if (saved && label.font && saved.mainTexture == label.font.atlasTexture) return saved;
+            var copy = new Material(label.fontSharedMaterial) { name = "Outlined notice text" };
+            visualizerStyle.ApplyNoticeLook(copy); materials.Add(copy);
+            return copy;
         }
 
         // Checks, through the real level start: the sphere shown large in the middle under the title with the voice playing,
