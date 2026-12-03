@@ -29,6 +29,9 @@ namespace EcoSphere.Editor
             SphereCatalogTools.ReseedSphere(SphereIds.Mountain,ElementId.Mountain);
             SphereCatalogTools.ReseedSphere(SphereIds.Wind,ElementId.Wind);
             SphereCatalogTools.ReseedSphere(SphereIds.Fish,ElementId.Fish);
+            // Fish, Bird and Civilization: 3 of their namesake, capped at 2x the planet's Water, Air or Human, plus 1 of that element.
+            SphereCatalogTools.ReseedSphere(SphereIds.Bird,ElementId.Bird);
+            SphereCatalogTools.ReseedSphere(SphereIds.Civilization,ElementId.Civilization);
             // Lava's v2 icon and Metal's v2 surface replace their v1 art.
             SphereCatalogTools.ReapplyArt(SphereIds.Lava);
             SphereCatalogTools.ReapplyArt(SphereIds.Metal);

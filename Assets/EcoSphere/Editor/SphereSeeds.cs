@@ -36,7 +36,7 @@ namespace EcoSphere.Editor
     {
         static ElementContribution C(ElementId element, int amount) => new ElementContribution(element, amount);
         // A contribution capped by the planet's amount of another element (ratio 1).
-        static ElementContribution Capped(ElementId element, int amount, ElementId limitedBy) => new ElementContribution(element, amount, limitedBy);
+        static ElementContribution Capped(ElementId element, int amount, ElementId limitedBy, float ratio = 1) => new ElementContribution(element, amount, limitedBy, ratio);
         static AudioClip Clip(string path) => AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/EcoSphere/Audio/" + path);
 
         // Catalog order: new spheres are appended, so existing list positions stay put.
@@ -70,8 +70,9 @@ namespace EcoSphere.Editor
                 extra = d => { d.shape = SphereShape.Crystal; d.deflectedHits = 1; d.damagedOverlay = AssetDatabase.LoadAssetAtPath<Sprite>(SphereCatalogTools.CrystalCracksArt);
                     d.deflectSound = Clip("crystal-hit.mp3"); d.breakSound = Clip("crystal-breaking.mp3"); } },
             new SphereSeed { id = SphereIds.Civilization, label = "Civilization", element = ElementId.Civilization, color = new Color32(232,183,114,255), category = SphereCategory.Technology, voice = "politosphere",
-                description = "Spreads settlements across the land. Their lights glow brighter as technology advances.",
-                contributions = new[] { C(ElementId.Human,1), C(ElementId.Civilization,2) }, unallocated = 1 },   // uncapped, so Civilization can lead and pair with other elements
+                description = "Spreads settlements across the land. Their lights glow brighter as technology advances. Requires humans to flourish.",
+                // Like Fish: Civilization capped at 2x the world's Human, its own Human covering 2 of the 3.
+                contributions = new[] { Capped(ElementId.Civilization,3,ElementId.Human,2), C(ElementId.Human,1) } },
             new SphereSeed { id = SphereIds.Magic, label = "Magic", element = ElementId.Magic, color = new Color32(53,203,182,255), category = SphereCategory.Beyond, voice = "arcanosphere",
                 description = "Fills the world with wonder, tinting its plant life and city lights in strange colors.",
                 contributions = new[] { C(ElementId.Magic,3), C(ElementId.Void,1) } },
@@ -85,15 +86,18 @@ namespace EcoSphere.Editor
                 description = "Blankets the land in dense woodland, adding a wealth of plant life.",
                 contributions = new[] { C(ElementId.Forest,2), C(ElementId.Plant,1), C(ElementId.Water,1) } },
             new SphereSeed { id = SphereIds.Fish, label = "Fish", element = ElementId.Fish, color = new Color32(247,107,13,255), category = SphereCategory.Life, voice = "biosphere",
-                description = "Fills the seas with life, though that life can only flourish as far as the planet's water allows.",
-                contributions = new[] { C(ElementId.Fish,2), Capped(ElementId.Life,1,ElementId.Water), C(ElementId.Water,1) } },   // Fish leads its own sphere
+                description = "Fills the seas with fish, though they can only thrive as far as the planet's water allows. Requires water to flourish.",
+                // Its Fish is capped at 2x the world's Water. Its own Water always covers 2 of the 3 Fish (so it still leads and can
+                // self-match); Water from other spheres lets the full 3 through.
+                contributions = new[] { Capped(ElementId.Fish,3,ElementId.Water,2), C(ElementId.Water,1) } },
             new SphereSeed { id = SphereIds.Sand, label = "Sand", element = ElementId.Sand, color = new Color32(250,222,155,255), voice = "lithosphere",
                 description = "Shifting and restless: whenever a shot makes no match, the outermost sand slips away.",
                 contributions = new[] { C(ElementId.Sunlight,1), C(ElementId.Sand,2) }, unallocated = 1,
                 extra = d => { d.erodesOnMiss = true; d.erodeSound = Clip("sandfall.mp3"); } },
             new SphereSeed { id = SphereIds.Bird, label = "Bird", element = ElementId.Bird, color = new Color32(120,190,245,255), category = SphereCategory.Life, voice = "biosphere",
-                description = "Fills the skies with birdsong, though that life can only flourish as far as the planet's air allows.",
-                contributions = new[] { C(ElementId.Bird,2), Capped(ElementId.Life,1,ElementId.Air), C(ElementId.Air,1) } },
+                description = "Fills the skies with birdsong, though birds can only thrive as far as the planet's air allows. Requires air to flourish.",
+                // Like Fish: Bird capped at 2x the world's Air, its own Air covering 2 of the 3.
+                contributions = new[] { Capped(ElementId.Bird,3,ElementId.Air,2), C(ElementId.Air,1) } },
             new SphereSeed { id = SphereIds.Metal, label = "Metal", element = ElementId.Metal, color = new Color32(90,97,112,255), voice = "ferrosphere",
                 description = "Veins of ore run through the world, the raw strength that tools and industry are built from.",
                 contributions = new[] { C(ElementId.Metal,2) }, unallocated = 2, naturalWeight = 1 },

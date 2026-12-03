@@ -290,12 +290,13 @@ namespace EcoSphere.Editor
             var civilization=catalog.Get(SphereIds.Civilization);
             Expect(civilization.namesakeElement==ElementId.Civilization && civilization.color==(Color)new Color32(232,183,114,255) && civilization.category==SphereCategory.Technology &&
                 civilization.AmmoEligible && !civilization.availableAtStart && civilization.surface && civilization.icon &&
-                civilization.ContributionSummary()=="Civilization 50% · Human 25%" && civilization.unallocatedWeight==1 && civilization.TotalContributionUnits==4,
-                "Civilization identity: sandstone, Technology category, 1 Human / 2 Civilization / 1 Null, art");
+                civilization.ContributionSummary()=="Civilization 75% · Human 25%" && civilization.unallocatedWeight==0 && civilization.TotalContributionUnits==4,
+                "Civilization identity: sandstone, Technology category, 3 Civilization / 1 Human, art");
             Expect(civilization.icon.texture.name=="civilization-icon-v2" && civilization.surface.name=="civilization-surface-v1","Civilization must use its house icon (v2) and v1 surface");
             Expect(civilization.resourceVoice && civilization.resourceVoice.name=="politosphere" && LevelAudio.MatchVoice(SphereIds.Civilization,voiceMinimum)==civilization.resourceVoice,"Civilization must use politosphere");
             var civilizationLine=civilization.contributions.Find(entry=>entry.element==ElementId.Civilization);
-            Expect(!civilizationLine.limited,"Civilization's Civilization must be uncapped, so it can lead and pair with elements other than Human");
+            Expect(civilizationLine.limited && civilizationLine.limitedBy==ElementId.Human && Mathf.Approximately(civilizationLine.limitRatio,2) &&
+                !civilization.contributions.Exists(entry=>entry.element!=ElementId.Civilization && entry.limited),"Civilization's Civilization (only) must be capped at 2x the planet's Human");
             var stone=catalog.Get(SphereIds.Stone);Expect(stone.icon.texture.name=="stone-icon-v3" && stone.surface.name=="stone-surface-v2","Stone must use its v3 icon");
             Expect(catalog.recipeBook.TryCombine(ElementId.Tools,ElementId.Human,out var civilizationFromTools) && civilizationFromTools==civilization &&
                 catalog.recipeBook.TryCombine(ElementId.Livestock,ElementId.Human,out var civilizationFromLivestock) && civilizationFromLivestock==civilization,"Human + Tools and Human + Livestock must unlock Civilization");
@@ -318,11 +319,11 @@ namespace EcoSphere.Editor
             var bird=catalog.Get(SphereIds.Bird);
             Expect(bird.namesakeElement==ElementId.Bird && bird.color==(Color)new Color32(120,190,245,255) && bird.category==SphereCategory.Life && bird.AmmoEligible && !bird.availableAtStart &&
                 bird.surface && bird.surface.name=="bird-surface-v1" && bird.icon && bird.icon.texture.name=="bird-icon-v2" &&
-                bird.ContributionSummary()=="Bird 50% · Life 25% · Air 25%" && bird.unallocatedWeight==0 && bird.resourceVoice && bird.resourceVoice.name=="biosphere",
-                "Bird identity: light blue, Life, v2 bird icon, 2 Bird / 1 Life / 1 Air, biosphere");
-            var birdLife=bird.contributions.Find(entry=>entry.element==ElementId.Life);
-            Expect(birdLife.limited && birdLife.limitedBy==ElementId.Air && Mathf.Approximately(birdLife.limitRatio,1) &&
-                !bird.contributions.Exists(entry=>entry.element!=ElementId.Life && entry.limited),"Bird's Life (only) must be capped by the planet's Air");
+                bird.ContributionSummary()=="Bird 75% · Air 25%" && bird.unallocatedWeight==0 && bird.resourceVoice && bird.resourceVoice.name=="biosphere",
+                "Bird identity: light blue, Life, v2 bird icon, 3 Bird / 1 Air, biosphere");
+            var birdLine=bird.contributions.Find(entry=>entry.element==ElementId.Bird);
+            Expect(birdLine.limited && birdLine.limitedBy==ElementId.Air && Mathf.Approximately(birdLine.limitRatio,2) &&
+                !bird.contributions.Exists(entry=>entry.element!=ElementId.Bird && entry.limited),"Bird's Bird (only) must be capped at 2x the planet's Air");
             Expect(catalog.recipeBook.TryCombine(ElementId.Air,ElementId.Life,out var birdFromAir) && birdFromAir==bird &&
                 catalog.recipeBook.TryCombine(ElementId.Wind,ElementId.Life,out var birdFromWind) && birdFromWind==bird,"Life + Air and Life + Wind must unlock Bird");
             var metal=catalog.Get(SphereIds.Metal);
@@ -469,12 +470,22 @@ namespace EcoSphere.Editor
             var fish=catalog.Get(SphereIds.Fish);var water=catalog.Get(SphereIds.Water);
             Expect(fish.namesakeElement==ElementId.Fish && fish.color==(Color)new Color32(247,107,13,255) && fish.category==SphereCategory.Life && fish.AmmoEligible && !fish.availableAtStart &&
                 fish.surface==water.surface && fish.icon && fish.icon.texture.name=="fish-icon-v2" &&
-                fish.ContributionSummary()=="Fish 50% · Life 25% · Water 25%" && fish.unallocatedWeight==0 && fish.resourceVoice && fish.resourceVoice.name=="biosphere",
-                "Fish identity: orange, Life, Water's surface with the v2 fish icon, 2 Fish / 1 Life / 1 Water, biosphere");
-            var fishLife=fish.contributions.Find(entry=>entry.element==ElementId.Life);
-            Expect(fishLife.limited && fishLife.limitedBy==ElementId.Water && Mathf.Approximately(fishLife.limitRatio,1) &&
-                !fish.contributions.Exists(entry=>entry.element!=ElementId.Life && entry.limited),"Fish's Life (only) must be capped by the planet's Water");
+                fish.ContributionSummary()=="Fish 75% · Water 25%" && fish.unallocatedWeight==0 && fish.resourceVoice && fish.resourceVoice.name=="biosphere",
+                "Fish identity: orange, Life, Water's surface with the v2 fish icon, 3 Fish / 1 Water, biosphere");
+            var fishLine=fish.contributions.Find(entry=>entry.element==ElementId.Fish);
+            Expect(fishLine.limited && fishLine.limitedBy==ElementId.Water && Mathf.Approximately(fishLine.limitRatio,2) &&
+                !fish.contributions.Exists(entry=>entry.element!=ElementId.Fish && entry.limited),"Fish's Fish (only) must be capped at 2x the planet's Water");
             Expect(catalog.recipeBook.TryCombine(ElementId.Water,ElementId.Life,out var fishFrom) && fishFrom==fish,"Life + Water must unlock Fish");
+            // Fish, Bird and Civilization bring 1 of the element that caps their namesake, so alone in a world they still give
+            // most of their namesake (and can match and self-match); more of that element lets the full amount through.
+            foreach(var capped in new[]{fish,bird,civilization})
+            {
+                var line=capped.contributions.Find(entry=>entry.element==capped.namesakeElement);
+                var own=capped.contributions.Find(entry=>entry.element==line.limitedBy);
+                double alone=Math.Min(line.amount,own.amount*line.limitRatio);
+                Expect(line.limited && own.amount>0 && !own.limited && alone>own.amount && alone<line.amount,
+                    capped.displayName+" alone must still lead with its namesake ("+alone+" of "+line.amount+" vs "+own.amount+" "+line.limitedBy+"), and gain more with extra "+line.limitedBy);
+            }
             var sand=catalog.Get(SphereIds.Sand);
             Expect(sand.namesakeElement==ElementId.Sand && sand.color==(Color)new Color32(250,222,155,255) && sand.category==SphereCategory.Basic && sand.AmmoEligible && !sand.availableAtStart &&
                 sand.ContributionSummary()=="Sand 50% · Sunlight 25%" && sand.unallocatedWeight==1 && sand.resourceVoice && sand.resourceVoice.name=="lithosphere",
