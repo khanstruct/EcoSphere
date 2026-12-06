@@ -27,6 +27,7 @@ namespace EcoSphere.Editor
             // Genesis Beta teaches the natural Stone discovery only, so it awards no recipes.
             AddWorld(catalog, "genesis-beta", "Genesis Beta", "FirstLight", 1, 3, false, 3000000);
             // Seeds come before any step that validates the whole catalog, so new fields are relinked first.
+            DysonTools.Backfill(catalog);
             EclipseTools.Seed(catalog);
             BlackHoleTools.Seed(catalog);
             DarkMatterTools.Seed(catalog);
@@ -40,6 +41,7 @@ namespace EcoSphere.Editor
             ClimateModifierTools.Configure(catalog);   // Close to the Sun and Far From the Sun
             AddModifier(catalog, "continuous-rotation", "Continuous Rotation", "The cluster rotates throughout play.", "continuous-rotation-v1.png");
             AnomalyTools.Configure(catalog);
+            DysonTools.Configure(catalog);   // Dyson Sphere systems, unlocked by the Dyson Sphere anomaly
             EclipseTools.Validate();
             HiveTools.Validate();
             BlackHoleTools.Validate();
@@ -48,6 +50,7 @@ namespace EcoSphere.Editor
             NaturalIntroTools.Validate();
             OutlinedTextTools.Validate();
             PlayAreaTools.Validate();
+            DysonTools.Validate();
             SystemGenerationTools.Validate();
             catalog.ratingStar=AssetDatabase.LoadAssetAtPath<Sprite>("Assets/EcoSphere/Art/UI/world-rating-star-v1.png");
             if(string.IsNullOrWhiteSpace(catalog.proceduralGameplayScene))catalog.proceduralGameplayScene=WorldLevels.ProceduralSceneName;

@@ -76,7 +76,8 @@ namespace EcoSphere.Editor
                 player.unlockedUpgrades.Add(catalog.slotUpgrades[0].id);
                 Expect(ProfileService.PowerupSlots(player) == 3, "both give three");
                 settings.devModeEnabled = true;
-                Expect(ProfileService.PowerupSlots(new PlayerProfile()) == 3, "DEV owns every slot upgrade");
+                // -noDevMode forces DEV off whatever the setting says; only check DEV's slots when DEV is really on.
+                if (DevelopmentMode.Enabled) Expect(ProfileService.PowerupSlots(new PlayerProfile()) == 3, "DEV owns every slot upgrade");
             }
             finally { settings.devModeEnabled = dev; }
             Expect(catalog.emptySlot.texture.name == "powerup-slot-v1" && catalog.fullSlot.texture.name == "powerup-slot-green-v1" &&

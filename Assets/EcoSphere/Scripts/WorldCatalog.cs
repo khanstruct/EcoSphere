@@ -78,6 +78,8 @@ namespace EcoSphere
         public Sprite ratingStar;
         public string defaultSunTypeId="yellow-star",defaultTerrainStyleId="barren-v1";
         public List<SunTypeDefinition> sunTypes=new List<SunTypeDefinition>();
+        [Tooltip("Structures a new star system may have around its star (a Dyson Sphere), rolled after its color.")]
+        public List<SunStructureDefinition> sunStructures=new List<SunStructureDefinition>();
         [Tooltip("Shared animated sun material (EcoSphere/UI/Animated Sun) holding the plasma and corona masks. Each sun type tints its own instance.")]
         public Material animatedSunMaterial;
         [Header("Sun in gameplay levels (a low arch behind the visualizer and cannon)")]
@@ -90,6 +92,8 @@ namespace EcoSphere
         // One rule for every scene: a type's own material, else the shared animated sun material.
         public Material SunMaterial(SunTypeDefinition sun)=>sun!=null && sun.material ? sun.material : animatedSunMaterial;
         public SunTypeDefinition Sun(string id)=>sunTypes.Find(sun=>sun.id==id);
+        public SunStructureDefinition Structure(string id)=>string.IsNullOrEmpty(id) ? null : sunStructures.Find(structure=>structure.id==id);
+        public SunStructureDefinition Structure(SystemRecord system)=>system!=null ? Structure(system.structureId) : null;
         [Min(4)] public int minimumProceduralSpheres = 4, maximumProceduralSpheres = 4;
         public WorldRules proceduralRules = new WorldRules();
         [Range(0,1)] public float minimumClustering=.1f, maximumClustering=.9f;
@@ -176,6 +180,8 @@ namespace EcoSphere
             ids.Clear();
             var anomalyIds=new HashSet<string>();
             foreach(var anomaly in anomalies){if(!anomaly || !anomalyIds.Add(anomaly.id))throw new InvalidOperationException("Invalid or duplicate anomaly");anomaly.Validate();}
+            var structureIds=new HashSet<string>();
+            foreach(var structure in sunStructures){structure.Validate(this);if(!structureIds.Add(structure.id))throw new InvalidOperationException("Duplicate sun structure "+structure.id);}
             foreach (var modifier in proceduralModifiers)
             {
                 if (!modifier || string.IsNullOrWhiteSpace(modifier.id) || string.IsNullOrWhiteSpace(modifier.displayName) ||

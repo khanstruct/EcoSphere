@@ -42,6 +42,20 @@ namespace EcoSphere
             return chosen ?? color;
         }
 
+        // A structure around the star: the first unlocked one that wins its roll, only around real stars. Its own random stream,
+        // and every roll is always taken, so unlocking one never reshuffles the rest of generation.
+        static string ChooseStructure(PlayerProfile save, WorldCatalog catalog, int number, int seed, SunTypeDefinition sun)
+        {
+            var random = new System.Random(seed ^ 0xd750);
+            string chosen = null;
+            foreach (var structure in catalog.sunStructures)
+            {
+                bool rolled = random.NextDouble() < structure.systemChance;
+                if (rolled && chosen == null && sun != null && sun.isStar && structure.IsAvailableTo(save, number)) chosen = structure.id;
+            }
+            return chosen;
+        }
+
         static bool ColorCandidate(SunTypeDefinition sun, int number, string excluded) =>
             sun.isStar && sun.colorWeight > 0 && number >= sun.minimumSystem && sun.id != excluded;
 
@@ -63,7 +77,7 @@ namespace EcoSphere
             if (number < 1) throw new ArgumentOutOfRangeException(nameof(number));
             var existing = save.systems.Find(system => system.number == number);
             if (existing != null) return existing;
-            var created = number == 1 ? Build(save, catalog, number, StraightBranch, null) : Candidates(save, catalog, number)[StraightBranch];
+            var created = number == 1 ? Build(save, catalog, number, StraightBranch, null, null) : Candidates(save, catalog, number)[StraightBranch];
             Commit(save, created);
             return created;
         }
@@ -86,8 +100,16 @@ namespace EcoSphere
                 double roll = new System.Random(SystemSeed(save.universeSeed, number, Repicked) ^ 0x7e57).NextDouble();
                 suns[Repicked] = ChooseColor(catalog, number, roll, same ? suns[0] : null);
             }
+            // Structures (a Dyson Sphere) are rare too: one may appear among the three paths, never all three.
+            var structures = new string[BranchCount]; bool allBuilt = true;
+            for (int branch = 0; branch < BranchCount; branch++)
+            {
+                structures[branch] = ChooseStructure(save, catalog, number, SystemSeed(save.universeSeed, number, branch), catalog.Sun(suns[branch]));
+                allBuilt &= structures[branch] != null;
+            }
+            if (allBuilt) structures[Repicked] = null;
             var result = new List<SystemRecord>();
-            for (int branch = 0; branch < BranchCount; branch++) result.Add(Build(save, catalog, number, branch, suns[branch]));
+            for (int branch = 0; branch < BranchCount; branch++) result.Add(Build(save, catalog, number, branch, suns[branch], structures[branch]));
             return result;
         }
 
@@ -100,13 +122,15 @@ namespace EcoSphere
         }
 
         // Generates one system without changing the profile. sunTypeId null rolls the sun from the system's own seed.
-        static SystemRecord Build(PlayerProfile save, WorldCatalog catalog, int number, int branch, string sunTypeId)
+        static SystemRecord Build(PlayerProfile save, WorldCatalog catalog, int number, int branch, string sunTypeId, string structureId)
         {
             catalog.Validate();
             var system = new SystemRecord { number = number, seed = SystemSeed(save.universeSeed, number, branch), turn = branch - StraightBranch,
                 id="system:"+number, displayName="System "+number.ToString("D2") };
             system.sunTypeId = sunTypeId ?? ChooseSun(save, catalog, number, system.seed, out _);
             var sun=catalog.Sun(system.sunTypeId);
+            system.structureId = structureId;
+            var structure = catalog.Structure(structureId);
             var random = new System.Random(system.seed);
             // The planet count has its own stream, so the rest of generation keeps its rolls.
             var slots = new WorldRecord[new System.Random(system.seed ^ 0x9c0).Next(catalog.minimumPlanetsPerSystem, catalog.maximumPlanetsPerSystem + 1)];
@@ -138,7 +162,9 @@ namespace EcoSphere
                 foreach (var modifier in catalog.proceduralModifiers)
                     // The roll is always taken so locked or placeholder modifiers never shift the rest of generation; only modifiers
                     // with gameplay whose anomaly is unlocked (IsAvailableTo) apply.
-                    if (modifier.proceduralChance>0 && random.NextDouble() < modifier.proceduralChance && modifier.IsAvailableTo(save) && modifier.AllowsSlot(slot, slots.Length) && modifier.AllowsSun(sun)) world.modifiers.Add(modifier.id);
+                    // A structure scales its Often and Rarely modifiers' chances and excludes its Never ones (still only once unlocked).
+                    if (modifier.proceduralChance>0 && random.NextDouble() < modifier.proceduralChance*(structure!=null ? structure.ChanceScale(modifier) : 1) && modifier.IsAvailableTo(save) &&
+                        modifier.AllowsSlot(slot, slots.Length) && modifier.AllowsSun(sun) && (structure==null || structure.Allows(modifier))) world.modifiers.Add(modifier.id);
                 slots[slot] = world;
             }
             // Sun-distance modifiers fill inward from their edge: once a slot in the chain lacks one, no slot past it keeps it.
@@ -152,7 +178,7 @@ namespace EcoSphere
                 }
             }
             foreach(var modifier in catalog.proceduralModifiers)
-                if(modifier.IsAvailableTo(save) && modifier.AllowsSun(sun) && modifier.guaranteedSystem==number && !slots[modifier.guaranteedSlot].modifiers.Contains(modifier.id))
+                if(modifier.IsAvailableTo(save) && modifier.AllowsSun(sun) && (structure==null || structure.Allows(modifier)) && modifier.guaranteedSystem==number && !slots[modifier.guaranteedSlot].modifiers.Contains(modifier.id))
                     slots[modifier.guaranteedSlot].modifiers.Add(modifier.id);
             // At most one naturally occurring sphere in the whole system, after modifiers so it never shifts them.
             NaturalOccurrence.Roll(system, slots, save, SphereCatalog.Current, catalog.naturalOccurrenceChance);

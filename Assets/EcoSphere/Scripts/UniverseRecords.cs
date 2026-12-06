@@ -34,6 +34,8 @@ namespace EcoSphere
         // The path taken from the previous system's sun on the Galaxy map: -1 left, 0 straight, +1 right (see
         // WorldGeneration.Candidates). Saves from before branching have none and read as straight, so they show as one line.
         public int turn;
+        // A structure around the star (WorldCatalog.sunStructures, e.g. a Dyson Sphere); empty for none.
+        public string structureId;
         public bool IsComplete=>worlds.Count>0 && worlds.TrueForAll(planet=>planet.IsComplete);
         public List<WorldRecord> worlds = new List<WorldRecord>();
     }

@@ -28,7 +28,7 @@ namespace EcoSphere
 
             var sunRect = NewRect("Sun", rect, Vector2.one * settings.sunSize);
             var image = sunRect.gameObject.AddComponent<Image>(); image.preserveAspect = true;
-            sunRect.gameObject.AddComponent<SunView>().Show(sun, catalog.SunMaterial(sun));
+            sunRect.gameObject.AddComponent<SunView>().Show(sun, catalog.SunMaterial(sun), catalog.Structure(system));
 
             // The round hit area is its own child: a raycast filter also filters every child below it, which would hide
             // the info button beside the sun.
@@ -44,7 +44,7 @@ namespace EcoSphere
             var icon = info.gameObject.AddComponent<Image>(); icon.sprite = settings.infoIcon; icon.preserveAspect = true;
             node.InfoButton = info.gameObject.AddComponent<Button>();
             ButtonClickSound.Attach(node.InfoButton);
-            node.InfoButton.onClick.AddListener(() => SunInfoPopup.Open(node.Sun));
+            node.InfoButton.onClick.AddListener(() => SunInfoPopup.Open(node.Sun, catalog.Structure(system)));
 
             node.Label = NewRect("Name", rect, new Vector2(320, 40)).gameObject.AddComponent<TextMeshProUGUI>();
             node.Label.rectTransform.anchoredPosition = new Vector2(0, -settings.sunSize * .62f);

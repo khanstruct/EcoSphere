@@ -62,3 +62,30 @@ Sun types, appearances and materials are already data (see above), so this shoul
 ## Validation
 
 Checked in Play mode on the System scene: the Yellow Star renders through `SunView` with the animated material, its surface and corona visibly change over five seconds, and a blue appearance applied through the same path renders correctly (`Logs/Sun-compare.png`, `Logs/Sun-yellow-blue.png`, `Logs/Sun-final.png`). Not yet checked: mobile performance, and the portrait System layout (only a wide Game view was captured). Flares are not implemented.
+
+## Dyson Sphere
+
+A Dyson Sphere is a **structure** around a star (`SunStructureDefinition`, listed on `WorldCatalog.sunStructures`), not a sun type. A system keeps its random star colour and records the structure as `SystemRecord.structureId`.
+
+**Generation:**
+- `WorldGeneration.ChooseStructure` rolls after the star colour, on its own random stream, so it never reshuffles the rest of generation.
+- Only real stars (`isStar`) can have one, from System 2 on, once the Dyson Sphere anomaly (UFO + Sunlight) is owned.
+- 20% of star systems get one (black holes take their share first, so about 16% of all systems).
+- At most two of the three Galaxy paths can be Dyson systems.
+
+**Rules** (`DysonTools` seeds them):
+- **Yields:** Civilization and Technology ×1.25, Sunlight ×0.75. The level's `ElementLedger` applies `YieldScale`, which also raises or lowers the score.
+- **Never:** Close to the Sun, Far From the Sun and Eclipse.
+- **Often:** these modifiers get ×2 chance (`info.often`), but still only once each is unlocked. Limited Shots, Defense Grid and Smog join the list as they're built.
+- **Popup:** the sun info popup shows "Dyson Sphere, around a <star>" with its flavour, trait and modifier rules.
+
+**Look** (`SunBandStyle`):
+- **Bands:** three belts at different tilts, sizes and speeds, one turning the other way. Each orbit is a flat ellipse strip (`SunBandGeometry`): its back half draws behind the star and its front half in front.
+- **Textures:** `Art/Suns/dyson-band-albedo-v1.png` tiles along each belt and scrolls to turn it. The lights in `dyson-band-emission-mask-v1.png` glow in the star's corona colour.
+- **UI (System screen, Galaxy map):** `SunBands` and `SunBandGraphic`, drawn with `EcoSphere/UI/Sun Band`.
+- **Level sun:** meshes drawn with `EcoSphere/Sun Band`. The orbits are scaled by `levelRadiusScale` so they hug that very large sun.
+- **Disc size:** the star's disc size comes from the animated sun material's `_DiscRadius`.
+
+**Checks:**
+- **`DysonTools.Validate`:** about 20% of systems over 300, around many star colours, never all three paths, never a Never modifier, none before the anomaly, and the ledger's yield scale.
+- **`DysonSmokeTools.Smoke -dysonSmoke`:** System 2 as a Dyson Sphere around a red star. It checks three bands, back halves behind and front halves in front, lit in the star's corona colour; the popup; and a level with its sun bands and yield rules. Renders: `Logs/Dyson-system.png`, `Logs/Dyson-level.png`.

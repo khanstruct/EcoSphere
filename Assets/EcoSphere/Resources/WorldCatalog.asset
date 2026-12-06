@@ -224,6 +224,55 @@ MonoBehaviour:
       often: []
       rarely: []
       never: []
+  sunStructures:
+  - id: dyson-sphere
+    displayName: Dyson Sphere
+    unlockedBy: {fileID: 11400000, guid: c9af1ffaf1c8f1840b432319e9446bf0, type: 2}
+    systemChance: 0.2
+    minimumSystem: 2
+    info:
+      flavor: Someone has already built around this star.
+      always: Civilization and Technology yield more; Sunlight yields less.
+      often: []
+      rarely: []
+      never:
+      - {fileID: 11400000, guid: d852c3dfe8e39ae458a3af4ab6d09179, type: 2}
+      - {fileID: 11400000, guid: e3973a45fd861844d981d6abee7ff0ab, type: 2}
+      - {fileID: 11400000, guid: bb53451c70110ac49a5d5b73e52989ef, type: 2}
+    oftenChanceScale: 2
+    rarelyChanceScale: 0.5
+    yields:
+    - element: 53
+      scale: 1.25
+    - element: 49
+      scale: 1.25
+    - element: 1
+      scale: 0.75
+    bands:
+      albedo: {fileID: 2800000, guid: 4328781d996010341bc73d4e86e248e1, type: 3}
+      emissionMask: {fileID: 2800000, guid: b832d8a706c1cc84c88c259a7b5bfe7b, type: 3}
+      shader: {fileID: 4800000, guid: 0867f9b91cdf7f14fa581b0dc81ef282, type: 3}
+      uiShader: {fileID: 4800000, guid: 3178a53764520d64685247342f24cbcf, type: 3}
+      levelRadiusScale: 0.82
+      glowStrength: 2.4
+      backShade: 0.6
+      segments: 64
+      orbits:
+      - radius: 1.3
+        elevation: 30
+        tilt: 18
+        width: 0.18
+        speed: 0.018
+      - radius: 1.45
+        elevation: 40
+        tilt: -34
+        width: 0.16
+        speed: -0.024
+      - radius: 1.6
+        elevation: 22
+        tilt: 68
+        width: 0.15
+        speed: 0.012
   animatedSunMaterial: {fileID: 2100000, guid: 42be39d41d56e51438e635123d579663, type: 2}
   levelSunTopBelowCannon: 3.2
   levelSunRadius: 7.5

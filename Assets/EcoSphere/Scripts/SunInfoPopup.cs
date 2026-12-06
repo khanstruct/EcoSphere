@@ -27,14 +27,17 @@ namespace EcoSphere
         RectTransform root, box, content;
         GalaxySettings settings;
 
-        public static SunInfoPopup Open(SunTypeDefinition sun)
+        public SunStructureDefinition Structure { get; private set; }
+        // A structure around the star (a Dyson Sphere) takes over the popup: its name over the star's, its own flavor, trait and
+        // modifier rules, plus whatever the star itself never allows.
+        public static SunInfoPopup Open(SunTypeDefinition sun, SunStructureDefinition structure = null)
         {
             if (!Current)
             {
                 Current = new GameObject("Sun info popup", typeof(Canvas), typeof(GraphicRaycaster)).AddComponent<SunInfoPopup>();
                 Current.Build();
             }
-            Current.Show(sun);
+            Current.Show(sun, structure);
             return Current;
         }
 
@@ -64,19 +67,23 @@ namespace EcoSphere
             CloseButton = button.GetComponent<Button>(); CloseButton.onClick.AddListener(Close);
         }
 
-        void Show(SunTypeDefinition sun)
+        void Show(SunTypeDefinition sun, SunStructureDefinition structure)
         {
-            Sun = sun; sections.Clear(); modifierIds.Clear();
+            Sun = sun; Structure = structure; sections.Clear(); modifierIds.Clear();
             foreach (Transform child in content) Destroy(child.gameObject);
             content.DetachChildren();
-            Text(sun.displayName, 40, FontStyles.Normal, TextAlignmentOptions.Center, new Color(1, .9f, .62f));
-            Flavor = sun.info.flavor;
-            if (!string.IsNullOrWhiteSpace(sun.info.flavor)) Text(sun.info.flavor, 25, FontStyles.Italic, TextAlignmentOptions.Center, new Color(.86f, .88f, .95f));
+            var info = structure != null ? structure.info : sun.info;
+            Text(structure != null ? structure.displayName : sun.displayName, 40, FontStyles.Normal, TextAlignmentOptions.Center, new Color(1, .9f, .62f));
+            if (structure != null) Text("around a " + sun.displayName, 24, FontStyles.Normal, TextAlignmentOptions.Center, new Color(.86f, .88f, .95f));
+            Flavor = info.flavor;
+            if (!string.IsNullOrWhiteSpace(info.flavor)) Text(info.flavor, 25, FontStyles.Italic, TextAlignmentOptions.Center, new Color(.86f, .88f, .95f));
             // Certainties first, then tendencies.
-            if (!string.IsNullOrWhiteSpace(sun.info.always)) { Heading(settings.alwaysHeading); Text(sun.info.always, 26, FontStyles.Normal, TextAlignmentOptions.Left, Color.white); }
-            Modifiers(settings.neverHeading, sun.NeverModifiers(WorldCatalog.Current));
-            Modifiers(settings.oftenHeading, sun.info.often);
-            Modifiers(settings.rarelyHeading, sun.info.rarely);
+            if (!string.IsNullOrWhiteSpace(info.always)) { Heading(settings.alwaysHeading); Text(info.always, 26, FontStyles.Normal, TextAlignmentOptions.Left, Color.white); }
+            var never = sun.NeverModifiers(WorldCatalog.Current);
+            if (structure != null) foreach (var modifier in structure.info.never) if (modifier && modifier.HasGameplay && !never.Contains(modifier)) never.Add(modifier);
+            Modifiers(settings.neverHeading, never);
+            Modifiers(settings.oftenHeading, info.often);
+            Modifiers(settings.rarelyHeading, info.rarely);
             gameObject.SetActive(true);
             Layout();
         }

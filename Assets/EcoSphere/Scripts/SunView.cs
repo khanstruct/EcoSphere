@@ -10,11 +10,16 @@ namespace EcoSphere
     {
         Material instance;
         public SunTypeDefinition Current { get; private set; }
+        // A structure built around the star (a Dyson Sphere), drawn as bands by SunBands; null for none.
+        public SunStructureDefinition Structure { get; private set; }
 
-        public void Show(SunTypeDefinition sun, Material template)
+        public void Show(SunTypeDefinition sun, Material template, SunStructureDefinition structure = null)
         {
             if (sun == null) return;
-            Current = sun;
+            Current = sun; Structure = structure;
+            var bands = GetComponent<SunBands>();
+            if (structure != null) { if (!bands) bands = gameObject.AddComponent<SunBands>(); bands.Show(structure, sun); }
+            else if (bands) Destroy(bands);
             var image = GetComponent<Image>();
             if (sun.sprite) image.sprite = sun.sprite;
             // Scaling keeps the layout's slot size; a scaled-up sun may overlap planets, so it never takes clicks.

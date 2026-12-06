@@ -96,7 +96,7 @@ namespace EcoSphere
             foreach (var button in new[] { SunTapTarget, SunInfoButton })
             {
                 ButtonClickSound.Attach(button);
-                button.onClick.AddListener(() => { if (!(Dialog && Dialog.IsOpen) && SunRect.GetComponent<SunView>()) SunInfoPopup.Open(SunRect.GetComponent<SunView>().Current); });
+                button.onClick.AddListener(() => { if (!(Dialog && Dialog.IsOpen) && SunRect.GetComponent<SunView>()) SunInfoPopup.Open(SunRect.GetComponent<SunView>().Current, SunRect.GetComponent<SunView>().Structure); });
             }
         }
 
@@ -212,7 +212,7 @@ namespace EcoSphere
                     {
                         var view=image.GetComponent<SunView>();
                         if(!view)view=image.gameObject.AddComponent<SunView>();
-                        view.Show(sun,WorldCatalog.Current.SunMaterial(sun));
+                        view.Show(sun,WorldCatalog.Current.SunMaterial(sun),WorldCatalog.Current.Structure(generated));
                     }
             VisiblePlanets = Mathf.Min(planets.Length, generated.worlds.Count);
             var layout = GetComponent<SystemResponsiveLayout>(); if (layout) layout.Apply();
