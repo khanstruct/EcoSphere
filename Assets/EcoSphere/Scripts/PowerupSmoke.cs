@@ -81,6 +81,10 @@ namespace EcoSphere
             var prep=FindAnyObjectByType<LevelPrepView>();prep.DismissSetupTutorialForSmoke();
             yield return new WaitForSeconds(.3f);
             Expect(prep.PowerupSlotFrames.Count==GameServices.Profile.PowerupSlots(),"setup shows one power-up slot per owned slot");
+            // Each sphere tile shows its recipe circles (DEV: all filled).
+            foreach(var circles in FindObjectsByType<RecipeCircles>(FindObjectsInactive.Include,FindObjectsSortMode.None))
+                Expect(circles.GoldCircles.Count>=1 && circles.RedCircle && circles.FilledGold==circles.GoldCircles.Count && circles.RedCircle.Filled,"setup tiles show every circle filled in DEV");
+            Expect(FindObjectsByType<RecipeCircles>(FindObjectsInactive.Include,FindObjectsSortMode.None).Length>0,"setup tiles show recipe circles");
         }
         static IEnumerator Click(LevelPrepView prep,Transform target,string label)=>PointerTestInput.ClickUI(prep.PrepCamera,target,label);
         // Assigns through the setup UI with real clicks: open the slot's picker, choose the option.
@@ -142,6 +146,12 @@ namespace EcoSphere
             {
                 settings.devModeEnabled=false;profile.Active.unlockedUpgrades.Clear();
                 Expect(profile.PowerupSlots()==1,"outside DEV a new player has one slot");
+                // Storage: one slot per sphere with all its recipes found; a power-up earned with storage full is lost.
+                profile.Active.powerups.Clear();
+                int storage=profile.PowerupStorage;var laserPowerup=PowerupCatalog.Current.Get("laser");
+                for(int i=0;i<storage;i++)Expect(profile.GrantPowerup(laserPowerup),"storage takes up to "+storage);
+                Expect(!profile.GrantPowerup(laserPowerup) && profile.Powerups.Count==storage,"a power-up earned with storage full is lost");
+                profile.Active.powerups.Clear();
                 var totals=new double[ElementComposition.Capacity];totals[(int)ElementId.Tools]=900;totals[(int)ElementId.Fire]=100;
                 var result=GameServices.Progress.Complete(3,1,-.02f,0,null,totals);
                 Expect(result.anomalies.Contains(tools.id) && profile.Active.unlockedUpgrades.Contains(tools.id) && profile.PowerupSlots()==2,"a Tools-majority world discovers the slot upgrade and adds a slot");
@@ -168,12 +178,53 @@ namespace EcoSphere
             yield return PointerTestInput.ClickUI(results.View,results.AnomalyButton.transform,"the upgrade's Continue");
             yield return new WaitForSecondsRealtime(.5f);
             Expect(results.Settled && results.ContinueButton.interactable,"dismissing the upgrade unlocks Continue");
-            Debug.Log("ECOSPHERE_POWERUP_PASSED: earned power-ups go to storage (any number); setup assigns them to slots by real clicks; firing spends one, unused stay stored; Tools + Tools adds a slot once, announced as an upgrade on Results");
+
+            // 4. Recipe circles: Mud + Lightning discovers Life (its first circle); later Mud + Spirit is a new recipe for owned
+            // Life, announced on Results as "New Recipe Found" with its second circle filling.
+            var life=SphereCatalog.Current.Get(SphereIds.Life);
+            try
+            {
+                settings.devModeEnabled=false;
+                profile.Active.unlockedSpheres.Remove(SphereIds.Life);profile.Active.foundRecipes.Clear();
+                var totals=new double[ElementComposition.Capacity];totals[(int)ElementId.Mud]=600;totals[(int)ElementId.Lightning]=600;
+                var first=GameServices.Progress.Complete(3,3,-.02f,0,null,totals);
+                Expect(first.discoveryDetails.Exists(d=>d.sphereId==SphereIds.Life && d.kind==DiscoveryKind.Recipe) && RecipeProgress.GoldFilled(profile.Active,life)==1,"Mud + Lightning discovers Life and fills one circle");
+                totals=new double[ElementComposition.Capacity];totals[(int)ElementId.Mud]=600;totals[(int)ElementId.Spirit]=600;
+                var second=GameServices.Progress.Complete(3,0,-.02f,0,null,totals);
+                Expect(second.discoveryDetails.Exists(d=>d.sphereId==SphereIds.Life && d.kind==DiscoveryKind.NewRecipe) && RecipeProgress.GoldFilled(profile.Active,life)==2,
+                    "Mud + Spirit is a new recipe for owned Life and fills its second circle");
+            }
+            finally{settings.devModeEnabled=previousDev;}
+            SceneManager.LoadScene("Results");yield return new WaitForSecondsRealtime(.6f);
+            results=FindAnyObjectByType<ResultsView>();
+            deadline=Time.realtimeSinceStartup+40;
+            while(results.RevealPhase!=DiscoveryRevealPhase.Ready && Time.realtimeSinceStartup<deadline)yield return null;
+            settings.devModeEnabled=false;
+            try
+            {
+                Expect(GameObject.Find("Discovery title").GetComponent<TMPro.TMP_Text>().text=="New Recipe Found" && results.RevealCircles.gameObject.activeSelf &&
+                    results.RevealCircles.GoldCircles.Count==RecipeProgress.GoldCircles(life) && results.RevealCircles.FilledGold==2,"Results shows New Recipe Found with Life's circles filling to 2");
+                Expect(results.RevealCircles.Flares>=1,"the newly filled circle flares");
+                Expect(results.LastAnnouncement==GameAudioSettings.Current.newRecipe && results.LastAnnouncement.name=="new-recipe","New Recipe Found announces with the new-recipe voice");
+            }
+            finally{settings.devModeEnabled=previousDev;}
+            CaptureResults(results,"Recipe-circles-results.png");
+            Debug.Log("ECOSPHERE_POWERUP_PASSED: recipe circles on setup tiles and Results (New Recipe Found); storage capped by completed spheres, extras lost; setup assigns them to slots by real clicks; firing spends one, unused stay stored; Tools + Tools adds a slot once, announced as an upgrade on Results");
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.Exit(0);
 #endif
         }
 
+        static void CaptureResults(ResultsView results,string file)
+        {
+            var camera=results.View;var target=new RenderTexture(900,1600,24);var previous=camera.targetTexture;camera.targetTexture=target;results.Reflow();
+            Canvas.ForceUpdateCanvases();
+            foreach(var preview in FindObjectsByType<SpherePreview>(FindObjectsSortMode.None))if(preview.PreviewCamera)preview.PreviewCamera.Render();
+            camera.Render();var old=RenderTexture.active;RenderTexture.active=target;
+            var pixels=new Texture2D(900,1600,TextureFormat.RGB24,false);pixels.ReadPixels(new Rect(0,0,900,1600),0,0);pixels.Apply();RenderTexture.active=old;
+            System.IO.File.WriteAllBytes(System.IO.Path.Combine(Application.dataPath,"../Logs/"+file),pixels.EncodeToPNG());
+            camera.targetTexture=previous;results.Reflow();target.Release();Destroy(target);Destroy(pixels);
+        }
         static void CapturePrep(LevelPrepView prep,string file)
         {
             var camera=prep.PrepCamera;var target=new RenderTexture(900,1600,24);var previous=camera.targetTexture;camera.targetTexture=target;prep.Reflow();

@@ -117,8 +117,16 @@ namespace EcoSphere
             if (elements != null && record.rules.recipeDiscoveries)
             {
                 var standings = new ElementStandings(); standings.Update(elements,leaderOrder,channelCount);
+                // Every qualifying recipe is recorded (it fills a recipe circle). One that unlocks its sphere is a discovery; a new
+                // recipe for a sphere already owned is announced as one too (once per sphere per world).
                 foreach (var recipe in SphereCatalog.Current.recipeBook.recipes)
-                    if (ElementRecipeBook.Qualifies(recipe,standings)) Discover(new DiscoveryRecord{sphereId=recipe.output.id,kind=DiscoveryKind.Recipe,first=recipe.first,second=recipe.second});
+                {
+                    if (!recipe.output || !ElementRecipeBook.Qualifies(recipe,standings)) continue;
+                    bool owned = GameServices.Profile.OwnsSphere(recipe.output.id), found = GameServices.Profile.RecordRecipe(recipe);
+                    var discovery = new DiscoveryRecord{sphereId=recipe.output.id,kind=owned ? DiscoveryKind.NewRecipe : DiscoveryKind.Recipe,first=recipe.first,second=recipe.second};
+                    if (!owned) Discover(discovery);
+                    else if (found && !Pending.discoveries.Contains(discovery.sphereId)) { Pending.discoveries.Add(discovery.sphereId); Pending.discoveryDetails.Add(discovery); }
+                }
                 // Pair unlocks (anomalies and upgrades) use the same pair rule; each kind owns its ownership rule (DEV owns them all,
                 // so nothing is rediscovered).
                 foreach (var unlock in PairUnlocks.All)

@@ -52,6 +52,8 @@ namespace EcoSphere.Editor
                 }
                 if (!catalog.slotUpgrades.Contains(upgrade)) { catalog.slotUpgrades.Add(upgrade); EditorUtility.SetDirty(catalog); }
             }
+            var audio = GameAudioSettings.Current;
+            if (!audio.newRecipe) { audio.newRecipe = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/EcoSphere/Audio/Voice/new-recipe.mp3"); EditorUtility.SetDirty(audio); }
             AssetDatabase.SaveAssets();
         }
 
@@ -64,6 +66,7 @@ namespace EcoSphere.Editor
                 catalog.slotUpgrades.Exists(u => u.first == ElementId.Technology && u.second == ElementId.Technology) && catalog.slotUpgrades.TrueForAll(u => u.powerupSlots == 1),
                 "Tools + Tools and Technology + Technology each add one slot");
             PairUnlocks.Validate();
+            Expect(GameAudioSettings.Current.newRecipe && GameAudioSettings.Current.newRecipe.name == "new-recipe", "New Recipe Found plays the new-recipe voice");
             // Slots follow owned upgrades, in any order (outside DEV); DEV owns every upgrade.
             var settings = Resources.Load<DevelopmentSettings>("DevelopmentSettings"); bool dev = settings.devModeEnabled;
             try
@@ -76,8 +79,24 @@ namespace EcoSphere.Editor
                 player.unlockedUpgrades.Add(catalog.slotUpgrades[0].id);
                 Expect(ProfileService.PowerupSlots(player) == 3, "both give three");
                 settings.devModeEnabled = true;
+                // Recipe circles and storage (outside DEV): Fire and Void start complete, so a new player stores 2.
+                settings.devModeEnabled = false;
+                var spheres = SphereCatalog.Current; var fire = spheres.Get(SphereIds.Fire); var sunlight = spheres.Get(SphereIds.Sunlight);
+                var fresh = new PlayerProfile();
+                Expect(RecipeProgress.GoldCircles(fire) == 1 && RecipeProgress.GoldFilled(fresh, fire) == 1 && RecipeProgress.StorageSlots(fresh) == 2, "Fire and Void start complete: 2 storage slots");
+                Expect(RecipeProgress.GoldFilled(fresh, sunlight) == 0 && !RecipeProgress.RedFilled(fresh, fire), "nothing else is filled to start; Fire still feeds undiscovered recipes");
+                fresh.unlockedSpheres.Add(SphereIds.Sunlight);
+                Expect(RecipeProgress.StorageSlots(fresh) == 2, "owning Sunlight through nature fills no circle");
+                foreach (var recipe in RecipeProgress.RecipesFor(sunlight)) fresh.foundRecipes.Add(RecipeProgress.Key(recipe));
+                Expect(RecipeProgress.AllRecipesFound(fresh, sunlight) && RecipeProgress.StorageSlots(fresh) == 3, "finding all of Sunlight's recipes adds a storage slot");
+                Expect(RecipeProgress.RedFilled(fresh, spheres.Get(SphereIds.Blizzard)), "a booster (no element of its own) has its red circle filled");
                 // -noDevMode forces DEV off whatever the setting says; only check DEV's slots when DEV is really on.
-                if (DevelopmentMode.Enabled) Expect(ProfileService.PowerupSlots(new PlayerProfile()) == 3, "DEV owns every slot upgrade");
+                if (DevelopmentMode.Enabled)
+                {
+                    Expect(ProfileService.PowerupSlots(new PlayerProfile()) == 3, "DEV owns every slot upgrade");
+                    int all = 0; foreach (var sphere in SphereCatalog.Current.spheres) if (sphere && sphere.AmmoEligible) all++;
+                    Expect(RecipeProgress.StorageSlots(new PlayerProfile()) == all && RecipeProgress.RedFilled(new PlayerProfile(), fire), "DEV fills every circle (one storage slot per sphere)");
+                }
             }
             finally { settings.devModeEnabled = dev; }
             Expect(catalog.emptySlot.texture.name == "powerup-slot-v1" && catalog.fullSlot.texture.name == "powerup-slot-green-v1" &&

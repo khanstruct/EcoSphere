@@ -35,6 +35,7 @@ namespace EcoSphere
             save.unlockedAnomalies=save.unlockedAnomalies ?? new List<string>();   // saves from before anomalies
             save.powerups=save.powerups ?? new List<string>();   // saves from before power-ups
             save.unlockedUpgrades=save.unlockedUpgrades ?? new List<string>();   // saves from before upgrades
+            save.foundRecipes=save.foundRecipes ?? new List<string>();   // saves from before recipe circles
             save.candidates=save.candidates ?? new List<SystemRecord>();   // saves from before the Galaxy map
             if(save.version==1)
             {

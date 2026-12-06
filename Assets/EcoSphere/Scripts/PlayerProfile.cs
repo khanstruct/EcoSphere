@@ -19,7 +19,9 @@ namespace EcoSphere
         public List<string> unlockedAnomalies=new List<string>();
         // UpgradeDefinition ids (e.g. extra power-up slots) this profile has discovered.
         public List<string> unlockedUpgrades=new List<string>();
-        // Stored power-up ids, oldest first, as many as earned; setup assigns some to the level's slots, and only a fired one is spent.
+        // Recipes this profile has found (RecipeProgress.Key of their element pair): they fill the output sphere's gold circles.
+        public List<string> foundRecipes=new List<string>();
+        // Stored power-up ids, oldest first, up to RecipeProgress.StorageSlots; setup assigns some to the level's slots, and only a fired one is spent.
         public List<string> powerups=new List<string>();
         public List<string> placedPredefinedWorlds=new List<string>();
         public bool systemIntroductionSeen;

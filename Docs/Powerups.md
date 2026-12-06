@@ -1,6 +1,6 @@
 # Power-ups
 
-Power-ups are **stored** on the profile (`PlayerProfile.powerups`) in any number, so they carry over from level to level and system to system. A level has **slots** to the left of the cannon, level with the ammo chamber row. In setup, the player assigns stored power-ups to those slots for that level.
+Power-ups are **stored** on the profile (`PlayerProfile.powerups`), so they carry over from level to level and system to system. Storage holds one power-up per owned sphere whose recipe circles are all filled (see *Recipe circles*). Fire and Void start complete, so a new player stores 2. A power-up earned with storage full is lost. A level has **slots** to the left of the cannon, level with the ammo chamber row. In setup, the player assigns stored power-ups to those slots for that level.
 
 ## Slots
 
@@ -12,7 +12,7 @@ Power-ups are **stored** on the profile (`PlayerProfile.powerups`) in any number
 
 ## Setup
 
-Setup's **Chosen Spheres** panel has a **Power-ups** row under the sphere slots, with one frame per owned slot (`LevelPrepPowerups`).
+Setup's **Chosen Spheres** panel has a **Power-ups** row along its bottom, with one frame per owned slot (`LevelPrepPowerups`). On wide screens the heading sits beside the frames on one line; on narrow ones it sits above them. The chosen-sphere slots fill the rest of the panel, in whichever grid makes them largest.
 - **Assigning:** clicking a slot opens a picker. It lists each stored power-up with how many are still free to assign (stored, minus any assigned to other slots), plus **Empty slot** and **Cancel**. With nothing stored it says so.
 - **Begin:** hands the assignment to the level (`GameSession.PrepareLoadout`). A retry keeps the same assignment.
 - **Nothing is spent by assigning.**
@@ -26,9 +26,24 @@ Setup's **Chosen Spheres** panel has a **Power-ups** row under the sphere slots,
 
 ## Earning them
 
-Earned power-ups always go to **storage**, never into the current level's slots.
+Earned power-ups always go to **storage**, never into the current level's slots. When storage is full they're lost.
 - **Voiced matches and breakaways:** after a shot resolves, the voiced sphere type that scored most (`LevelAudio.TopVoicedSphere`, the same rule as the voice) awards its power-up, `SphereDefinition.powerup`. When several types qualify (the Ecosphere voice), the top-scoring one decides. A sphere with no power-up assigned awards nothing.
 - **Alien breakaways:** when enough aliens break away to play "Xenosphere", the infestation's `breakawayPowerup` is awarded: the **Laser**.
+
+## Recipe circles
+
+Every sphere shows a column of small **gold** circles down its left side, one per recipe that makes it, and one **red** circle below them. They line up with the sphere itself, not the box around it: the first gold circle is level with the top of the sphere and the red circle with its bottom (`SpherePreview.SphereFraction` gives the globe's share of its preview). A circle that fills while shown (on Results) flares: white and 1.4× its size for half a second, then easing back to size and fading to gold or red.
+
+- **Gold:** a recipe fills its circle once it's found (`PlayerProfile.foundRecipes`).
+  - Discovering a sphere by recipe fills one.
+  - Finding another recipe for a sphere already owned fills another. Results announces it as **New Recipe Found** (`DiscoveryKind.NewRecipe`) with the element-combination reveal and the `new-recipe` voice (`GameAudioSettings.newRecipe`), and the circle fills beside the sphere.
+  - A natural discovery gives the sphere but fills nothing.
+  - A starting sphere with no recipes (Fire, Void) shows one circle, already filled.
+- **Red:** fills once every recipe and pair unlock (anomaly, upgrade) that uses the sphere's own element as an ingredient is found, so the sphere has nothing left to give. Boosters with no element of their own (Blizzard, Algae, Obsidian) start with it filled.
+- **Storage:** one slot per owned sphere with all its gold circles filled (`RecipeProgress.StorageSlots`).
+- **DEV** fills every circle, so it has one storage slot per sphere.
+
+`RecipeProgress` is the one rule. `RecipeCircles` draws the column beside the sphere on setup tiles and beside the revealed sphere on Results; the Collection scene will use it too.
 
 ## Upgrades
 
@@ -55,7 +70,11 @@ An `UpgradeDefinition` is a **pair unlock**, like an anomaly (`PairUnlockDefinit
   - the pair-unlock rules (`PairUnlocks.Validate`);
   - the red and green frames, the Laser loading the Laser sphere, and the alien breakaway awarding it;
   - every assigned power-up is in the catalog, and the top voiced sphere decides.
+- **`PowerupTools.Validate`** also checks the circles: Fire and Void start complete (2 storage), a natural discovery fills nothing, finding all of Sunlight's recipes adds a slot, a booster's red circle is filled, and DEV fills everything.
 - **`PowerupTools.Smoke -powerupSmoke`** uses real clicks throughout:
+  - setup tiles show recipe circles (all filled in DEV);
+  - outside DEV, storage takes exactly its slots and the next earned power-up is lost;
+  - Mud + Lightning discovers Life (one circle), then Mud + Spirit shows **New Recipe Found** on Results with Life's second circle filled (`Logs/Recipe-circles-results.png`);
   - with nothing stored, the setup picker says so, and Cancel leaves the slot empty;
   - a real Fire match frees two infested spheres, and Xenosphere stores a Laser while the level's slots stay empty;
   - storage holds any number;

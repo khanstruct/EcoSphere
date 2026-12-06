@@ -118,10 +118,22 @@ namespace EcoSphere
             return Mathf.Min(slots,catalog.maximumSlots);
         }
         public int PowerupSlots()=>PowerupSlots(Active);
-        // Stored power-ups: any number, kept between levels and systems.
+        // Stored power-ups, kept between levels and systems, up to the storage slots (RecipeProgress.StorageSlots).
         public IReadOnlyList<string> Powerups=>Active.powerups;
+        public int PowerupStorage=>RecipeProgress.StorageSlots(Active);
         public int PowerupCount(string id){int count=0;foreach(var held in Active.powerups)if(held==id)count++;return count;}
-        public void GrantPowerup(PowerupDefinition powerup){if(!powerup)return;Active.powerups.Add(powerup.id);Save();}
+        // Stores an earned power-up; false (and the power-up is lost) when storage is full.
+        public bool GrantPowerup(PowerupDefinition powerup)
+        {
+            if(!powerup || Active.powerups.Count>=PowerupStorage)return false;
+            Active.powerups.Add(powerup.id);Save();return true;
+        }
+        // Records a found recipe; true only the first time (never in DEV, which has every recipe).
+        internal bool RecordRecipe(ElementRecipe recipe)
+        {
+            if(RecipeProgress.Found(Active,recipe))return false;
+            Active.foundRecipes.Add(RecipeProgress.Key(recipe));return true;
+        }
         // Spends one stored power-up of this id (when it is fired); false when none is stored.
         public bool SpendPowerup(string id)
         {

@@ -157,6 +157,27 @@ namespace EcoSphere
         {
             if(layoutCanvas&&(previousScreen!=new Vector2(Screen.width,Screen.height)||previousSafe!=Screen.safeArea))Reflow();
         }
+        // The chosen-sphere slots fill the loadout panel between its heading and the power-up row, in whichever grid
+        // (1 column up to one per sphere) makes them largest.
+        void LayoutChosenSlots(float width,float top,float bottom)
+        {
+            float height=Mathf.Max(30,top-bottom),best=0; int bestCols=1;
+            for(int cols=1;cols<=Mathf.Max(1,RequiredSpheres);cols++)
+            {
+                int rows=Mathf.CeilToInt(RequiredSpheres/(float)cols);
+                float size=Mathf.Min(MaxChosenSlot,width/cols-14,height/rows-14);
+                if(size>best+.5f){best=size;bestCols=cols;}
+            }
+            int columns=bestCols,lines=Mathf.CeilToInt(RequiredSpheres/(float)columns);
+            float cellX=width/columns,cellY=height/lines,size2=Mathf.Max(16,best),middle=(top+bottom)*.5f;
+            for(int i=0;i<slots.Count;i++)
+            {
+                ScreenLayout.Place(slots[i],Vector2.one*size2,new Vector2((i%columns-(columns-1)*.5f)*cellX,middle+((lines-1)*.5f-i/columns)*cellY));
+                var preview=slots[i].Find("Selected sphere") as RectTransform;
+                if(preview)preview.sizeDelta=slots[i].sizeDelta-Vector2.one*10;
+            }
+        }
+        const float MaxChosenSlot=150;
         public void Reflow()
         {
             previousScreen=new Vector2(Screen.width,Screen.height); previousSafe=Screen.safeArea;
@@ -176,7 +197,7 @@ namespace EcoSphere
             float leftWidth=m.width-rightWidth-50;
             float rightX=m.width*.5f-20-rightWidth*.5f,leftX=-m.width*.5f+20+leftWidth*.5f;
             Move("Discovered Spheres",new Vector2(leftWidth,panelHeight),new Vector2(leftX,(top+bottom)*.5f));
-            float loadoutHeight=m.wide?panelHeight*.56f:panelHeight;
+            float loadoutHeight=m.wide?panelHeight*.6f:panelHeight;
             Move("Your Spheres",new Vector2(rightWidth,loadoutHeight),new Vector2(rightX,top-loadoutHeight*.5f));
             float conditionsHeight=m.wide?panelHeight-loadoutHeight-12:270;
             Move("World Conditions",new Vector2(m.wide?rightWidth:m.width-20,conditionsHeight),
@@ -206,20 +227,9 @@ namespace EcoSphere
             In(content,"Collection note",new Vector2(leftWidth-90,80),new Vector2(0,-Mathf.CeilToInt(visibleTileIndices.Count/(float)columns)*275-90));
             In(loadout,"Midnight backing",new Vector2(rightWidth-42,loadoutHeight-42),Vector2.zero);
             In(loadout,"Loadout heading",new Vector2(rightWidth-35,60),new Vector2(0,loadoutHeight*.5f-55));
-            for(int i=0;i<slots.Count;i++)
-            {
-                int cols=m.wide?Mathf.Min(2,RequiredSpheres):1;
-                int rows=Mathf.CeilToInt(RequiredSpheres/(float)cols);
-                float horizontal=(rightWidth-45)/cols;
-                // The bottom band holds the power-up slots, so the sphere slots share the space above it.
-                float vertical=Mathf.Min(180,Mathf.Max(30,loadoutHeight-180-PowerupBand)/rows);
-                float slotSize=Mathf.Max(16,Mathf.Min(140,horizontal-18,vertical*.8f));
-                ScreenLayout.Place(slots[i],Vector2.one*slotSize,new Vector2((i%cols-(cols-1)*.5f)*horizontal,PowerupBand*.5f+(rows-1)*vertical*.5f-(i/cols)*vertical));
-                var preview=slots[i].Find("Selected sphere") as RectTransform;
-                if(preview)preview.sizeDelta=slots[i].sizeDelta-Vector2.one*10;
-            }
             In(loadout,"Selection count",new Vector2(rightWidth-35,m.wide?30:50),new Vector2(0,-loadoutHeight*.5f+(m.wide?46:65)));
-            LayoutPowerupSlots(loadout,rightWidth,loadoutHeight,m.wide);
+            float sphereBottom=LayoutPowerupSlots(loadout,rightWidth,loadoutHeight,m.wide);
+            LayoutChosenSlots(rightWidth-45,loadoutHeight*.5f-95,sphereBottom);
             In(conditions,"Midnight backing",new Vector2((m.wide?rightWidth:m.width-20)-42,conditionsHeight-42),Vector2.zero);
             In(conditions,"Conditions heading",new Vector2((m.wide?rightWidth:m.width)-60,40),new Vector2(0,conditionsHeight*.5f-40));
             float conditionWidth=m.wide?rightWidth:m.width-20;
@@ -269,6 +279,7 @@ namespace EcoSphere
                 ButtonClickSound.Attach(button);
                 button.transition=Selectable.Transition.None;
                 button.onClick.AddListener(()=>ToggleSphere(type));
+                RecipeCircles.Create(preview,14,5,8).Show(GameServices.Profile.Active,definition);   // beside the sphere: gold from its top, red at its bottom
                 var check=Image("Selected check",tile.transform,selectedCheck,new Vector2(56,56),Vector2.zero);
                 check.gameObject.SetActive(false);   // placed in Reflow: just inside the upper-right corner
             }

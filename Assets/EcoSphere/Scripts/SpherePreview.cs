@@ -4,6 +4,9 @@ namespace EcoSphere
 {
     public sealed class SpherePreview : MonoBehaviour
     {
+        // The globe's diameter in a 2-unit-tall view (orthographic size 1): the sphere fills this share of the preview image.
+        public const float GlobeScale = 1.65f;
+        public static float SphereFraction => GlobeScale / 2;
         public SphereDefinition definition;
         public Texture2D surface;
         public Sprite icon;
@@ -49,7 +52,7 @@ namespace EcoSphere
             var sphere = SphereShapes.CreateBody(shape, "Preview body");
             BodyRenderer = sphere.GetComponent<Renderer>();
             sphere.transform.SetParent(stage.transform, false); sphere.layer = layer;
-            globe = sphere.transform; globe.localScale = Vector3.one * 1.65f;
+            globe = sphere.transform; globe.localScale = Vector3.one * GlobeScale;
             globe.localRotation = SphereShapes.Orientation(shape, 0, rotationSpeed, initialRotation);
             material = surfaceMaterial ? new Material(surfaceMaterial) : new Material(Shader.Find(definition && definition.unlit ? "Universal Render Pipeline/Unlit" : "Universal Render Pipeline/Lit"));
             if (surfaceMaterial) { material.SetFloat("_SeaLevel", seaLevel); material.SetFloat("_StoneRuggedness",stoneRuggedness); material.SetFloat("_IceCoverage",iceCoverage); }

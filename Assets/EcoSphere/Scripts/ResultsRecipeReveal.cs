@@ -22,6 +22,10 @@ namespace EcoSphere
         Material flareMaterial;
         Image screenWash;
         TMP_Text revealTitle,revealName,revealDescription;
+        // The revealed sphere's recipe circles beside it: the found recipe's circle fills as the sphere is revealed.
+        internal RecipeCircles RevealCircles { get; private set; }
+        // The voice the last recipe reveal scheduled (for checks).
+        internal AudioClip LastAnnouncement { get; private set; }
         public string RevealedDescription => revealDescription ? revealDescription.text : "";
         AudioSource revealAudio,combineAudio;
         public int CombinePlayCount { get; private set; }
@@ -70,6 +74,10 @@ namespace EcoSphere
             }
             revealName=Text("Revealed element",modal,"",34,new Vector2(700,55),new Vector2(0,-155));
             revealDescription=DescriptionText("Revealed description",modal,"");
+            // Over the revealed sphere (it sits centred on the stage at outputSize): circles beside it, from its top to its bottom.
+            var circleArea=Rect("Recipe circle area",recipeStage,Vector2.one*outputSize,Vector2.zero);
+            RevealCircles=RecipeCircles.Create(circleArea,18,6,12);
+            RevealCircles.gameObject.SetActive(false);
             OkButton=Button("Continue",modal,()=> { if(RevealPhase==DiscoveryRevealPhase.Ready)StartCoroutine(CollectRevealedDiscovery()); });
             OkButton.interactable=false;
             flightLayer=Rect("Discovery animation",overlay,Vector2.zero,Vector2.zero);
@@ -106,27 +114,35 @@ namespace EcoSphere
             var record=CurrentDiscovery; var output=DiscoverySpheres[RevealIndex]; var material=outputMaterials[RevealIndex];
             var graphic=output.GetComponent<RawImage>(); graphic.enabled=false;
             material.SetFloat("_Whiten",0); material.SetFloat("_Glow",0);
-            revealTitle.text=record.kind==DiscoveryKind.Recipe ? "Element Combination" : "Sphere Discovered";
-            if(record.kind==DiscoveryKind.Recipe)
+            revealTitle.text=record.IsRecipe ? "Element Combination" : "Sphere Discovered";
+            // Circles show the progress before this recipe; its circle fills once the sphere is revealed.
+            var revealedSphere=SphereCatalog.Current.Get(record.sphereId);var profile=GameServices.Profile.Active;
+            int gold=RecipeProgress.GoldCircles(revealedSphere),filled=RecipeProgress.GoldFilled(profile,revealedSphere);
+            RevealCircles.gameObject.SetActive(false);
+            RevealCircles.Show(gold,record.IsRecipe ? Mathf.Max(0,filled-1) : filled,RecipeProgress.RedFilled(profile,revealedSphere));
+            if(record.IsRecipe)
             {
                 Ingredient(record.first); Ingredient(record.second);
                 RevealPhase=DiscoveryRevealPhase.Ingredients; ApplyRecipePose();
                 yield return null; // Initialize the 256px preview textures before making them visible.
+                // A new recipe for an owned sphere announces itself with new-recipe; a newly unlocked sphere with the element-discovered voice.
+                var announced=record.kind==DiscoveryKind.NewRecipe && GameAudioSettings.Current.newRecipe ? GameAudioSettings.Current.newRecipe : elementDiscovered;
+                LastAnnouncement=announced;
                 var combination=GameAudioSettings.Current.sphereCombine;
                 if(!combination || combination.length<=0)throw new InvalidOperationException("Missing sphere combination sound");
                 if(combination.loadState==AudioDataLoadState.Unloaded)combination.LoadAudioData();
-                if(elementDiscovered && elementDiscovered.loadState==AudioDataLoadState.Unloaded)elementDiscovered.LoadAudioData();
-                while(combination.loadState==AudioDataLoadState.Loading || (elementDiscovered && elementDiscovered.loadState==AudioDataLoadState.Loading))yield return null;
+                if(announced && announced.loadState==AudioDataLoadState.Unloaded)announced.LoadAudioData();
+                while(combination.loadState==AudioDataLoadState.Loading || (announced && announced.loadState==AudioDataLoadState.Loading))yield return null;
                 if(combination.loadState==AudioDataLoadState.Failed)throw new InvalidOperationException("Could not load sphere combination sound");
                 foreach(var item in ingredients)item.GetComponent<RawImage>().enabled=true;
                 CombineAudioStart=AudioSettings.dspTime+.05;
                 DiscoveryAudioStart=CombineAudioStart+combination.length;
                 combineAudio.clip=combination; combineAudio.PlayScheduled(CombineAudioStart); combineAudio.SetScheduledEndTime(DiscoveryAudioStart); CombinePlayCount++;
-                if(elementDiscovered)
+                if(announced)
                 {
                     // Keep earlier announcement tails intact when the player confirms consecutive discoveries quickly.
                     var announcement=GameServices.Audio.CreateSource(gameObject,"Recipe discovery announcement",AudioChannel.Voice,1,true);
-                    announcement.spatialBlend=0; announcement.ignoreListenerPause=true; announcement.clip=elementDiscovered;
+                    announcement.spatialBlend=0; announcement.ignoreListenerPause=true; announcement.clip=announced;
                     announcement.PlayScheduled(DiscoveryAudioStart);
                 }
                 float weightSum=Mathf.Max(.01f,revealStyle.ingredientHold)+Mathf.Max(.01f,revealStyle.mergeDuration)+Mathf.Max(.01f,revealStyle.volatileDuration)+Mathf.Max(.01f,revealStyle.flashDuration)+Mathf.Max(.01f,revealStyle.revealDuration);
@@ -158,7 +174,7 @@ namespace EcoSphere
                     flareMaterial.SetFloat("_Opacity",.35f*(1-t));
                 });
                 CombinationFinishedAt=AudioSettings.dspTime;
-                if(elementDiscovered)DiscoveryPlayCount++;
+                if(announced)DiscoveryPlayCount++;
             }
             else
             {
@@ -167,7 +183,10 @@ namespace EcoSphere
             }
             material.SetFloat("_Whiten",0); material.SetFloat("_Glow",0); flareMaterial.SetFloat("_Opacity",0);
             var revealed=SphereCatalog.Current.Get(record.sphereId);
-            revealTitle.text="Sphere Discovered"; revealName.text=revealed.displayName; revealDescription.text=revealed.description;
+            revealTitle.text=record.kind==DiscoveryKind.NewRecipe ? "New Recipe Found" : "Sphere Discovered"; revealName.text=revealed.displayName; revealDescription.text=revealed.description;
+            RevealCircles.gameObject.SetActive(true);
+            yield return AnimateReveal(.35f,t=> { });
+            RevealCircles.Show(GameServices.Profile.Active,revealed,true);   // the found recipe's circle flares as it fills
             yield return AnimateReveal(revealStyle.revealHold,t=> { });
             RevealPhase=DiscoveryRevealPhase.Ready; OkButton.interactable=true;
         }

@@ -152,7 +152,7 @@ namespace EcoSphere
         {
             int count = result.DisplayedDiscoveries.Count;
             if (count == 0) return;
-            if(!result.revisiting && result.discoveryDetails.Exists(item=>item.kind==DiscoveryKind.Recipe)) { BuildRecipeDiscoveries(); return; }
+            if(!result.revisiting && result.discoveryDetails.Exists(item=>item.IsRecipe)) { BuildRecipeDiscoveries(); return; }
             overlay = Rect("Discovery overlay", LayoutCanvas.transform, Vector2.zero, Vector2.zero);
             overlay.anchorMin = Vector2.zero; overlay.anchorMax = Vector2.one;
             var shield = overlay.gameObject.AddComponent<Image>(); shield.sprite = fillSprite;

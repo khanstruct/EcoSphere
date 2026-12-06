@@ -20,7 +20,6 @@ namespace EcoSphere
         internal bool PowerupPickerOpen => powerupPicker && powerupPicker.gameObject.activeSelf;
         internal RectTransform PowerupPickerList => pickerList;
         internal Camera PrepCamera => view;
-        const float PowerupBand = 170;   // the loadout panel's space for the power-up heading and slots
 
         void BuildPowerupSlots(Transform loadout)
         {
@@ -130,19 +129,27 @@ namespace EcoSphere
         }
 
         // Places the heading and slot frames in the loadout panel's bottom band (above the selection count).
-        void LayoutPowerupSlots(Transform loadout, float width, float height, bool wide)
+        // The power-up row along the loadout panel's bottom; returns the top of the space it uses so the sphere slots take the rest.
+        // Wide panels put the heading beside the frames on one line to leave the chosen spheres more height; narrow ones stack it above.
+        float LayoutPowerupSlots(Transform loadout, float width, float height, bool wide)
         {
-            float bandBottom = -height * .5f + (wide ? 60 : 95);
+            float bandBottom = -height * .5f + (wide ? 62 : 95);
             int slots = powerupSlotFrames.Count;
-            float size = Mathf.Min(96, (width - 50) / Mathf.Max(1, slots) - 6);
-            ScreenLayout.Place((RectTransform)loadout.Find("Power-up heading"), new Vector2(width - 35, 34), new Vector2(0, bandBottom + size + 30));
+            var heading = (RectTransform)loadout.Find("Power-up heading");
+            float headingWidth = wide ? 140 : width - 35, rowWidth = wide ? width - 60 - headingWidth : width - 50;
+            float size = Mathf.Min(wide ? 70 : 96, rowWidth / Mathf.Max(1, slots) - 6);
+            float rowSpan = slots * (size + 6) - 6;
+            float rowLeft = wide ? -(headingWidth + 12 + rowSpan) * .5f + headingWidth + 12 : -rowSpan * .5f;   // wide: heading and frames centred as one group
+            if (wide) ScreenLayout.Place(heading, new Vector2(headingWidth, 34), new Vector2(rowLeft - 12 - headingWidth * .5f, bandBottom + size * .5f));
+            else ScreenLayout.Place(heading, new Vector2(headingWidth, 34), new Vector2(0, bandBottom + size + 30));
             for (int i = 0; i < slots; i++)
             {
                 var slot = powerupSlotFrames[i].rectTransform;
-                ScreenLayout.Place(slot, Vector2.one * size, new Vector2((i - (slots - 1) * .5f) * (size + 6), bandBottom + size * .5f));
+                ScreenLayout.Place(slot, Vector2.one * size, new Vector2(rowLeft + size * .5f + i * (size + 6), bandBottom + size * .5f));
                 var assigned = slot.Find("Assigned power-up") as RectTransform;
                 if (assigned) assigned.sizeDelta = slot.sizeDelta * .62f;
             }
+            return bandBottom + size + (wide ? 8 : 50);
         }
     }
 }

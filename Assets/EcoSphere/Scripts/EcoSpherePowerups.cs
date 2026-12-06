@@ -119,10 +119,10 @@ namespace EcoSphere
             if (top >= 0) GrantPowerup(Definition(top).powerup);
         }
 
+        // Into storage; lost when storage is full.
         void GrantPowerup(PowerupDefinition powerup)
         {
-            if (!powerup) return;
-            GameServices.Profile.GrantPowerup(powerup); PowerupsAwarded++;
+            if (powerup && GameServices.Profile.GrantPowerup(powerup)) PowerupsAwarded++;
         }
 
     }

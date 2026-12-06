@@ -12,6 +12,7 @@ namespace EcoSphere
         [Tooltip("Voice played when an anomaly is discovered on Results.")] public AudioClip anomalyDetected;
         [Tooltip("Voice played on the System screen after completing a system's last world creates the next system.")] public AudioClip newSystemAvailable;
         [Tooltip("Voice played as a level holding a naturally occurring sphere opens by showing it.")] public AudioClip naturalElement;
+        [Tooltip("Voice played on Results when a new recipe is found for a sphere the player already owns (New Recipe Found).")] public AudioClip newRecipe;
         [Range(0,1),Tooltip("Ammo swap loudness relative to the effects channel. The swap clip is mastered ~10 dB above the cannon shot.")]
         public float ammoSwapVolume=.3f;
         [Min(3),Tooltip("Match size setting the voice threshold. Equivalent earned points from matches/breakaways qualify each sphere type; multiple types use EcoSphere. Independent of recipes.")]
