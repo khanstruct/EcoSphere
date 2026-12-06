@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a7cc54c4b42623d43a6459a93cb6ef37, type: 3}
+  m_Name: chaos
+  m_EditorClassIdentifier: Assembly-CSharp::EcoSphere.ChaosModifierDefinition
+  id: chaos
+  displayName: Chaos
+  description: Chaos grips this world. After every shot, the spheres shuffle into new places. Spheres the shuffle brings together don't match until a shot joins them.
+  icon: {fileID: 21300000, guid: da24ae37a561ecc49b40f176678d7061, type: 3}
+  proceduralChance: 0.15
+  guaranteedSystem: 0
+  guaranteedSlot: 0
+  placement: 0
+  requiresStar: 0
+  placementSlots: 2
+  requiresCluster: 0
+  unlockedBy: {fileID: 11400000, guid: 07ef0e93a9a6f8c47aa77e07d1008d56, type: 2}
+  shotsPerShuffle: 1
+  shuffleSeconds: 0.6
+  shuffleStagger: 0.15
+  arc: 0.5
+  trailColor: {r: 0.78, g: 0.52, b: 1, a: 0.8}
+  shuffleSound: {fileID: 8300000, guid: 736035b820cff694bb6ce0f69dec8b37, type: 3}

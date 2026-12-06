@@ -30,7 +30,7 @@ The planned order of work:
 | Magic (working name) | Level | A candidate a sun's color could apply; details undecided. | Undecided | none yet | Idea |
 | Smog | Level | 6-9 spheres start hidden under churning smog. A shot settling beside a covered sphere clears it; covered spheres still match. A shot that makes no match and clears no smog spreads one cloud to a neighboring sphere. 15% per new world once unlocked. | Smog anomaly: Industry + Industry or Mining + Coal (discovery image `Art/Anomalies/smog-discovery-v1.png`) | `smog-v1` | Built |
 | Starfall | Level | Rows of spheres hang from a ceiling in place of the rotating cluster: 5 rows on screen and 4 waiting. Every 5 shots a waiting row falls in at the top and everything moves down a row; with none left the ceiling itself descends. Clearing the screen brings every waiting row down at once. A sphere crossing the fail line above the cannon ends the level. 20% per new world once unlocked. Never with Continuous Rotation or Alien Hive (they need the cluster). | Starfall anomaly: Meteor + Constellation (discovery image `Art/Anomalies/starfall-discovery-v1.png`) | `starfall-v1` | Built |
-| Chaos | Level | Effect still to be designed and built (see the catalog blueprint's Anomalies sheet). | Chaos anomaly: Magic + Void (discovery image `Art/Anomalies/chaos-discovery-v1.png`) | none yet | Anomaly built (discovered on Results); effect not built |
+| Chaos | Level | After every shot resolves, the spheres held by the core (or Starfall's ceiling) shuffle into each other's places: the same types and amounts in the same cells. Aliens and smog ride their spheres; a freed sphere floating alone stays put. Spheres the shuffle brings together don't match until a shot joins them. 15% per new world once unlocked. | Chaos anomaly: Magic + Void (discovery image `Art/Anomalies/chaos-discovery-v1.png`) | `chaos-v1` | Built |
 | Frozen Cluster (Stationary) | Level | Effect still to be designed and built (see the catalog blueprint's Anomalies sheet). | Frozen Cluster anomaly: Glacier + Glacier (discovery image `Art/Anomalies/frozen-cluster-discovery-v1.png`) | none yet | Anomaly built (discovered on Results); effect not built |
 | Ice Age | Level | Effect still to be designed and built (see the catalog blueprint's Anomalies sheet). | Ice Age anomaly: Glacier + Time (discovery image `Art/Anomalies/ice-age-discovery-v1.png`) | none yet | Anomaly built (discovered on Results); effect not built |
 | Defense Grid | Level | Effect still to be designed and built (see the catalog blueprint's Anomalies sheet). | Defense Grid anomaly: Robot + Robot (discovery image `Art/Anomalies/defense-grid-discovery-v1.png`) | none yet | Anomaly built (discovered on Results); effect not built |
@@ -111,6 +111,23 @@ The planned order of work:
 - **Tests:**
   - `StarfallTools.Validate` checks the data, the rows, the anchoring, the `requiresCluster` flags, and that `WorldModifierRules` drops the hive and sets par;
   - `StarfallTools.Smoke -starfallSmoke` plays a Starfall level with real pointer shots: the countdown and a descent with falling-star arrivals and its sound, a shot sticking to the ceiling, a shot attaching to a sphere over the hidden core's spot, a breakaway that clears the screen and brings every waiting row down, and the ceiling descending until a sphere crosses the fail line. Renders: `Logs/Starfall-level.png`, `Logs/Starfall-arrival.png`, `Logs/Starfall-failed.png`.
+
+## Chaos (done)
+
+- **Anomaly:** Chaos, discovered when Magic + Void lead a completed world.
+- **Modifier text:** "Chaos grips this world. After every shot, the spheres shuffle into new places. Spheres the shuffle brings together don't match until a shot joins them."
+- **Turn order:** the shot resolves (matches, breakaways, smog), then the shuffle, then the cluster's rotation (or Starfall's descent), then Eclipse.
+- **The shuffle (`ChaosRules`):** every sphere held by the board's anchor swaps into a random one of the same cells, so the cluster's shape never changes and nothing breaks away. The core stays put, and so does a freed sphere floating alone (e.g. a Moon) with anything hanging on it. Lost shots count too.
+- **What travels with a sphere:** its type, its alien, its smog cover and any deflector damage. A natural sphere still in place keeps counting as natural wherever it lands (the shared natural-cell map that Starfall also uses).
+- **No matches:** spheres the shuffle brings together don't match; only a shot settling beside them does.
+- **Look:** each sphere flies to its new cell along a slight sideways arc with a short violet trail. Each leaves after its own small delay (up to 0.15s) and they all land together.
+- **Sound and timing:** `Audio/chaos.mp3` (`shuffleSound`) plays as the shuffle starts, and the shuffle lasts exactly as long as the sound (`ChaosModifierDefinition.ShuffleDuration`); swapping the sound changes the timing with it. Without a sound it lasts `shuffleSeconds`.
+- **Tuning:** `shotsPerShuffle` (1 = every shot), the stagger, arc and trail color are fields on `ChaosModifierDefinition` (`Data/Worlds/Modifiers/chaos.asset`).
+- **Works with** every other modifier, Starfall included.
+- **Chance:** 15% per new procedural world after the discovery.
+- **Tests:**
+  - `ChaosTools.Validate` checks the data, the 256px icon, and the shuffle on a small board: the same types and amounts, the alien and smog riding their spheres, and a floating Moon left alone;
+  - `ChaosTools.Smoke -chaosSmoke` fires a real pointer shot on a Chaos level and checks that the board shuffled once to the chaos sound and lasted as long as it, every model moved with its own type and alien, and the floating Moon stayed. Renders: `Logs/Chaos-shuffle.png`, `Logs/Chaos-after.png`.
 
 ## Close to / Far From the Sun (done)
 

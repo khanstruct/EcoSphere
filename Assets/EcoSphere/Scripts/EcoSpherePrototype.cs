@@ -97,6 +97,7 @@ namespace EcoSphere
             ApplyEclipse();
             ApplyHive();
             ApplySmog();
+            ApplyChaos();
             Targeting = TargetingLevel.For(preparedWorld);   // Dark Matter hides the targeting line
             LoadNext();
             // A level holding a natural sphere first shows it (EcoSphereNaturalIntro); its tutorial follows.
@@ -291,6 +292,9 @@ namespace EcoSphere
             }
         }
         // Whether this cell still holds the natural sphere the world placed there (authored or rolled; see NaturalOccurrence).
+        // Where each natural sphere is now, when not its world cell: Starfall lays them out in its rows, and Chaos shuffles them.
+        Dictionary<NaturalSpherePlacement,Vector2Int> naturalCells=new Dictionary<NaturalSpherePlacement,Vector2Int>();
+        Vector2Int NaturalCell(NaturalSpherePlacement natural)=>naturalCells.TryGetValue(natural,out var cell) ? cell : natural.cell;
         bool IsNaturalPlacement(Vector2Int cell,int type)=>preparedWorld!=null && preparedWorld.naturalSpheres.Exists(natural=>NaturalCell(natural)==cell && natural.sphereId==type);
         void LoadNext()
         {
@@ -603,6 +607,7 @@ namespace EcoSphere
                 yield return CompleteWorld();
                 yield break;
             }
+            yield return ChaosTurn();   // Chaos shuffles before the rotation
             if (starfall) yield return StarfallTurn();   // rows descend instead of the cluster rotating
             else
             {

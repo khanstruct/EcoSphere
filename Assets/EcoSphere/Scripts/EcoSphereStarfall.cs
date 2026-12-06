@@ -9,7 +9,6 @@ namespace EcoSphere
     {
         StarfallModifierDefinition starfall;
         List<List<KeyValuePair<Vector2Int,int>>> starfallRows=new List<List<KeyValuePair<Vector2Int,int>>>();   // waiting above, lowest first
-        Dictionary<NaturalSpherePlacement,Vector2Int> starfallNaturalCells;
         int ceilingRow,shotsSinceDescent,activeArrivals;
         Transform ceilingBar;
         readonly List<SpriteRenderer> countdownDots=new List<SpriteRenderer>();
@@ -26,7 +25,6 @@ namespace EcoSphere
         float CeilingLineY=>Mathf.Min(starfall.ceilingTop,CeilingRowY+Radius);
         ShotBounds PlayBounds=>starfall ? new ShotBounds(Left+Radius,Right-Radius,CeilingRowY,Bottom,true) : new ShotBounds(Left+Radius,Right-Radius,Top-Radius,Bottom);
         Vector2? CoreCenter=>starfall ? (Vector2?)null : center;
-        Vector2Int NaturalCell(NaturalSpherePlacement natural)=>starfallNaturalCells!=null && starfallNaturalCells.TryGetValue(natural,out var cell) ? cell : natural.cell;
 
         // Builds the Starfall board in place of the cluster; false on a world without Starfall.
         bool BuildStarfallBoard()
@@ -41,7 +39,7 @@ namespace EcoSphere
             board.Anchor=cell=>cell.y==ceilingRow;
             cluster.name="Starfall rows";cluster.rotation=Quaternion.identity;
             cluster.position=new Vector3(StarfallLayout.CenterOffset,starfall.ceilingTop-Radius-BoardRules.Position(StarfallLayout.Cell(ceilingRow,0)).y,0);
-            starfallNaturalCells=StarfallLayout.NaturalCells(preparedWorld.naturalSpheres,board.Cells.Keys,preparedWorld.seed);
+            naturalCells=StarfallLayout.NaturalCells(preparedWorld.naturalSpheres,board.Cells.Keys,preparedWorld.seed);
             BuildStarfallLines();
             return true;
         }
