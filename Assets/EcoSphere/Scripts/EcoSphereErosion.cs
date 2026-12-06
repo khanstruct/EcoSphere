@@ -54,7 +54,7 @@ namespace EcoSphere
             if (levelAudio) { levelAudio.Resolve(0, lastRelease); levelAudio.AnnounceResolution(resolutionSpherePoints); }
             AwardPowerups(resolutionSpherePoints);
             RefreshFreedGlows();
-            complete = board.Cells.Count == 0;
+            complete = BoardCleared;
         }
 
         // A damaged sphere (struck but not broken) shows its definition's damaged overlay, e.g. Crystal's cracks, over the whole sphere.
@@ -69,6 +69,7 @@ namespace EcoSphere
         void LoseSphere(Vector2Int cell, AudioClip sound)
         {
             if (board.Infested.Contains(cell)) KnockOffAlien(cell, false);
+            ReleaseSmog(cell);
             var definition = Definition(board.Cells[cell]);
             var visual = visuals[cell]; visuals.Remove(cell); board.Cells.Remove(cell);
             SphereBursts.Spawn(definition.lostBurst, visual.transform.position, Radius * 2 * cluster.lossyScale.x, definition.LostBurstColor, cluster.gameObject.layer);

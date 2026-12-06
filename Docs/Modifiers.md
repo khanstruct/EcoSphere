@@ -28,8 +28,8 @@ The planned order of work:
 | Limited Shots | Level | Planned; details undecided. | Undecided | `limited-shots-v1` | Not built |
 | Fertile (working name) | Level | A candidate a sun's color could apply; details undecided. | Undecided | none yet | Idea |
 | Magic (working name) | Level | A candidate a sun's color could apply; details undecided. | Undecided | none yet | Idea |
-| Smog | Level | Effect still to be designed and built (see the catalog blueprint's Anomalies sheet). | Smog anomaly: Industry + Industry or Mining + Coal (discovery image `Art/Anomalies/smog-discovery-v1.png`) | none yet | Anomaly built (discovered on Results); effect not built |
-| Starfall | Level | Effect still to be designed and built (see the catalog blueprint's Anomalies sheet). | Starfall anomaly: Meteor + Constellation (discovery image `Art/Anomalies/starfall-discovery-v1.png`) | none yet | Anomaly built (discovered on Results); effect not built |
+| Smog | Level | 6-9 spheres start hidden under churning smog. A shot settling beside a covered sphere clears it; covered spheres still match. A shot that makes no match and clears no smog spreads one cloud to a neighboring sphere. 15% per new world once unlocked. | Smog anomaly: Industry + Industry or Mining + Coal (discovery image `Art/Anomalies/smog-discovery-v1.png`) | `smog-v1` | Built |
+| Starfall | Level | Rows of spheres hang from a ceiling in place of the rotating cluster: 5 rows on screen and 4 waiting. Every 5 shots a waiting row falls in at the top and everything moves down a row; with none left the ceiling itself descends. Clearing the screen brings every waiting row down at once. A sphere crossing the fail line above the cannon ends the level. 20% per new world once unlocked. Never with Continuous Rotation or Alien Hive (they need the cluster). | Starfall anomaly: Meteor + Constellation (discovery image `Art/Anomalies/starfall-discovery-v1.png`) | `starfall-v1` | Built |
 | Chaos | Level | Effect still to be designed and built (see the catalog blueprint's Anomalies sheet). | Chaos anomaly: Magic + Void (discovery image `Art/Anomalies/chaos-discovery-v1.png`) | none yet | Anomaly built (discovered on Results); effect not built |
 | Frozen Cluster (Stationary) | Level | Effect still to be designed and built (see the catalog blueprint's Anomalies sheet). | Frozen Cluster anomaly: Glacier + Glacier (discovery image `Art/Anomalies/frozen-cluster-discovery-v1.png`) | none yet | Anomaly built (discovered on Results); effect not built |
 | Ice Age | Level | Effect still to be designed and built (see the catalog blueprint's Anomalies sheet). | Ice Age anomaly: Glacier + Time (discovery image `Art/Anomalies/ice-age-discovery-v1.png`) | none yet | Anomaly built (discovered on Results); effect not built |
@@ -45,6 +45,7 @@ The planned order of work:
 - **Star systems only:** Eclipse, Close to the Sun and Far From the Sun need a sun that is a star (any color). They never appear around a Black Hole or any other sun type with Is Star off.
 - **System-level influence:** a Black Hole system changes the chances of some level modifiers on its levels.
 - **Sun color:** some systems get a randomly colored sun, and a sun's color can give its levels a chance of further level modifiers (e.g. Fertile, Magic). Like the Black Hole, the sun acts as a system-level source of modifier chances. The groundwork exists: `WorldCatalog.sunTypes` holds sun types (currently Yellow Star and Black Hole), and each system stores a `sunTypeId`. A sun type can be unlocked by an anomaly (`unlockedBy`) with a chance per new system (`systemChance`) from a first system (`minimumSystem`); `WorldGeneration.ChooseSun` rolls them on the system's own stream before any modifier is placed. The Black Hole uses this; colored suns can too.
+- **Layout modifiers:** a modifier that replaces the cluster with its own board (`WorldModifierDefinition.BoardSpheres` > 0, Starfall) drops every modifier marked `requiresCluster` (Continuous Rotation, Alien Hive) from the same world, and sets the world's starting sphere count (`WorldRules.startingSpheres`, used for par). `WorldModifierRules.Apply` does this as each procedural world is generated.
 - **Placeholders:** a modifier with no gameplay yet (`WorldModifierDefinition.HasGameplay` false) is never placed or shown (see Worlds.md, Placeholder modifiers).
 
 ## Open questions
@@ -72,6 +73,44 @@ The planned order of work:
 - **Sounds:** `egg-hatch` each time the egg changes stage (including being struck shut); `alien-crawl` when the hatched alien moves onto a sphere beside the egg (it crawls, without a hop); `alien-leap` when it leaps to a sphere farther away.
 - **Hitting the core:** a shot that settles beside the core strikes the egg. It closes at once, a waiting alien is knocked off (alien hit sound), and the egg doesn't advance at the end of that turn.
 - **Chance:** 15% per new procedural world after the discovery.
+
+## Smog (done)
+
+- **Anomaly:** Smog, discovered when Industry + Industry or Mining + Coal lead a completed world.
+- **Modifier text:** "Smog hides some spheres. Land a sphere beside a covered one to clear it; covered spheres still match. A shot that makes no match and clears no smog lets the smog spread to a neighboring sphere."
+- **Start:** 6-9 spheres covered (`SmogModifierDefinition.minimumCovered/maximumCovered`), seeded by the world. Never the core, an infested sphere or a natural sphere.
+- **Clearing:** a shot that settles beside a covered sphere clears it, the same "beside" rule that knocks off aliens.
+- **Matching:** covered spheres match normally (a blind guess). A covered sphere leaving the board for any reason (match, breakaway, erosion, a broken deflector) loses its smog as it goes.
+- **Spreading (after the shot resolves):** if the shot made no match **and cleared no smog**, one random cloud that has an uncovered neighbor spreads to one random such neighbor (never the core or an infested sphere). The "cleared no smog" exception is an addition to the blueprint's rule. `SmogRules` holds these rules.
+- **Look (`SmogCover`):**
+  - each covered sphere carries 4-5 `Art/Effects/smog-cloud-v1.png` clouds over a dense soft disc of smog;
+  - each cloud is offset from the centre, randomly turned, and drifts slowly back and forth on its own heading with a slight sway, so the cover churns;
+  - the sphere's own surface, icon and glows are hidden while it's covered, so its type can't be seen (an alien on it stays visible);
+  - smog that spreads thickens over 0.6s before the sphere disappears;
+  - when cleared, the sphere shows again and each cloud bursts outward in its own direction, swelling slightly and fading in 0.35s.
+- **Dyson Sphere systems** often have Smog (×2 chance), once it's unlocked.
+- **Chance:** 15% per new procedural world after the discovery.
+- **Tests:**
+  - `SmogTools.Validate` checks the data, the 256px art, the Dyson often list and the rules on a small board;
+  - `SmogTools.Smoke -smogSmoke` plays a Smog level with real pointer shots: covered spheres hidden under 4-5 drifting clouds, a no-match shot spreading one cloud, a shot beside a cloud bursting it and stopping that shot's spread, and covered spheres matching. Renders: `Logs/Smog-level.png`, `Logs/Smog-burst.png`.
+
+## Starfall (done)
+
+- **Anomaly:** Starfall, discovered when Meteor + Constellation lead a completed world.
+- **Modifier text:** "Stars are falling on this world. Rows of spheres hang from the sky and descend every few shots, with more rows waiting above. Clear the screen to bring the rest down at once. Don't let any sphere reach the bottom line."
+- **Board (`StarfallLayout`):** 10 columns (as many as fit the playfield) × 9 rows, filled with the world's procedural clustering: 5 rows on screen (`visibleRows`) and 4 waiting above (`waitingRows`). There is no core and no rotation; the ceiling row anchors the board (`BoardRules.Anchor`), so anything cut off from it breaks away. Natural spheres take seeded cells among the visible rows.
+- **Ceiling:** a gold line at the top. A shot that reaches it settles in the nearest free cell of the ceiling row. The countdown dots on it show the shots left before the next descent.
+- **Descent:** every 5 shots (`shotsPerDescent`, counting shots that are lost), the lowest waiting row streaks in from above as falling stars with short trails, and everything moves down one row. Once no rows wait, the ceiling comes down with the rows.
+- **Sound:** `Audio/starfall.mp3` (`descendSound`) plays each time everything moves down a row: as a waiting row falls in, and as the ceiling itself descends once none are left. Clearing the screen plays it once per row that comes down.
+- **Clear screen:** when no spheres are left on screen but rows still wait, every waiting row comes down at once and the countdown starts over. The level is complete only when the screen is clear and nothing waits.
+- **Failing:** a sphere whose bottom crosses the fail line (`failLine`, just above the cannon) ends the level.
+- **Scoring:** par uses all 90 spheres (`WorldRules.StartingCells`).
+- **Exclusions:** Continuous Rotation and Alien Hive need the cluster (`requiresCluster`) and never appear with Starfall. Stationary and Bloom are not built yet; mark them `requiresCluster` when they are.
+- **Tuning:** rows, the descent rate, ceiling and fail-line heights, and the arrival timing and colors are fields on `StarfallModifierDefinition` (`Data/Worlds/Modifiers/starfall.asset`).
+- **Chance:** 20% per new procedural world after the discovery.
+- **Tests:**
+  - `StarfallTools.Validate` checks the data, the rows, the anchoring, the `requiresCluster` flags, and that `WorldModifierRules` drops the hive and sets par;
+  - `StarfallTools.Smoke -starfallSmoke` plays a Starfall level with real pointer shots: the countdown and a descent with falling-star arrivals and its sound, a shot sticking to the ceiling, a shot attaching to a sphere over the hidden core's spot, a breakaway that clears the screen and brings every waiting row down, and the ceiling descending until a sphere crosses the fail line. Renders: `Logs/Starfall-level.png`, `Logs/Starfall-arrival.png`, `Logs/Starfall-failed.png`.
 
 ## Close to / Far From the Sun (done)
 

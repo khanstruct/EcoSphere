@@ -22,6 +22,7 @@ MonoBehaviour:
   placement: 0
   requiresStar: 0
   placementSlots: 2
+  requiresCluster: 1
   unlockedBy: {fileID: 11400000, guid: 997882add45113b42aadd2d2b15403d3, type: 2}
   aliens: {fileID: 11400000, guid: a077c671175e0d24ea5120f1afa5fe64, type: 2}
   minimumInfested: 3

@@ -33,6 +33,7 @@ namespace EcoSphere.Editor
                 AssetDatabase.CreateAsset(hive, ModifierPath);
             }
             if (!hive.aliens) { hive.aliens = species; EditorUtility.SetDirty(hive); }
+            if (!hive.requiresCluster) { hive.requiresCluster = true; EditorUtility.SetDirty(hive); }   // its egg replaces the core
             AudioClip Sound(string file) => AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/EcoSphere/Audio/" + file + ".mp3");
             if (!hive.stageSound || !hive.crawlSound || !hive.leapSound)
             {

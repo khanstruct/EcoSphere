@@ -96,6 +96,7 @@ namespace EcoSphere
             if (planet && preparedWorld != null) planet.GetComponent<PlanetSurface>().SetFeatureSeed(preparedWorld.seed);   // rainbows, as in its previews
             ApplyEclipse();
             ApplyHive();
+            ApplySmog();
             Targeting = TargetingLevel.For(preparedWorld);   // Dark Matter hides the targeting line
             LoadNext();
             // A level holding a natural sphere first shows it (EcoSphereNaturalIntro); its tutorial follows.
@@ -263,7 +264,8 @@ namespace EcoSphere
         void BuildBoard()
         {
             releasedNaturalSpheres.Clear();
-            if(ProceduralLayout)ProceduralCluster.Populate(board,activeSphereTypes,InitialRings,preparedWorld.seed,preparedWorld.rules.clustering,WorldCatalog.Current.clusterGroups);
+            if(BuildStarfallBoard()){}   // Starfall's rows replace the cluster
+            else if(ProceduralLayout)ProceduralCluster.Populate(board,activeSphereTypes,InitialRings,preparedWorld.seed,preparedWorld.rules.clustering,WorldCatalog.Current.clusterGroups);
             else if(StoneTutorial)StoneTutorialLayout.Populate(board,activeSphereTypes,InitialRings);
             else
             {
@@ -283,12 +285,13 @@ namespace EcoSphere
         {
             foreach(var natural in preparedWorld.naturalSpheres)
             {
-                if(!board.Cells.ContainsKey(natural.cell) || !NaturalOccurrence.IsAllowedCell(natural.cell,InitialRings))throw new System.InvalidOperationException("Natural sphere placement lies outside the cluster or touches the core");
-                board.Cells[natural.cell]=natural.sphereId;
+                var cell=NaturalCell(natural);
+                if(!board.Cells.ContainsKey(cell) || (!starfall && !NaturalOccurrence.IsAllowedCell(cell,InitialRings)))throw new System.InvalidOperationException("Natural sphere placement lies outside the cluster or touches the core");
+                board.Cells[cell]=natural.sphereId;
             }
         }
         // Whether this cell still holds the natural sphere the world placed there (authored or rolled; see NaturalOccurrence).
-        bool IsNaturalPlacement(Vector2Int cell,int type)=>preparedWorld!=null && preparedWorld.naturalSpheres.Exists(natural=>natural.cell==cell && natural.sphereId==type);
+        bool IsNaturalPlacement(Vector2Int cell,int type)=>preparedWorld!=null && preparedWorld.naturalSpheres.Exists(natural=>NaturalCell(natural)==cell && natural.sphereId==type);
         void LoadNext()
         {
             if (complete || failed) return;
@@ -317,9 +320,9 @@ namespace EcoSphere
             if (aim.enabled)
             {
                 Vector2 muzzle = (Vector2)loaded.transform.position + direction * (.55f * VisualScale);
-                collisionSnapshot.Refresh(board.Cells.Keys,cluster.localToWorldMatrix,center);
+                collisionSnapshot.Refresh(board.Cells.Keys,cluster.localToWorldMatrix,CoreCenter);
                 var path=ProjectileSimulation.Trace(muzzle,direction,(Right-Left)*.75f,
-                    new ShotBounds(Left+Radius,Right-Radius,Top-Radius,Bottom),collisionSnapshot.Centers,Radius*2,aimPoints,FieldFor(loadedType));
+                    PlayBounds,collisionSnapshot.Centers,Radius*2,aimPoints,FieldFor(loadedType));
                 aim.positionCount = path.Count;
                 for (int i = 0; i < path.Count; i++) aim.SetPosition(i, new Vector3(path[i].x, path[i].y, -2));
                 // A multicolor sphere (Rainbow) runs its gradient along the line; others use their color.
@@ -334,6 +337,7 @@ namespace EcoSphere
             }
             if (projectile) AdvanceProjectile(Mathf.Min(Time.deltaTime, .1f) * shotSpeed);
             UpdateEclipse();
+            UpdateStarfall();
             UpdateVisualizer();
         }
 
@@ -371,8 +375,8 @@ namespace EcoSphere
         // One straight stretch of flight with its contacts (walls, deflectors, attachment, the bottom).
         void AdvanceStraight(float remaining)
         {
-            collisionSnapshot.Refresh(board.Cells.Keys,cluster.localToWorldMatrix,center);
-            var bounds=new ShotBounds(Left+Radius,Right-Radius,Top-Radius,Bottom);
+            collisionSnapshot.Refresh(board.Cells.Keys,cluster.localToWorldMatrix,CoreCenter);
+            var bounds=PlayBounds;
             for(int iteration=0;iteration<ProjectileSimulation.MaximumContacts && remaining>.00001f && projectile;iteration++)
             {
                 Vector2 origin=projectile.transform.position;
@@ -384,6 +388,7 @@ namespace EcoSphere
                 projectile.transform.position += (Vector3)(projectileDirection * nearest);
                 remaining -= nearest;
                 if (!hit) break;
+                if (contact.Kind==ShotContactKind.Ceiling && TryAttachToCeiling()) return;   // Starfall: the shot sticks to the ceiling
                 AudioClip bounceSound=null;
                 if (sphereHit)
                 {
@@ -438,12 +443,13 @@ namespace EcoSphere
             foreach (var offset in BoardRules.Directions)
             {
                 var cell = hit + offset;
-                if (cell == Vector2Int.zero || board.Cells.ContainsKey(cell)) continue;
+                if (cell == Vector2Int.zero || board.Cells.ContainsKey(cell) || !CellAllowed(cell)) continue;
                 Vector2 point = cluster.TransformPoint(BoardRules.Position(cell));
                 // Do not snap through an occupied sphere into a hidden pocket.
                 Vector2 segment = point - impact; float length = segment.magnitude;
-                bool blocked = length > .0001f && BoardRules.Sweep(impact + segment.normalized * .002f,
-                    segment.normalized, center, Radius * 2 - .025f, length, out _);
+                var core = CoreCenter;   // none on Starfall: the hidden core's old spot blocks nothing
+                bool blocked = length > .0001f && core.HasValue && BoardRules.Sweep(impact + segment.normalized * .002f,
+                    segment.normalized, core.Value, Radius * 2 - .025f, length, out _);
                 foreach (var other in board.Cells)
                 {
                     if (blocked) break;
@@ -479,6 +485,7 @@ namespace EcoSphere
             }
             foreach (var offset in BoardRules.Directions) RotateLaserContact(chosen + offset);
             var cleansedInfestation=ClearAdjacentInfestations(chosen);
+            bool clearedSmog=ClearAdjacentSmog(chosen);   // a cleared cloud also keeps the smog from spreading this shot
             StrikeAdjacentDeflectors(chosen, loadedType);   // crystals beside the landing cell crack (or break) too
             StrikeHiveIfAdjacent(chosen);   // beside the core: the hive egg closes and loses a waiting alien
             // Even a would-be match loses immediately if its attached position touches an obstacle.
@@ -494,11 +501,12 @@ namespace EcoSphere
             RecordResolution(lastMatch, lastRelease, shotRicochets);
             AdvanceTutorial(released);
             RemoveCells(released, ElementScoring.Breakaway, true,voicePoints:resolutionSpherePoints);
+            SpreadSmog(lastMatch>0,clearedSmog);
             if (levelAudio) levelAudio.Resolve(lastMatch, lastRelease);
             if (levelAudio)shotHasElementCallout=levelAudio.AnnounceResolution(resolutionSpherePoints);
             AwardPowerups(resolutionSpherePoints);   // the voiced sphere's power-up
             RefreshFreedGlows();
-            complete = board.Cells.Count == 0;
+            complete = BoardCleared;
             // Resolve the callout in the impact frame, not after the rotation animation.
             if (levelAudio && !complete && !shotHasElementCallout && lastMatch >= 3 && shotRicochets > 0 &&
                 !CheckGameOver(true, spinAngle + rotationDegrees))
@@ -516,6 +524,7 @@ namespace EcoSphere
             {
                 if(!released && board.Infested.Contains(cell))continue;
                 if(board.Infested.Contains(cell)){KnockOffAlien(cell,false);freedAliens++;}
+                ReleaseSmog(cell);   // a covered sphere shows itself as it goes
                 int type = board.Cells[cell];
                 if(released && IsNaturalPlacement(cell,type))releasedNaturalSpheres.Add(type);
                 var definition = Definition(type);
@@ -594,19 +603,24 @@ namespace EcoSphere
                 yield return CompleteWorld();
                 yield break;
             }
-            status.text = "CLUSTER ROTATING";
-            float previous = spinAngle; spinAngle += rotationDegrees;
-            for (float t = 0; t < rotationDuration; t += Time.deltaTime)
+            if (starfall) yield return StarfallTurn();   // rows descend instead of the cluster rotating
+            else
             {
-                float p = Mathf.SmoothStep(0, 1, t / rotationDuration);
-                cluster.rotation = Quaternion.Euler(0, 0, Mathf.Lerp(previous, spinAngle, p));
-                yield return null;
+                status.text = "CLUSTER ROTATING";
+                float previous = spinAngle; spinAngle += rotationDegrees;
+                for (float t = 0; t < rotationDuration; t += Time.deltaTime)
+                {
+                    float p = Mathf.SmoothStep(0, 1, t / rotationDuration);
+                    cluster.rotation = Quaternion.Euler(0, 0, Mathf.Lerp(previous, spinAngle, p));
+                    yield return null;
+                }
+                cluster.rotation = Quaternion.Euler(0, 0, spinAngle);
             }
-            cluster.rotation = Quaternion.Euler(0, 0, spinAngle);
             while (armBusy) yield return null;
             if (CheckGameOver()) yield break;
             yield return ResolveLasers();
-            if (board.Cells.Count == 0)
+            if (starfall && board.Cells.Count == 0 && !BoardCleared) yield return BringDownWaitingRows();   // the laser cleared the screen
+            if (BoardCleared)
             {
                 complete = true;
                 yield return CompleteWorld();
@@ -644,10 +658,11 @@ namespace EcoSphere
         {
             foreach (var cell in board.Cells.Keys)
             {
-                Vector2 point = previewAngle.HasValue
+                Vector2 point = previewAngle.HasValue && !starfall
                     ? (Vector2)cluster.position + (Vector2)(Quaternion.Euler(0, 0, previewAngle.Value) * (Vector3)BoardRules.Position(cell))
                     : (Vector2)cluster.TransformPoint(BoardRules.Position(cell));
-                bool touches = BoardRules.TouchesEdge(point, Radius, Left, Right, Top, Bottom);
+                // Starfall's rows fill the width and hang from the top, so only its fail line counts there.
+                bool touches = starfall ? point.y - Radius < starfall.failLine : BoardRules.TouchesEdge(point, Radius, Left, Right, Top, Bottom);
                 for (int i = 1; !touches && i < cannonBacking.positionCount; i++)
                 {
                     Vector2 a = cannonBacking.transform.TransformPoint(cannonBacking.GetPosition(i - 1));

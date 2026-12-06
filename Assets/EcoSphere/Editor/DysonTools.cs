@@ -26,10 +26,13 @@ namespace EcoSphere.Editor
             }
         }
 
+        // The modifiers a Dyson system often has, by id; each joins info.often once it exists with gameplay.
+        static readonly string[] OftenIds = { "defense-grid", "limited-shots", "smog" };
+
         public static void Configure(WorldCatalog catalog)
         {
             Import(Albedo, true); Import(Mask, false);
-            if (catalog.Structure(Id) != null) return;
+            if (catalog.Structure(Id) is SunStructureDefinition built) { AddOften(catalog, built); return; }
             var structure = new SunStructureDefinition
             {
                 id = Id, displayName = "Dyson Sphere", unlockedBy = catalog.Anomaly(Id), systemChance = .2f, minimumSystem = 2,
@@ -48,7 +51,16 @@ namespace EcoSphere.Editor
             bands.orbits.Add(new SunBandOrbit { radius = 1.45f, elevation = 40, tilt = -34, width = .16f, speed = -.024f });
             bands.orbits.Add(new SunBandOrbit { radius = 1.6f, elevation = 22, tilt = 68, width = .15f, speed = .012f });
             catalog.sunStructures.Add(structure);
+            AddOften(catalog, structure);
             EditorUtility.SetDirty(catalog); AssetDatabase.SaveAssets();
+        }
+
+        static void AddOften(WorldCatalog catalog, SunStructureDefinition structure)
+        {
+            bool changed = false;
+            foreach (var modifier in catalog.proceduralModifiers)
+                if (modifier && modifier.HasGameplay && Array.IndexOf(OftenIds, modifier.id) >= 0 && !structure.info.often.Contains(modifier)) { structure.info.often.Add(modifier); changed = true; }
+            if (changed) { EditorUtility.SetDirty(catalog); AssetDatabase.SaveAssets(); }
         }
 
         static void Import(string path, bool color)

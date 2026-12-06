@@ -24,6 +24,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: bb53451c70110ac49a5d5b73e52989ef, type: 2}
   - {fileID: 11400000, guid: f29dbca316edd0d4dbb54bf51026bd31, type: 2}
   - {fileID: 11400000, guid: 9a19d686c820dcf438d5f9ffa4df3a4f, type: 2}
+  - {fileID: 11400000, guid: efcb3e12291765e42b34e03a53d9a8f2, type: 2}
+  - {fileID: 11400000, guid: ede063d0a69e96a4e9b1ef592ab253f1, type: 2}
   anomalies:
   - {fileID: 11400000, guid: 32f146d02c6152544968dd9397785759, type: 2}
   - {fileID: 11400000, guid: 5bcfc81469e7c264ab9afea9c0dfb801, type: 2}
@@ -233,7 +235,8 @@ MonoBehaviour:
     info:
       flavor: Someone has already built around this star.
       always: Civilization and Technology yield more; Sunlight yields less.
-      often: []
+      often:
+      - {fileID: 11400000, guid: efcb3e12291765e42b34e03a53d9a8f2, type: 2}
       rarely: []
       never:
       - {fileID: 11400000, guid: d852c3dfe8e39ae458a3af4ab6d09179, type: 2}
@@ -288,6 +291,7 @@ MonoBehaviour:
     ammoChambers: 1
     rotationDegrees: 24
     rotationDuration: 0.65
+    startingSpheres: 0
   minimumClustering: 0.1
   maximumClustering: 0.9
   naturalOccurrenceChance: 0.1

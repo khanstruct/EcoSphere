@@ -13,6 +13,8 @@ namespace EcoSphere
         };
         public readonly Dictionary<Vector2Int, int> Cells = new Dictionary<Vector2Int, int>();
         public readonly HashSet<Vector2Int> Infested = new HashSet<Vector2Int>();
+        // Spheres hidden under smog (SmogRules); they still match.
+        public readonly HashSet<Vector2Int> Smogged = new HashSet<Vector2Int>();
         public const float Spacing = GameplayGeometry.CellSpacing;
         public static Vector2 Position(Vector2Int c) =>
             new Vector2(Spacing * (c.x + c.y * .5f), Spacing * .8660254f * c.y);
@@ -38,12 +40,16 @@ namespace EcoSphere
             return result;
         }
 
+        // What holds the board up: by default the core (cells beside it); Starfall anchors its ceiling row instead.
+        public Predicate<Vector2Int> Anchor;
+        public bool IsAnchor(Vector2Int cell) => Anchor != null ? Anchor(cell) : Array.IndexOf(Directions, cell) >= 0;
+
         public HashSet<Vector2Int> Disconnected()
         {
             var connected = new HashSet<Vector2Int>();
             var queue = new Queue<Vector2Int>();
-            foreach (var d in Directions)
-                if (Cells.ContainsKey(d)) { connected.Add(d); queue.Enqueue(d); }
+            foreach (var cell in Cells.Keys)
+                if (IsAnchor(cell)) { connected.Add(cell); queue.Enqueue(cell); }
             while (queue.Count > 0)
             {
                 var cell = queue.Dequeue();

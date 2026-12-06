@@ -17,9 +17,12 @@ namespace EcoSphere
         [Range(0,AmmoRing.MaximumChambers)] public int ammoChambers;
         public float rotationDegrees = 24;
         [Min(.01f)] public float rotationDuration = .65f;
-        // Star thresholds are shared fractions of par (starting cluster cells x breakaway points; see ScoringSettings),
+        [Min(0),Tooltip("Spheres on a board that replaces the rotating cluster (Starfall's rows); 0 uses the cluster's cells. Set by WorldModifierRules.")]
+        public int startingSpheres;
+        public int StartingCells => startingSpheres > 0 ? startingSpheres : GameplayGeometry.CellCount(clusterRings);
+        // Star thresholds are shared fractions of par (starting cells x breakaway points; see ScoringSettings),
         // so they follow board size and point values instead of fixed numbers per world.
-        public double Par => ScoringSettings.Current.Par(GameplayGeometry.CellCount(clusterRings));
+        public double Par => ScoringSettings.Current.Par(StartingCells);
         public double StarScore(int stars)
         {
             var scoring = ScoringSettings.Current;
@@ -27,7 +30,8 @@ namespace EcoSphere
         }
         public int StarsForScore(double score) => score >= StarScore(3) ? 3 : score >= StarScore(2) ? 2 : score >= StarScore(1) ? 1 : 0;
         public WorldRules Copy() => new WorldRules { requiredSpheres = requiredSpheres, clusterRings=clusterRings, recipeDiscoveries = recipeDiscoveries,
-            abundanceGoal = abundanceGoal, clustering=clustering, ammoChambers=ammoChambers, rotationDegrees = rotationDegrees, rotationDuration = rotationDuration };
+            abundanceGoal = abundanceGoal, clustering=clustering, ammoChambers=ammoChambers, rotationDegrees = rotationDegrees, rotationDuration = rotationDuration,
+            startingSpheres = startingSpheres };
     }
 
     [CreateAssetMenu(menuName = "EcoSphere/Predefined World")]

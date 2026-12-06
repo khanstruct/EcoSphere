@@ -2,11 +2,13 @@ using System.Collections.Generic;
 using UnityEngine;
 namespace EcoSphere
 {
-    public enum ShotContactKind { None, Wall, Sphere, Bottom }
+    public enum ShotContactKind { None, Wall, Sphere, Bottom, Ceiling }
     public readonly struct ShotBounds
     {
         public readonly float Left,Right,Top,Bottom;
-        public ShotBounds(float left,float right,float top,float bottom){Left=left;Right=right;Top=top;Bottom=bottom;}
+        // A ceiling the shot sticks to (Starfall) instead of a wall it bounces off.
+        public readonly bool CeilingAttaches;
+        public ShotBounds(float left,float right,float top,float bottom,bool ceilingAttaches=false){Left=left;Right=right;Top=top;Bottom=bottom;CeilingAttaches=ceilingAttaches;}
     }
     public readonly struct ShotContact
     {
@@ -30,7 +32,7 @@ namespace EcoSphere
             }
             if(direction.x>.00001f)Wall((bounds.Right-origin.x)/direction.x,Vector2.left,ShotContactKind.Wall);
             else if(direction.x<-.00001f)Wall((bounds.Left-origin.x)/direction.x,Vector2.right,ShotContactKind.Wall);
-            if(direction.y>.00001f)Wall((bounds.Top-origin.y)/direction.y,Vector2.down,ShotContactKind.Wall);
+            if(direction.y>.00001f)Wall((bounds.Top-origin.y)/direction.y,Vector2.down,bounds.CeilingAttaches ? ShotContactKind.Ceiling : ShotContactKind.Wall);
             else if(direction.y<-.00001f)Wall((bounds.Bottom-origin.y)/direction.y,Vector2.up,ShotContactKind.Bottom);
             if(spheres!=null)for(int i=0;i<spheres.Count;i++)
                 if(BoardRules.Sweep(origin,direction,spheres[i],radius,distance,out float hit))
@@ -66,18 +68,19 @@ namespace EcoSphere
         public IReadOnlyList<Vector2> Centers=>centers;
         public Vector2Int CellAt(int index)=>cells[index];
         public int TransformCount {get;private set;}
-        public void Refresh(Dictionary<Vector2Int,int>.KeyCollection occupied,Matrix4x4 localToWorld,Vector2 core)
+        // core: the core's centre, or null on a board without one (Starfall).
+        public void Refresh(Dictionary<Vector2Int,int>.KeyCollection occupied,Matrix4x4 localToWorld,Vector2? core)
         {
             Begin(localToWorld,core);foreach(var cell in occupied)Add(cell,localToWorld);
         }
-        public void Refresh(IReadOnlyList<Vector2Int> occupied,Matrix4x4 localToWorld,Vector2 core)
+        public void Refresh(IReadOnlyList<Vector2Int> occupied,Matrix4x4 localToWorld,Vector2? core)
         {
             Begin(localToWorld,core);for(int i=0;i<occupied.Count;i++)Add(occupied[i],localToWorld);
         }
-        void Begin(Matrix4x4 localToWorld,Vector2 core)
+        void Begin(Matrix4x4 localToWorld,Vector2? core)
         {
             if(!previousMatrix.Equals(localToWorld)){positions.Clear();previousMatrix=localToWorld;}
-            centers.Clear();cells.Clear();centers.Add(core);cells.Add(Vector2Int.zero);
+            centers.Clear();cells.Clear();if(core.HasValue){centers.Add(core.Value);cells.Add(Vector2Int.zero);}
         }
         void Add(Vector2Int cell,Matrix4x4 localToWorld)
         {

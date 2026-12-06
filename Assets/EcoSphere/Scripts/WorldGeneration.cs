@@ -180,6 +180,7 @@ namespace EcoSphere
             foreach(var modifier in catalog.proceduralModifiers)
                 if(modifier.IsAvailableTo(save) && modifier.AllowsSun(sun) && (structure==null || structure.Allows(modifier)) && modifier.guaranteedSystem==number && !slots[modifier.guaranteedSlot].modifiers.Contains(modifier.id))
                     slots[modifier.guaranteedSlot].modifiers.Add(modifier.id);
+            foreach (var world in slots) if (world.IsProcedural) WorldModifierRules.Apply(world, catalog);   // e.g. Starfall drops Alien Hive
             // At most one naturally occurring sphere in the whole system, after modifiers so it never shifts them.
             NaturalOccurrence.Roll(system, slots, save, SphereCatalog.Current, catalog.naturalOccurrenceChance);
             system.worlds.AddRange(slots);

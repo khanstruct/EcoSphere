@@ -22,7 +22,7 @@ namespace EcoSphere
         {
             if (!smoke && preparedWorld != null)
                 foreach (var natural in preparedWorld.naturalSpheres)
-                    if (IsNaturalPlacement(natural.cell, natural.sphereId) && visuals.TryGetValue(natural.cell, out var visual))
+                    if (IsNaturalPlacement(NaturalCell(natural), natural.sphereId) && visuals.TryGetValue(NaturalCell(natural), out var visual))
                     { StartCoroutine(NaturalElementIntroRun(visual, then)); return; }
             then?.Invoke();
         }

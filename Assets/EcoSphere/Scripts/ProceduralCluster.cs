@@ -33,12 +33,21 @@ namespace EcoSphere
         {
             if (types == null || types.Count < 2 || new HashSet<int>(types).Count != types.Count || rings < 2)
                 throw new ArgumentException("A procedural cluster needs distinct sphere types and at least two rings");
-            settings = settings ?? new ClusterGroupSettings();
-            settings.Validate();
-            var random = new System.Random(seed);
             var cells = new List<Vector2Int>();
             for (int q = -rings; q <= rings; q++) for (int r = -rings; r <= rings; r++)
                 if (Mathf.Max(Mathf.Abs(q), Mathf.Abs(r), Mathf.Abs(q + r)) <= rings && (q != 0 || r != 0)) cells.Add(new Vector2Int(q, r));
+            Populate(board, types, cells, seed, clustering, settings);
+        }
+
+        // The same fill over any set of cells (e.g. Starfall's rows).
+        public static void Populate(BoardRules board, IReadOnlyList<int> types, IReadOnlyList<Vector2Int> layout, int seed, float clustering, ClusterGroupSettings settings = null)
+        {
+            if (types == null || types.Count < 2 || new HashSet<int>(types).Count != types.Count)
+                throw new ArgumentException("A procedural cluster needs distinct sphere types");
+            settings = settings ?? new ClusterGroupSettings();
+            settings.Validate();
+            var random = new System.Random(seed);
+            var cells = new List<Vector2Int>(layout);
             if (types.Count > cells.Count) throw new ArgumentException("Too many types for this cluster");
             int total = cells.Count;
             var remaining = new int[types.Count];

@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 54ffbfe5390ebab438672189ad5a0a8a, type: 3}
+  m_Name: starfall
+  m_EditorClassIdentifier: Assembly-CSharp::EcoSphere.StarfallModifierDefinition
+  id: starfall
+  displayName: Starfall
+  description: Stars are falling on this world. Rows of spheres hang from the sky and descend every few shots, with more rows waiting above. Clear the screen to bring the rest down at once. Don't let any sphere reach the bottom line.
+  icon: {fileID: 21300000, guid: 85450f97e4336c34297625535d4872a7, type: 3}
+  proceduralChance: 0.2
+  guaranteedSystem: 0
+  guaranteedSlot: 0
+  placement: 0
+  requiresStar: 0
+  placementSlots: 2
+  requiresCluster: 0
+  unlockedBy: {fileID: 11400000, guid: 2cae297f9341ba24d8ea844739c8d6e1, type: 2}
+  visibleRows: 5
+  waitingRows: 4
+  shotsPerDescent: 5
+  ceilingTop: 5.75
+  failLine: -4.1
+  descendSeconds: 0.45
+  arrivalSeconds: 0.55
+  arrivalHeight: 3.5
+  arrivalStagger: 0.2
+  descendSound: {fileID: 8300000, guid: 48070b9d23390654a9dbbde978b5a02d, type: 3}
+  trailColor: {r: 1, g: 0.93, b: 0.7, a: 0.9}
+  ceilingColor: {r: 1, g: 0.82, b: 0.42, a: 0.85}
+  failLineColor: {r: 1, g: 0.3, b: 0.25, a: 0.35}
+  countdownLit: {r: 1, g: 0.93, b: 0.65, a: 1}
+  countdownSpent: {r: 1, g: 1, b: 1, a: 0.18}

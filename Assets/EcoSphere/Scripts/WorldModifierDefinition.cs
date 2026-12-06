@@ -34,6 +34,11 @@ namespace EcoSphere
         // a modifier type with real behavior (e.g. InfestationModifierDefinition) overrides this. Placeholders are never
         // placed on new worlds and never shown, so the icons on screen always match what a level really does.
         public virtual bool HasGameplay => false;
+        [Tooltip("Needs the rotating cluster and its core (e.g. Alien Hive, Continuous Rotation). Dropped from worlds whose board replaces the cluster (Starfall).")]
+        public bool requiresCluster;
+        // Spheres a world starts with when this modifier replaces the rotating cluster with its own board; 0 when it doesn't.
+        public virtual int BoardSpheres => 0;
+        public bool ReplacesCluster => BoardSpheres > 0;
         [Tooltip("The anomaly the player must discover before this modifier can appear on new worlds. Empty: available from the start.")]
         public AnomalyDefinition unlockedBy;
         // Whether new worlds for this profile may roll this modifier (shared ownership rules: DEV owns every anomaly).

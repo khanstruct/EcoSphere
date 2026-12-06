@@ -166,7 +166,8 @@ namespace EcoSphere
             if (direction.x < -.00001f) distance = Mathf.Min(distance, (Left - origin.x) / direction.x);
             if (direction.y > .00001f) distance = Mathf.Min(distance, (Top - origin.y) / direction.y);
             if (direction.y < -.00001f) distance = Mathf.Min(distance, (Bottom - origin.y) / direction.y);
-            if (BoardRules.Sweep(origin, direction, center, Radius, distance, out float coreHit)) distance = coreHit;
+            var core = CoreCenter;   // no core on Starfall
+            if (core.HasValue && BoardRules.Sweep(origin, direction, core.Value, Radius, distance, out float coreHit)) distance = coreHit;
             return Mathf.Max(0, distance);
         }
 

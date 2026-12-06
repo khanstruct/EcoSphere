@@ -76,7 +76,7 @@ A Dyson Sphere is a **structure** around a star (`SunStructureDefinition`, liste
 **Rules** (`DysonTools` seeds them):
 - **Yields:** Civilization and Technology ×1.25, Sunlight ×0.75. The level's `ElementLedger` applies `YieldScale`, which also raises or lowers the score.
 - **Never:** Close to the Sun, Far From the Sun and Eclipse.
-- **Often:** these modifiers get ×2 chance (`info.often`), but still only once each is unlocked. Limited Shots, Defense Grid and Smog join the list as they're built.
+- **Often:** these modifiers get ×2 chance (`info.often`), but still only once each is unlocked. Smog is on the list; Limited Shots and Defense Grid join it as they're built (`DysonTools` adds each once it exists with gameplay).
 - **Popup:** the sun info popup shows "Dyson Sphere, around a <star>" with its flavour, trait and modifier rules.
 
 **Look** (`SunBandStyle`):

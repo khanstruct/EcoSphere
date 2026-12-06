@@ -28,6 +28,8 @@ namespace EcoSphere.Editor
             AddWorld(catalog, "genesis-beta", "Genesis Beta", "FirstLight", 1, 3, false, 3000000);
             // Seeds come before any step that validates the whole catalog, so new fields are relinked first.
             DysonTools.Backfill(catalog);
+            SmogTools.ImportArt();
+            StarfallTools.PrepareAssets();
             EclipseTools.Seed(catalog);
             BlackHoleTools.Seed(catalog);
             DarkMatterTools.Seed(catalog);
@@ -39,11 +41,15 @@ namespace EcoSphere.Editor
             OutlinedTextTools.Configure();   // the natural-element title's outlined text material
             PlayAreaTools.Configure();   // the violet smoke border on the ricochet walls
             ClimateModifierTools.Configure(catalog);   // Close to the Sun and Far From the Sun
-            AddModifier(catalog, "continuous-rotation", "Continuous Rotation", "The cluster rotates throughout play.", "continuous-rotation-v1.png");
+            AddModifier(catalog, "continuous-rotation", "Continuous Rotation", "The cluster rotates throughout play.", "continuous-rotation-v1.png", requiresCluster: true);
             AnomalyTools.Configure(catalog);
+            SmogTools.Seed(catalog);   // the Smog modifier, unlocked by the Smog anomaly
+            StarfallTools.Seed(catalog);   // Starfall levels, unlocked by the Starfall anomaly
             DysonTools.Configure(catalog);   // Dyson Sphere systems, unlocked by the Dyson Sphere anomaly
             EclipseTools.Validate();
             HiveTools.Validate();
+            SmogTools.Validate();
+            StarfallTools.Validate();
             BlackHoleTools.Validate();
             DarkMatterTools.Validate();
             PowerupTools.Validate();
@@ -75,7 +81,7 @@ namespace EcoSphere.Editor
             if (!catalog.predefinedWorlds.Contains(world)) catalog.predefinedWorlds.Add(world);
         }
 
-        static void AddModifier(WorldCatalog catalog, string id, string label, string description, string icon)
+        static void AddModifier(WorldCatalog catalog, string id, string label, string description, string icon, bool requiresCluster = false)
         {
             string path = Folder + "Modifiers/" + id + ".asset";
             var modifier = AssetDatabase.LoadAssetAtPath<WorldModifierDefinition>(path);
@@ -86,6 +92,7 @@ namespace EcoSphere.Editor
                 modifier.icon = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/EcoSphere/Art/UI/Modifiers/" + icon);
                 AssetDatabase.CreateAsset(modifier, path);
             }
+            if (modifier.requiresCluster != requiresCluster) { modifier.requiresCluster = requiresCluster; EditorUtility.SetDirty(modifier); }
             if (!catalog.proceduralModifiers.Contains(modifier)) catalog.proceduralModifiers.Add(modifier);
         }
 
