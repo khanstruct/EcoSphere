@@ -69,8 +69,35 @@ namespace EcoSphere.Editor
             SeedRecipe(catalog,ElementId.Mammal,ElementId.Forest,SphereIds.Beast);
             SeedRecipe(catalog,ElementId.Mammal,ElementId.Human,SphereIds.Livestock);
             SeedRecipe(catalog,ElementId.Beast,ElementId.Human,SphereIds.Livestock);
-            SeedRecipe(catalog,ElementId.Human,ElementId.Tools,SphereIds.Civilization);
-            SeedRecipe(catalog,ElementId.Human,ElementId.Livestock,SphereIds.Civilization);
+            // Civilization is built from Brick now (the catalog blueprint); Human + Livestock makes Farm, and Human + Tools is
+            // left for Mining.
+            RetireRecipe(catalog,ElementId.Human,ElementId.Tools);
+            RetireRecipe(catalog,ElementId.Human,ElementId.Livestock);
+            SeedRecipe(catalog,ElementId.Brick,ElementId.Human,SphereIds.Civilization);
+            SeedRecipe(catalog,ElementId.Farm,ElementId.Brick,SphereIds.Civilization);
+            // Spheres from the catalog blueprint. Recipes whose ingredients have no element yet (Oil from Plankton or Fossil + Time,
+            // Flower from Cactus + Water, Glacier from Island + Ice) wait for those spheres.
+            SeedRecipe(catalog,ElementId.Sand,ElementId.Fire,SphereIds.Glass);
+            SeedRecipe(catalog,ElementId.Sand,ElementId.Lightning,SphereIds.Glass);
+            SeedRecipe(catalog,ElementId.Ice,ElementId.Storm,SphereIds.Blizzard);
+            SeedRecipe(catalog,ElementId.Water,ElementId.Plant,SphereIds.Algae);
+            SeedRecipe(catalog,ElementId.Mud,ElementId.Fire,SphereIds.Brick);
+            SeedRecipe(catalog,ElementId.Plant,ElementId.Rainbow,SphereIds.Flower);
+            SeedRecipe(catalog,ElementId.Water,ElementId.Water,SphereIds.Ocean);
+            SeedRecipe(catalog,ElementId.Mud,ElementId.Plant,SphereIds.Swamp);
+            SeedRecipe(catalog,ElementId.Human,ElementId.Plant,SphereIds.Farm);
+            SeedRecipe(catalog,ElementId.Human,ElementId.Livestock,SphereIds.Farm);
+            SeedRecipe(catalog,ElementId.Civilization,ElementId.Coal,SphereIds.Industry);
+            SeedRecipe(catalog,ElementId.Civilization,ElementId.Oil,SphereIds.Industry);
+            SeedRecipe(catalog,ElementId.Steam,ElementId.Tools,SphereIds.Industry);
+            SeedRecipe(catalog,ElementId.Magic,ElementId.Crystal,SphereIds.LeyLines);
+            SeedRecipe(catalog,ElementId.Mountain,ElementId.Ice,SphereIds.Glacier);
+            SeedRecipe(catalog,ElementId.Insect,ElementId.Magic,SphereIds.Firefly);
+            SeedRecipe(catalog,ElementId.Insect,ElementId.Fire,SphereIds.Firefly);
+            SeedRecipe(catalog,ElementId.Insect,ElementId.Lightning,SphereIds.Firefly);
+            SeedRecipe(catalog,ElementId.Magic,ElementId.LeyLines,SphereIds.Portal);
+            SeedRecipe(catalog,ElementId.Void,ElementId.Gravity,SphereIds.Portal);
+            SeedRecipe(catalog,ElementId.Human,ElementId.Technology,SphereIds.Robot);
             // Foundations reachable from the starting spheres: Ice, Air and Plant had no source.
             SeedRecipe(catalog,ElementId.Void,ElementId.Stone,SphereIds.Ice);
             SeedRecipe(catalog,ElementId.Fire,ElementId.Sunlight,SphereIds.Air);
@@ -82,7 +109,40 @@ namespace EcoSphere.Editor
             SeedRecipe(catalog,ElementId.Sunlight,ElementId.Storm,SphereIds.Rainbow);
             SeedRecipe(catalog,ElementId.Sunlight,ElementId.Crystal,SphereIds.Rainbow);
             SeedRecipe(catalog,ElementId.Plant,ElementId.Plant,SphereIds.Forest);
-            SeedRecipe(catalog,ElementId.Life,ElementId.Water,SphereIds.Fish);
+            // Life + Water now makes Plankton, and Fish eats Plankton (the catalog blueprint).
+            RetireRecipe(catalog,ElementId.Life,ElementId.Water);
+            SeedRecipe(catalog,ElementId.Water,ElementId.Life,SphereIds.Plankton);
+            SeedRecipe(catalog,ElementId.Plankton,ElementId.Plankton,SphereIds.Fish);
+            SeedRecipe(catalog,ElementId.Plankton,ElementId.Life,SphereIds.Fish);
+            SeedRecipe(catalog,ElementId.Life,ElementId.Plant,SphereIds.Insect);
+            SeedRecipe(catalog,ElementId.Flower,ElementId.Life,SphereIds.Insect);
+            SeedRecipe(catalog,ElementId.Swamp,ElementId.Life,SphereIds.Insect);
+            SeedRecipe(catalog,ElementId.Sand,ElementId.Glass,SphereIds.Time);
+            SeedRecipe(catalog,ElementId.Fire,ElementId.Water,SphereIds.Steam);
+            SeedRecipe(catalog,ElementId.Plankton,ElementId.Time,SphereIds.Oil);
+            SeedRecipe(catalog,ElementId.Stone,ElementId.Gravity,SphereIds.Meteor);
+            SeedRecipe(catalog,ElementId.Ice,ElementId.Void,SphereIds.Meteor);
+            SeedRecipe(catalog,ElementId.Lava,ElementId.Ocean,SphereIds.Island);
+            SeedRecipe(catalog,ElementId.Mountain,ElementId.Ocean,SphereIds.Island);
+            SeedRecipe(catalog,ElementId.Volcano,ElementId.Water,SphereIds.Island);
+            SeedRecipe(catalog,ElementId.Island,ElementId.Ice,SphereIds.Glacier);
+            SeedRecipe(catalog,ElementId.Plant,ElementId.Sand,SphereIds.Cactus);
+            SeedRecipe(catalog,ElementId.Cactus,ElementId.Water,SphereIds.Flower);
+            SeedRecipe(catalog,ElementId.Mammal,ElementId.Stone,SphereIds.Fossil);
+            SeedRecipe(catalog,ElementId.Reptile,ElementId.Stone,SphereIds.Fossil);
+            SeedRecipe(catalog,ElementId.Fossil,ElementId.Time,SphereIds.Oil);
+            SeedRecipe(catalog,ElementId.Sunlight,ElementId.Void,SphereIds.Starlight);
+            SeedRecipe(catalog,ElementId.Human,ElementId.Starlight,SphereIds.Constellation);
+            SeedRecipe(catalog,ElementId.Forest,ElementId.Time,SphereIds.Coal);
+            SeedRecipe(catalog,ElementId.Forest,ElementId.Fire,SphereIds.Coal);
+            SeedRecipe(catalog,ElementId.Mining,ElementId.Stone,SphereIds.Coal);
+            SeedRecipe(catalog,ElementId.Human,ElementId.Tools,SphereIds.Mining);
+            SeedRecipe(catalog,ElementId.Human,ElementId.Mining,SphereIds.Stone);
+            SeedRecipe(catalog,ElementId.Water,ElementId.Magnet,SphereIds.Navigation);
+            SeedRecipe(catalog,ElementId.Human,ElementId.Constellation,SphereIds.Navigation);
+            SeedRecipe(catalog,ElementId.Navigation,ElementId.Metal,SphereIds.Magnet);
+            SeedRecipe(catalog,ElementId.Meteor,ElementId.Civilization,SphereIds.UFO);
+            SeedRecipe(catalog,ElementId.Portal,ElementId.Meteor,SphereIds.UFO);
             SeedRecipe(catalog,ElementId.Wind,ElementId.Stone,SphereIds.Sand);
             SeedRecipe(catalog,ElementId.Sunlight,ElementId.Stone,SphereIds.Sand);   // restored: sun-baked stone
             // Stand-in visualizer colors are only for elements without a sphere; drop any whose element has gained one.
@@ -102,6 +162,21 @@ namespace EcoSphere.Editor
         {
             {SphereIds.Stone,("Spheres/Stone/stone-surface-v2.png","Spheres/Stone/stone-icon-v3.png")},
             {SphereIds.Fish,("Spheres/Water/water-surface-v1.png","Spheres/Fish/fish-icon-v2.png")},   // Fish swims in Water's surface
+            {SphereIds.Glacier,("Spheres/Glacier/glacier-surface-v1.png","Spheres/Glacier/glacier-icon-v2.png")},
+            {SphereIds.Plankton,("Spheres/Water/water-surface-v1.png","Spheres/Plankton/plankton-icon-v1.png")},   // drifting in Water's surface
+            {SphereIds.Insect,("Spheres/Flower/flower-surface-v1.png","Spheres/Insect/insect-icon-v1.png")},     // in Flower's grass
+            {SphereIds.Time,("Spheres/Sand/sand-surface-v1.png","Spheres/Time/time-icon-v1.png")},              // the sands of time
+            {SphereIds.Steam,("Spheres/Fire/fire-surface-v1.png","Spheres/Steam/steam-icon-v1.png")},
+            {SphereIds.Meteor,("Spheres/Void/void-surface-v1.png","Spheres/Meteor/meteor-icon-v1.png")},
+            {SphereIds.Island,("Spheres/Ocean/ocean-surface-v1.png","Spheres/Island/island-icon-v1.png")},
+            {SphereIds.Cactus,("Spheres/Sand/sand-surface-v1.png","Spheres/Cactus/cactus-icon-v1.png")},
+            {SphereIds.Fossil,("Spheres/Stone/stone-surface-v1.png","Spheres/Fossil/fossil-icon-v1.png")},   // Stone's original brown dirt
+            {SphereIds.Starlight,("Spheres/Void/void-surface-v1.png","Spheres/Starlight/starlight-icon-v1.png")},
+            {SphereIds.Constellation,("Spheres/Void/void-surface-v1.png","Spheres/Constellation/constellation-icon-v1.png")},
+            {SphereIds.Coal,("Spheres/Stone/stone-surface-v2.png","Spheres/Coal/coal-icon-v1.png")},
+            {SphereIds.Mining,("Spheres/Metal/metal-surface-v2.png","Spheres/Mining/mining-icon-v1.png")},
+            {SphereIds.Navigation,("Spheres/Ocean/ocean-surface-v1.png","Spheres/Navigation/navigation-icon-v1.png")},
+            {SphereIds.UFO,("Spheres/Void/void-surface-v1.png","Spheres/UFO/ufo-icon-v1.png")},
             {SphereIds.Civilization,("Spheres/Civilization/civilization-surface-v1.png","Spheres/Civilization/civilization-icon-v2.png")},   // house icon, distinct from Sand
             {SphereIds.Bird,("Spheres/Bird/bird-surface-v1.png","Spheres/Bird/bird-icon-v2.png")},   // the red bird (v2) icon
             {SphereIds.Mountain,("Spheres/Stone/stone-surface-v2.png","Spheres/Mountain/mountain-icon-v1.png")},   // Stone's surface, tinted pale purple (surfaceTint)
@@ -113,7 +188,7 @@ namespace EcoSphere.Editor
         // The one place that picks a sphere's surface and icon: the default folder files, Core's art, or an ArtOverrides entry.
         static void AssignArt(SphereDefinition definition,int id,string label,SphereRole role)
         {
-            string stem="Spheres/"+label+"/"+label.ToLowerInvariant();
+            string stem="Spheres/"+label+"/"+FileStem(label);
             string surfacePath=stem+"-surface-v1.png",iconPath=stem+"-icon-v1.png";
             if(role==SphereRole.Core){surfacePath="Core/core-surface-v2.png";iconPath="Core/core-halo-v1.png";}
             else if(ArtOverrides.TryGetValue(id,out var overrideArt)){surfacePath=overrideArt.surface;iconPath=overrideArt.icon;}
@@ -141,10 +216,13 @@ namespace EcoSphere.Editor
         }
 
         // A folder may hold only some of the art (Fish has an icon and borrows Water's surface); at least one file must exist.
+        // A sphere's art file prefix: its folder label in lower case, except where the files spell it out (Ley Lines).
+        static readonly Dictionary<string,string> FileStems=new Dictionary<string,string>{{"LeyLines","ley-lines"}};
+        static string FileStem(string label)=>FileStems.TryGetValue(label,out var stem) ? stem : label.ToLowerInvariant();
         public static void ImportSphereArt(string label,string version="v1")
         {
             AssetDatabase.Refresh();
-            string stem="Assets/EcoSphere/Art/Spheres/"+label+"/"+label.ToLowerInvariant()+"-";
+            string stem="Assets/EcoSphere/Art/Spheres/"+label+"/"+FileStem(label)+"-";
             int imported=0;
             foreach(string kind in new[]{"surface","icon"})
             {
@@ -176,6 +254,12 @@ namespace EcoSphere.Editor
             sphere.naturalWeight=weight;EditorUtility.SetDirty(sphere);AssetDatabase.SaveAssets();
         }
         // Re-applies the authored namesake and contributions to an existing sphere asset (seeding only fills new ones).
+        // Re-applies a sphere's seeded extras (glow, shape, behaviour) to an existing asset, e.g. after a glow is added to its seed.
+        public static void ReapplyExtras(int id)
+        {
+            var sphere=SphereCatalog.Current.Get(id);
+            SphereSeeds.Get(id).extra?.Invoke(sphere);EditorUtility.SetDirty(sphere);AssetDatabase.SaveAssets();
+        }
         public static void ReseedSphere(int id,ElementId namesake)
         {
             var sphere=SphereCatalog.Current.Get(id);
@@ -295,8 +379,55 @@ namespace EcoSphere.Editor
             Expect(civilization.icon.texture.name=="civilization-icon-v2" && civilization.surface.name=="civilization-surface-v1","Civilization must use its house icon (v2) and v1 surface");
             Expect(civilization.resourceVoice && civilization.resourceVoice.name=="politosphere" && LevelAudio.MatchVoice(SphereIds.Civilization,voiceMinimum)==civilization.resourceVoice,"Civilization must use politosphere");
             var stone=catalog.Get(SphereIds.Stone);Expect(stone.icon.texture.name=="stone-icon-v3" && stone.surface.name=="stone-surface-v2","Stone must use its v3 icon");
-            Expect(catalog.recipeBook.TryCombine(ElementId.Tools,ElementId.Human,out var civilizationFromTools) && civilizationFromTools==civilization &&
-                catalog.recipeBook.TryCombine(ElementId.Livestock,ElementId.Human,out var civilizationFromLivestock) && civilizationFromLivestock==civilization,"Human + Tools and Human + Livestock must unlock Civilization");
+            Expect(catalog.recipeBook.TryCombine(ElementId.Brick,ElementId.Human,out var civilizationFromBrick) && civilizationFromBrick==civilization &&
+                catalog.recipeBook.TryCombine(ElementId.Farm,ElementId.Brick,out var civilizationFromFarm) && civilizationFromFarm==civilization &&
+                catalog.recipeBook.TryCombine(ElementId.Tools,ElementId.Human,out var mining) && mining.id==SphereIds.Mining,"Brick + Human and Farm + Brick must unlock Civilization; Human + Tools makes Mining");
+            // Spheres from the catalog blueprint: art (256 px at most), voice, and the namesake leading its own sphere (Blizzard and
+            // Algae are boosters with none); each is made by the recipes below.
+            var blueprint=new (int id,string voice,(ElementId,ElementId)[] recipes)[]
+            {
+                (SphereIds.Glass,"latisphere",new[]{(ElementId.Sand,ElementId.Fire),(ElementId.Sand,ElementId.Lightning)}),
+                (SphereIds.Blizzard,"cryosphere",new[]{(ElementId.Ice,ElementId.Storm)}),
+                (SphereIds.Algae,"florasphere",new[]{(ElementId.Water,ElementId.Plant)}),
+                (SphereIds.Oil,"chronosphere",new[]{(ElementId.Plankton,ElementId.Time),(ElementId.Fossil,ElementId.Time)}),
+                (SphereIds.Brick,"politosphere",new[]{(ElementId.Mud,ElementId.Fire)}),
+                (SphereIds.Flower,"florasphere",new[]{(ElementId.Plant,ElementId.Rainbow),(ElementId.Cactus,ElementId.Water)}),
+                (SphereIds.Cactus,"florasphere",new[]{(ElementId.Plant,ElementId.Sand)}),
+                (SphereIds.Fossil,"lithosphere",new[]{(ElementId.Mammal,ElementId.Stone),(ElementId.Reptile,ElementId.Stone)}),
+                (SphereIds.Starlight,"heliosphere",new[]{(ElementId.Sunlight,ElementId.Void)}),
+                (SphereIds.Constellation,"stellarsphere",new[]{(ElementId.Human,ElementId.Starlight)}),
+                (SphereIds.Coal,"lithosphere",new[]{(ElementId.Forest,ElementId.Time),(ElementId.Forest,ElementId.Fire),(ElementId.Mining,ElementId.Stone)}),
+                (SphereIds.Mining,"ferrosphere",new[]{(ElementId.Human,ElementId.Tools)}),
+                (SphereIds.Navigation,"stellarsphere",new[]{(ElementId.Water,ElementId.Magnet),(ElementId.Human,ElementId.Constellation)}),
+                (SphereIds.UFO,"stellarsphere",new[]{(ElementId.Meteor,ElementId.Civilization),(ElementId.Portal,ElementId.Meteor)}),
+                (SphereIds.Ocean,"hydrosphere",new[]{(ElementId.Water,ElementId.Water)}),
+                (SphereIds.Swamp,"pelitosphere",new[]{(ElementId.Mud,ElementId.Plant)}),
+                (SphereIds.Farm,"politosphere",new[]{(ElementId.Human,ElementId.Plant),(ElementId.Human,ElementId.Livestock)}),
+                (SphereIds.Industry,"ferrosphere",new[]{(ElementId.Civilization,ElementId.Coal),(ElementId.Civilization,ElementId.Oil),(ElementId.Steam,ElementId.Tools)}),
+                (SphereIds.LeyLines,"arcanosphere",new[]{(ElementId.Magic,ElementId.Crystal)}),
+                (SphereIds.Glacier,"cryosphere",new[]{(ElementId.Mountain,ElementId.Ice),(ElementId.Island,ElementId.Ice)}),
+                (SphereIds.Firefly,"biosphere",new[]{(ElementId.Insect,ElementId.Magic),(ElementId.Insect,ElementId.Fire),(ElementId.Insect,ElementId.Lightning)}),
+                (SphereIds.Portal,"arcanosphere",new[]{(ElementId.Magic,ElementId.LeyLines),(ElementId.Void,ElementId.Gravity)}),
+                (SphereIds.Robot,"technosphere",new[]{(ElementId.Human,ElementId.Technology)}),
+                (SphereIds.Plankton,"biosphere",new[]{(ElementId.Water,ElementId.Life)}),
+                (SphereIds.Time,"chronosphere",new[]{(ElementId.Sand,ElementId.Glass)}),
+                (SphereIds.Steam,"atmosphere",new[]{(ElementId.Fire,ElementId.Water)}),
+                (SphereIds.Meteor,"stellarsphere",new[]{(ElementId.Stone,ElementId.Gravity),(ElementId.Ice,ElementId.Void)}),
+                (SphereIds.Island,"lithosphere",new[]{(ElementId.Lava,ElementId.Ocean),(ElementId.Mountain,ElementId.Ocean),(ElementId.Volcano,ElementId.Water)}),
+                (SphereIds.Insect,"biosphere",new[]{(ElementId.Life,ElementId.Plant),(ElementId.Flower,ElementId.Life),(ElementId.Swamp,ElementId.Life)}),
+            };
+            foreach(var entry in blueprint)
+            {
+                var sphere=catalog.Get(entry.id);
+                Expect(sphere && sphere.surface && sphere.icon && sphere.surface.width<=256 && sphere.icon.texture.width<=256 && sphere.resourceVoice && sphere.resourceVoice.name==entry.voice && sphere.AmmoEligible && !sphere.availableAtStart,
+                    "blueprint sphere "+entry.id+" needs its art, "+entry.voice+" voice and a place in setup");
+                if(sphere.HasNamesake)
+                {
+                    int lead=sphere.contributions.Find(c=>c.element==sphere.namesakeElement).amount;
+                    Expect(sphere.contributions.TrueForAll(c=>c.element==sphere.namesakeElement || c.amount<lead),sphere.displayName+" must give most of its own element");
+                }
+                foreach(var (first,second) in entry.recipes)Expect(catalog.recipeBook.TryCombine(first,second,out var made) && made==sphere,first+" + "+second+" must make "+sphere.displayName);
+            }
             Expect(magic.namesakeElement==ElementId.Magic && magic.color==(Color)new Color32(53,203,182,255) && magic.category==SphereCategory.Beyond && magic.AmmoEligible && !magic.availableAtStart &&
                 magic.ContributionSummary()=="Magic 75% · Void 25%" && magic.unallocatedWeight==0 && magic.resourceVoice && magic.resourceVoice.name=="arcanosphere","Magic identity: turquoise, Beyond, 3 Magic / 1 Void, arcanosphere");
             Expect(catalog.recipeBook.TryCombine(ElementId.Void,ElementId.Human,out var magicRecipe) && magicRecipe==magic &&
@@ -418,14 +549,14 @@ namespace EcoSphere.Editor
             // The foundations and Technology are reachable from the starting spheres (see ProgressionTools).
             foreach (var (first, second, output) in new[] { (ElementId.Void, ElementId.Stone, SphereIds.Ice), (ElementId.Fire, ElementId.Sunlight, SphereIds.Air),
                 (ElementId.Sunlight, ElementId.Water, SphereIds.Plant), (ElementId.Life, ElementId.Sunlight, SphereIds.Plant), (ElementId.Tools, ElementId.Lightning, SphereIds.Technology),
-                (ElementId.Human, ElementId.Tools, SphereIds.Civilization), (ElementId.Mud, ElementId.Lightning, SphereIds.Life), (ElementId.Mud, ElementId.Spirit, SphereIds.Life), (ElementId.Sunlight, ElementId.Stone, SphereIds.Sand) })
+                (ElementId.Brick, ElementId.Human, SphereIds.Civilization), (ElementId.Mud, ElementId.Lightning, SphereIds.Life), (ElementId.Mud, ElementId.Spirit, SphereIds.Life), (ElementId.Sunlight, ElementId.Stone, SphereIds.Sand) })
                 Expect(catalog.recipeBook.TryCombine(second, first, out var made) && made.id == output, first + " + " + second + " must unlock " + catalog.Get(output).displayName);
             // Weather: Storm (Wind + Water or Wind + Lightning) and Rainbow (Sunlight + Storm or Sunlight + Crystal), with a spectrum.
             var storm=catalog.Get(SphereIds.Storm);
             Expect(storm.namesakeElement==ElementId.Storm && storm.color==(Color)new Color32(112,118,130,255) && storm.category==SphereCategory.Weather && storm.AmmoEligible && !storm.availableAtStart &&
                 storm.surface && storm.surface.name=="storm-surface-v1" && storm.icon && storm.icon.texture.name=="storm-icon-v1" && !storm.HasGradient &&
-                storm.ContributionSummary()=="Wind 50% · Water 25% · Storm 25%" && storm.unallocatedWeight==0 && storm.resourceVoice && storm.resourceVoice.name=="atmosphere" &&
-                catalog.ElementAppearance(ElementId.Storm)==storm,"Storm identity: gray, Weather, 1 Water / 2 Wind / 1 Storm, atmosphere (" + storm.ContributionSummary() + ")");
+                storm.ContributionSummary()=="Storm 50% · Wind 25% · Water 25%" && storm.unallocatedWeight==0 && storm.resourceVoice && storm.resourceVoice.name=="atmosphere" &&
+                catalog.ElementAppearance(ElementId.Storm)==storm,"Storm identity: gray, Weather, 2 Storm / 1 Wind / 1 Water, atmosphere (" + storm.ContributionSummary() + ")");
             Expect(catalog.recipeBook.TryCombine(ElementId.Water,ElementId.Wind,out var stormFromWater) && stormFromWater==storm &&
                 catalog.recipeBook.TryCombine(ElementId.Lightning,ElementId.Wind,out var stormFromLightning) && stormFromLightning==storm,"Wind + Water and Wind + Lightning must unlock Storm");
             var rainbow=catalog.Get(SphereIds.Rainbow);
@@ -466,7 +597,8 @@ namespace EcoSphere.Editor
                 fish.surface==water.surface && fish.icon && fish.icon.texture.name=="fish-icon-v2" &&
                 fish.ContributionSummary()=="Fish 50% · Life 25% · Water 25%" && fish.unallocatedWeight==0 && fish.resourceVoice && fish.resourceVoice.name=="biosphere",
                 "Fish identity: orange, Life, Water's surface with the v2 fish icon, 2 Fish / 1 Life / 1 Water, biosphere");
-            Expect(catalog.recipeBook.TryCombine(ElementId.Water,ElementId.Life,out var fishFrom) && fishFrom==fish,"Life + Water must unlock Fish");
+            Expect(catalog.recipeBook.TryCombine(ElementId.Plankton,ElementId.Plankton,out var fishFrom) && fishFrom==fish &&
+                catalog.recipeBook.TryCombine(ElementId.Plankton,ElementId.Life,out var fishFromLife) && fishFromLife==fish,"Plankton + Plankton and Plankton + Life must unlock Fish");
             var sand=catalog.Get(SphereIds.Sand);
             Expect(sand.namesakeElement==ElementId.Sand && sand.color==(Color)new Color32(250,222,155,255) && sand.category==SphereCategory.Basic && sand.AmmoEligible && !sand.availableAtStart &&
                 sand.ContributionSummary()=="Sand 50% · Sunlight 25%" && sand.unallocatedWeight==1 && sand.resourceVoice && sand.resourceVoice.name=="lithosphere",
@@ -531,7 +663,7 @@ namespace EcoSphere.Editor
             UnityEngine.Object.DestroyImmediate(mixed);
             Expect(catalog.recipeBook.TryCombine(ElementId.Fire, ElementId.Void, out var forward) && forward.id == SphereIds.Sunlight, "opening recipe");
             Expect(catalog.recipeBook.TryCombine(ElementId.Void, ElementId.Fire, out var reverse) && reverse == forward, "recipe order independence");
-            Expect(!catalog.recipeBook.TryCombine(ElementId.Ice, ElementId.Void, out _), "unknown recipe must not create an element");
+            Expect(!catalog.recipeBook.TryCombine(ElementId.Core, ElementId.Core, out _), "unknown recipe must not create an element");   // Core is never an ingredient
             Debug.Log("ECOSPHERE_SPHERE_CATALOG_CHECKS_PASSED");
         }
 

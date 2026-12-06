@@ -62,19 +62,10 @@ MonoBehaviour:
   contributions:
   - element: 2
     amount: 1
-    limited: 0
-    limitedBy: 0
-    limitRatio: 0
   - element: 48
     amount: 1
-    limited: 0
-    limitedBy: 0
-    limitRatio: 0
   - element: 26
     amount: 2
-    limited: 0
-    limitedBy: 0
-    limitRatio: 0
   unallocatedWeight: 0
   deflectedHits: 1
   deflectSound: {fileID: 8300000, guid: 916d3d28e3033ad4c9dacfe0bbb3a4ac, type: 3}

@@ -52,6 +52,35 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 54f5bb418de6024478105783f046d2f1, type: 2}
   - {fileID: 11400000, guid: 86e1c252a52a2c04eabc9706e4a702a6, type: 2}
   - {fileID: 11400000, guid: d15c4b4342e61ed448f3ca41724726a2, type: 2}
+  - {fileID: 11400000, guid: 781518025bdb36c4faa603c386e072eb, type: 2}
+  - {fileID: 11400000, guid: 696628ed8d0573940aac814e97f14218, type: 2}
+  - {fileID: 11400000, guid: 2cede210c39bf3b4384f3f23659c3282, type: 2}
+  - {fileID: 11400000, guid: 12991b7551aae3d498f496944cc0e341, type: 2}
+  - {fileID: 11400000, guid: 2fed67226c607dd47a525e5f3689e2d8, type: 2}
+  - {fileID: 11400000, guid: 91b630bbc87479646b0c8d455552d5f5, type: 2}
+  - {fileID: 11400000, guid: 4dab87eab954fb845904211ee20d6c9f, type: 2}
+  - {fileID: 11400000, guid: 581bb589250c20343af2b5d539a02e7d, type: 2}
+  - {fileID: 11400000, guid: addd78438a7f1814b919bd7ebbcd15d5, type: 2}
+  - {fileID: 11400000, guid: e3283a20b2942394dba184451adb7e9e, type: 2}
+  - {fileID: 11400000, guid: 4266bc50522d5b441947aa9517476034, type: 2}
+  - {fileID: 11400000, guid: 904449dcc5e3a224bb9aa2e8b7c6e327, type: 2}
+  - {fileID: 11400000, guid: f6a3bc77290ee934a93e66af569e5d0b, type: 2}
+  - {fileID: 11400000, guid: 51ba70ae4d9762d44ad9c1db845e202f, type: 2}
+  - {fileID: 11400000, guid: 92e333f16adffff49a65895c04569ee9, type: 2}
+  - {fileID: 11400000, guid: 62a618dab2320c245b68ba037dd49503, type: 2}
+  - {fileID: 11400000, guid: 309d14568436af54d87329b2c2814dd6, type: 2}
+  - {fileID: 11400000, guid: b0339aeca96c8334698ed63e4fea3ab4, type: 2}
+  - {fileID: 11400000, guid: d2f9895746eeb444ab28a174a10289c8, type: 2}
+  - {fileID: 11400000, guid: e39ac6e71cece0143b3c32c89eedf3b6, type: 2}
+  - {fileID: 11400000, guid: 1b146fe5638ae7643a53b2ae62782844, type: 2}
+  - {fileID: 11400000, guid: 59b5e5416e6db3e47bca9db10165f61f, type: 2}
+  - {fileID: 11400000, guid: b1809d4d802b7094eb40cc7679cec158, type: 2}
+  - {fileID: 11400000, guid: 760eff1d2f936c24ea00526167e722b3, type: 2}
+  - {fileID: 11400000, guid: 29a3831742702054181573169ce521b8, type: 2}
+  - {fileID: 11400000, guid: 2bc6b03e55fed0747b0c483a8bb02c53, type: 2}
+  - {fileID: 11400000, guid: a1b2d955b82f1464386b1684f509e2fc, type: 2}
+  - {fileID: 11400000, guid: ec5cc277478dc7e46a9c8025802b773f, type: 2}
+  - {fileID: 11400000, guid: f40aae0afb81b3f4f96eca33cb4d3b5a, type: 2}
   recipeBook: {fileID: 11400000, guid: 0caf164c424b4d94b9bf93f2f6829a4e, type: 2}
   openingSpheres: 0400000005000000i
   elementColors: []

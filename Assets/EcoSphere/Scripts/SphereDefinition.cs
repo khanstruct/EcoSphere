@@ -7,7 +7,8 @@ namespace EcoSphere
     // Sphere IDs remain stable so existing boards and discovery saves keep their meaning.
     public static class SphereIds
     {
-        public const int Core = -1, Ice = 0, Sunlight = 1, Laser = 2, Stone = 3, Fire = 4, Void = 5, Water = 6, Plant = 7, Life = 8, Mud = 9, Air = 10, Crystal = 11, Civilization = 12, Magic = 13, Technology = 14, Spirit = 15, Forest = 16, Fish = 17, Sand = 18, Bird = 19, Metal = 20, Wind = 21, Lava = 22, Mountain = 23, Obsidian = 24, Volcano = 25, Lightning = 26, Tools = 27, Moon = 28, Reptile = 29, Mammal = 30, Human = 31, Gravity = 32, Magnet = 33, Beast = 34, Livestock = 35, Storm = 36, Rainbow = 37;
+        public const int Core = -1, Ice = 0, Sunlight = 1, Laser = 2, Stone = 3, Fire = 4, Void = 5, Water = 6, Plant = 7, Life = 8, Mud = 9, Air = 10, Crystal = 11, Civilization = 12, Magic = 13, Technology = 14, Spirit = 15, Forest = 16, Fish = 17, Sand = 18, Bird = 19, Metal = 20, Wind = 21, Lava = 22, Mountain = 23, Obsidian = 24, Volcano = 25, Lightning = 26, Tools = 27, Moon = 28, Reptile = 29, Mammal = 30, Human = 31, Gravity = 32, Magnet = 33, Beast = 34, Livestock = 35, Storm = 36, Rainbow = 37,
+            Glass = 38, Blizzard = 39, Algae = 40, Oil = 41, Brick = 42, Flower = 43, Ocean = 44, Swamp = 45, Farm = 46, Industry = 47, LeyLines = 48, Glacier = 49, Firefly = 50, Portal = 51, Robot = 52, Plankton = 53, Insect = 54, Time = 55, Steam = 56, Meteor = 57, Island = 58, Cactus = 59, Fossil = 60, Starlight = 61, Constellation = 62, Coal = 63, Mining = 64, Navigation = 65, UFO = 66;
     }
 
     // Append new IDs only: existing sphere assets and saves serialize these numeric values.
@@ -19,7 +20,8 @@ namespace EcoSphere
         Plant, Algae, Moss, Fungus, Flower,
         [Obsolete("Retired: unused (Forest covers it). The slot keeps later element IDs stable.")] RetiredTree,
         Bacteria, Insect, Fish, Bird, Reptile,
-        Mammal, Human, Ocean, Swamp, Energy, Magic, Technology, Sound, City, Mud, Civilization, Spirit, Forest, Mountain, Volcano, Tools, Moon, Magnet, Beast, Livestock, Storm, Rainbow }
+        Mammal, Human, Ocean, Swamp, Energy, Magic, Technology, Sound, City, Mud, Civilization, Spirit, Forest, Mountain, Volcano, Tools, Moon, Magnet, Beast, Livestock, Storm, Rainbow,
+        Brick, Farm, Industry, LeyLines, Glacier, Firefly, Portal, Robot, Plankton, Time, Meteor, Island, Cactus, Fossil, Starlight, Constellation, Mining, Navigation, UFO }
     public static class ElementIds
     {
         static readonly HashSet<ElementId> retired = Retired();

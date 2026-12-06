@@ -21,12 +21,12 @@ Each definition has a stable integer ID, explicit namesake element, category, di
 | Mud | 9 | Water: 1, Stone: 1, Mud: 2 | Element; DEV available, Stone + Water recipe |
 | Air | 10 | Air: 3, Null: 1 | Element; DEV available, Fire + Sunlight recipe |
 | Crystal | 11 | Stone: 1, Magic: 1, Crystal: 2 | Element; faceted crystal shape, DEV available, Stone + Magic recipe |
-| Civilization | 12 | Civilization: 2, Human: 1, Null: 1 | Element; sandstone #E8B772, technology category, politosphere voice, DEV available, Human + Tools or Human + Livestock recipes |
+| Civilization | 12 | Civilization: 2, Human: 1, Null: 1 | Element; sandstone #E8B772, technology category, politosphere voice, DEV available, Brick + Human or Farm + Brick recipes |
 | Magic | 13 | Magic: 3, Void: 1 | Element; turquoise #35CBB6, Beyond category, arcanosphere voice, DEV available, Human + Void or Forest + Spirit recipes |
 | Technology | 14 | Civilization: 1, Technology: 2, Null: 1 | Element; electric blue #0D98ED, Technology category, technosphere voice, DEV available, Tools + Lightning recipe |
 | Spirit | 15 | Magic: 1, Spirit: 2, Void: 1 | Element; mint #A8E6C2, Beyond category, ectosphere voice, DEV available, no recipe; occurs naturally (at most one natural sphere per system) |
 | Forest | 16 | Forest: 2, Plant: 1, Water: 1 | Element; forest green #1F6B2A, Life category, florasphere voice, DEV available, Plant + Plant recipe |
-| Fish | 17 | Fish: 2, Life: 1, Water: 1 | Element; orange #F76B0D, Life category, biosphere voice, Water's surface with the v2 fish icon, DEV available, Life + Water recipe |
+| Fish | 17 | Fish: 2, Life: 1, Water: 1 | Element; orange #F76B0D, Life category, biosphere voice, Water's surface with the v2 fish icon, DEV available, Plankton + Plankton or Plankton + Life recipes |
 | Sand | 18 | Sunlight: 1, Sand: 2, Null: 1 | Element; pale yellow #FADE9B, Basic category, lithosphere voice, erodes on a miss (sandfall), DEV available, Wind + Stone or Sunlight + Stone recipes |
 | Bird | 19 | Bird: 2, Life: 1, Air: 1 | Element; sky blue #78BEF5, Life category, biosphere voice, feather surface with the v2 bird icon, DEV available, Life + Air or Life + Wind recipes |
 | Metal | 20 | Metal: 2, Null: 2 | Element; dark gray #5A6170, Basic category, ferrosphere voice, DEV available, Lava + Stone recipe; occurs naturally |
@@ -45,8 +45,37 @@ Each definition has a stable integer ID, explicit namesake element, category, di
 | Magnet | 33 | Magnet: 2, Metal: 1, Null: 1 | Element; cobalt #3A4FD0, Forces category, magnetosphere voice, pushes shots without Metal (stronger in groups), aurora, DEV available, Metal + Lightning recipe |
 | Beast | 34 | Beast: 2, Life: 1, Mammal: 1 | Element; warm gray #7E7A78, Life category, biosphere voice, DEV available, Mammal + Forest recipe |
 | Livestock | 35 | Livestock: 2, Mammal: 1, Null: 1 | Element; cream white #F4EFE4, Life category, biosphere voice, DEV available, Mammal + Human or Beast + Human recipes |
-| Storm | 36 | Wind: 2, Water: 1, Storm: 1 | Element; gray #707682, Weather category, atmosphere voice, DEV available, Wind + Water or Wind + Lightning recipes |
+| Storm | 36 | Storm: 2, Wind: 1, Water: 1 | Element; gray #707682, Weather category, atmosphere voice, DEV available, Wind + Water or Wind + Lightning recipes |
 | Rainbow | 37 | Rainbow: 2, Magic: 1, Sunlight: 1 | Element; spectrum gradient (representative #D696EC), Weather category, chromasphere voice, DEV available, Sunlight + Storm or Sunlight + Crystal recipes |
+| Glass | 38 | Glass: 2, Sand: 1, Null: 1 | Element; #9ED9E8, Basic, latisphere; Sand + Fire or Sand + Lightning |
+| Blizzard | 39 | Storm: 2, Ice: 2 | Element; booster (no namesake element); #A9C4D8, Weather, cryosphere; Ice + Storm |
+| Algae | 40 | Plant: 2, Sunlight: 1, Air: 1 | Element; booster (no namesake element); #3E8C7A, Life, florasphere; Water + Plant |
+| Oil | 41 | Oil: 2, Null: 2 | Element; #3B2F1E, Technology, chronosphere; Plankton + Time or Fossil + Time; occurs naturally (weight 1) |
+| Brick | 42 | Brick: 2, Mud: 1, Null: 1 | Element; #B4523A, Technology, politosphere; Mud + Fire |
+| Flower | 43 | Flower: 2, Plant: 1, Null: 1 | Element; #FF7F9E, Life, florasphere; Plant + Rainbow or Cactus + Water |
+| Ocean | 44 | Ocean: 3, Water: 1 | Element; #0B3D91, Basic, hydrosphere; Water + Water |
+| Swamp | 45 | Swamp: 2, Mud: 1, Plant: 1 | Element; #5B6B3A, Basic, pelitosphere; Mud + Plant |
+| Farm | 46 | Farm: 2, Civilization: 1, Human: 1 | Element; #C9A43B, Technology, politosphere; Human + Plant or Human + Livestock |
+| Industry | 47 | Industry: 2, Tools: 1, Null: 1 | Element; #6E6259, Technology, ferrosphere; Civilization + Coal, Civilization + Oil or Steam + Tools |
+| Ley Lines | 48 | Ley Lines: 2, Magic: 1, Crystal: 1 | Element; #C9A0FF, Beyond, arcanosphere; Magic + Crystal (art files `ley-lines-*`) |
+| Glacier | 49 | Glacier: 2, Ice: 1, Mountain: 1 | Element; #87B9D6, Basic, cryosphere, v2 icon; Mountain + Ice or Island + Ice |
+| Firefly | 50 | Firefly: 2, Insect: 1, Null: 1 | Element; #E8FF5A, Life, biosphere; Insect + Magic, Insect + Fire or Insect + Lightning |
+| Portal | 51 | Portal: 2, Magic: 1, Void: 1 | Element; #FF4FD8, Beyond, arcanosphere; Magic + Ley Lines or Void + Gravity |
+| Robot | 52 | Robot: 2, Technology: 1, Null: 1 | Element; #8FA3B8, Technology, technosphere; Human + Technology |
+| Plankton | 53 | Plankton: 3, Life: 1 | Element; #D9F27E, Life, biosphere, Water's surface; Water + Life |
+| Insect | 54 | Insect: 2, Life: 1, Null: 1 | Element; #9C7A2E, Life, biosphere, Flower's grass surface; Life + Plant, Flower + Life or Swamp + Life |
+| Time | 55 | Time: 3, Null: 1 | Element; #8C6E4A, Forces, chronosphere, Sand's surface; Sand + Glass |
+| Steam | 56 | Steam: 2, Water: 1, Air: 1 | Element; #CFD8E3, Weather, atmosphere, Fire's surface; Fire + Water |
+| Meteor | 57 | Meteor: 2, Stone: 1, Ice: 1 | Element; #6B4A3A, Forces, stellarsphere, Void's surface with a red glow; Stone + Gravity or Ice + Void; occurs naturally (weight 2.7) |
+| Island | 58 | Island: 2, Stone: 1, Ocean: 1 | Element; #8FCB7A, Basic, lithosphere, Ocean's surface; Lava + Ocean, Mountain + Ocean or Volcano + Water |
+| Cactus | 59 | Cactus: 2, Sand: 1, Sunlight: 1 | Element; #7FA66B, Life, florasphere, Sand's surface; Plant + Sand |
+| Fossil | 60 | Fossil: 2, Stone: 1, Null: 1 | Element; #C2B59B, Basic, lithosphere, Stone's v1 surface; Mammal + Stone or Reptile + Stone; occurs naturally (weight 1.7) |
+| Starlight | 61 | Starlight: 2, Sunlight: 1, Void: 1 | Element; #FFF4C2, Forces, heliosphere, Void's surface with a blue-white glow; Sunlight + Void |
+| Constellation | 62 | Constellation: 2, Starlight: 1, Null: 1 | Element; #1C2A5E, Beyond, stellarsphere, Void's surface with a gold glow; Human + Starlight |
+| Coal | 63 | Coal: 2, Null: 2 | Element; #2A2A2A, Technology, lithosphere, Stone's v2 surface; Forest + Time, Forest + Fire or Mining + Stone; occurs naturally (weight 1.3) |
+| Mining | 64 | Mining: 2, Stone: 1, Metal: 1 | Element; #9A6B3F, Technology, ferrosphere, Metal's surface; Human + Tools |
+| Navigation | 65 | Navigation: 2, Human: 1, Water: 1 | Element; #3C8D93, Technology, stellarsphere, Ocean's surface; Water + Magnet or Human + Constellation |
+| UFO | 66 | UFO: 2, Civilization: 1, Void: 1 | Element; #6BFF8E, Beyond, stellarsphere, Void's surface with a bright green glow; Meteor + Civilization or Portal + Meteor; occurs naturally (weight 0.13) |
 
 Fire and Void contribute only their namesake elements. Ice contributes Water plus Ice; Sunlight contributes Fire plus Sunlight. All six playable elemental spheres now use four total units including Null. Water now has its own registered sphere definition and matching surface/icon. Its assigned blue is #1464E1, darker than Ice, and its voice is hydrosphere. Laser now contributes its own resource when consumed, while retaining zero total score for the consumed powerup. Core has the same attribute schema but its structural role prevents collection. Its existing halo serves as its artwork icon, while the board keeps its special halo presentation.
 
@@ -440,3 +469,21 @@ A new player starts with Fire and Void, discovers Sunlight in Genesis Alpha (Fir
 - **Check:** `ProgressionTools.Validate` (run at the end of `SphereIntroTools.Configure`) walks the recipes from the starting set in rounds and fails if any sphere can't be reached. It also warns about recipes with an ingredient that no sphere leads with. Sunlight + Storm → Rainbow is one: Storm gives 2 Wind, 1 Water, 1 Storm. Rainbow is still reachable through Sunlight + Crystal.
 - **Self-match rule:** if an element has a self-match recipe (X + X), its own sphere must contribute more X than anything else. ``ProgressionTools.Validate`` fails otherwise. Other spheres may lead with a different element on purpose, to boost it in a level (Air, Wind and Storm all add Air), so an ingredient that never leads is only a warning.
 - **Still open:** Void + Void, and some other early pairs, make nothing yet.
+
+## Catalog blueprint spheres (IDs 38–66)
+
+These 29 spheres come from `Docs/EcoSphere Sphere Catalog.xlsx`; the table above lists them. Spheres with only an icon borrow another sphere's surface through `SphereCatalogTools.ArtOverrides`.
+
+Changes to existing spheres made with them:
+- **Civilization:** now Brick + Human or Farm + Brick. Human + Livestock moved to Farm, and Human + Tools to Mining.
+- **Fish:** now Plankton + Plankton or Plankton + Life. Life + Water moved to Plankton.
+- **Storm:** now 2 Storm, 1 Wind, 1 Water, so Storm can lead a world. That makes Ice + Storm (Blizzard) and Sunlight + Storm (Rainbow) reachable.
+- **New recipes for existing spheres:** Human + Mining makes Stone, and Navigation + Metal makes Magnet.
+
+Natural occurrence: Oil, Meteor, Fossil, Coal and UFO occur naturally. Their weights are the blueprint's per-world chance divided by Spirit's 0.15. The blueprint's planned natural model isn't built yet: per-sphere absolute chances, a minimum system, and 5% per world.
+
+New elements have empty planet profiles for now.
+
+Checks:
+- **Sphere catalog checks:** each blueprint sphere's art (256 px at most), voice, place in setup, namesake leading its own sphere (Blizzard and Algae are boosters with none), and its recipes.
+- **`ProgressionTools.Validate`:** every sphere is reachable in normal play.

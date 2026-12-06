@@ -60,21 +60,12 @@ MonoBehaviour:
   selectable: 1
   unlit: 0
   contributions:
+  - element: 63
+    amount: 2
+  - element: 16
+    amount: 1
   - element: 5
     amount: 1
-    limited: 0
-    limitedBy: 0
-    limitRatio: 0
-  - element: 16
-    amount: 2
-    limited: 0
-    limitedBy: 0
-    limitRatio: 0
-  - element: 63
-    amount: 1
-    limited: 0
-    limitedBy: 0
-    limitRatio: 0
   unallocatedWeight: 0
   deflectedHits: 0
   deflectSound: {fileID: 0}
@@ -89,6 +80,8 @@ MonoBehaviour:
   staysWhenFreed: 0
   freedGlowColor: {r: 1, g: 1, b: 1, a: 1}
   freedGlowStrength: 0
+  freedGlowWidth: 1
+  powerup: {fileID: 0}
   naturalWeight: 0
   lostBurst: 0
   lostBurstColor: {r: 0, g: 0, b: 0, a: 0}

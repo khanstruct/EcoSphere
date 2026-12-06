@@ -6,7 +6,9 @@ namespace EcoSphere.Editor
     public static class SphereIntroTools
     {
         // (label, art version). Fish has only an icon in its folder (it borrows Water's surface); Civilization's v2 is its house icon; Bird uses its v1 surface and v2 icon.
-        static readonly (string label,string version)[] Spheres = { ("Civilization","v2"), ("Magic","v1"), ("Technology","v1"), ("Spirit","v1"), ("Forest","v1"), ("Fish","v2"), ("Sand","v1"), ("Bird","v1"), ("Bird","v2"), ("Metal","v1"), ("Metal","v2"), ("Wind","v1"), ("Lava","v1"), ("Lava","v2"), ("Mountain","v1"), ("Obsidian","v1"), ("Volcano","v1"), ("Lightning","v1"), ("Tools","v1"), ("Moon","v1"), ("Reptile","v1"), ("Mammal","v1"), ("Human","v1"), ("Gravity","v1"), ("Magnet","v1"), ("Beast","v1"), ("Livestock","v1"), ("Storm","v1"), ("Rainbow","v1"), ("Rainbow","v2") };
+        static readonly (string label,string version)[] Spheres = { ("Civilization","v2"), ("Magic","v1"), ("Technology","v1"), ("Spirit","v1"), ("Forest","v1"), ("Fish","v2"), ("Sand","v1"), ("Bird","v1"), ("Bird","v2"), ("Metal","v1"), ("Metal","v2"), ("Wind","v1"), ("Lava","v1"), ("Lava","v2"), ("Mountain","v1"), ("Obsidian","v1"), ("Volcano","v1"), ("Lightning","v1"), ("Tools","v1"), ("Moon","v1"), ("Reptile","v1"), ("Mammal","v1"), ("Human","v1"), ("Gravity","v1"), ("Magnet","v1"), ("Beast","v1"), ("Livestock","v1"), ("Storm","v1"), ("Rainbow","v1"), ("Rainbow","v2"),
+            ("Glass","v1"), ("Blizzard","v1"), ("Algae","v1"), ("Oil","v1"), ("Brick","v1"), ("Flower","v1"), ("Ocean","v1"), ("Swamp","v1"), ("Farm","v1"),
+            ("Industry","v1"), ("LeyLines","v1"), ("Glacier","v1"), ("Glacier","v2"), ("Firefly","v1"), ("Portal","v1"), ("Robot","v1"), ("Plankton","v1"), ("Insect","v1"), ("Time","v1"), ("Steam","v1"), ("Meteor","v1"), ("Island","v1"), ("Cactus","v1"), ("Fossil","v1"), ("Starlight","v1"), ("Constellation","v1"), ("Coal","v1"), ("Mining","v1"), ("Navigation","v1"), ("UFO","v1") };
 
         // Imports the art, seeds the spheres and their planet profiles, then validates the catalog and city light data.
         public static void Configure()
@@ -25,6 +27,7 @@ namespace EcoSphere.Editor
             SphereCatalogTools.ConfigureCrystalDamage();
             // Spirit lost its recipe and now occurs naturally.
             SphereCatalogTools.SeedNaturalWeight(SphereIds.Spirit);
+            SphereCatalogTools.SeedNaturalWeight(SphereIds.Oil);   // Oil's recipes need spheres not made yet; it occurs naturally like Spirit
             // Mountain, Wind and Fish now lead their own spheres (2 of their namesake), so their recipes can be reached.
             SphereCatalogTools.ReseedSphere(SphereIds.Mountain,ElementId.Mountain);
             SphereCatalogTools.ReseedSphere(SphereIds.Wind,ElementId.Wind);
@@ -32,6 +35,10 @@ namespace EcoSphere.Editor
             // Fish, Bird and Civilization: 2 of their namesake plus their partner elements, uncapped.
             SphereCatalogTools.ReseedSphere(SphereIds.Bird,ElementId.Bird);
             SphereCatalogTools.ReseedSphere(SphereIds.Civilization,ElementId.Civilization);
+            // Storm leads with Storm now (2 Storm, 1 Wind, 1 Water), so Ice + Storm (Blizzard) and Sunlight + Storm (Rainbow) can be reached.
+            SphereCatalogTools.ReseedSphere(SphereIds.Storm,ElementId.Storm);
+            // Meteor burns red as it falls.
+            SphereCatalogTools.ReapplyExtras(SphereIds.Meteor);
             // Lava's v2 icon and Metal's v2 surface replace their v1 art.
             SphereCatalogTools.ReapplyArt(SphereIds.Lava);
             SphereCatalogTools.ReapplyArt(SphereIds.Metal);
