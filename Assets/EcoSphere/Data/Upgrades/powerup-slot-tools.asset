@@ -14,8 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EcoSphere.UpgradeDefinition
   id: powerup-slot-tools
   displayName: Power-up Slot
-  discoveryText: You gain another power-up slot. Assign your stored power-ups to your slots during setup.
-  image: {fileID: 21300000, guid: 432f26a381f52984fb2b51b12eb236b5, type: 3}
+  discoveryText: Additional Powerup Slot Added
+  image: {fileID: 21300000, guid: 419655c4aa5266c499fae8f34fa60630, type: 3}
   first: 58
   second: 58
+  alsoUnlockedBy: []
   powerupSlots: 1

@@ -39,6 +39,8 @@ namespace EcoSphere
         // The Results panel's heading and the voice played with it (none is fine).
         public abstract string DiscoveryTitle { get; }
         public virtual AudioClip DiscoveryVoice => null;
+        // The name line under the image; null leaves it out, so the discovery text sits directly under the image.
+        public virtual string DiscoveryName => displayName;
         // The one ownership rule for this kind (DEV owns every one); Unlock records it on the profile.
         public abstract bool IsOwnedBy(PlayerProfile profile);
         internal abstract void Unlock(PlayerProfile profile);

@@ -43,7 +43,8 @@ namespace EcoSphere
             anomalyOverlay.gameObject.SetActive(true);
             anomalyImage.sprite = ShownAnomaly.image; anomalyImage.preserveAspect = true;
             anomalyTitle.text = ShownAnomaly.DiscoveryTitle;
-            anomalyName.text = ShownAnomaly.displayName; anomalyText.text = ShownAnomaly.discoveryText;
+            string name = ShownAnomaly.DiscoveryName;
+            anomalyName.text = name ?? ""; anomalyName.gameObject.SetActive(!string.IsNullOrEmpty(name)); anomalyText.text = ShownAnomaly.discoveryText;
             AnomalyButton.interactable = true;
             var voice = ShownAnomaly.DiscoveryVoice;
             if (voice)
@@ -101,7 +102,8 @@ namespace EcoSphere
             ScreenLayout.Place(anomalyTitle.rectTransform, new Vector2(size.x - 90, 70), new Vector2(0, top - 70));
             ScreenLayout.Place(anomalyImage.rectTransform, Vector2.one * image, new Vector2(0, top - 130 - image * .5f));
             ScreenLayout.Place(anomalyName.rectTransform, new Vector2(size.x - 120, 55), new Vector2(0, top - 160 - image));
-            ScreenLayout.Place(anomalyText.rectTransform, new Vector2(size.x - 140, 110), new Vector2(0, top - 245 - image));
+            bool named = anomalyName.gameObject.activeSelf;   // without a name line, the text moves up beneath the image
+            ScreenLayout.Place(anomalyText.rectTransform, new Vector2(size.x - 140, 110), new Vector2(0, top - (named ? 245 : 175) - image));
             ScreenLayout.Place(AnomalyButton.GetComponent<RectTransform>(), new Vector2(360, 120), new Vector2(0, -top + 70));
         }
     }

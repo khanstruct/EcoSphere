@@ -13,6 +13,7 @@ namespace EcoSphere.Editor
         const string EmptySlot = "Assets/EcoSphere/Art/Cannon/powerup-slot-v1.png", FullSlot = "Assets/EcoSphere/Art/Cannon/powerup-slot-green-v1.png";
         const string UpgradeFolder = "Assets/EcoSphere/Data/Upgrades/";
         // id, the element pair (a self-pair: that element must hold a clear majority), discovered on Results as an upgrade.
+        const string SlotUpgradeImage = "Assets/EcoSphere/Art/Anomalies/powerup-chamber-discovery-v1.png", SlotUpgradeText = "Additional Powerup Slot Added";
         static readonly (string id, ElementId element)[] SlotUpgrades = { ("powerup-slot-tools", ElementId.Tools), ("powerup-slot-technology", ElementId.Technology) };
 
         public static void Seed(InfestationModifierDefinition aliens)
@@ -38,6 +39,7 @@ namespace EcoSphere.Editor
             // One starting slot; each slot upgrade adds one (any order), up to three.
             if (catalog.slotUpgrades.Count == 0) { catalog.startingSlots = 1; catalog.maximumSlots = 3; EditorUtility.SetDirty(catalog); }
             System.IO.Directory.CreateDirectory(UpgradeFolder);
+            AnomalyTools.ImportImage(SlotUpgradeImage); var chamber = AssetDatabase.LoadAssetAtPath<Sprite>(SlotUpgradeImage);
             foreach (var (id, element) in SlotUpgrades)
             {
                 string path = UpgradeFolder + id + ".asset";
@@ -46,13 +48,14 @@ namespace EcoSphere.Editor
                 {
                     upgrade = ScriptableObject.CreateInstance<UpgradeDefinition>();
                     upgrade.id = id; upgrade.displayName = "Power-up Slot"; upgrade.first = upgrade.second = element; upgrade.powerupSlots = 1;
-                    upgrade.discoveryText = "You gain another power-up slot. Assign your stored power-ups to your slots during setup.";
-                    upgrade.image = catalog.fullSlot;   // the slot frame until dedicated art exists
                     AssetDatabase.CreateAsset(upgrade, path);
                 }
+                if (upgrade.discoveryText != SlotUpgradeText || upgrade.image != chamber)
+                { upgrade.discoveryText = SlotUpgradeText; upgrade.image = chamber; EditorUtility.SetDirty(upgrade); }
                 if (!catalog.slotUpgrades.Contains(upgrade)) { catalog.slotUpgrades.Add(upgrade); EditorUtility.SetDirty(catalog); }
             }
             var audio = GameAudioSettings.Current;
+            if (!audio.upgrade) { audio.upgrade = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/EcoSphere/Audio/Voice/upgrade.mp3"); EditorUtility.SetDirty(audio); }
             if (!audio.newRecipe) { audio.newRecipe = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/EcoSphere/Audio/Voice/new-recipe.mp3"); EditorUtility.SetDirty(audio); }
             AssetDatabase.SaveAssets();
         }
@@ -66,6 +69,9 @@ namespace EcoSphere.Editor
                 catalog.slotUpgrades.Exists(u => u.first == ElementId.Technology && u.second == ElementId.Technology) && catalog.slotUpgrades.TrueForAll(u => u.powerupSlots == 1),
                 "Tools + Tools and Technology + Technology each add one slot");
             PairUnlocks.Validate();
+            Expect(GameAudioSettings.Current.upgrade && GameAudioSettings.Current.upgrade.name == "upgrade", "upgrades play the upgrade voice");
+            Expect(catalog.slotUpgrades.TrueForAll(u => u.image && u.image.name == "powerup-chamber-discovery-v1" && u.discoveryText == SlotUpgradeText && u.DiscoveryTitle == "Upgrade" && u.DiscoveryName == null),
+                "slot upgrades show the power-up chamber image, headed Upgrade, with Additional Powerup Slot Added beneath");
             Expect(GameAudioSettings.Current.newRecipe && GameAudioSettings.Current.newRecipe.name == "new-recipe", "New Recipe Found plays the new-recipe voice");
             // Slots follow owned upgrades, in any order (outside DEV); DEV owns every upgrade.
             var settings = Resources.Load<DevelopmentSettings>("DevelopmentSettings"); bool dev = settings.devModeEnabled;

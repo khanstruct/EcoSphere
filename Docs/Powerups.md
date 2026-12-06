@@ -49,7 +49,8 @@ Every sphere shows a column of small **gold** circles down its left side, one pe
 
 An `UpgradeDefinition` is a **pair unlock**, like an anomaly (`PairUnlockDefinition`).
 - **Discovery:** two elements must lead a completed world, by the same rule as sphere recipes. A self-pair such as Tools + Tools needs that element to hold a clear majority.
-- **Results:** it's announced on Results after any sphere discoveries, in the shared discovery panel headed **Upgrade Unlocked** (anomalies say **Anomaly Detected**), with its image and text. For now the image is the green slot frame.
+- **Results:** it's announced on Results after any sphere discoveries, in the shared discovery panel (anomalies say **Anomaly Detected**). A slot upgrade is headed **Upgrade**, shows the power-up chamber (`Art/Anomalies/powerup-chamber-discovery-v1.png`) and reads **Additional Powerup Slot Added** beneath it, with the `upgrade` voice (`GameAudioSettings.upgrade`). Upgrades have no name line (`PairUnlockDefinition.DiscoveryName` is null), so the text sits directly under the image.
+- **The new slot:** from then on `ProfileService.PowerupSlots` counts it, so setup shows another power-up frame and gameplay another slot beside the cannon.
 - **Saving:** owned upgrades are saved in `PlayerProfile.unlockedUpgrades`. DEV owns every upgrade, so DEV players have three slots.
 - **One list:** `PairUnlocks` lists every pair unlock (anomalies on `WorldCatalog`, slot upgrades on `PowerupCatalog`). Its validation keeps ids unique and keeps each pair unique across all pair unlocks and sphere recipes.
 
@@ -67,6 +68,7 @@ An `UpgradeDefinition` is a **pair unlock**, like an anomaly (`PairUnlockDefinit
 - **`PowerupTools.Validate`** (from `WorldCatalogTools.Configure`) checks:
   - 1 starting slot and a maximum of 3;
   - Tools + Tools and Technology + Technology each add one slot, in any order, outside DEV, and DEV has three;
+  - slot upgrades use the chamber image, the **Upgrade** heading, the **Additional Powerup Slot Added** text and the `upgrade` voice;
   - the pair-unlock rules (`PairUnlocks.Validate`);
   - the red and green frames, the Laser loading the Laser sphere, and the alien breakaway awarding it;
   - every assigned power-up is in the catalog, and the top voiced sphere decides.
@@ -82,7 +84,7 @@ An `UpgradeDefinition` is a **pair unlock**, like an anomaly (`PairUnlockDefinit
   - in the level, those slots show them; clicking one loads it and spends it from storage, and after the Laser shot the displaced sphere is the next shot;
   - the unused assigned Laser stays stored;
   - outside DEV, a Tools-majority world discovers the slot upgrade once and adds a slot;
-  - Results shows the upgrade, and a real click dismisses it.
+  - Results shows the upgrade headed **Upgrade** with the chamber image, **Additional Powerup Slot Added** and its voice (`Logs/Powerup-upgrade.png`), and a real click dismisses it.
   - Renders: `Logs/Powerup-empty.png`, `Logs/Powerup-setup.png`, `Logs/Powerup-loaded.png`.
 
 ## Planned

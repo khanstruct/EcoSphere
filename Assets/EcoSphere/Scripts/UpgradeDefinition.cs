@@ -4,13 +4,16 @@ using UnityEngine;
 namespace EcoSphere
 {
     // A pair unlock (see PairUnlockDefinition) that permanently improves the player: for now, more power-up slots
-    // (PowerupCatalog.slotUpgrades). Announced as "Upgrade Unlocked".
+    // (PowerupCatalog.slotUpgrades). Announced as "Upgrade" with the upgrade voice.
     [CreateAssetMenu(menuName = "EcoSphere/Upgrade")]
     public sealed class UpgradeDefinition : PairUnlockDefinition
     {
         [Min(1), Tooltip("Power-up slots this upgrade adds.")] public int powerupSlots = 1;
 
-        public override string DiscoveryTitle => "Upgrade Unlocked";
+        public override string DiscoveryTitle => "Upgrade";
+        public override AudioClip DiscoveryVoice => GameAudioSettings.Current.upgrade;
+        // Upgrades are announced by their text alone (e.g. "Additional Powerup Slot Added").
+        public override string DiscoveryName => null;
         public override bool IsOwnedBy(PlayerProfile profile) => ProfileService.OwnsUpgrade(profile, id);
         internal override void Unlock(PlayerProfile profile) { if (!profile.unlockedUpgrades.Contains(id)) profile.unlockedUpgrades.Add(id); }
 

@@ -172,9 +172,12 @@ namespace EcoSphere
                 yield return null;
             }
             Expect(results.ShownAnomaly==tools,"Results announces the slot upgrade");
-            Expect(GameObject.Find("Anomaly title").GetComponent<TMPro.TMP_Text>().text=="Upgrade Unlocked" && GameObject.Find("Anomaly image").GetComponent<UnityEngine.UI.Image>().sprite==tools.image,
-                "the panel is headed Upgrade Unlocked and shows the upgrade's image");
+            Expect(GameObject.Find("Anomaly title").GetComponent<TMPro.TMP_Text>().text=="Upgrade" && GameObject.Find("Anomaly image").GetComponent<UnityEngine.UI.Image>().sprite==tools.image &&
+                GameObject.Find("Anomaly description").GetComponent<TMPro.TMP_Text>().text=="Additional Powerup Slot Added" && !GameObject.Find("Anomaly name"),
+                "the panel is headed Upgrade, shows the power-up chamber, and reads Additional Powerup Slot Added beneath");
+            Expect(results.AnomalyPlayCount==1,"the upgrade voice plays");
             yield return new WaitForSecondsRealtime(.4f);
+            CaptureResults(results,"Powerup-upgrade.png");
             yield return PointerTestInput.ClickUI(results.View,results.AnomalyButton.transform,"the upgrade's Continue");
             yield return new WaitForSecondsRealtime(.5f);
             Expect(results.Settled && results.ContinueButton.interactable,"dismissing the upgrade unlocks Continue");

@@ -30,5 +30,6 @@ MonoBehaviour:
   newSystemAvailable: {fileID: 8300000, guid: 13cf7c6c614a14b49968c3916db6a9c5, type: 3}
   naturalElement: {fileID: 8300000, guid: 134b22a4e68a06841933b0964b6d03b7, type: 3}
   newRecipe: {fileID: 8300000, guid: 84760169d8f79524c950a758d72ff65e, type: 3}
+  upgrade: {fileID: 8300000, guid: fbf0c683c93f81f4d829a79e78e9c764, type: 3}
   ammoSwapVolume: 0.3
   minimumMatchedSpheresForVoice: 6
