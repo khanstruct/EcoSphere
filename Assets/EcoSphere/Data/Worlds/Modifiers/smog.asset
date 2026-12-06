@@ -22,6 +22,7 @@ MonoBehaviour:
   placement: 0
   requiresStar: 0
   placementSlots: 2
+  requiresCluster: 0
   unlockedBy: {fileID: 11400000, guid: 0118f32d8717bd047a0a3e8c5e35597c, type: 2}
   minimumCovered: 6
   maximumCovered: 9
@@ -39,3 +40,4 @@ MonoBehaviour:
   burstDistance: 1.1
   burstSeconds: 0.35
   spreadSeconds: 0.6
+  spreadSound: {fileID: 8300000, guid: 1fba5f5d5282d024b8fdf3829bc654eb, type: 3}

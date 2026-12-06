@@ -42,6 +42,7 @@ namespace EcoSphere
             LastSmogSpread=null;
             if(!smog || !SmogRules.TrySpread(board,smogRandom,matched,cleared,out var from,out var to))return;
             CoverWithSmog(to,true);LastSmogSpread=(from,to);
+            if(levelAudio)levelAudio.PlayEffect(smog.spreadSound);
         }
         void ClearSmogForTest()
         {

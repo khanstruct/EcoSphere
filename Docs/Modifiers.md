@@ -88,11 +88,12 @@ The planned order of work:
   - the sphere's own surface, icon and glows are hidden while it's covered, so its type can't be seen (an alien on it stays visible);
   - smog that spreads thickens over 0.6s before the sphere disappears;
   - when cleared, the sphere shows again and each cloud bursts outward in its own direction, swelling slightly and fading in 0.35s.
+- **Sound:** `Audio/smog.mp3` (`spreadSound`) plays as smog spreads to a neighboring sphere.
 - **Dyson Sphere systems** often have Smog (×2 chance), once it's unlocked.
 - **Chance:** 15% per new procedural world after the discovery.
 - **Tests:**
   - `SmogTools.Validate` checks the data, the 256px art, the Dyson often list and the rules on a small board;
-  - `SmogTools.Smoke -smogSmoke` plays a Smog level with real pointer shots: covered spheres hidden under 4-5 drifting clouds, a no-match shot spreading one cloud, a shot beside a cloud bursting it and stopping that shot's spread, and covered spheres matching. Renders: `Logs/Smog-level.png`, `Logs/Smog-burst.png`.
+  - `SmogTools.Smoke -smogSmoke` plays a Smog level with real pointer shots: covered spheres hidden under 4-5 drifting clouds, a no-match shot spreading one cloud with the smog sound, a shot beside a cloud bursting it and stopping that shot's spread, and covered spheres matching. Renders: `Logs/Smog-level.png`, `Logs/Smog-burst.png`.
 
 ## Starfall (done)
 

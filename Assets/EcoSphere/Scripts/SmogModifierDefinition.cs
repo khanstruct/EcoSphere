@@ -23,11 +23,12 @@ namespace EcoSphere
         [Range(0,3),Tooltip("How far the clouds burst outward when cleared, as a fraction of the sphere's radius.")] public float burstDistance=1.1f;
         [Min(.05f)] public float burstSeconds=.35f;
         [Min(.05f),Tooltip("Seconds for spreading smog to thicken over a sphere.")] public float spreadSeconds=.6f;
+        [Tooltip("Played as smog spreads to a neighboring sphere.")] public AudioClip spreadSound;
 
         public override void Validate()
         {
             base.Validate();
-            if(minimumCovered<1 || maximumCovered<minimumCovered || !cloud || minimumClouds<1 || maximumClouds<minimumClouds || cloudSize<.5f ||
+            if(!spreadSound || minimumCovered<1 || maximumCovered<minimumCovered || !cloud || minimumClouds<1 || maximumClouds<minimumClouds || cloudSize<.5f ||
                 baseSize<1 || baseColor.a<1 || minimumDriftPeriod<.5f || maximumDriftPeriod<minimumDriftPeriod || burstSeconds<.05f || spreadSeconds<.05f)
                 throw new System.InvalidOperationException("Invalid smog configuration: "+name);
         }

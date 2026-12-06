@@ -28,7 +28,7 @@ namespace EcoSphere.Editor
             AddWorld(catalog, "genesis-beta", "Genesis Beta", "FirstLight", 1, 3, false, 3000000);
             // Seeds come before any step that validates the whole catalog, so new fields are relinked first.
             DysonTools.Backfill(catalog);
-            SmogTools.ImportArt();
+            SmogTools.PrepareAssets();
             StarfallTools.PrepareAssets();
             ChaosTools.PrepareAssets();
             EclipseTools.Seed(catalog);

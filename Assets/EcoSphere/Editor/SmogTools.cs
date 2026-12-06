@@ -7,13 +7,19 @@ namespace EcoSphere.Editor
     public static class SmogTools
     {
         const string Icon = "Assets/EcoSphere/Art/UI/Modifiers/smog-v1.png", Cloud = "Assets/EcoSphere/Art/Effects/smog-cloud-v1.png";
+        const string Sound = "Assets/EcoSphere/Audio/smog.mp3";
         const string ModifierPath = "Assets/EcoSphere/Data/Worlds/Modifiers/smog.asset";
         public const string ModifierText = "Smog hides some spheres. Land a sphere beside a covered one to clear it; covered spheres still match. A shot that makes no match and clears no smog lets the smog spread to a neighboring sphere.";
         public const float Chance = .15f;
 
-        // The icon and cloud as 256px transparent sprites; runs before anything validates the catalog (an existing Smog
-        // modifier validates its sprites).
-        public static void ImportArt() { AnomalyTools.ImportImage(Icon); AnomalyTools.ImportImage(Cloud); }
+        // The icon and cloud as 256px transparent sprites, and the spread sound on an existing modifier; runs before anything
+        // validates the catalog (an existing Smog modifier validates all three).
+        public static void PrepareAssets()
+        {
+            AnomalyTools.ImportImage(Icon); AnomalyTools.ImportImage(Cloud);
+            var smog = AssetDatabase.LoadAssetAtPath<SmogModifierDefinition>(ModifierPath);
+            if (smog && !smog.spreadSound) { smog.spreadSound = AssetDatabase.LoadAssetAtPath<AudioClip>(Sound); EditorUtility.SetDirty(smog); AssetDatabase.SaveAssets(); }
+        }
 
         // Runs after AnomalyTools.Configure (the Smog anomaly) and before DysonTools.Configure (Dyson systems often have Smog).
         public static void Seed(WorldCatalog catalog)
@@ -25,6 +31,7 @@ namespace EcoSphere.Editor
                 smog = ScriptableObject.CreateInstance<SmogModifierDefinition>();
                 smog.id = "smog"; smog.displayName = "Smog"; smog.description = ModifierText; smog.proceduralChance = Chance;
                 smog.icon = AssetDatabase.LoadAssetAtPath<Sprite>(Icon); smog.cloud = AssetDatabase.LoadAssetAtPath<Sprite>(Cloud); smog.unlockedBy = anomaly;
+                smog.spreadSound = AssetDatabase.LoadAssetAtPath<AudioClip>(Sound);
                 AssetDatabase.CreateAsset(smog, ModifierPath);
             }
             if (!catalog.proceduralModifiers.Contains(smog)) catalog.proceduralModifiers.Add(smog);
@@ -40,6 +47,7 @@ namespace EcoSphere.Editor
             smog.Validate();
             Expect(smog.icon.texture.name == "smog-v1" && smog.cloud.texture.name == "smog-cloud-v1", "Smog uses its icon and the smog-cloud effect");
             foreach (var sprite in new[] { smog.icon, smog.cloud }) Expect(sprite.texture.width <= 256 && sprite.texture.height <= 256, "art stays within 256px");
+            Expect(smog.spreadSound && smog.spreadSound.name == "smog", "spreading smog plays the smog sound");
             Expect(smog.minimumClouds >= 4 && smog.maximumClouds <= 5, "each covered sphere has 4 or 5 clouds");
             var dyson = catalog.Structure(DysonTools.Id);
             Expect(dyson != null && dyson.info.often.Contains(smog), "Dyson Sphere systems often have Smog");

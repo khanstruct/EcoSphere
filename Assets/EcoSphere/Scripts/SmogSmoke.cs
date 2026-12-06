@@ -34,8 +34,11 @@ namespace EcoSphere
             // 1. A shot below the column makes no match and clears nothing: the cloud at its top spreads to the sphere beneath.
             SetTestBoard("Smog spread",(down.x,down.y,SphereIds.Fire,false),(down.x*2,down.y*2,SphereIds.Water,false),(down.x*3,down.y*3,SphereIds.Void,false));
             Cover(down);
+            int sounds=0;void Count(AudioClip clip){if(clip==smog.spreadSound)sounds++;}
+            levelAudio.EffectPlayed+=Count;
             yield return RealShot(SphereIds.Ice,down*3);
             while(!ready)yield return null;
+            Expect(sounds==1,"the smog sound plays as the smog spreads");
             Expect(LastSmogSpread.HasValue && LastSmogSpread.Value.from==down && LastSmogSpread.Value.to==down*2 && board.Smogged.SetEquals(new[]{down,down*2}) &&
                 smogCovers.ContainsKey(down*2),"a shot with no match spreads the smog to one uncovered neighbor");
             for(float t=0;t<smog.spreadSeconds+.2f;t+=Time.deltaTime)yield return null;
@@ -54,6 +57,8 @@ namespace EcoSphere
             CaptureGameplay("Smog-burst.png");
             while(!ready)yield return null;
             Expect(!LastSmogSpread.HasValue && board.Smogged.SetEquals(new[]{down}),"clearing smog stops the spread that shot");
+            levelAudio.EffectPlayed-=Count;
+            Expect(sounds==1,"no smog sound when nothing spreads");
             bool gone=true;foreach(var cover in FindObjectsByType<SmogCover>(FindObjectsSortMode.None))if(cover.Bursting)gone=false;
             Expect(gone,"the burst clouds fade away");
 
