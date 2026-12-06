@@ -14,11 +14,36 @@ namespace EcoSphere.Editor
         public const string InfestationText = "Aliens have infested some spheres. An infested sphere can't be matched until you knock its alien off by attaching a sphere beside it.";
         public const float InfestationChance = .15f;
 
+        // From the sphere catalog blueprint (Docs/EcoSphere Sphere Catalog.xlsx): discovered and announced on Results now; the
+        // modifiers and system types they will unlock (Smog, Starfall, Chaos, ...) are still to be designed and built.
+        static readonly (string id, string name, string text, (ElementId, ElementId)[] pairs)[] Blueprint =
+        {
+            ("smog", "Smog", "Industry has outgrown its skies. From now on, some worlds you discover may be choked with smog.", new[] { (ElementId.Industry, ElementId.Industry), (ElementId.Mining, ElementId.Coal) }),
+            ("starfall", "Starfall", "The stars themselves have begun to fall. From now on, some worlds you discover may face a starfall.", new[] { (ElementId.Meteor, ElementId.Constellation) }),
+            ("chaos", "Chaos", "Magic has touched the void, and order has come undone. From now on, some worlds you discover may be gripped by chaos.", new[] { (ElementId.Magic, ElementId.Void) }),
+            ("frozen-cluster", "Frozen Cluster", "The ice has locked the world in place. From now on, some worlds you discover may have frozen clusters that refuse to turn.", new[] { (ElementId.Glacier, ElementId.Glacier) }),
+            ("ice-age", "Ice Age", "The ages have turned cold. From now on, some worlds you discover may slowly freeze over.", new[] { (ElementId.Glacier, ElementId.Time) }),
+            ("defense-grid", "Defense Grid", "The machines have learned to guard what they build. From now on, some worlds you discover may be watched by a defense grid.", new[] { (ElementId.Robot, ElementId.Robot) }),
+            ("dyson-sphere", "Dyson Sphere", "Someone has built a shell around a star. From now on, some systems you discover may orbit a Dyson sphere instead of a sun.", new[] { (ElementId.UFO, ElementId.Sunlight) }),
+            ("bloom", "Bloom", "Life has taken root at the heart of the world. From now on, some worlds you discover may bloom without end.", new[] { (ElementId.Forest, ElementId.Forest) }),
+        };
+        static string BlueprintImage(string id) => "Assets/EcoSphere/Art/Anomalies/" + id + "-discovery-v1.png";
+
         public static void Configure(WorldCatalog catalog)
         {
             System.IO.Directory.CreateDirectory(Folder);
             ImportImage(AlienImage);
             var alien = Ensure(catalog, AlienId, "Alien Life", AlienText, AlienImage, ElementId.Life, ElementId.Void);
+            foreach (var (id, name, text, pairs) in Blueprint)
+            {
+                ImportImage(BlueprintImage(id));
+                var anomaly = Ensure(catalog, id, name, text, BlueprintImage(id), pairs[0].Item1, pairs[0].Item2);
+                if (anomaly.alsoUnlockedBy.Count == 0 && pairs.Length > 1)
+                {
+                    for (int i = 1; i < pairs.Length; i++) anomaly.alsoUnlockedBy.Add(new ElementPairEntry { first = pairs[i].Item1, second = pairs[i].Item2 });
+                    EditorUtility.SetDirty(anomaly);
+                }
+            }
             // Alien Infestation moves from its fixed System 1 slot to a chance on new worlds once Alien Life is discovered.
             var infestation = (WorldModifierDefinition)catalog.Modifier("alien-infestation");
             if (!infestation.unlockedBy)
@@ -69,7 +94,16 @@ namespace EcoSphere.Editor
             Expect(infestation.unlockedBy == alien && infestation.proceduralChance > 0 && infestation.guaranteedSystem == 0 && !string.IsNullOrWhiteSpace(infestation.description),
                 "Alien Infestation must be unlocked by Alien Life, with a chance on new worlds and no fixed slot");
             Expect(GameAudioSettings.Current.anomalyDetected && GameAudioSettings.Current.anomalyDetected.name == "anomaly-detected", "anomaly discoveries use the anomaly-detected voice");
-            Debug.Log("ECOSPHERE_ANOMALY_DATA_PASSED: Alien Life (Life + Void) unlocks Alien Infestation at " + infestation.proceduralChance.ToString("0%") + " per new world");
+            foreach (var (id, name, _, pairs) in Blueprint)
+            {
+                var anomaly = catalog.Anomaly(id);
+                Expect(anomaly && anomaly.displayName == name && anomaly.image && anomaly.image.texture.name == id + "-discovery-v1" && anomaly.image.texture.width <= 256 && anomaly.image.texture.height <= 256,
+                    name + " is discovered on Results with its " + id + "-discovery-v1 image (256px max)");
+                Expect(new System.Collections.Generic.List<(ElementId, ElementId)>(anomaly.Pairs).Count == pairs.Length && System.Array.TrueForAll(pairs, p => new System.Collections.Generic.List<(ElementId, ElementId)>(anomaly.Pairs).Contains(p)),
+                    name + " must be unlocked by exactly its blueprint pairs");
+            }
+            PairUnlocks.Validate();
+            Debug.Log("ECOSPHERE_ANOMALY_DATA_PASSED: blueprint anomalies (Smog, Starfall, Chaos, Frozen Cluster, Ice Age, Defense Grid, Dyson Sphere, Bloom) with their images and pairs;  Alien Life (Life + Void) unlocks Alien Infestation at " + infestation.proceduralChance.ToString("0%") + " per new world");
         }
     }
 }

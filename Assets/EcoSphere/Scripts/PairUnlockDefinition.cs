@@ -7,6 +7,9 @@ namespace EcoSphere
     // A discovery unlocked by two elements leading a completed world, by the same rule as sphere recipes
     // (ElementRecipeBook.Qualifies), and announced on Results after any sphere discoveries with its image and text.
     // Anomalies (new world modifiers and suns) and upgrades (more power-up slots) are the kinds; PairUnlocks lists them all.
+    [Serializable]
+    public struct ElementPairEntry { public ElementId first, second; }
+
     public abstract class PairUnlockDefinition : ScriptableObject
     {
         public string id, displayName;
@@ -15,6 +18,23 @@ namespace EcoSphere
         [Tooltip("Shown on the Results discovery panel.")] public Sprite image;
         [Tooltip("The two elements that must lead a completed world, as for a sphere recipe.")]
         public ElementId first, second;
+        [Tooltip("Other element pairs that also unlock it (e.g. Smog: Industry + Industry or Mining + Coal).")]
+        public List<ElementPairEntry> alsoUnlockedBy = new List<ElementPairEntry>();
+
+        public IEnumerable<(ElementId first, ElementId second)> Pairs
+        {
+            get
+            {
+                yield return (first, second);
+                if (alsoUnlockedBy != null) foreach (var pair in alsoUnlockedBy) yield return (pair.first, pair.second);
+            }
+        }
+        // Whether any of its pairs leads this completed world, by the sphere recipe rule.
+        public bool Qualifies(ElementStandings standings)
+        {
+            foreach (var (a, b) in Pairs) if (ElementRecipeBook.Qualifies(a, b, standings)) return true;
+            return false;
+        }
 
         // The Results panel's heading and the voice played with it (none is fine).
         public abstract string DiscoveryTitle { get; }
@@ -28,6 +48,8 @@ namespace EcoSphere
             if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(displayName) || string.IsNullOrWhiteSpace(discoveryText) || !image ||
                 !ElementIds.IsActive(first) || !ElementIds.IsActive(second))
                 throw new InvalidOperationException("Invalid " + DiscoveryTitle + ": " + name);
+            foreach (var (a, b) in Pairs)
+                if (!ElementIds.IsActive(a) || !ElementIds.IsActive(b)) throw new InvalidOperationException(displayName + " has an invalid element pair");
         }
     }
 
@@ -56,7 +78,8 @@ namespace EcoSphere
             {
                 unlock.Validate();
                 if (!ids.Add(unlock.id)) throw new InvalidOperationException("Duplicate discovery id " + unlock.id);
-                if (!pairs.Add(Pair(unlock.first, unlock.second))) throw new InvalidOperationException(unlock.displayName + "'s element pair is already used by a recipe or another discovery");
+                foreach (var (a, b) in unlock.Pairs)
+                    if (!pairs.Add(Pair(a, b))) throw new InvalidOperationException(unlock.displayName + "'s " + a + " + " + b + " is already used by a recipe or another discovery");
             }
         }
         static (ElementId, ElementId) Pair(ElementId a, ElementId b) => a <= b ? (a, b) : (b, a);

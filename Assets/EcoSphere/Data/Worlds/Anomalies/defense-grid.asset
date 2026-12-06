@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f1a2b0df63784d84884b984756020799, type: 3}
+  m_Name: defense-grid
+  m_EditorClassIdentifier: Assembly-CSharp::EcoSphere.AnomalyDefinition
+  id: defense-grid
+  displayName: Defense Grid
+  discoveryText: The machines have learned to guard what they build. From now on, some worlds you discover may be watched by a defense grid.
+  image: {fileID: 21300000, guid: f25b2a4a62ea3b44397c8eb76f5ca9af, type: 3}
+  first: 72
+  second: 72
+  alsoUnlockedBy: []

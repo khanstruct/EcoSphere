@@ -122,7 +122,7 @@ namespace EcoSphere
                 // Pair unlocks (anomalies and upgrades) use the same pair rule; each kind owns its ownership rule (DEV owns them all,
                 // so nothing is rediscovered).
                 foreach (var unlock in PairUnlocks.All)
-                    if (ElementRecipeBook.Qualifies(unlock.first,unlock.second,standings) && GameServices.Profile.GrantUnlock(unlock))
+                    if (unlock.Qualifies(standings) && GameServices.Profile.GrantUnlock(unlock))
                         Pending.anomalies.Add(unlock.id);
             }
             world.discoveries.AddRange(Pending.discoveries);

@@ -28,10 +28,18 @@ The planned order of work:
 | Limited Shots | Level | Planned; details undecided. | Undecided | `limited-shots-v1` | Not built |
 | Fertile (working name) | Level | A candidate a sun's color could apply; details undecided. | Undecided | none yet | Idea |
 | Magic (working name) | Level | A candidate a sun's color could apply; details undecided. | Undecided | none yet | Idea |
+| Smog | Level | Effect still to be designed and built (see the catalog blueprint's Anomalies sheet). | Smog anomaly: Industry + Industry or Mining + Coal (discovery image `Art/Anomalies/smog-discovery-v1.png`) | none yet | Anomaly built (discovered on Results); effect not built |
+| Starfall | Level | Effect still to be designed and built (see the catalog blueprint's Anomalies sheet). | Starfall anomaly: Meteor + Constellation (discovery image `Art/Anomalies/starfall-discovery-v1.png`) | none yet | Anomaly built (discovered on Results); effect not built |
+| Chaos | Level | Effect still to be designed and built (see the catalog blueprint's Anomalies sheet). | Chaos anomaly: Magic + Void (discovery image `Art/Anomalies/chaos-discovery-v1.png`) | none yet | Anomaly built (discovered on Results); effect not built |
+| Frozen Cluster (Stationary) | Level | Effect still to be designed and built (see the catalog blueprint's Anomalies sheet). | Frozen Cluster anomaly: Glacier + Glacier (discovery image `Art/Anomalies/frozen-cluster-discovery-v1.png`) | none yet | Anomaly built (discovered on Results); effect not built |
+| Ice Age | Level | Effect still to be designed and built (see the catalog blueprint's Anomalies sheet). | Ice Age anomaly: Glacier + Time (discovery image `Art/Anomalies/ice-age-discovery-v1.png`) | none yet | Anomaly built (discovered on Results); effect not built |
+| Defense Grid | Level | Effect still to be designed and built (see the catalog blueprint's Anomalies sheet). | Defense Grid anomaly: Robot + Robot (discovery image `Art/Anomalies/defense-grid-discovery-v1.png`) | none yet | Anomaly built (discovered on Results); effect not built |
+| Dyson Sphere | System | Effect still to be designed and built (see the catalog blueprint's Anomalies sheet). | Dyson Sphere anomaly: UFO + Sunlight (discovery image `Art/Anomalies/dyson-sphere-discovery-v1.png`) | none yet | Anomaly built (discovered on Results); effect not built |
+| Bloom | Level | Effect still to be designed and built (see the catalog blueprint's Anomalies sheet). | Bloom anomaly: Forest + Forest (discovery image `Art/Anomalies/bloom-discovery-v1.png`) | none yet | Anomaly built (discovered on Results); effect not built |
 
 ## Rules collected so far
 
-- **Anomalies** are unlocked like sphere recipes, from an element pair. A discovery shows on Results after any sphere unlocks, with the anomaly-detected voice and its own text and image. Once unlocked, its modifier has a chance of appearing in future systems.
+- **Anomalies** are unlocked like sphere recipes, from an element pair (or any of several: `PairUnlockDefinition.alsoUnlockedBy`, used by Smog). A discovery shows on Results after any sphere unlocks, with the anomaly-detected voice and its own text and image. Once unlocked, its modifier has a chance of appearing in future systems.
 - **Mutually exclusive:** Continuous Rotation and Stationary can't appear on the same world.
 - **Positional:** Close to the Sun is limited to the two levels nearest the sun, and Far From the Sun to the two farthest.
 - **Star systems only:** Eclipse, Close to the Sun and Far From the Sun need a sun that is a star (any color). They never appear around a Black Hole or any other sun type with Is Star off.
