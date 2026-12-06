@@ -10,7 +10,8 @@ namespace EcoSphere
     public sealed partial class EcoSpherePrototype
     {
         // Real pointer shots on small test boards (rotation held at 0): erosion on a miss, the farthest eligible sand,
-        // infested sand exempt, a normal breakaway of what it held, ammo replaced after the erosion, and no erosion on a match.
+        // infested sand exempt, a normal breakaway of what it held, ammo replaced after the erosion, no erosion on a match, and
+        // none from a Sand shot (so the last lone sand can be matched).
         internal IEnumerator CheckErosion()
         {
             void Expect(bool value,string message){if(!value)throw new Exception("Erosion: "+message);}
@@ -57,6 +58,16 @@ namespace EcoSphere
             erosions=ErosionCount;
             yield return Shoot(SphereIds.Void,new Vector2Int(1,-1));
             Expect(lastMatch>=3 && ErosionCount==erosions && !played.Contains(sand.erodeSound),"a matching shot must not erode sand");
+
+            // 3b. A Sand shot that makes no match erodes nothing, so the last lone sand can be matched: two Sand shots beside it
+            // pile up and the third sand makes the match (no endless loop of each new sand slipping away).
+            // (A Fire on the other side keeps the level going once the sand matches away.)
+            Board((0,-1,SphereIds.Sand,false),(1,0,SphereIds.Fire,false));
+            erosions=ErosionCount;
+            yield return Shoot(SphereIds.Sand,new Vector2Int(0,-1));
+            Expect(lastMatch==0 && ErosionCount==erosions && board.Cells.Count==3 && !played.Contains(sand.erodeSound),"a Sand shot that makes no match must not erode ("+board.Cells.Count+" spheres)");
+            yield return Shoot(SphereIds.Sand,new Vector2Int(0,-1));
+            Expect(lastMatch>=3 && ErosionCount==erosions && !board.Cells.ContainsValue(SphereIds.Sand),"the next Sand shot must match the piled-up sand");
 
             // 4. Infested sand doesn't count as sand: with no other sand, a miss erodes nothing.
             Board((0,-1,SphereIds.Void,false),(-1,-1,SphereIds.Sand,true),(1,0,SphereIds.Fire,false));

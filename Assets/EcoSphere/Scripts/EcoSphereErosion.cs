@@ -28,11 +28,13 @@ namespace EcoSphere
             return best;
         }
 
-        // After a shot of a matchable sphere that made no match: one eroding sphere disappears (no points or elements).
+        // After a shot of a matchable sphere that made no match: one eroding sphere disappears (no points or elements). A shot of
+        // an eroding sphere itself (Sand) never erodes: firing sand piles sand up, so a lone sand sphere can always be matched
+        // (otherwise each new sand shot, now the farthest, would slip away at once).
         // Callers resolve the breakaway afterwards, so anything it held falls away normally and the ammo check sees the result.
         bool ErodeAfterMiss(int shotType)
         {
-            if (!Definition(shotType).Matchable) return false;
+            if (!Definition(shotType).Matchable || Definition(shotType).erodesOnMiss) return false;
             var target = ErosionTarget();
             if (target == null) return false;
             var definition = Definition(board.Cells[target.Value]);

@@ -247,10 +247,11 @@ Sand **erodes**: `SphereDefinition.erodesOnMiss` with `erodeSound` (`Audio/sandf
 2. Anything it was holding then falls away as a normal breakaway, with scoring, elements and audio. On an attached shot this is the same breakaway as the shot's own.
 3. The ammo check (`TryLoadFromRing`, at the next load) runs after all of this, so eroding the last sand replaces Sand in the cannon and chambers.
 
-A hazarded cell (`IsHazarded`, currently: infested by an alien) doesn't count as its sphere type, so infested sand never erodes; future hazards join that one check. Laser shots aren't matchable, so they never trigger erosion. Crystal breaks and erosion share `LoseSphere` (remove without points, dissolve, play the sphere's sound).
+A hazarded cell (`IsHazarded`, currently: infested by an alien) doesn't count as its sphere type, so infested sand never erodes; future hazards join that one check. Laser shots aren't matchable, so they never trigger erosion. A shot of an eroding sphere (Sand) never triggers erosion either: firing sand piles sand up. Otherwise a lone last sand could never be matched, because each new Sand shot, being the farthest, would slip away at once. Crystal breaks and erosion share `LoseSphere` (remove without points, dissolve, play the sphere's sound).
 
 `ErosionSmoke` (`SphereIntroTools.Smoke` with `-erosionSmoke`, DEV mode) uses real pointer shots on test boards with rotation held at 0. It checks:
 - a miss erodes the farthest non-infested sand with sandfall and grains;
+- a Sand shot that makes no match erodes nothing, so two Sand shots beside a lone sand match it;
 - a farther infested sand is skipped;
 - what the sand held falls away and scores, with no Sand from the eroded sphere;
 - after the last sand erodes, the cannon and chambers drop Sand;
