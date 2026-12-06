@@ -123,7 +123,7 @@ namespace EcoSphere
                 ButtonClickSound.Attach(button);
                 int index=i; button.onClick.AddListener(()=>Remove(index)); slots.Add(slot);
             }
-            count=Text("Selection count",loadout.transform,"",24,new Vector2(245,60),new Vector2(0,-405));
+            count=Text("Selection count",loadout.transform,"",24,new Vector2(245,60),new Vector2(0,345));
             BuildPowerupSlots(loadout.transform);
             var conditions=Frame("World Conditions",root,new Vector2(880,270),new Vector2(0,-505));
             Text("Conditions heading",conditions.transform,"World Conditions",29,new Vector2(750,45),new Vector2(0,88));
@@ -227,9 +227,10 @@ namespace EcoSphere
             In(content,"Collection note",new Vector2(leftWidth-90,80),new Vector2(0,-Mathf.CeilToInt(visibleTileIndices.Count/(float)columns)*275-90));
             In(loadout,"Midnight backing",new Vector2(rightWidth-42,loadoutHeight-42),Vector2.zero);
             In(loadout,"Loadout heading",new Vector2(rightWidth-35,60),new Vector2(0,loadoutHeight*.5f-55));
-            In(loadout,"Selection count",new Vector2(rightWidth-35,m.wide?30:50),new Vector2(0,-loadoutHeight*.5f+(m.wide?46:65)));
+            // The count sits under the heading so it reads as the sphere count, not the power-ups'.
+            In(loadout,"Selection count",new Vector2(rightWidth-35,30),new Vector2(0,loadoutHeight*.5f-92));
             float sphereBottom=LayoutPowerupSlots(loadout,rightWidth,loadoutHeight,m.wide);
-            LayoutChosenSlots(rightWidth-45,loadoutHeight*.5f-95,sphereBottom);
+            LayoutChosenSlots(rightWidth-45,loadoutHeight*.5f-112,sphereBottom);
             In(conditions,"Midnight backing",new Vector2((m.wide?rightWidth:m.width-20)-42,conditionsHeight-42),Vector2.zero);
             In(conditions,"Conditions heading",new Vector2((m.wide?rightWidth:m.width)-60,40),new Vector2(0,conditionsHeight*.5f-40));
             float conditionWidth=m.wide?rightWidth:m.width-20;

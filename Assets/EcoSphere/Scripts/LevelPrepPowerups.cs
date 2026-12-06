@@ -133,7 +133,7 @@ namespace EcoSphere
         // Wide panels put the heading beside the frames on one line to leave the chosen spheres more height; narrow ones stack it above.
         float LayoutPowerupSlots(Transform loadout, float width, float height, bool wide)
         {
-            float bandBottom = -height * .5f + (wide ? 62 : 95);
+            float bandBottom = -height * .5f + (wide ? 34 : 45);
             int slots = powerupSlotFrames.Count;
             var heading = (RectTransform)loadout.Find("Power-up heading");
             float headingWidth = wide ? 140 : width - 35, rowWidth = wide ? width - 60 - headingWidth : width - 50;
