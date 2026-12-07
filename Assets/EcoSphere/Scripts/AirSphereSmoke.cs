@@ -25,6 +25,7 @@ namespace EcoSphere
         {
             DontDestroyOnLoad(gameObject);yield return null;yield return null;
             if(!GameServices.Progress.IsSphereAvailable(SphereIds.Air))throw new Exception("Air unavailable in DEV collection");
+            TestWorlds.Plain(1,3,"Air");   // no modifiers changing yields or the board
             FindAnyObjectByType<SystemView>().OpenPlanet(3);yield return null;yield return null;
             var prep=FindAnyObjectByType<LevelPrepView>();prep.ChooseForTest(SphereIds.Fire,SphereIds.Void,SphereIds.Water,SphereIds.Air);
             if(!prep.Begin.interactable)throw new Exception("Air not selectable in setup");

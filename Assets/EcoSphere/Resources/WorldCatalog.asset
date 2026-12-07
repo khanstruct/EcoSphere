@@ -30,6 +30,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: d21a2a200177794428ad6d1e8905a32d, type: 2}
   - {fileID: 11400000, guid: db27c86ca13ae3f4ebf958f21b8c6ad4, type: 2}
   - {fileID: 11400000, guid: b4ce7023ccfe0514db863825ff33ef9a, type: 2}
+  - {fileID: 11400000, guid: 496b58a4224e9ce438b5241b7a34e144, type: 2}
   anomalies:
   - {fileID: 11400000, guid: 32f146d02c6152544968dd9397785759, type: 2}
   - {fileID: 11400000, guid: 5bcfc81469e7c264ab9afea9c0dfb801, type: 2}

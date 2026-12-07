@@ -68,7 +68,8 @@ namespace EcoSphere.Editor
                 if (!other || other == iceAge || !other.HasGameplay) continue;
                 var world = new WorldRecord { rules = catalog.proceduralRules.Copy() }; world.modifiers.AddRange(new[] { other.id, "ice-age" });
                 WorldModifierRules.Apply(world, catalog);
-                Expect(world.modifiers.Contains("ice-age"), other.id + " plays alongside Ice Age once both are on a world");
+                if (iceAge.Excludes(other)) Expect(!(world.modifiers.Contains("ice-age") && world.modifiers.Contains(other.id)), other.id + " never shares a world with Ice Age");
+                else Expect(world.modifiers.Contains("ice-age"), other.id + " plays alongside Ice Age once both are on a world");
             }
 
             // Rules on a small board: a line of five from the core, the last two infested and smogged.

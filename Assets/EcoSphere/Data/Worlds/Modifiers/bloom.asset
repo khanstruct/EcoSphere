@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e9ba4c5d5bd80cb479b983cd9609085f, type: 3}
+  m_Name: bloom
+  m_EditorClassIdentifier: Assembly-CSharp::EcoSphere.BloomModifierDefinition
+  id: bloom
+  displayName: Bloom
+  description: Life won't stop growing here. Every few shots the core blooms, pushing the cluster outward and growing new spheres around it.
+  icon: {fileID: 21300000, guid: 401117790eb0e424aadd28d9b761c9da, type: 3}
+  proceduralChance: 0.15
+  guaranteedSystem: 0
+  guaranteedSlot: 0
+  placement: 0
+  requiresStar: 0
+  placementSlots: 2
+  requiresCluster: 1
+  excludes:
+  - {fileID: 11400000, guid: db27c86ca13ae3f4ebf958f21b8c6ad4, type: 2}
+  - {fileID: 11400000, guid: f29dbca316edd0d4dbb54bf51026bd31, type: 2}
+  chanceWith: []
+  unlockedBy: {fileID: 11400000, guid: 18911fa2b72dee34e8750e1e75582bbc, type: 2}
+  shotsPerBloom: 5
+  petal: {fileID: 21300000, guid: 2d58c36990dbb004fa23bb08bcab2831, type: 3}
+  petalSize: 1.15
+  firstPetalDegrees: 60
+  petalGrowShare: 0.4
+  growSound: {fileID: 8300000, guid: 7c792e93d621a0a478679a80d5269522, type: 3}
+  bloomSeconds: 1.6
+  fallSeconds: 2.2
+  fallSpeed: 1.4
+  swayDistance: 0.35
+  swayRate: 0.9
+  rockDegrees: 30
+  fadeFrom: 0.35

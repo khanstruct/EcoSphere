@@ -29,21 +29,24 @@ namespace EcoSphere
             yield return Shuffle();
         }
 
+        // Moves every cell-keyed scene object riding on a sphere along with BoardRules.MoveSpheres, and natural spheres' places, so
+        // releasing a moved natural sphere still counts.
+        void RemapSphereObjects(IReadOnlyDictionary<Vector2Int,Vector2Int> moves)
+        {
+            BoardRules.RemapCells(visuals,moves);BoardRules.RemapCells(aliens,moves);BoardRules.RemapCells(smogCovers,moves);
+            if(preparedWorld==null)return;
+            var placed=new List<(NaturalSpherePlacement natural,Vector2Int to)>();
+            foreach(var natural in preparedWorld.naturalSpheres)if(moves.TryGetValue(NaturalCell(natural),out var to))placed.Add((natural,to));
+            foreach(var entry in placed)naturalCells[entry.natural]=entry.to;
+        }
+
         IEnumerator Shuffle()
         {
             var cells=ChaosRules.Shufflable(board);
             if(cells.Count<2)yield break;
             status.text="CHAOS";
-            // Natural spheres still in place travel with the shuffle, so releasing one still counts.
-            var naturals=new List<(NaturalSpherePlacement natural,Vector2Int cell)>();
-            if(preparedWorld!=null)foreach(var natural in preparedWorld.naturalSpheres)
-            {
-                var cell=NaturalCell(natural);
-                if(cells.Contains(cell) && IsNaturalPlacement(cell,natural.sphereId))naturals.Add((natural,cell));
-            }
             var moves=ChaosRules.Shuffle(board,cells,chaosRandom);
-            foreach(var entry in naturals)naturalCells[entry.natural]=moves[entry.cell];
-            ChaosRules.Remap(visuals,moves);ChaosRules.Remap(aliens,moves);ChaosRules.Remap(smogCovers,moves);
+            RemapSphereObjects(moves);
             Shuffles++;
             // The shuffle lasts exactly as long as its sound: each sphere leaves after its own small delay and flies for the
             // rest of that time, so they all settle together as the sound ends.

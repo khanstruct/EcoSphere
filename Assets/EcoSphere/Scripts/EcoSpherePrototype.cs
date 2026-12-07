@@ -101,6 +101,7 @@ namespace EcoSphere
             ApplyFrozenCluster();
             ApplyIceAge();
             ApplyDefenseGrid();
+            ApplyBloom();
             Targeting = TargetingLevel.For(preparedWorld);   // Dark Matter hides the targeting line
             LoadNext();
             // A level holding a natural sphere first shows it (EcoSphereNaturalIntro); its tutorial follows.
@@ -654,6 +655,7 @@ namespace EcoSphere
                 cluster.rotation = Quaternion.Euler(0, 0, spinAngle);
             }
             else yield return AttemptFrozenTurn();   // a world with no turn: Frozen Cluster tries to turn and snaps back
+            yield return BloomTurn();   // Bloom: petals push the cluster outward and new spheres grow at the core
             while (armBusy) yield return null;
             if (CheckGameOver()) yield break;
             yield return ResolveLasers();

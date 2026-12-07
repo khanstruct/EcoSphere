@@ -34,12 +34,12 @@ The planned order of work:
 | Ice Age | Level | After every shot that makes no match, one sphere frosts over or, more likely once there is frost, a frosted sphere freezes into a snowball. Snowballs never match, give no points or elements, and break when shot through or broken away. Never Close to the Sun; ×1.5 Far From the Sun; 15% elsewhere once unlocked. | Ice Age anomaly: Glacier + Time (discovery image `Art/Anomalies/ice-age-discovery-v1.png`) | `ice-age-v1` | Built |
 | Defense Grid | Level | An indestructible drone patrols between the cannon and the cluster, moving erratically and now and then spinning. Every shot bounces off it, and it stops beams. In an Eclipse its eye glows red. 15% per new world once unlocked (×2 in Dyson systems). | Defense Grid anomaly: Robot + Robot (discovery image `Art/Anomalies/defense-grid-discovery-v1.png`) | `defense-grid-v1` | Built |
 | Dyson Sphere | System | A structure around a random-colored star in 20% of new star systems once unlocked (never System 1, never all three Galaxy paths). Civilization and Technology yield ×1.25 and Sunlight ×0.75 in its levels; Close to the Sun, Far From the Sun and Eclipse never appear; Limited Shots, Defense Grid and Smog are more likely (×2) once each is built and unlocked. See Sun.md, Dyson Sphere. | Dyson Sphere anomaly: UFO + Sunlight (discovery image `Art/Anomalies/dyson-sphere-discovery-v1.png`) | none yet | Built |
-| Bloom | Level | Effect still to be designed and built (see the catalog blueprint's Anomalies sheet). | Bloom anomaly: Forest + Forest (discovery image `Art/Anomalies/bloom-discovery-v1.png`) | none yet | Anomaly built (discovered on Results); effect not built |
+| Bloom | Level | Every 5 shots the core blooms: six petals grow out of it, pushing each sixth of the cluster one cell outward, and six new spheres of the types in play grow beside the core without matching. Needs the cluster; never with Ice Age or Alien Hive. 15% per new world once unlocked. | Bloom anomaly: Forest + Forest (discovery image `Art/Anomalies/bloom-discovery-v1.png`) | `bloom-v1` | Built |
 
 ## Rules collected so far
 
 - **Anomalies** are unlocked like sphere recipes, from an element pair (or any of several: `PairUnlockDefinition.alsoUnlockedBy`, used by Smog). A discovery shows on Results after any sphere unlocks, with the anomaly-detected voice and its own text and image. Once unlocked, its modifier has a chance of appearing in future systems.
-- **Mutually exclusive:** a modifier lists the ones it never shares a world with (`WorldModifierDefinition.excludes`; listing it on either side is enough). When a world rolls both, the one rolled later is dropped. So far: Frozen Cluster and Continuous Rotation.
+- **Mutually exclusive:** a modifier lists the ones it never shares a world with (`WorldModifierDefinition.excludes`; listing it on either side is enough). When a world rolls both, the one rolled later is dropped. So far: Frozen Cluster and Continuous Rotation; Bloom with Ice Age and with Alien Hive.
 - **Positional:** Close to the Sun is limited to the two levels nearest the sun, and Far From the Sun to the two farthest.
 - **Star systems only:** Eclipse, Close to the Sun and Far From the Sun need a sun that is a star (any color). They never appear around a Black Hole or any other sun type with Is Star off.
 - **System-level influence:** a Black Hole system changes the chances of some level modifiers on its levels.
@@ -109,7 +109,7 @@ The planned order of work:
 - **Failing:** a sphere whose bottom crosses the fail line (`failLine`, just above the cannon) ends the level.
 - **Scoring:** par uses all 90 spheres (`WorldRules.StartingCells`).
 - **Wall spheres:** the cell past a wall is off the board, so a shot that strikes a wall sphere on its wall side slides around that sphere into the free cell under it (`AttachSlideDegrees`: the struck sphere only blocks cells on its far side) instead of finding no cell and bouncing back down. `StarfallTools.Smoke` fires straight and banked shots at both wall ends.
-- **Exclusions:** Continuous Rotation and Alien Hive need the cluster (`requiresCluster`) and never appear with Starfall. Frozen Cluster is also `requiresCluster`. Bloom is not built yet; mark it `requiresCluster` when it is.
+- **Exclusions:** Continuous Rotation and Alien Hive need the cluster (`requiresCluster`) and never appear with Starfall. Frozen Cluster and Bloom are also `requiresCluster`.
 - **Tuning:** rows, the descent rate, ceiling and fail-line heights, and the arrival timing and colors are fields on `StarfallModifierDefinition` (`Data/Worlds/Modifiers/starfall.asset`).
 - **Chance:** 20% per new procedural world after the discovery.
 - **Tests:**
@@ -122,7 +122,7 @@ The planned order of work:
 - **Modifier text:** "Chaos grips this world. After every shot, the spheres shuffle into new places. Spheres the shuffle brings together don't match until a shot joins them."
 - **Turn order:** the shot resolves (matches, breakaways, smog), then the shuffle, then the cluster's rotation (or Starfall's descent), then Eclipse.
 - **The shuffle (`ChaosRules`):** every sphere held by the board's anchor swaps into a random one of the same cells, so the cluster's shape never changes and nothing breaks away. The core stays put, and so does a freed sphere floating alone (e.g. a Moon) with anything hanging on it. Lost shots count too.
-- **What travels with a sphere:** its type, its alien, its smog cover and any deflector damage. A natural sphere still in place keeps counting as natural wherever it lands (the shared natural-cell map that Starfall also uses).
+- **What travels with a sphere:** its type, its alien, its smog cover and any deflector damage (`BoardRules.MoveSpheres` and `RemapSphereObjects`, shared with Bloom). A natural sphere still in place keeps counting as natural wherever it lands (the shared natural-cell map that Starfall also uses).
 - **No matches:** spheres the shuffle brings together don't match; only a shot settling beside them does.
 - **Look:** each sphere flies to its new cell along a slight sideways arc with a short violet trail. Each leaves after its own small delay (up to 0.15s) and they all land together.
 - **Sound and timing:** `Audio/chaos.mp3` (`shuffleSound`) plays as the shuffle starts, and the shuffle lasts exactly as long as the sound (`ChaosModifierDefinition.ShuffleDuration`); swapping the sound changes the timing with it. Without a sound it lasts `shuffleSeconds`.
@@ -169,6 +169,25 @@ The planned order of work:
   - `DefenseGridTools.Validate` checks the data, the 256px art, the sounds, the pause and spin ranges, that the hit circles fit the picture, that Dyson systems list it as Often, that every other playable modifier keeps it, and the shared blocker sweep: a straight shot bounces straight back, a shot beside it flies past, one inside but heading out isn't caught again, one heading in is, and the aim guide bounces;
   - `DefenseGridTools.Smoke -defenseSmoke` opens a Defense Grid + Eclipse level through setup. It watches the drone patrol (inside its area, between the cannon and the cluster, 0.1 to 2 second pauses, different speeds and directions, a move sound per move) and makes it spin (several turns in under a second to the spin sound, ending upright). It then fires a real pointer shot at it: the aim guide bounces off it, the shot bounces off to the hit sound and is lost, and the drone is nudged 0.16 away from the impact. It also checks that a laser beam stops at the drone, that in the Eclipse's darkness the red glow sits on its eye in front of the shade while the drone is hidden, and that it carries on patrolling. Renders: `Logs/Defense-grid.png`, `Logs/Defense-grid-eclipse.png`.
 
+## Bloom (done)
+
+- **Anomaly:** Bloom, discovered when Forest + Forest lead a completed world.
+- **Modifier text:** "Life won't stop growing here. Every few shots the core blooms, pushing the cluster outward and growing new spheres around it."
+- **When:** after every 5th shot (`shotsPerBloom`, lost shots included), once the shot has resolved and the cluster has turned (or tried to). The game-over check runs after it.
+- **The push (`BloomRules`):** the board splits into six wedges, one per direction from the core. Each wedge moves one cell outward along its own direction, so every sphere goes exactly one ring out, ring 1 empties, and each wedge keeps its shape. Thin seams open between neighbouring wedges. Aliens, smog, frost and natural cells ride their spheres (`BoardRules.MoveSpheres`, `RemapSphereObjects`, shared with Chaos).
+- **Petals:** six `Art/Effects/flower-petal-v1.png` petals (`petal`, `petalSize`), one per wedge, start behind the core and slide out to ring 1 while growing. Each petal moves its wedge's spheres with it. The first grows toward the top right (`firstPetalDegrees`), whichever way the cluster has turned, and the rest follow clockwise, one after another.
+- **Sound and timing:** `Audio/blossom-grow.mp3` (`growSound`) plays as the first petal starts, and the last petal finishes as the sound ends (`BloomDuration`; without a sound, `bloomSeconds`). `petalGrowShare` sets how much of it one petal takes; the rest is the stagger between them.
+- **New spheres:** six new spheres grow in ring 1 beneath the petals, each a random type among the ammo types still on the board (on the world's seeded stream). Growing never makes a match.
+- **Seams:** a sphere held to the core only through a neighbour in the next wedge is cut off by the seam. It falls as a breakaway (scored as one), the way a laser frees spheres.
+- **Falling petals:** all six then fall together like leaves: drifting down, swaying side to side and rocking with the sway, fading out before they reach the bottom (`fallSeconds`, `fallSpeed`, `swayDistance`, `swayRate`, `rockDegrees`, `fadeFrom`).
+- **Losing:** spheres pushed into a wall or down to the cannon end the level, as for any sphere that reaches them.
+- **Compatibility:** needs the cluster (`requiresCluster`), so Starfall worlds drop it. Never with Ice Age or Alien Hive (`excludes`). Plays alongside every other modifier.
+- **Icon:** `bloom-v1`.
+- **Chance:** 15% per new procedural world after the discovery.
+- **Tests:**
+  - `BloomTools.Validate` checks the data, the 256px art, that the bloom lasts as long as its sound, the compatibility list, the wedge split, a three-ring push (one ring out, no two spheres landing together, marks riding along, ring 1 empty, everything still held after the new ring), and the petal order whichever way the cluster has turned;
+  - `BloomTools.Smoke -bloomSmoke` opens a Bloom level through setup with a two-ring cluster that leaves one sphere held only across a seam, then fires five real pointer shots. Nothing happens for four. After the fifth it checks: the sound plays once and the bloom lasts as long as it; the petals start at the top right and go clockwise on the stagger; every sphere moves out along its wedge with its model in place; the seam-held branch falls as a breakaway; ring 1 holds types that were in play; nothing else is loose; nothing matches. It then checks that the petals all fall and fade before the bottom and that the level carries on. Renders: `Logs/Bloom-growing.png`, `Logs/Bloom-falling.png`, `Logs/Bloom-after.png`.
+
 ## Ice Age (done)
 
 - **Anomaly:** Ice Age, discovered when Glacier + Time lead a completed world.
@@ -189,7 +208,7 @@ The planned order of work:
   - spheres a broken snowball leaves hanging break away as usual, even after a lost shot.
 - **Frost and snowballs ride their spheres:** both are sphere marks (`BoardRules.SphereMarks`), so Chaos moves them with their spheres.
 - **Chance:** 15% per new procedural world after the discovery; never on a world Close to the Sun, ×1.5 on a world Far From the Sun (`chanceWith`, rolled after the others; see Rules collected so far).
-- **Compatibility:** plays alongside every other modifier, Starfall included.
+- **Compatibility:** plays alongside every other modifier, Starfall included, except Bloom (`excludes`).
 - **Icon:** `ice-age-v1`.
 - **Tests:**
   - `IceAgeTools.Validate` checks the data, the 256px art, the sounds and white shatter, the chance scaling, that every other playable modifier keeps Ice Age, and the rules on a small board: frost first (never on an infested or smogged sphere), then a snowball, new frost still possible, a snowball splitting a line and a frosted sphere still matching;

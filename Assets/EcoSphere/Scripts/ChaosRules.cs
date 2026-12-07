@@ -22,25 +22,10 @@ namespace EcoSphere
             from.Sort((a,b)=>a.y!=b.y ? a.y.CompareTo(b.y) : a.x.CompareTo(b.x));   // a fixed order, so a seed always shuffles alike
             var to=new List<Vector2Int>(from);
             for(int i=to.Count-1;i>0;i--){int j=random.Next(i+1);(to[i],to[j])=(to[j],to[i]);}
-            var moves=new Dictionary<Vector2Int,Vector2Int>();var types=new Dictionary<Vector2Int,int>();
-            for(int i=0;i<from.Count;i++){moves.Add(from[i],to[i]);types.Add(to[i],board.Cells[from[i]]);}
-            // Every mark on a sphere (alien, smog, frost, snowball) moves with it.
-            foreach(var marks in board.SphereMarks)
-            {
-                var moved=new HashSet<Vector2Int>();
-                foreach(var cell in from)if(marks.Contains(cell))moved.Add(moves[cell]);
-                marks.ExceptWith(from);marks.UnionWith(moved);
-            }
-            foreach(var entry in types)board.Cells[entry.Key]=entry.Value;
+            var moves=new Dictionary<Vector2Int,Vector2Int>();
+            for(int i=0;i<from.Count;i++)moves.Add(from[i],to[i]);
+            board.MoveSpheres(moves);   // every mark on a sphere (alien, smog, frost, snowball) moves with it
             return moves;
-        }
-
-        // Moves cell-keyed scene state (sphere models, aliens, smog covers) along with a shuffle.
-        public static void Remap<T>(Dictionary<Vector2Int,T> map,Dictionary<Vector2Int,Vector2Int> moves)
-        {
-            var moved=new List<KeyValuePair<Vector2Int,T>>();
-            foreach(var move in moves)if(map.TryGetValue(move.Key,out var value)){moved.Add(new KeyValuePair<Vector2Int,T>(move.Value,value));map.Remove(move.Key);}
-            foreach(var entry in moved)map[entry.Key]=entry.Value;
         }
     }
 }

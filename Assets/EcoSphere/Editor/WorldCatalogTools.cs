@@ -34,6 +34,7 @@ namespace EcoSphere.Editor
             FrozenClusterTools.PrepareAssets();
             IceAgeTools.PrepareAssets();
             DefenseGridTools.PrepareAssets();
+            BloomTools.PrepareAssets();
             EclipseTools.Seed(catalog);
             BlackHoleTools.Seed(catalog);
             DarkMatterTools.Seed(catalog);
@@ -53,6 +54,7 @@ namespace EcoSphere.Editor
             FrozenClusterTools.Seed(catalog);   // Frozen Cluster, unlocked by the Frozen Cluster anomaly (after Continuous Rotation)
             IceAgeTools.Seed(catalog);   // Ice Age, unlocked by the Ice Age anomaly (after the sun-distance modifiers)
             DefenseGridTools.Seed(catalog);   // Defense Grid, unlocked by the Defense Grid anomaly (before Dyson systems list it as often)
+            BloomTools.Seed(catalog);   // Bloom, unlocked by the Bloom anomaly (after Ice Age and Alien Hive, which it excludes)
             DysonTools.Configure(catalog);   // Dyson Sphere systems, unlocked by the Dyson Sphere anomaly
             EclipseTools.Validate();
             HiveTools.Validate();
@@ -62,6 +64,7 @@ namespace EcoSphere.Editor
             FrozenClusterTools.Validate();
             IceAgeTools.Validate();
             DefenseGridTools.Validate();
+            BloomTools.Validate();
             BlackHoleTools.Validate();
             DarkMatterTools.Validate();
             PowerupTools.Validate();

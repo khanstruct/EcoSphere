@@ -22,6 +22,30 @@ namespace EcoSphere
         public IEnumerable<HashSet<Vector2Int>> SphereMarks { get { yield return Infested; yield return Smogged; yield return Frosted; yield return Snowballs; } }
         // Whether the sphere in a cell can take part in a match: not infested and not a snowball.
         public bool CanMatch(Vector2Int cell) => !Infested.Contains(cell) && !Snowballs.Contains(cell);
+
+        // Moves spheres (from -> to, distinct targets; a target may be another moving sphere's old cell) with every mark riding on
+        // them. Shared by everything that moves spheres between cells (Chaos's shuffle, Bloom's push).
+        public void MoveSpheres(IReadOnlyDictionary<Vector2Int, Vector2Int> moves)
+        {
+            var types = new List<KeyValuePair<Vector2Int, int>>();
+            foreach (var move in moves) if (Cells.TryGetValue(move.Key, out int type)) types.Add(new KeyValuePair<Vector2Int, int>(move.Value, type));
+            foreach (var move in moves) Cells.Remove(move.Key);
+            foreach (var entry in types) Cells[entry.Key] = entry.Value;
+            foreach (var marks in SphereMarks)
+            {
+                var moved = new List<Vector2Int>();
+                foreach (var move in moves) if (marks.Remove(move.Key)) moved.Add(move.Value);
+                marks.UnionWith(moved);
+            }
+        }
+
+        // Moves cell-keyed scene state (sphere models, aliens, smog covers) along with MoveSpheres.
+        public static void RemapCells<T>(Dictionary<Vector2Int, T> map, IReadOnlyDictionary<Vector2Int, Vector2Int> moves)
+        {
+            var moved = new List<KeyValuePair<Vector2Int, T>>();
+            foreach (var move in moves) if (map.TryGetValue(move.Key, out var value)) { moved.Add(new KeyValuePair<Vector2Int, T>(move.Value, value)); map.Remove(move.Key); }
+            foreach (var entry in moved) map[entry.Key] = entry.Value;
+        }
         public const float Spacing = GameplayGeometry.CellSpacing;
         public static Vector2 Position(Vector2Int c) =>
             new Vector2(Spacing * (c.x + c.y * .5f), Spacing * .8660254f * c.y);
