@@ -74,7 +74,7 @@ namespace EcoSphere
             }
             // A sphere held only across a seam is cut off by it and falls away as a breakaway, as anything a laser frees does.
             var loose = FallingAfterBreak(); LastBloomReleased = loose.Count;
-            if (loose.Count > 0) RemoveCells(loose, ElementScoring.Breakaway, true);
+            if (loose.Count > 0) BreakAway(loose);
             foreach (var sphere in visuals) if (sphere.Value) sphere.Value.name = Definition(board.Cells[sphere.Key]).displayName + " " + sphere.Key;
             RefreshFreedGlows();
             Blooms++;

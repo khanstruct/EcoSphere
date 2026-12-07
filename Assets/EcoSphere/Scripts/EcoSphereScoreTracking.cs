@@ -36,7 +36,7 @@ namespace EcoSphere
                 "Stars " + rules.StarsForScore(RatingScore) + " at " + rules.StarScore(1).ToString("N0") + " / " +
                 rules.StarScore(2).ToString("N0") + " / " + rules.StarScore(3).ToString("N0") + " (par " + rules.Par.ToString("N0") + ")\n" +
                 "Shots " + shots + ", matches " + (sizes.Length > 0 ? sizes.ToString() : "none") + ", breakaway spheres " + breakawaySpheres + "\n" +
-                "Recipe " + composition.RecipePercent.ToString("0.#") + "% / self >" + composition.SelfPercent.ToString("0.#") + "% at " + displayedElements.Count + " bars";
+                "Recipe " + composition.RecipePercent.ToString("0.#") + "% / self >" + composition.SelfPercent.ToString("0.#") + "% at " + displayedElements.Count + " bars" + DepletionBreakdown();
         }
     }
 }

@@ -102,6 +102,7 @@ namespace EcoSphere
             ApplyIceAge();
             ApplyDefenseGrid();
             ApplyBloom();
+            ApplyDepletion();   // after the chambers: the shot counter sits on the cannon
             Targeting = TargetingLevel.For(preparedWorld);   // Dark Matter hides the targeting line
             LoadNext();
             // A level holding a natural sphere first shows it (EcoSphereNaturalIntro); its tutorial follows.
@@ -207,6 +208,8 @@ namespace EcoSphere
             FitPresentation();
         }
 
+        // The cannon's foreground covers the loaded sphere and the hinges; anything drawn on the cannon (Depletion's counter) sits above it.
+        const int CannonForegroundOrder = 7;
         void BuildGun()
         {
             // The aiming transform sits at the authored pivot; the artwork origin stays at the cannon base when straight.
@@ -225,7 +228,7 @@ namespace EcoSphere
             }
             leftHinge = MakeArm("Left arm hinge", leftArm, new Vector3(-.82f, .05f, -.2f), new Vector2(.31f, .074f));
             rightHinge = MakeArm("Right arm hinge", rightArm, new Vector3(.82f, .05f, -.2f), new Vector2(.69f, .074f));
-            SpritePart("Foreground covers hinges and sphere", foreground, gunArtwork, new Vector3(0, -.27f, -.7f), 2.38f, 7);
+            SpritePart("Foreground covers hinges and sphere", foreground, gunArtwork, new Vector3(0, -.27f, -.7f), 2.38f, CannonForegroundOrder);
             foreach (var part in gunArtwork.GetComponentsInChildren<SpriteRenderer>())
                 if (part.sprite) cannonContacts.Add(new CannonContactPart {
                     transform = part.transform, vertices = part.sprite.vertices, triangles = part.sprite.triangles });
@@ -366,7 +369,7 @@ namespace EcoSphere
         {
             if (tutorialPaused || !ready || !loaded || armBusy) return;
             FinishRingTurn();
-            ready = false; shots++;
+            ready = false; shots++; SpendShot();
             shotRicochets = 0; shotHasElementCallout = false; struckThisShot.Clear();
             if (levelAudio) levelAudio.Shoot();
             projectile = loaded; loaded = null;
@@ -534,7 +537,7 @@ namespace EcoSphere
             released = FallingAfterBreak(); lastRelease = released.Count;
             RecordResolution(lastMatch, lastRelease, shotRicochets);
             AdvanceTutorial(released);
-            RemoveCells(released, ElementScoring.Breakaway, true,voicePoints:resolutionSpherePoints);
+            BreakAway(released,resolutionSpherePoints);
             SpreadSmog(lastMatch>0,clearedSmog);
             if (levelAudio) levelAudio.Resolve(lastMatch, lastRelease);
             if (levelAudio)shotHasElementCallout=levelAudio.AnnounceResolution(resolutionSpherePoints);
@@ -549,6 +552,15 @@ namespace EcoSphere
         }
 
         readonly Dictionary<int,int> resolutionSpherePoints=new Dictionary<int,int>();
+        // Spheres cut off from the core fall away: the one path for every breakaway (shots, lost shots, lasers, Bloom's seams),
+        // so whatever a breakaway gives (points, elements, Depletion's shots back) applies the same everywhere.
+        void BreakAway(HashSet<Vector2Int> released,Dictionary<int,int> voicePoints=null)
+        {
+            int count=released.Count;
+            RemoveCells(released,ElementScoring.Breakaway,true,voicePoints:voicePoints);
+            RefillShots(count);
+        }
+
         void RemoveCells(HashSet<Vector2Int> cells, int pointsPerSphere, bool released = false,Vector2Int? matchOrigin=null,Dictionary<int,int> voicePoints=null)
         {
             var delays=!released && matchOrigin.HasValue ? MatchWave.Delays(cells,matchOrigin.Value) : null;
@@ -667,6 +679,7 @@ namespace EcoSphere
                 yield break;
             }
             yield return AdvanceHive();
+            if (OutOfShots) { FailLevel(DepletedMessage); yield break; }   // Depletion: no shots left and the level not complete
             LoadNext();
         }
 
@@ -721,19 +734,25 @@ namespace EcoSphere
                 }
                 if (!touches) continue;
                 if (previewOnly) return true;
-                failed = true; ready = false; complete = false;
-                GameServices.Session.Phase=GamePhase.Failed;
-                ReportComposition("failed",false);
-                Elements.Clear(); Array.Clear(shown, 0, shown.Length);
-                score = matchedCount = lastMatch = lastRelease = 0;
-                ResetScoreTracking();
-                if (levelAudio) levelAudio.CancelResolution();
-                if (levelAudio) levelAudio.AnnounceResult(false);
-                aim.enabled = false;
-                status.text = "CREATION FAILED · NO REWARDS · R TO RESTART";
+                FailLevel("CREATION FAILED · NO REWARDS · R TO RESTART");
                 return true;
             }
             return false;
+        }
+
+        // The level is lost (a sphere reached an edge, or Depletion ran out of shots): no rewards.
+        void FailLevel(string message)
+        {
+            failed = true; ready = false; complete = false;
+            GameServices.Session.Phase=GamePhase.Failed;
+            ReportComposition("failed",false);
+            Elements.Clear(); Array.Clear(shown, 0, shown.Length);
+            score = matchedCount = lastMatch = lastRelease = 0;
+            ResetScoreTracking();
+            if (levelAudio) levelAudio.CancelResolution();
+            if (levelAudio) levelAudio.AnnounceResult(false);
+            aim.enabled = false;
+            status.text = message;
         }
 
         TMP_Text Label(string name, Transform parent, Vector2 anchor, Vector2 position, Vector2 size, string text, int fontsize)

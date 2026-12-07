@@ -51,7 +51,7 @@ namespace EcoSphere
             resolutionSpherePoints.Clear();
             var released = FallingAfterBreak(); lastRelease = released.Count;
             RecordResolution(0, lastRelease, 0);
-            RemoveCells(released, ElementScoring.Breakaway, true, voicePoints: resolutionSpherePoints);
+            BreakAway(released, resolutionSpherePoints);
             if (levelAudio) { levelAudio.Resolve(0, lastRelease); levelAudio.AnnounceResolution(resolutionSpherePoints); }
             AwardPowerups(resolutionSpherePoints);
             RefreshFreedGlows();

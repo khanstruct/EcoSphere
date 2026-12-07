@@ -31,6 +31,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: db27c86ca13ae3f4ebf958f21b8c6ad4, type: 2}
   - {fileID: 11400000, guid: b4ce7023ccfe0514db863825ff33ef9a, type: 2}
   - {fileID: 11400000, guid: 496b58a4224e9ce438b5241b7a34e144, type: 2}
+  - {fileID: 11400000, guid: bb751628ea4d25e4b8611a2d5bffa8dd, type: 2}
   anomalies:
   - {fileID: 11400000, guid: 32f146d02c6152544968dd9397785759, type: 2}
   - {fileID: 11400000, guid: 5bcfc81469e7c264ab9afea9c0dfb801, type: 2}
@@ -45,6 +46,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 5ebd97e398a3f2d4bb158a3baf60433a, type: 2}
   - {fileID: 11400000, guid: c9af1ffaf1c8f1840b432319e9446bf0, type: 2}
   - {fileID: 11400000, guid: 18911fa2b72dee34e8750e1e75582bbc, type: 2}
+  - {fileID: 11400000, guid: ca9ab6fa7abbbd84db20e5968be4b75a, type: 2}
   ratingStar: {fileID: 21300000, guid: ca6f1238cc9e45cd9cb6d4970e383018, type: 3}
   defaultSunTypeId: yellow-star
   defaultTerrainStyleId: barren-v1
@@ -243,6 +245,7 @@ MonoBehaviour:
       often:
       - {fileID: 11400000, guid: efcb3e12291765e42b34e03a53d9a8f2, type: 2}
       - {fileID: 11400000, guid: b4ce7023ccfe0514db863825ff33ef9a, type: 2}
+      - {fileID: 11400000, guid: bb751628ea4d25e4b8611a2d5bffa8dd, type: 2}
       rarely: []
       never:
       - {fileID: 11400000, guid: d852c3dfe8e39ae458a3af4ab6d09179, type: 2}

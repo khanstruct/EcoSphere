@@ -26,6 +26,7 @@ namespace EcoSphere.Editor
             ("defense-grid", "Defense Grid", "The machines have learned to guard what they build. From now on, some worlds you discover may be watched by a defense grid.", new[] { (ElementId.Robot, ElementId.Robot) }),
             ("dyson-sphere", "Dyson Sphere", "Someone has built a shell around a star. From now on, some systems you discover may orbit a Dyson sphere instead of a sun.", new[] { (ElementId.UFO, ElementId.Sunlight) }),
             ("bloom", "Bloom", "Life has taken root at the heart of the world. From now on, some worlds you discover may bloom without end.", new[] { (ElementId.Forest, ElementId.Forest) }),
+            ("depletion", "Depletion", "The wells are running dry. From now on, some worlds you discover may leave you only so many shots to spare.", new[] { (ElementId.Oil, ElementId.Oil) }),
         };
         static string BlueprintImage(string id) => "Assets/EcoSphere/Art/Anomalies/" + id + "-discovery-v1.png";
 
@@ -103,7 +104,7 @@ namespace EcoSphere.Editor
                     name + " must be unlocked by exactly its blueprint pairs");
             }
             PairUnlocks.Validate();
-            Debug.Log("ECOSPHERE_ANOMALY_DATA_PASSED: blueprint anomalies (Smog, Starfall, Chaos, Frozen Cluster, Ice Age, Defense Grid, Dyson Sphere, Bloom) with their images and pairs;  Alien Life (Life + Void) unlocks Alien Infestation at " + infestation.proceduralChance.ToString("0%") + " per new world");
+            Debug.Log("ECOSPHERE_ANOMALY_DATA_PASSED: blueprint anomalies (Smog, Starfall, Chaos, Frozen Cluster, Ice Age, Defense Grid, Dyson Sphere, Bloom, Depletion) with their images and pairs;  Alien Life (Life + Void) unlocks Alien Infestation at " + infestation.proceduralChance.ToString("0%") + " per new world");
         }
     }
 }

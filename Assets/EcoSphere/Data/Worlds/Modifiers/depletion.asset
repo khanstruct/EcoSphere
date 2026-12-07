@@ -1,0 +1,59 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5300a2f8e34ee5a488650dd613a96f2e, type: 3}
+  m_Name: depletion
+  m_EditorClassIdentifier: Assembly-CSharp::EcoSphere.DepletionModifierDefinition
+  id: depletion
+  displayName: Depletion
+  description: Resources are running low here. You have only so many shots, and every sphere you break away gives one back. Run out before the world is complete and it's lost.
+  icon: {fileID: 21300000, guid: 1d3675f539b899347af7073dbceb334f, type: 3}
+  proceduralChance: 0.15
+  guaranteedSystem: 0
+  guaranteedSlot: 0
+  placement: 0
+  requiresStar: 0
+  placementSlots: 2
+  requiresCluster: 0
+  excludes: []
+  chanceWith: []
+  unlockedBy: {fileID: 11400000, guid: ca9ab6fa7abbbd84db20e5968be4b75a, type: 2}
+  shotsPerSphere: 0.6
+  minimumShots: 10
+  shotsWith:
+  - modifier: {fileID: 11400000, guid: f29dbca316edd0d4dbb54bf51026bd31, type: 2}
+    scale: 1.5
+  - modifier: {fileID: 11400000, guid: 496b58a4224e9ce438b5241b7a34e144, type: 2}
+    scale: 1.5
+  - modifier: {fileID: 11400000, guid: 682d2b661a1eae64fa4487fb4c9dffa0, type: 2}
+    scale: 1.2
+  - modifier: {fileID: 11400000, guid: db27c86ca13ae3f4ebf958f21b8c6ad4, type: 2}
+    scale: 1.2
+  - modifier: {fileID: 11400000, guid: b4ce7023ccfe0514db863825ff33ef9a, type: 2}
+    scale: 1.15
+  - modifier: {fileID: 11400000, guid: a077c671175e0d24ea5120f1afa5fe64, type: 2}
+    scale: 1.15
+  - modifier: {fileID: 11400000, guid: efcb3e12291765e42b34e03a53d9a8f2, type: 2}
+    scale: 1.1
+  - modifier: {fileID: 11400000, guid: 9a19d686c820dcf438d5f9ffa4df3a4f, type: 2}
+    scale: 1.1
+  shotsPerBreakaway: 1
+  reloadSound: {fileID: 8300000, guid: 89e354155fc8baa46b19b10b7b12c557, type: 3}
+  panel: {fileID: 21300000, guid: 998231950c5bf044cac354930507876d, type: 3}
+  scanlines: {fileID: 21300000, guid: fb56896484550e9479e0c196bfe06613, type: 3}
+  panelWidth: 0.95
+  panelOffset: {x: 0, y: -0.2}
+  counterFontSize: 4
+  counterColor: {r: 0.93, g: 0.96, b: 1, a: 1}
+  lowShots: 5
+  lowColor: {r: 1, g: 0.36, b: 0.24, a: 1}
+  refillColor: {r: 0.55, g: 1, b: 0.6, a: 1}
+  refillSeconds: 1.1

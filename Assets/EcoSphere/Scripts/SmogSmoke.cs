@@ -91,7 +91,7 @@ namespace EcoSphere
         IEnumerator Start()
         {
             DontDestroyOnLoad(gameObject);yield return null;yield return null;
-            var record=WorldLevels.Get(1,3);record.modifiers.Remove("alien-infestation");if(!record.modifiers.Contains("smog"))record.modifiers.Add("smog");   // as a world that rolled it
+            var record=TestWorlds.Plain(1,3,"Smog");record.modifiers.Add("smog");WorldModifierRules.Apply(record,WorldCatalog.Current);   // as a world that rolled it
             FindAnyObjectByType<SystemView>().OpenPlanet(3);yield return null;yield return null;
             if(!GameObject.Find("smog"))throw new Exception("Smog: setup must list the Smog modifier");
             var prep=FindAnyObjectByType<LevelPrepView>();prep.ChooseForTest(SphereIds.Fire,SphereIds.Void,SphereIds.Ice,SphereIds.Water);

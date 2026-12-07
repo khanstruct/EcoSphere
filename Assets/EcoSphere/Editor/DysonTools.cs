@@ -7,7 +7,7 @@ namespace EcoSphere.Editor
 {
     // The Dyson Sphere: a structure around a random-colored star in 20% of new systems once the Dyson Sphere anomaly (UFO +
     // Sunlight) is found. Civilization and Technology yield more and Sunlight less there; Close to the Sun, Far From the Sun and
-    // Eclipse never appear. Its Often modifiers (Defense Grid, Limited Shots, Smog) are added to info.often as each is built, and
+    // Eclipse never appear. Its Often modifiers (Defense Grid, Depletion, Smog) are added to info.often as each is built, and
     // still only appear once unlocked. Seeded once; later Inspector edits stay.
     public static class DysonTools
     {
@@ -27,7 +27,7 @@ namespace EcoSphere.Editor
         }
 
         // The modifiers a Dyson system often has, by id; each joins info.often once it exists with gameplay.
-        static readonly string[] OftenIds = { "defense-grid", "limited-shots", "smog" };
+        static readonly string[] OftenIds = { "defense-grid", "depletion", "smog" };
 
         public static void Configure(WorldCatalog catalog)
         {
@@ -57,7 +57,8 @@ namespace EcoSphere.Editor
 
         static void AddOften(WorldCatalog catalog, SunStructureDefinition structure)
         {
-            bool changed = false;
+            // A modifier asset that was deleted and seeded again leaves a missing entry behind; drop those first.
+            bool changed = structure.info.often.RemoveAll(modifier => !modifier) > 0;
             foreach (var modifier in catalog.proceduralModifiers)
                 if (modifier && modifier.HasGameplay && Array.IndexOf(OftenIds, modifier.id) >= 0 && !structure.info.often.Contains(modifier)) { structure.info.often.Add(modifier); changed = true; }
             if (changed) { EditorUtility.SetDirty(catalog); AssetDatabase.SaveAssets(); }

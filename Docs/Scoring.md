@@ -22,7 +22,7 @@ The visualizer flares the two leaders (`ElementStandings.IsLeading`). Its MATCH 
 
 **No point minimum.** Shares alone decide recipe eligibility. Recipes are only evaluated on completion, when the board has been cleared, so element totals are always full-board amounts and a fixed minimum only blocked otherwise qualifying elements. Worlds can switch recipe discoveries off entirely with `WorldRules.recipeDiscoveries` (Genesis Beta, which teaches the natural Stone discovery); such worlds also hide the visualizer's flares and recipe guides. The old `inclusionGoal` (500, Beta's 1,000,000) is removed.
 
-**DEV breakdown.** In DEV mode each level's composition readout (log and Results) also lists the score breakdown: elemental points, ricochet bonus and bank matches, the star thresholds and par, shots, match group sizes, breakaway spheres, and the recipe/self thresholds at the level's bar count. Use it to calibrate the star fractions from real play.
+**DEV breakdown.** In DEV mode each level's composition readout (log and Results) also lists the score breakdown: elemental points, ricochet bonus and bank matches, the star thresholds and par, shots, match group sizes, breakaway spheres, the recipe/self thresholds at the level's bar count, and what Depletion would have given the level (its starting shots, shots given back and shots left). Use it to calibrate the star fractions from real play.
 
 Validation: **EcoSphere / Validate Scoring** (level score, par-based stars, streak rates, relative thresholds) and **Validate Element Standings** (exact relative boundaries). Gameplay, composition and world-rating smoke checks derive their expectations from `ScoringSettings`.
 

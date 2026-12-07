@@ -153,7 +153,7 @@ namespace EcoSphere
                 hit.Add(cell);
                 status.text = "LASER FIRING";
                 RemoveCells(hit, ElementScoring.Breakaway, true);
-                RemoveCells(FallingAfterBreak(), ElementScoring.Breakaway, true);
+                BreakAway(FallingAfterBreak());
                 RefreshFreedGlows();
                 yield return LaserBeam(origin, origin + direction * distance);
             }
