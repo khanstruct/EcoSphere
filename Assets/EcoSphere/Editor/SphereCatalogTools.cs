@@ -188,6 +188,7 @@ namespace EcoSphere.Editor
             // Power-up spheres keep their art with the other power-ups'.
             {SphereIds.Laser,("Powerups/laser-surface-v1.png","Powerups/laser-icon-v3.png")},
             {SphereIds.Bomb,("Spheres/Fire/fire-surface-v1.png","Powerups/bomb-ammo-v1.png")},   // a flat badge: the surface stays hidden
+            {SphereIds.Prismatic,("Spheres/Rainbow/rainbow-surface-v1.png","Powerups/prismatic-shot-ammo-v1.png")},   // a flat badge too
         };
 
         // The one place that picks a sphere's surface and icon: the default folder files, Core's art, or an ArtOverrides entry.
@@ -378,7 +379,7 @@ namespace EcoSphere.Editor
                 var totals = new double[Enum.GetValues(typeof(ElementId)).Length];
                 sphere.AddContributions(totals, ElementScoring.Breakaway);
                 foreach (var entry in sphere.contributions)
-                    Expect(totals[(int)entry.element] == (sphere.role == SphereRole.Core ? 0 : ElementScoring.Breakaway * (entry.amount / TotalWeight(sphere))), sphere.displayName + " breakaway amount");
+                    Expect(totals[(int)entry.element] == (!sphere.Contributes ? 0 : ElementScoring.Breakaway * (entry.amount / TotalWeight(sphere))), sphere.displayName + " breakaway amount");
             }
             // Readable yields come from contributions: largest share first, unallocated units omitted, Core empty.
             Expect(catalog.Get(SphereIds.Ice).ContributionSummary()=="Ice 50% · Water 25%","Ice contribution summary");

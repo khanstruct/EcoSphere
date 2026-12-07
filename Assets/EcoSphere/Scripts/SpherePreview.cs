@@ -20,7 +20,7 @@ namespace EcoSphere
         [Tooltip("Seeds world features such as rainbows (the world's seed), matching its gameplay planet.")] public int featureSeed;
         static int serial;
         GameObject stage;
-        Transform globe;
+        Transform globe, badge;
         SphereShape shape;
         float elapsed;
         RenderTexture target;
@@ -78,7 +78,7 @@ namespace EcoSphere
             SphereGlow.Create(stage.transform,definition,1.65f,layer);
             var symbol = new GameObject("Sphere icon"); symbol.layer = layer;
             symbol.transform.SetParent(stage.transform, false); symbol.transform.localPosition = new Vector3(0, 0, -.85f);
-            var renderer = symbol.AddComponent<SpriteRenderer>(); renderer.sprite = icon;
+            var renderer = symbol.AddComponent<SpriteRenderer>(); renderer.sprite = icon; badge = symbol.transform;
             // A flat badge is its icon alone, the size of the globe; other spheres show a small icon over their ball.
             float iconWidth = definition ? definition.IconWidth(GlobeScale, 1.05f) : 1.05f;
             if (icon) symbol.transform.localScale = Vector3.one * iconWidth / icon.bounds.size.x;
@@ -106,6 +106,7 @@ namespace EcoSphere
             if (!globe) return;
             elapsed += Time.deltaTime;
             globe.localRotation = SphereShapes.Orientation(shape, elapsed, rotationSpeed, initialRotation);
+            if (badge && definition) badge.localRotation = definition.BadgeRotation(elapsed);   // badgeSpin: the icon turns in place
         }
         void OnEnable(){if(stage)stage.SetActive(true);}
         void OnDisable(){if(stage)stage.SetActive(false);}

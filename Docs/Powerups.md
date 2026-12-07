@@ -23,7 +23,7 @@ Setup's **Chosen Spheres** panel has a **Power-ups** row along its bottom, with 
 
 ## Using them
 
-- **Firing:** clicking or tapping a slot loads its power-up's sphere (`PowerupDefinition.ammo`) into the cannon, without firing. That power-up is **spent from storage** (`ProfileService.SpendPowerup`), and the slot empties. The sphere it displaced becomes the next shot, ahead of the ammo ring; if that sphere's type has left the board by then, it is skipped.
+- **Firing:** clicking or tapping a slot loads its power-up's sphere (`PowerupDefinition.ammo`) into the cannon, without firing. That power-up is **spent from storage** (`ProfileService.SpendPowerup`), and the slot empties. The sphere it displaced slides into the first ammo chamber and every chamber's sphere moves one place back (`AmmoRing.Push`); the last chamber's sphere waits, unseen, behind the line and comes forward as it advances. So the displaced sphere is the next shot. With no chambers it still loads next. A sphere in the line whose type has left the board is replaced, as in any chamber.
 - **Unused:** an assigned power-up that isn't fired simply stays in storage.
 - **Slot clicks:** a power-up slot takes the click instead of the cannon, the same way the ammo chamber does.
 - **Retries after firing:** if a retry's assignment names more of a power-up than storage still holds, the extra slots start empty.
@@ -37,6 +37,17 @@ The **Bomb** (`bomb.asset`, Ammo) loads the Bomb sphere (`SphereRole.Bomb`), a f
 - **The rest of the turn:** it counts as a shot with no match, except that a blast that destroys smog-covered spheres keeps the smog from spreading. Like the Laser, it never uses a shot on Depletion worlds.
 - **The explosion** (`BlastEffect`, `Data/Effects/explosion.asset`): nine 84 px frames from `Art/Effects/explosion-sheet-v1.png`, played once in front of the board at 18 frames a second, with `Audio/explosion.mp3`. The sound may run on after the last frame. `BombTools` sizes each frame (`diameters`) so the first frame's fireball is about nine-tenths of a sphere wide. Any Bomb-role sphere can use its own `BlastEffect`.
 - **Earned from:** Volcano and Meteor (their `powerup`), per the catalog blueprint.
+
+## The Prismatic Shot
+
+The **Prismatic Shot** (`prismatic-shot.asset`, Ammo) loads the Prismatic sphere (`SphereRole.Wildcard`). It is drawn as a flat badge from `Art/Powerups/prismatic-shot-ammo-v1.png`, its gem turning clockwise (`SphereDefinition.badgeSpin`, 45° a second; any badge can turn), and its aiming line shows the spectrum.
+- **A wild card:** every sphere treats it as its own type (`SphereDefinition.MatchesAnyType`, `SphereCatalog.SameType`). In `BoardRules.MatchFrom` it joins any type's group and links groups through itself; landing, it matches with every type it touches (each group of three or more, e.g. Fire + Prismatic + Fire). Deflectors such as Crystal let it attach as their own type.
+- **Its own traits stay its own:** it never takes on a neighbour's infestation or snowball, it can't be frosted or frozen itself, and it has no field (a Magnet group doesn't count it), no power-up award and no voice. Infested spheres and snowballs never match through it, and only spheres that can match (element spheres) count: a Laser never joins.
+- **Wild cards alone never match**, but they count toward a type's three (Fire + two wild cards is a match).
+- **No match:** it stays where it landed as a wild card, until a later match takes it along.
+- **Gives nothing itself:** it counts toward the match size, so the real spheres score at the bigger match's rate, but it adds no points, elements or voice points of its own (`SphereDefinition.Scores`, `Contributes`), matched or falling.
+- **Never ammo:** it isn't an ammo sphere, so the cannon and chamber never load it from the board.
+- **Earned from:** Rainbow and Crystal (their `powerup`), per the catalog blueprint.
 
 ## Earning them
 
@@ -71,7 +82,7 @@ An `UpgradeDefinition` is a **pair unlock**, like an anomaly (`PairUnlockDefinit
 
 ## Data
 
-- **Power-up definitions:** `PowerupDefinition` assets in `Data/Powerups/`, each with an id, display name, category (Ammo, Gear or Events) and an ammo sphere (Ammo) or icon (the others, 256 px at most). The ammo power-ups are seeded from one table in `PowerupTools` (id, name, sphere loaded, spheres that award it): the **Laser** (`laser.asset`) and the **Bomb** (`bomb.asset`).
+- **Power-up definitions:** `PowerupDefinition` assets in `Data/Powerups/`, each with an id, display name, category (Ammo, Gear or Events) and an ammo sphere (Ammo) or icon (the others, 256 px at most). The ammo power-ups are seeded from one table in `PowerupTools` (id, name, sphere loaded, spheres that award it): the **Laser** (`laser.asset`), the **Bomb** (`bomb.asset`) and the **Prismatic Shot** (`prismatic-shot.asset`).
 - **Catalog:** `Resources/PowerupCatalog.asset` holds:
   - the power-ups;
   - the starting and maximum slots and the slot upgrades;
@@ -85,10 +96,12 @@ An `UpgradeDefinition` is a **pair unlock**, like an anomaly (`PairUnlockDefinit
   - Tools + Tools and Technology + Technology each add one slot, in any order, outside DEV, and DEV has three;
   - slot upgrades use the chamber image, the **Upgrade** heading, the **Additional Powerup Slot Added** text and the `upgrade` voice;
   - the pair-unlock rules (`PairUnlocks.Validate`);
-  - the red and green frames, each ammo power-up loading its sphere and awarded by its spheres (the Bomb by Volcano and Meteor), and the alien breakaway awarding the Laser;
+  - the red and green frames, each ammo power-up loading its sphere and awarded by its spheres (the Bomb by Volcano and Meteor, the Prismatic Shot by Rainbow and Crystal), and the alien breakaway awarding the Laser;
   - every assigned power-up is in the catalog, and the top voiced sphere decides.
 - **`PowerupTools.Validate`** also checks the circles: Fire and Void start complete (2 storage), a natural discovery fills nothing, finding all of Sunlight's recipes adds a slot, a booster's red circle is filled, and DEV fills everything.
 - **`BombTools.Validate`** checks the Bomb sphere (a flat-badge Bomb-role sphere, range 1) and its explosion (nine 84 px frames, the explosion sound, the first frame's fireball a little smaller than a sphere).
+- **`PowerupTools.Validate`** also checks the ammo line: a pushed sphere takes chamber 0 and the rest move back, it loads next without drawing new ammo, a ring turn keeps the waiting sphere behind the last chamber, and with no chambers the displaced sphere still loads next.
+- **`PrismaticTools.Validate`** checks the Prismatic sphere (a wildcard flat badge turning clockwise, never ammo, giving nothing) and the match rules on small boards: Fire + Prismatic + Fire, a lone pair that stays, wild cards alone, two types at once, no other type let in, infested spheres, snowballs and Lasers never matching through it, and deflectors letting it attach.
 - **`PowerupTools.Smoke -powerupSmoke`** uses real clicks throughout:
   - DEV begins with one of each power-up;
   - setup tiles show recipe circles (all filled in DEV);
@@ -98,9 +111,10 @@ An `UpgradeDefinition` is a **pair unlock**, like an anomaly (`PairUnlockDefinit
   - a real Fire match frees two infested spheres, and Xenosphere stores a Laser while the level's slots stay empty;
   - storage holds any number in DEV; two stored Lasers then take two storage slots;
   - in the next setup, View Powerups switches the list, heading and button; the Laser tile shows ×2; Gear hides it and Ammo shows it; its tile fills the first slot, a second click adds a second copy (counted **×2**), and a third, with both stored copies chosen and a slot still free, takes them both out; a click on a slot empties it; View Spheres switches back to All spheres;
-  - in the level, both slots show the Laser; clicking the first loads it and spends one from storage while the second stays in its slot, and after the Laser shot the displaced sphere is the next shot;
+  - in the level, both slots show the Laser; clicking the first loads it and spends one from storage while the second stays in its slot; the cannon's sphere slides into the first chamber, each chamber's sphere moves back one place and the last waits behind the line; after the Laser shot the displaced sphere is the next shot and the waiting one comes forward;
   - the Laser not fired stays stored;
   - a stored Bomb is chosen in setup (`Logs/Bomb-setup.png`) and loaded from its slot; a real shot lands it between a Laser and an infested Water below the core, and the blast destroys exactly the Bomb and the spheres touching it (alien knocked off) for no points or elements, while the Fire hanging from the infested Water falls away as a normal breakaway and everything else stays; the explosion sound plays, each frame is drawn at its set width (`Logs/Bomb-blast.png`), the animation ends and the turn goes on;
+  - two stored Prismatic Shots both go into setup's slots (`Logs/Prismatic-setup.png`); in the level its gem turns clockwise; fired between a Fire pair it matches them and goes, only the two Fires scoring at a three-match's rate; fired between a lone Fire and a lone Water it stays as a wild card, giving nothing, never offered as ammo, still turning (`Logs/Prismatic-wildcard.png`); and a Fire shot beside it matches the lone Fire through it, taking it along;
   - outside DEV, a Tools-majority world discovers the slot upgrade once and adds a slot;
   - Results shows the upgrade headed **Upgrade** with the chamber image, **Additional Powerup Slot Added** and its voice (`Logs/Powerup-upgrade.png`), and a real click dismisses it.
   - Renders: `Logs/Powerup-empty.png`, `Logs/Powerup-setup.png`, `Logs/Powerup-loaded.png`.

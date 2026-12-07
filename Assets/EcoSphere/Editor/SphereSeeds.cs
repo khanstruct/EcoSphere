@@ -255,6 +255,12 @@ namespace EcoSphere.Editor
                 description = "A powerup that explodes as soon as it attaches, destroying itself and every sphere touching it except the core. Nothing it destroys gives elements.",
                 contributions = new[] { C(ElementId.Fire,1) },
                 extra = d => { d.flatBadge = true; d.badgeScale = 256f / 230; d.blast = BombTools.Explosion(); } },   // the art's disc spans 230 of its 256 px
+            // A power-up sphere that every sphere treats as its own type (role Wildcard). It only completes matches; it gives nothing itself.
+            new SphereSeed { id = SphereIds.Prismatic, label = "Prismatic", displayName = "Prismatic Shot", element = SphereDefinition.NoNamesake, color = new Color32(200,140,255,255),
+                role = SphereRole.Wildcard, category = SphereCategory.Technology,
+                description = "A powerup every sphere treats as its own type. It matches with whatever it touches; if it makes no match, it stays as a wild card.",
+                contributions = new[] { C(ElementId.Rainbow,1) },
+                extra = d => { d.flatBadge = true; d.badgeScale = 256f / 227; d.badgeSpin = 45; d.colorGradient = Spectrum(); } },   // the art's gem spans 227 of its 256 px; it turns clockwise; a spectrum aiming line
             new SphereSeed { id = SphereIds.Core, label = "Core", element = ElementId.Core, color = new Color32(163,64,255,255), role = SphereRole.Core, extra = d => d.unlit = true },
         };
 

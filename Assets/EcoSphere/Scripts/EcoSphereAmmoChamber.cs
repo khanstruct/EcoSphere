@@ -78,7 +78,7 @@ namespace EcoSphere
         // Replaces held types that left the board, then moves the next type into the cannon.
         bool TryLoadFromRing(out int type)
         {
-            if (ammoRing.ChamberCount > 0)
+            if (ammoRing.Line.Count > 0)
             {
                 var remaining = new HashSet<int>(ElementTypes());
                 foreach (int i in ammoRing.ReplaceWhere(t => Definition(t).AmmoEligible && !remaining.Contains(t), TryDrawAmmo))

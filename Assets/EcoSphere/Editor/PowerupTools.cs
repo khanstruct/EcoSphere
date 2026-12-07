@@ -5,8 +5,8 @@ using UnityEngine;
 namespace EcoSphere.Editor
 {
     // The power-up catalog (1 starting slot; Tools + Tools and Technology + Technology each unlock another, up to 3) and the ammo
-    // power-ups: the Laser, awarded by the alien breakaway (Xenosphere), and the Bomb, awarded by Volcano and Meteor (their
-    // SphereDefinition.powerup). New assets are seeded once; later Inspector edits stay.
+    // power-ups: the Laser, awarded by the alien breakaway (Xenosphere), the Bomb (Volcano, Meteor) and the Prismatic Shot (Rainbow,
+    // Crystal), each awarded by its spheres' SphereDefinition.powerup. New assets are seeded once; later Inspector edits stay.
     public static class PowerupTools
     {
         const string CatalogPath = "Assets/EcoSphere/Resources/PowerupCatalog.asset";
@@ -22,6 +22,7 @@ namespace EcoSphere.Editor
         {
             ("laser", "Laser", SphereIds.Laser, new int[0]),
             ("bomb", "Bomb", SphereIds.Bomb, new[] { SphereIds.Volcano, SphereIds.Meteor }),
+            ("prismatic-shot", "Prismatic Shot", SphereIds.Prismatic, new[] { SphereIds.Rainbow, SphereIds.Crystal }),
         };
 
         public static void Seed(InfestationModifierDefinition aliens)
@@ -136,6 +137,17 @@ namespace EcoSphere.Editor
             Expect(aliens && aliens.breakawayPowerup == laser && aliens.breakawayVoice && aliens.breakawayVoice.name == "xenosphere", "the alien breakaway (Xenosphere) awards the Laser");
             foreach (var sphere in SphereCatalog.Current.spheres)
                 Expect(!sphere.powerup || catalog.powerups.Contains(sphere.powerup), sphere.displayName + "'s power-up must be in the catalog");
+            // A power-up's displaced sphere goes back into the ammo line (AmmoRing.Push): chamber 0, the rest one place back.
+            int drawn = 0; bool Draw(out int type) { type = 100 + drawn++; return true; }
+            var ring = new AmmoRing(2); ring.Fill(Draw);   // chambers 100, 101
+            ring.Push(7);
+            Expect(ring.Chambers.Count == 2 && ring.Chambers[0] == 7 && ring.Chambers[1] == 100 && ring.Line.Count == 3 && ring.Line[2] == 101, "a pushed sphere takes chamber 0 and the rest move back");
+            Expect(ring.TryAdvance(Draw, out int next) && next == 7 && drawn == 2 && ring.Chambers[0] == 100 && ring.Chambers[1] == 101, "it loads next, and the waiting sphere comes forward without drawing new ammo");
+            Expect(ring.TryAdvance(Draw, out next) && next == 100 && drawn == 3, "then the line draws again");
+            ring.Push(8);
+            Expect(ring.Rotate(5) == 8 && ring.Line[0] == 101 && ring.Line[1] == 5 && ring.Line[2] == 102, "a ring turn puts the cannon's sphere in the last chamber, ahead of the one waiting");
+            var bare = new AmmoRing(0); drawn = 0; bare.Push(9);
+            Expect(bare.TryAdvance(Draw, out next) && next == 9 && drawn == 0 && bare.TryAdvance(Draw, out next) && next == 100, "without chambers the displaced sphere still loads next");
             // The award follows the voiced sphere that scored most; nothing below the voice minimum.
             int minimum = LevelAudio.SphereVoiceMinimumPoints;
             Expect(LevelAudio.TopVoicedSphere(new Dictionary<int, int> { { SphereIds.Fire, minimum * 2 }, { SphereIds.Water, minimum } }) == SphereIds.Fire, "the top voiced sphere decides the power-up");

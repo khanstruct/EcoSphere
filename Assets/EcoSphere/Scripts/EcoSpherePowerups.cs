@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -6,7 +7,7 @@ namespace EcoSphere
     // Power-ups in a level. The player stores any number on the profile (kept between levels and systems); setup assigns some
     // to this level's slots (ProfileService.PowerupSlots: 1 to start, more from slot upgrades), shown left of the cannon.
     // Clicking a slot loads its power-up sphere into the cannon and spends that power-up from storage; the sphere it displaced
-    // becomes the next shot. Unused assignments simply stay in storage. Power-ups earned during the level (the top voiced
+    // moves into the first ammo chamber, every chamber moving one place back, so it is the next shot. Unused assignments simply stay in storage. Power-ups earned during the level (the top voiced
     // sphere's SphereDefinition.powerup, or the infestation's on the alien breakaway voice) go to storage, not the slots.
     public sealed partial class EcoSpherePrototype
     {
@@ -16,8 +17,6 @@ namespace EcoSphere
         // The power-up id assigned to each slot for this level (null = empty or already used).
         string[] slotPowerups = new string[0];
         readonly List<string> shownPowerups = new List<string>();
-        // Loaded spheres displaced by a power-up, loaded again (most recent first) before the ring advances.
-        readonly Stack<int> heldBackAmmo = new Stack<int>();
         internal int PowerupsAwarded { get; private set; }
         internal IReadOnlyList<SpriteRenderer> PowerupFrames => powerupFrames;
         internal IReadOnlyList<GameObject> PowerupSpheres => powerupSpheres;
@@ -84,7 +83,8 @@ namespace EcoSphere
 
         bool CanUsePowerup => ready && loaded && !armBusy && !tutorialPaused && !complete && !failed;
 
-        // Loads the slot's power-up sphere into the cannon and spends it from storage; the replaced sphere is the next shot.
+        // Loads the slot's power-up sphere into the cannon and spends it from storage. The sphere it replaces moves into the first
+        // chamber and every chamber's sphere moves one place back (AmmoRing.Push), so the replaced sphere is the next shot.
         public bool TryUsePowerup(int slot)
         {
             if (!CanUsePowerup || slot < 0 || slot >= slotPowerups.Length || slotPowerups[slot] == null) return false;
@@ -92,24 +92,34 @@ namespace EcoSphere
             if (!powerup || !GameServices.Profile.SpendPowerup(powerup.id)) return false;
             FinishRingTurn();   // like firing: snap a ring still sliding into place
             slotPowerups[slot] = null; RefreshPowerupSlots();
-            heldBackAmmo.Push(loadedType);
-            Destroy(loaded);
+            ammoRing.Push(loadedType);
             loadedType = powerup.ammo.id;
-            loaded = MakeSphere("Loaded " + powerup.displayName, loadedType, gun, LoadedLocal);
+            // The power-up grows in the cannon (a null slot is spawned), the cannon's sphere slides into chamber 1, each chamber's
+            // sphere slides back one place, and the last chamber's sphere, now waiting behind the line, shrinks away.
+            var order = new List<GameObject> { null };
+            if (ammoRing.ChamberCount > 0)
+            {
+                order.Add(loaded);
+                for (int i = 0; i < ammoRing.ChamberCount - 1; i++) order.Add(i < chamberSpheres.Count ? chamberSpheres[i] : null);
+                if (chamberSpheres.Count >= ammoRing.ChamberCount && chamberSpheres[ammoRing.ChamberCount - 1]) StartCoroutine(ShrinkAway(chamberSpheres[ammoRing.ChamberCount - 1]));
+            }
+            else Destroy(loaded);   // no chambers: it waits, unseen, at the front of the line
+            ArrangeRing(order);
+            loaded.name = "Loaded " + powerup.displayName;
             if (levelAudio) levelAudio.AmmoSwap();
             return true;
         }
 
-        // The next held-back sphere, skipping any whose type has left the board (a power-up sphere such as the Laser always loads).
-        bool TryLoadHeldBack(out int type)
+        // A sphere leaving sight behind the last chamber shrinks away as the ring turns.
+        IEnumerator ShrinkAway(GameObject sphere)
         {
-            var onBoard = new HashSet<int>(ElementTypes());
-            while (heldBackAmmo.Count > 0)
+            float start = sphere.transform.localScale.x;
+            for (float t = 0; t < chamberStyle.turnDuration && sphere; t += Time.deltaTime)
             {
-                type = heldBackAmmo.Pop();
-                if (onBoard.Contains(type) || !Definition(type).Matchable) return true;
+                sphere.transform.localScale = Vector3.one * Mathf.Lerp(start, 0, t / chamberStyle.turnDuration);
+                yield return null;
             }
-            type = default; return false;
+            if (sphere) Destroy(sphere);
         }
 
         // After a shot resolves: the top voiced sphere's power-up, into storage.

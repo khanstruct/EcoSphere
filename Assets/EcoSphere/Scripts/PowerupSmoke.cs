@@ -43,9 +43,17 @@ namespace EcoSphere
                 powerupSpheres[0] && powerupSpheres[1] && !powerupSpheres[2],"assigned slots show their sphere in the green frame");
             Expect(profile.PowerupCount("laser")==stored,"assigning spends nothing");
             while(!ready || projectile || armBusy)yield return null;
-            int displaced=loadedType;
+            int displaced=loadedType;var displacedSphere=loaded;
             Expect(Definition(displaced).Matchable,"an ordinary sphere is loaded before the power-up");
+            Expect(ChamberCount>0,"the level has an ammo chamber for the displaced sphere");
+            var chambersBefore=new System.Collections.Generic.List<int>(ChamberTypes);
             yield return ClickWorld(powerupFrames[0].transform.position);
+            // The cannon's sphere slides into the first chamber and each chamber's sphere moves one place back; the last one waits behind the line.
+            Expect(ChamberTypes[0]==displaced && chamberSpheres[0]==displacedSphere,"the displaced sphere moves into the first chamber");
+            for(int i=1;i<ChamberCount;i++)Expect(ChamberTypes[i]==chambersBefore[i-1],"chamber "+i+"'s sphere moves back one place");
+            Expect(ammoRing.Line.Count==ChamberCount+1 && ammoRing.Line[ChamberCount]==chambersBefore[ChamberCount-1],"the last chamber's sphere waits behind the line");
+            yield return new WaitForSeconds(chamberStyle.turnDuration+.1f);
+            Expect(((Vector2)chamberSpheres[0].transform.position-(Vector2)chamberFrames[0].transform.position).magnitude<.05f,"the displaced sphere settles in the first chamber");
             Expect(loadedType==SphereIds.Laser && ready && slotPowerups[0]==null && powerupFrames[0].sprite==catalog.emptySlot && profile.PowerupCount("laser")==stored-1 &&
                 slotPowerups[1]=="laser" && powerupFrames[1].sprite==catalog.fullSlot,
                 "clicking a slot loads its Laser without firing and spends it from storage (loaded "+Definition(loadedType).displayName+", stored "+profile.PowerupCount("laser")+")");
@@ -56,6 +64,7 @@ namespace EcoSphere
             foreach(var sphere in visuals.Values)if(sphere.TryGetComponent<LaserSphere>(out var found))fired=found;
             Expect(fired && Quaternion.Angle(fired.mechanism.localRotation,fired.MechanismRotation)<.01f,"the fired Laser attaches facing its (random) direction");
             Expect(loadedType==displaced,"the displaced "+Definition(displaced).displayName+" is the next shot (got "+Definition(loadedType).displayName+")");
+            Expect(ChamberTypes[ChamberCount-1]==chambersBefore[ChamberCount-1] && ammoRing.Line.Count==ChamberCount,"the sphere that waited behind the line comes forward into the last chamber");
         }
 
         // Real clicks and a real shot: setup put a Bomb in the first slot. Fired just right of a Laser hanging below the core, it
@@ -101,6 +110,66 @@ namespace EcoSphere
             Expect(!LastBlastEffect,"the explosion is gone once its frames have played");
             while(!ready && !complete && !failed)yield return null;
             Expect(ready && !failed,"the turn goes on after the blast");
+        }
+
+        // Real clicks and shots: setup put two Prismatic Shots in the first slots. (Chaos, Smog, Ice Age and Bloom are held still.)
+        // 1. Fired up between a Fire pair below the core, it matches them; only the two Fires score and give elements, at a three-match's rate.
+        // 2. Fired between a lone Fire and a lone Water, it matches nothing and stays as a wild card, and it is never offered as ammo.
+        // 3. A Fire shot beside it matches the lone Fire through it, taking it along. Its gem turns clockwise throughout.
+        internal IEnumerator CheckPrismatic()
+        {
+            void Expect(bool value,string message){if(!value)throw new Exception("Prismatic Shot: "+message);}
+            const int W=SphereIds.Prismatic,F=SphereIds.Fire,A=SphereIds.Water,I=SphereIds.Ice;
+            chaos=null;smog=null;iceAge=null;bloom=null;
+            Expect(slotPowerups[0]=="prismatic-shot" && slotPowerups[1]=="prismatic-shot","setup's two Prismatic Shots are in the first slots");
+            var below=new Vector2Int(1,-2);int threeRate=ElementScoring.MatchRate(3);
+            int WildcardsOnBoard(){int count=0;foreach(var cell in board.Cells)if(cell.Value==W)count++;return count;}
+            void ExpectGain(double[] totalsBefore,int scoreBefore,int fires,string message)
+            {
+                var expected=(double[])totalsBefore.Clone();for(int i=0;i<fires;i++)Definition(F).AddContributions(expected,threeRate);
+                Expect(score==scoreBefore+fires*threeRate,message+" (score "+(score-scoreBefore)+")");
+                for(int i=0;i<totals.Length;i++)Expect(Math.Abs(totals[i]-expected[i])<1e-6,message+" ("+(ElementId)i+")");
+            }
+
+            // 1. A match: the Prismatic and the Fire pair go; only the Fires give anything.
+            while(!ready || projectile || armBusy)yield return null;
+            SetTestBoard("Prismatic match",(1,0,A,false),(0,1,I,false),(-1,1,A,false),(-1,0,I,false),(0,-1,F,false),(1,-1,F,false));
+            yield return ClickWorld(powerupFrames[0].transform.position);
+            Expect(loadedType==W && slotPowerups[0]==null,"clicking the slot loads the Prismatic Shot");
+            var held=loaded.GetComponent<SphereAppearance>().icon;Quaternion start=held.rotation;
+            yield return new WaitForSeconds(.3f);
+            Expect(held.rotation.eulerAngles.z>180 && Quaternion.Angle(start,held.rotation)>5,"its gem turns clockwise in the cannon");
+            var totalsBefore=(double[])totals.Clone();int scoreBefore=score;
+            yield return RealShotAt(W,()=>cluster.TransformPoint(BoardRules.Position(below)));
+            Expect(!board.Cells.ContainsKey(new Vector2Int(0,-1)) && !board.Cells.ContainsKey(new Vector2Int(1,-1)) && WildcardsOnBoard()==0 && board.Cells.Count==4,
+                "Fire + Prismatic + Fire match, and the Prismatic goes with them");
+            ExpectGain(totalsBefore,scoreBefore,2,"only the two Fires score and give elements, at a three-match's rate");
+            Expect(!resolutionSpherePoints.ContainsKey(W),"the Prismatic adds no voice points");
+            while(!ready && !failed)yield return null;
+
+            // 2. No match: it stays as a wild card and is never ammo.
+            SetTestBoard("Prismatic stays",(1,0,I,false),(0,1,A,false),(-1,1,I,false),(-1,0,A,false),(0,-1,F,false),(1,-1,A,false));
+            yield return ClickWorld(powerupFrames[1].transform.position);
+            Expect(loadedType==W,"the second slot loads the other Prismatic Shot");
+            totalsBefore=(double[])totals.Clone();scoreBefore=score;
+            yield return RealShotAt(W,()=>cluster.TransformPoint(BoardRules.Position(below)));
+            Expect(WildcardsOnBoard()==1 && board.Cells.Count==7,"with no three to make, the Prismatic stays as a wild card");
+            ExpectGain(totalsBefore,scoreBefore,0,"a Prismatic that matches nothing gives nothing");
+            Vector2Int wild=default;foreach(var cell in board.Cells)if(cell.Value==W)wild=cell.Key;
+            var badge=visuals[wild].GetComponent<SphereAppearance>().icon;start=badge.rotation;
+            while(!ready && !failed)yield return null;
+            foreach(int type in ElementTypes())Expect(type!=W,"the Prismatic is never chosen as ammo");
+            Expect(loadedType!=W && (ChamberTypes==null || System.Linq.Enumerable.All(ChamberTypes,type=>type!=W)),"the cannon and chamber never load it");
+            Expect(Quaternion.Angle(start,badge.rotation)>5,"its gem keeps turning on the board");
+            CaptureGameplay("Prismatic-wildcard.png");
+
+            // 3. A Fire shot beside it matches the lone Fire through it.
+            totalsBefore=(double[])totals.Clone();scoreBefore=score;
+            yield return RealShotAt(F,()=>visuals[wild].transform.position+Vector3.left*Radius*.5f*cluster.lossyScale.x);
+            Expect(WildcardsOnBoard()==0 && !board.Cells.ContainsKey(new Vector2Int(0,-1)) && board.Cells.Count==5,
+                "a Fire shot beside the wild card matches the lone Fire through it, and the wild card goes too");
+            ExpectGain(totalsBefore,scoreBefore,2,"the shot and the lone Fire score at a three-match's rate; the wild card gives nothing");
+            while(!ready && !failed)yield return null;
         }
 
         IEnumerator ClickWorld(Vector3 world)
@@ -227,6 +296,20 @@ namespace EcoSphere
             CapturePrep(prep,"Bomb-setup.png");
             yield return Begin(prep);
             yield return FindAnyObjectByType<EcoSpherePrototype>().CheckBomb();
+            yield return BackToSystem();
+
+            // 2c. Choose two Prismatic Shots in setup; in the level they match as any type or stay as wild cards.
+            profile.Active.powerups.Clear();
+            for(int i=0;i<2;i++)Expect(profile.GrantPowerup(PowerupCatalog.Current.Get("prismatic-shot")),"storage takes a Prismatic Shot");
+            yield return OpenSetup(2);prep=FindAnyObjectByType<LevelPrepView>();
+            yield return Click(prep,prep.ViewToggle.transform,"View Powerups");
+            Expect(prep.PowerupTileIds.Count==1 && prep.PowerupTileIds[0]=="prismatic-shot","the list shows the stored Prismatic Shots");
+            yield return Click(prep,prep.PowerupTiles[0].transform,"Prismatic Shot tile");
+            yield return Click(prep,prep.PowerupTiles[0].transform,"Prismatic Shot tile");
+            Expect(prep.AssignedPowerups[0]=="prismatic-shot" && prep.AssignedPowerups[1]=="prismatic-shot","both copies go in the first slots");
+            CapturePrep(prep,"Prismatic-setup.png");
+            yield return Begin(prep);
+            yield return FindAnyObjectByType<EcoSpherePrototype>().CheckPrismatic();
             yield return BackToSystem();
 
             // 3. Tools + Tools discovers a power-up slot upgrade (outside DEV), adding a slot; Results announces it as an upgrade.

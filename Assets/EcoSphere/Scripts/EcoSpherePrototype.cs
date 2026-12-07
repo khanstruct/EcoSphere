@@ -258,6 +258,7 @@ namespace EcoSphere
             var root = MakeSphereModel(name, parent, local, definition.shape, sphereMaterials[type], definition.surface, definition.surfaceTint, type < 0 ? 8 : 12);
             var appearance = root.GetComponent<SphereAppearance>();
             appearance.glow=SphereGlow.Create(root.transform,definition,Radius*2,root.layer);
+            appearance.definition=definition;   // the icon's spin (badgeSpin)
             // A flat badge is its icon alone: the ball under it stays hidden.
             if (type >= 0 && definition.flatBadge) appearance.surface.GetComponent<Renderer>().enabled = false;
             if (IsLaser(type)) MakeLaserDisplay(root, definition);
@@ -317,9 +318,8 @@ namespace EcoSphere
         {
             if (complete || failed) return;
             bool advanced = !(shots == 0 && LaserTesting);
-            // A sphere displaced by a power-up comes back first, without advancing the ring.
-            if (TryLoadHeldBack(out int heldBack)) { loadedType = heldBack; advanced = false; }
-            else if (!advanced) loadedType = LaserType;
+            // A sphere displaced by a power-up waits at the front of the ring's line (AmmoRing.Push), so it comes back first.
+            if (!advanced) loadedType = LaserType;
             else if (!TryLoadFromRing(out loadedType)) return;
             loaded = MakeSphere("Loaded " + Definition(loadedType).displayName, loadedType, gun, LoadedLocal);
             AfterLoad(advanced);
@@ -588,7 +588,7 @@ namespace EcoSphere
                 {
                     Elements.Add(definition, pointsPerSphere);
                 }
-                if (!IsLaser(type)) score += pointsPerSphere;
+                if (definition.Scores) score += pointsPerSphere;   // power-up spheres (Laser, Prismatic) score nothing
                 var visual = visuals[cell]; visuals.Remove(cell); board.Cells.Remove(cell);
                 if (released && contributes) StartCoroutine(Ascend(visual, type));
                 else StartCoroutine(DissolveMatch(visual,delays!=null && delays.TryGetValue(cell,out var delay) ? delay : 0,

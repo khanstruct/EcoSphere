@@ -74,6 +74,7 @@ namespace EcoSphere.Editor
             PowerupTools.Validate();
             LaserTools.Validate();
             BombTools.Validate();
+            PrismaticTools.Validate();
             NaturalIntroTools.Validate();
             OutlinedTextTools.Validate();
             PlayAreaTools.Validate();

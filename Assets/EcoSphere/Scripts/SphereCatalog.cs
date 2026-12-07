@@ -53,6 +53,9 @@ namespace EcoSphere
         public bool TryGet(int id,out SphereDefinition sphere){EnsureIndexes();return byId.TryGetValue(id,out sphere);}
         public SphereDefinition Get(int id) => TryGet(id,out var sphere) ? sphere : throw new InvalidOperationException("Unknown sphere ID: "+id);
         public string ElementName(ElementId element)=>element.ToString();
+        // Whether a sphere counts as the same type as another: the same sphere, or either is a wildcard (the Prismatic Shot).
+        public bool IsWildcard(int id)=>TryGet(id,out var sphere) && sphere.MatchesAnyType;
+        public bool SameType(int a,int b)=>a==b || IsWildcard(a) || IsWildcard(b);
         // The order spheres are listed in for players (setup now, the collection screen later): alphabetical by
         // display name, case-insensitive; ties fall back to ID so the order is always stable.
         public int CompareForDisplay(int first,int second)

@@ -50,25 +50,65 @@ namespace EcoSphere
         public static Vector2 Position(Vector2Int c) =>
             new Vector2(Spacing * (c.x + c.y * .5f), Spacing * .8660254f * c.y);
 
-        public HashSet<Vector2Int> MatchFrom(Vector2Int start,ISet<Vector2Int> excludedThisShot=null)
+        // The match a sphere at `start` makes: its connected same-type group, when it holds three or more. A wildcard (the Prismatic
+        // Shot, SphereDefinition.MatchesAnyType) counts as every type: it joins any type's group and links groups through itself,
+        // and a wildcard at `start` matches with every type it touches (each group of three or more). Wildcards alone never match,
+        // and infested spheres and snowballs never match, wildcards included. `wildcards: false` gives the strict same-type group.
+        public HashSet<Vector2Int> MatchFrom(Vector2Int start,ISet<Vector2Int> excludedThisShot=null,bool wildcards=true)
         {
             var result = new HashSet<Vector2Int>();
-            if (!CanMatch(start) || (excludedThisShot!=null && excludedThisShot.Contains(start)) || !Cells.TryGetValue(start, out int type)) return result;
-            if (!SphereCatalog.Current.Get(type).Matchable) return result;
-            var queue = new Queue<Vector2Int>();
-            queue.Enqueue(start); result.Add(start);
+            if (!Eligible(start,excludedThisShot) || !Cells.TryGetValue(start, out int type)) return result;
+            var catalog = SphereCatalog.Current;
+            if (wildcards && catalog.IsWildcard(type))
+            {
+                foreach (int touching in TypesTouching(start,excludedThisShot)) result.UnionWith(Group(start,touching,excludedThisShot,true));
+                return result;
+            }
+            if (!catalog.Get(type).Matchable) return result;
+            return Group(start,type,excludedThisShot,wildcards);
+        }
+
+        bool Eligible(Vector2Int cell,ISet<Vector2Int> excluded) => CanMatch(cell) && (excluded==null || !excluded.Contains(cell));
+
+        // The connected spheres of `type` (and wildcards, when they count) reached from `start`; empty below three.
+        HashSet<Vector2Int> Group(Vector2Int start,int type,ISet<Vector2Int> excluded,bool wildcards)
+        {
+            var catalog = SphereCatalog.Current;
+            var result = new HashSet<Vector2Int> { start };
+            var queue = new Queue<Vector2Int>(); queue.Enqueue(start);
             while (queue.Count > 0)
             {
                 var cell = queue.Dequeue();
                 foreach (var d in Directions)
                 {
                     var next = cell + d;
-                    if (CanMatch(next) && (excludedThisShot==null || !excludedThisShot.Contains(next)) && Cells.TryGetValue(next, out int other) && other == type && result.Add(next))
+                    if (Eligible(next,excluded) && Cells.TryGetValue(next, out int other) && (other == type || (wildcards && catalog.IsWildcard(other))) && result.Add(next))
                         queue.Enqueue(next);
                 }
             }
             if (result.Count < 3) result.Clear();
             return result;
+        }
+
+        // The matchable types a wildcard touches, directly or through other wildcards.
+        HashSet<int> TypesTouching(Vector2Int start,ISet<Vector2Int> excluded)
+        {
+            var catalog = SphereCatalog.Current;
+            var types = new HashSet<int>();
+            var visited = new HashSet<Vector2Int> { start };
+            var queue = new Queue<Vector2Int>(); queue.Enqueue(start);
+            while (queue.Count > 0)
+            {
+                var cell = queue.Dequeue();
+                foreach (var d in Directions)
+                {
+                    var next = cell + d;
+                    if (!visited.Add(next) || !Eligible(next,excluded) || !Cells.TryGetValue(next, out int other)) continue;
+                    if (catalog.IsWildcard(other)) queue.Enqueue(next);
+                    else if (catalog.Get(other).Matchable) types.Add(other);
+                }
+            }
+            return types;
         }
 
         // What holds the board up: by default the core (cells beside it); Starfall anchors its ceiling row instead.

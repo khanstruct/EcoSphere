@@ -21,7 +21,7 @@ namespace EcoSphere
                 // Larger connected groups of the same field sphere pull harder per sphere (fieldGroupBonus).
                 if (!groupSizes.TryGetValue(entry.Key, out int group))
                 {
-                    var members = board.MatchFrom(entry.Key); group = Mathf.Max(1, members.Count);
+                    var members = board.MatchFrom(entry.Key, wildcards: false); group = Mathf.Max(1, members.Count);   // a wildcard adds no field
                     foreach (var member in members) groupSizes[member] = group;
                 }
                 float strength = source.fieldStrength * (1 + source.fieldGroupBonus * (group - 1));
