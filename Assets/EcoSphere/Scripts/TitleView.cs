@@ -149,8 +149,18 @@ namespace EcoSphere
                 var rect = Stretch(entry.label + " Button", safeRoot);
                 rect.anchorMin = rect.anchorMax = new Vector2(.5f, 0); rect.pivot = new Vector2(.5f, 0);
                 rect.sizeDelta = Vector2.one * Settings.bottomButtonSize;
-                var image = rect.gameObject.AddComponent<Image>(); image.sprite = entry.icon; image.preserveAspect = true;
-                var button = rect.gameObject.AddComponent<Button>();
+                // A framed icon sits inside its ring; the ring takes clicks too.
+                Image image;
+                if (entry.frame)
+                {
+                    var ring = rect.gameObject.AddComponent<Image>(); ring.sprite = entry.frame; ring.preserveAspect = true;
+                    var inner = Stretch("Icon", rect); inner.anchorMin = inner.anchorMax = new Vector2(.5f, .5f);
+                    inner.sizeDelta = Vector2.one * Settings.bottomButtonSize * Settings.framedIconScale;
+                    image = inner.gameObject.AddComponent<Image>(); image.raycastTarget = false;
+                }
+                else image = rect.gameObject.AddComponent<Image>();
+                image.sprite = entry.icon; image.preserveAspect = true;
+                var button = rect.gameObject.AddComponent<Button>(); button.targetGraphic = image;
                 var tint = button.colors;
                 tint.normalColor = colors.normalColor; tint.highlightedColor = tint.selectedColor = colors.highlightedColor; tint.pressedColor = colors.pressedColor;
                 button.colors = tint;

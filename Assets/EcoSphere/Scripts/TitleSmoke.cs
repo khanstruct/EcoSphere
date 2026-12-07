@@ -65,6 +65,14 @@ namespace EcoSphere
                 if (i > 0) Expect(step > 0 && Mathf.Abs(row[i].center.x - row[i - 1].center.x - step) < 1, "the bottom row is evenly spaced left to right");
             }
             Expect(Mathf.Abs(row[0].center.x - (w - row[row.Count - 1].center.x)) < 2, "the row is centred");
+            foreach (var entry in settings.bottomButtons)
+            {
+                var ring = title.Buttons[entry.id].GetComponent<Image>();
+                if (!entry.frame) { Expect(ring.sprite == entry.icon, entry.label + " shows its icon"); continue; }
+                var icon = (Image)title.Buttons[entry.id].targetGraphic;
+                Expect(ring.sprite == entry.frame && icon.sprite == entry.icon && icon.transform.parent == ring.transform, entry.label + " sits inside its gold ring");
+            }
+            Expect(settings.bottomButtons.Find(entry => entry.id == TitleMenuEntry.HomeWorldId).frame == settings.profileFrame, "Home World has the sign-in circle's ring");
 
             // The globe fills the bottom, showing only its upper half; the sun rises from behind it.
             var cam = title.View; float viewHeight = cam.orthographicSize * 2;

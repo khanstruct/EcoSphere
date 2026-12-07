@@ -38,7 +38,7 @@ namespace EcoSphere.Editor
                 settings.bottomButtons = new List<TitleMenuEntry>
                 {
                     new TitleMenuEntry { id = TitleMenuEntry.ExitId, label = "Exit", icon = AssetDatabase.LoadAssetAtPath<Sprite>(PowerPath) },
-                    new TitleMenuEntry { id = TitleMenuEntry.HomeWorldId, label = "Home World", icon = AssetDatabase.LoadAssetAtPath<Sprite>(HomeWorldPath) },
+                    new TitleMenuEntry { id = TitleMenuEntry.HomeWorldId, label = "Home World", icon = AssetDatabase.LoadAssetAtPath<Sprite>(HomeWorldPath), frame = AssetDatabase.LoadAssetAtPath<Sprite>(ProfilePath) },
                     new TitleMenuEntry { id = TitleMenuEntry.SettingsId, label = "Settings", icon = AssetDatabase.LoadAssetAtPath<Sprite>(SettingsIconPath) },
                 };
             EditorUtility.SetDirty(settings);

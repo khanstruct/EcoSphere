@@ -18,7 +18,7 @@ The game opens on the Title scene (`Assets/EcoSphere/Scenes/Title.unity`). `Buil
 - **Logo.** At the top centre.
 - **Play.** The shared `CelestialButton` prefab, just below the centre (`playOffset`).
 - **Sign in.** The profile circle (`profile-frame-v1`) sits left of Play, with "Sign in" above it and "to save your progress" below it. A profile picture will go there once sign-in is built.
-- **Bottom row.** `bottomButtons`, spread evenly across the safe width: Exit (`power-button-v1`), Home World (`homeworld-button-v1`) and Settings (`settings-icon`). They use the shared icon-button colours from `SystemMenuSettings`.
+- **Bottom row.** `bottomButtons`, spread evenly across the safe width: Exit (`power-button-v1`), Home World (`homeworld-button-v1`) and Settings (`settings-icon`). They use the shared icon-button colours from `SystemMenuSettings`. An entry can have a `frame`, a ring drawn around its icon, with the icon at `framedIconScale` of the button. Home World uses the sign-in circle's gold ring, so it stands out against the globe.
 
 ## Buttons
 

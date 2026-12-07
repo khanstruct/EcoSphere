@@ -10,6 +10,7 @@ namespace EcoSphere
     {
         public string id, label;
         public Sprite icon;
+        [Tooltip("Optional ring drawn around the icon so it stands out against the backdrop (empty for none).")] public Sprite frame;
         public const string ExitId = "exit", HomeWorldId = "home-world", SettingsId = "settings";
     }
 
@@ -56,6 +57,7 @@ namespace EcoSphere
         [Header("Bottom row (evenly spaced, left to right)")]
         public List<TitleMenuEntry> bottomButtons = new List<TitleMenuEntry>();
         [Min(40)] public float bottomButtonSize = 130;
+        [Range(.3f, 1), Tooltip("A framed icon's size as a share of its frame (the frame fills the button).")] public float framedIconScale = .8f;
         [Min(0), Tooltip("Gap between the safe area's bottom and the buttons.")] public float bottomMargin = 50;
 
         // The user authorized the title globe's surface map above the 256 px rule: it fills most of the screen.
@@ -86,7 +88,7 @@ namespace EcoSphere
             Expect(Mathf.Max(planetSurface.width, planetSurface.height) <= PlanetSurfaceMaxSize, planetSurface.name + " exceeds " + PlanetSurfaceMaxSize + " px");
             var art = new List<Texture>(); art.Add(logo.texture); art.Add(profileFrame.texture);
             if (twinkleStar) art.Add(twinkleStar.texture);
-            foreach (var entry in bottomButtons) art.Add(entry.icon.texture);
+            foreach (var entry in bottomButtons) { art.Add(entry.icon.texture); if (entry.frame) art.Add(entry.frame.texture); }
             foreach (var texture in art) Expect(Mathf.Max(texture.width, texture.height) <= 256, texture.name + " exceeds 256 px");
         }
     }

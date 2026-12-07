@@ -49,11 +49,15 @@ MonoBehaviour:
   - id: exit
     label: Exit
     icon: {fileID: 21300000, guid: bfd24b66b94570d48a8bc00ea739640c, type: 3}
+    frame: {fileID: 0}
   - id: home-world
     label: Home World
     icon: {fileID: 21300000, guid: 8be1cd4c03117584ca16fee8b8bece1c, type: 3}
+    frame: {fileID: 21300000, guid: b1022e6ec9165034883ffd5f16a5cd21, type: 3}
   - id: settings
     label: Settings
     icon: {fileID: 21300000, guid: ed38a505a40d71a42bb29a9c9af47c86, type: 3}
+    frame: {fileID: 0}
   bottomButtonSize: 130
+  framedIconScale: 0.8
   bottomMargin: 50
