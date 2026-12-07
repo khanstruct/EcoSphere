@@ -19,6 +19,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 76ea6c7b8eadcfe4b866d2804a648ef7, type: 2}
   powerups:
   - {fileID: 11400000, guid: cecc689cb287be84d8057a425e9e7f72, type: 2}
+  - {fileID: 11400000, guid: b199a90a65c890c41b06423ee59c0681, type: 2}
   emptySlot: {fileID: 21300000, guid: fd31d720e69210a4abc747166f2a0145, type: 3}
   fullSlot: {fileID: 21300000, guid: 432f26a381f52984fb2b51b12eb236b5, type: 3}
   firstSlotOffset: {x: -1.75, y: 0}

@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
@@ -55,6 +56,51 @@ namespace EcoSphere
             foreach(var sphere in visuals.Values)if(sphere.TryGetComponent<LaserSphere>(out var found))fired=found;
             Expect(fired && Quaternion.Angle(fired.mechanism.localRotation,fired.MechanismRotation)<.01f,"the fired Laser attaches facing its (random) direction");
             Expect(loadedType==displaced,"the displaced "+Definition(displaced).displayName+" is the next shot (got "+Definition(loadedType).displayName+")");
+        }
+
+        // Real clicks and a real shot: setup put a Bomb in the first slot. Fired just right of a Laser hanging below the core, it
+        // attaches between the Laser and an infested Water and explodes. Exactly the spheres touching it go (the alien knocked off),
+        // giving no points or elements; the Fire that hung from the infested Water falls away as an ordinary breakaway, and the rest stays.
+        internal IEnumerator CheckBomb()
+        {
+            void Expect(bool value,string message){if(!value)throw new Exception("Bomb: "+message);}
+            var profile=GameServices.Profile;var effect=Definition(SphereIds.Bomb).blast;
+            Expect(slotPowerups[0]=="bomb" && powerupSpheres[0],"the level's first slot holds setup's Bomb");
+            while(!ready || projectile || armBusy)yield return null;
+            Vector2Int laserCell=new Vector2Int(1,-2),infestedCell=new Vector2Int(2,-2),hanging=new Vector2Int(3,-2),farInfested=new Vector2Int(0,-2),farHanging=new Vector2Int(-1,-2);
+            SetTestBoard("Bomb test",(1,0,SphereIds.Fire,false),(0,1,SphereIds.Fire,false),(-1,1,SphereIds.Fire,false),(-1,0,SphereIds.Fire,false),
+                (0,-1,SphereIds.Water,false),(1,-1,SphereIds.Water,false),(1,-2,SphereIds.Laser,false),(0,-2,SphereIds.Water,true),(2,-2,SphereIds.Water,true),
+                (-1,-2,SphereIds.Fire,false),(3,-2,SphereIds.Fire,false));
+            yield return ClickWorld(powerupFrames[0].transform.position);
+            Expect(loadedType==SphereIds.Bomb && slotPowerups[0]==null && profile.PowerupCount("bomb")==0,"clicking the slot loads the Bomb and spends it");
+            var before=new Dictionary<Vector2Int,int>(board.Cells);var totalsBefore=(double[])totals.Clone();int scoreBefore=score;
+            var played=new List<AudioClip>();levelAudio.EffectPlayed+=played.Add;
+            yield return RealShotAt(SphereIds.Bomb,()=>visuals[laserCell].transform.position+Vector3.right*Radius*.5f*cluster.lossyScale.x);
+            levelAudio.EffectPlayed-=played.Add;
+            Expect(LastBlastCell.HasValue && !board.Cells.ContainsKey(LastBlastCell.Value),"the Bomb attached and destroyed itself");
+            var touching=new HashSet<Vector2Int>{LastBlastCell.Value};
+            foreach(var direction in BoardRules.Directions)if(before.ContainsKey(LastBlastCell.Value+direction))touching.Add(LastBlastCell.Value+direction);
+            Expect(LastBlasted.SetEquals(touching),"the blast destroys the Bomb and exactly the spheres touching it");
+            Expect(LastBlasted.Contains(laserCell) && LastBlasted.Contains(infestedCell),"the Laser and the infested Water beside the Bomb are destroyed (blasted "+string.Join(" ",LastBlasted)+")");
+            foreach(var cell in LastBlasted)Expect(!board.Cells.ContainsKey(cell) && !visuals.ContainsKey(cell) && !board.Infested.Contains(cell),"blasted spheres leave the board, aliens and all");
+            Expect(!board.Cells.ContainsKey(hanging),"the Fire hanging from the infested Water falls away");
+            Expect(board.Infested.Contains(farInfested) && board.Cells.ContainsKey(farHanging) && board.Cells.Count==before.Count-(LastBlasted.Count-1)-1,
+                "spheres out of reach stay");
+            // Only the breakaway gives anything.
+            var expected=(double[])totalsBefore.Clone();int expectedScore=scoreBefore;
+            foreach(var cell in before.Keys)
+                if(!LastBlasted.Contains(cell) && !board.Cells.ContainsKey(cell)){Definition(before[cell]).AddContributions(expected,ElementScoring.Breakaway);expectedScore+=ElementScoring.Breakaway;}
+            Expect(score==expectedScore,"blasted spheres give no points; the breakaway scores as usual (score "+score+", expected "+expectedScore+")");
+            for(int i=0;i<totals.Length;i++)Expect(Math.Abs(totals[i]-expected[i])<1e-6,"blasted spheres give no elements; the breakaway's do ("+(ElementId)i+")");
+            // The explosion: its sound, and its frames drawn so the first frame's fireball is a little smaller than a sphere.
+            Expect(played.Contains(effect.sound),"the explosion sound plays");
+            Expect(LastBlastEffect && Mathf.Abs(LastBlastEffect.bounds.size.x/(Radius*2*cluster.lossyScale.x)-effect.diameters)<.01f,"each frame is drawn "+effect.diameters.ToString("0.0")+" spheres wide");
+            yield return new WaitForSeconds(effect.Duration*.35f);
+            CaptureGameplay("Bomb-blast.png");
+            yield return new WaitForSeconds(effect.Duration);
+            Expect(!LastBlastEffect,"the explosion is gone once its frames have played");
+            while(!ready && !complete && !failed)yield return null;
+            Expect(ready && !failed,"the turn goes on after the blast");
         }
 
         IEnumerator ClickWorld(Vector3 world)
@@ -143,7 +189,9 @@ namespace EcoSphere
         IEnumerator Start()
         {
             DontDestroyOnLoad(gameObject);yield return null;yield return null;
-            var profile=GameServices.Profile;profile.Active.powerups.Clear();
+            var profile=GameServices.Profile;
+            foreach(var powerup in PowerupCatalog.Current.powerups)Expect(profile.PowerupCount(powerup.id)>=1,"DEV begins with one of each power-up ("+powerup.displayName+")");
+            profile.Active.powerups.Clear();
             var record=WorldLevels.Get(1,3);if(!record.modifiers.Contains("alien-infestation"))record.modifiers.Add("alien-infestation");
 
             // 1. Nothing stored: the picker says so; the level starts with empty slots; the alien breakaway stores a Laser.
@@ -168,6 +216,18 @@ namespace EcoSphere
             yield return FindAnyObjectByType<EcoSpherePrototype>().CheckAssignedPowerups(2);
             yield return BackToSystem();
             Expect(profile.PowerupCount("laser")==1,"the Lasers not fired stay in storage (stored "+profile.PowerupCount("laser")+")");
+
+            // 2b. Choose a Bomb in setup; in the level it explodes as it attaches.
+            profile.Active.powerups.Clear();Expect(profile.GrantPowerup(PowerupCatalog.Current.Get("bomb")),"storage takes a Bomb");
+            yield return OpenSetup(2);prep=FindAnyObjectByType<LevelPrepView>();
+            yield return Click(prep,prep.ViewToggle.transform,"View Powerups");
+            Expect(prep.PowerupTileIds.Count==1 && prep.PowerupTileIds[0]=="bomb" && PowerupCatalog.Current.Get("bomb").category==PowerupCategory.Ammo,"the list shows the stored Bomb, an Ammo power-up");
+            yield return Click(prep,prep.PowerupTiles[0].transform,"Bomb tile");
+            Expect(prep.AssignedPowerups[0]=="bomb","the Bomb goes in the first slot");
+            CapturePrep(prep,"Bomb-setup.png");
+            yield return Begin(prep);
+            yield return FindAnyObjectByType<EcoSpherePrototype>().CheckBomb();
+            yield return BackToSystem();
 
             // 3. Tools + Tools discovers a power-up slot upgrade (outside DEV), adding a slot; Results announces it as an upgrade.
             var settings=Resources.Load<DevelopmentSettings>("DevelopmentSettings");bool previousDev=settings.devModeEnabled;

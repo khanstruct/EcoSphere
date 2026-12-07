@@ -4,8 +4,9 @@ using UnityEditor;
 using UnityEngine;
 namespace EcoSphere.Editor
 {
-    // The power-up catalog (1 starting slot; Tools + Tools and Technology + Technology each unlock another, up to 3), and the
-    // first power-up, the Laser, awarded by the alien breakaway (Xenosphere). New assets are seeded once; later Inspector edits stay.
+    // The power-up catalog (1 starting slot; Tools + Tools and Technology + Technology each unlock another, up to 3) and the ammo
+    // power-ups: the Laser, awarded by the alien breakaway (Xenosphere), and the Bomb, awarded by Volcano and Meteor (their
+    // SphereDefinition.powerup). New assets are seeded once; later Inspector edits stay.
     public static class PowerupTools
     {
         const string CatalogPath = "Assets/EcoSphere/Resources/PowerupCatalog.asset";
@@ -15,20 +16,36 @@ namespace EcoSphere.Editor
         // id, the element pair (a self-pair: that element must hold a clear majority), discovered on Results as an upgrade.
         const string SlotUpgradeImage = "Assets/EcoSphere/Art/Anomalies/powerup-chamber-discovery-v1.png", SlotUpgradeText = "Additional Powerup Slot Added";
         static readonly (string id, ElementId element)[] SlotUpgrades = { ("powerup-slot-tools", ElementId.Tools), ("powerup-slot-technology", ElementId.Technology) };
+        // Ammo power-ups: id, name, the sphere loaded into the cannon, and the spheres whose voiced match or breakaway awards it
+        // (the catalog blueprint). The Laser's award is the alien breakaway's (InfestationModifierDefinition.breakawayPowerup).
+        static readonly (string id, string name, int sphere, int[] awardedBy)[] AmmoPowerups =
+        {
+            ("laser", "Laser", SphereIds.Laser, new int[0]),
+            ("bomb", "Bomb", SphereIds.Bomb, new[] { SphereIds.Volcano, SphereIds.Meteor }),
+        };
 
         public static void Seed(InfestationModifierDefinition aliens)
         {
             System.IO.Directory.CreateDirectory(Folder);
             var catalog = AssetDatabase.LoadAssetAtPath<PowerupCatalog>(CatalogPath);
             if (!catalog) { catalog = ScriptableObject.CreateInstance<PowerupCatalog>(); AssetDatabase.CreateAsset(catalog, CatalogPath); }
-            var laser = AssetDatabase.LoadAssetAtPath<PowerupDefinition>(Folder + "laser.asset");
-            if (!laser)
+            foreach (var (id, name, sphere, awardedBy) in AmmoPowerups)
             {
-                laser = ScriptableObject.CreateInstance<PowerupDefinition>();
-                laser.id = "laser"; laser.displayName = "Laser"; laser.category = PowerupCategory.Ammo; laser.ammo = SphereCatalog.Current.Get(SphereIds.Laser);
-                AssetDatabase.CreateAsset(laser, Folder + "laser.asset");
+                var powerup = AssetDatabase.LoadAssetAtPath<PowerupDefinition>(Folder + id + ".asset");
+                if (!powerup)
+                {
+                    powerup = ScriptableObject.CreateInstance<PowerupDefinition>();
+                    powerup.id = id; powerup.displayName = name; powerup.category = PowerupCategory.Ammo; powerup.ammo = SphereCatalog.Current.Get(sphere);
+                    AssetDatabase.CreateAsset(powerup, Folder + id + ".asset");
+                }
+                if (!catalog.powerups.Contains(powerup)) { catalog.powerups.Add(powerup); EditorUtility.SetDirty(catalog); }
+                foreach (int source in awardedBy)
+                {
+                    var awarder = SphereCatalog.Current.Get(source);
+                    if (!awarder.powerup) { awarder.powerup = powerup; EditorUtility.SetDirty(awarder); }
+                }
             }
-            if (!catalog.powerups.Contains(laser)) { catalog.powerups.Add(laser); EditorUtility.SetDirty(catalog); }
+            var laser = catalog.Get("laser");
             AnomalyTools.ImportImage(EmptySlot); AnomalyTools.ImportImage(FullSlot);   // 256px transparent sprites
             if (!catalog.emptySlot || !catalog.fullSlot)
             {
@@ -108,8 +125,13 @@ namespace EcoSphere.Editor
             finally { settings.devModeEnabled = dev; }
             Expect(catalog.emptySlot.texture.name == "powerup-slot-v1" && catalog.fullSlot.texture.name == "powerup-slot-green-v1" &&
                 catalog.emptySlot.texture.width <= 256 && catalog.fullSlot.texture.width <= 256, "slots use the red (empty) and green (held) frames");
+            foreach (var (id, name, sphere, awardedBy) in AmmoPowerups)
+            {
+                var powerup = catalog.Get(id);
+                Expect(powerup && powerup.category == PowerupCategory.Ammo && powerup.ammo && powerup.ammo.id == sphere, "the " + name + " power-up loads the " + name + " sphere");
+                foreach (int source in awardedBy) Expect(SphereCatalog.Current.Get(source).powerup == powerup, SphereCatalog.Current.Get(source).displayName + " awards the " + name);
+            }
             var laser = catalog.Get("laser");
-            Expect(laser && laser.ammo && laser.ammo.id == SphereIds.Laser, "the Laser power-up loads the Laser sphere");
             var aliens = WorldCatalog.Current.Modifier("alien-infestation") as InfestationModifierDefinition;
             Expect(aliens && aliens.breakawayPowerup == laser && aliens.breakawayVoice && aliens.breakawayVoice.name == "xenosphere", "the alien breakaway (Xenosphere) awards the Laser");
             foreach (var sphere in SphereCatalog.Current.spheres)

@@ -250,6 +250,11 @@ namespace EcoSphere.Editor
                 description = "Strange lights streak across the skies as visitors from beyond take an interest in the world.",
                 contributions = new[] { C(ElementId.UFO,2), C(ElementId.Civilization,1), C(ElementId.Void,1) }, naturalWeight = .13f,   // blueprint natural chance 0.02 (Spirit's 0.15 = weight 1)
                 extra = d => { d.glowColor = new Color32(90,255,120,255); d.glowStrength = .55f; } },   // Void's night sky with a bright green glow
+            // A power-up sphere: explodes as it attaches (role Bomb). It has no element of its own; it never gives any.
+            new SphereSeed { id = SphereIds.Bomb, label = "Bomb", element = SphereDefinition.NoNamesake, color = new Color32(235,70,40,255), role = SphereRole.Bomb, category = SphereCategory.Technology,
+                description = "A powerup that explodes as soon as it attaches, destroying itself and every sphere touching it except the core. Nothing it destroys gives elements.",
+                contributions = new[] { C(ElementId.Fire,1) },
+                extra = d => { d.flatBadge = true; d.badgeScale = 256f / 230; d.blast = BombTools.Explosion(); } },   // the art's disc spans 230 of its 256 px
             new SphereSeed { id = SphereIds.Core, label = "Core", element = ElementId.Core, color = new Color32(163,64,255,255), role = SphereRole.Core, extra = d => d.unlit = true },
         };
 

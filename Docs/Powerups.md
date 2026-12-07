@@ -28,11 +28,22 @@ Setup's **Chosen Spheres** panel has a **Power-ups** row along its bottom, with 
 - **Slot clicks:** a power-up slot takes the click instead of the cannon, the same way the ammo chamber does.
 - **Retries after firing:** if a retry's assignment names more of a power-up than storage still holds, the extra slots start empty.
 
+## The Bomb
+
+The **Bomb** (`bomb.asset`, Ammo) loads the Bomb sphere (`SphereRole.Bomb`), a flat badge drawn from `Art/Powerups/bomb-ammo-v1.png`.
+- **Explodes on attaching:** the moment it attaches it destroys itself and every sphere within its blast range (`SphereDefinition.blastRange`, 1 = the six touching it). Nothing it touches reacts first: no match, smog clearing or crystal strike.
+- **What it destroys:** everything in range except the core, including infested spheres (their aliens are knocked off), Lasers and other power-up spheres, snowballs and natural spheres.
+- **No reward:** blasted spheres are lost the way broken or eroded ones are (`LoseSphere`): no points, no elements, no voice. Whatever the blast cuts off from the core then falls away as an ordinary breakaway, with its usual points and elements.
+- **The rest of the turn:** it counts as a shot with no match, except that a blast that destroys smog-covered spheres keeps the smog from spreading. Like the Laser, it never uses a shot on Depletion worlds.
+- **The explosion** (`BlastEffect`, `Data/Effects/explosion.asset`): nine 84 px frames from `Art/Effects/explosion-sheet-v1.png`, played once in front of the board at 18 frames a second, with `Audio/explosion.mp3`. The sound may run on after the last frame. `BombTools` sizes each frame (`diameters`) so the first frame's fireball is about nine-tenths of a sphere wide. Any Bomb-role sphere can use its own `BlastEffect`.
+- **Earned from:** Volcano and Meteor (their `powerup`), per the catalog blueprint.
+
 ## Earning them
 
 Earned power-ups always go to **storage**, never into the current level's slots. When storage is full they're lost.
 - **Voiced matches and breakaways:** after a shot resolves, the voiced sphere type that scored most (`LevelAudio.TopVoicedSphere`, the same rule as the voice) awards its power-up, `SphereDefinition.powerup`. When several types qualify (the Ecosphere voice), the top-scoring one decides. A sphere with no power-up assigned awards nothing.
 - **Alien breakaways:** when enough aliens break away to play "Xenosphere", the infestation's `breakawayPowerup` is awarded: the **Laser**.
+- **DEV:** every session begins with at least one of each power-up in storage (`ProfileService`, when the profile loads).
 
 ## Recipe circles
 
@@ -60,7 +71,7 @@ An `UpgradeDefinition` is a **pair unlock**, like an anomaly (`PairUnlockDefinit
 
 ## Data
 
-- **Power-up definitions:** `PowerupDefinition` assets in `Data/Powerups/`, each with an id, display name, category (Ammo, Gear or Events) and an ammo sphere (Ammo) or icon (the others, 256 px at most). The **Laser** (`laser.asset`, Ammo) is the first.
+- **Power-up definitions:** `PowerupDefinition` assets in `Data/Powerups/`, each with an id, display name, category (Ammo, Gear or Events) and an ammo sphere (Ammo) or icon (the others, 256 px at most). The ammo power-ups are seeded from one table in `PowerupTools` (id, name, sphere loaded, spheres that award it): the **Laser** (`laser.asset`) and the **Bomb** (`bomb.asset`).
 - **Catalog:** `Resources/PowerupCatalog.asset` holds:
   - the power-ups;
   - the starting and maximum slots and the slot upgrades;
@@ -74,10 +85,12 @@ An `UpgradeDefinition` is a **pair unlock**, like an anomaly (`PairUnlockDefinit
   - Tools + Tools and Technology + Technology each add one slot, in any order, outside DEV, and DEV has three;
   - slot upgrades use the chamber image, the **Upgrade** heading, the **Additional Powerup Slot Added** text and the `upgrade` voice;
   - the pair-unlock rules (`PairUnlocks.Validate`);
-  - the red and green frames, the Laser (Ammo) loading the Laser sphere, and the alien breakaway awarding it;
+  - the red and green frames, each ammo power-up loading its sphere and awarded by its spheres (the Bomb by Volcano and Meteor), and the alien breakaway awarding the Laser;
   - every assigned power-up is in the catalog, and the top voiced sphere decides.
 - **`PowerupTools.Validate`** also checks the circles: Fire and Void start complete (2 storage), a natural discovery fills nothing, finding all of Sunlight's recipes adds a slot, a booster's red circle is filled, and DEV fills everything.
+- **`BombTools.Validate`** checks the Bomb sphere (a flat-badge Bomb-role sphere, range 1) and its explosion (nine 84 px frames, the explosion sound, the first frame's fireball a little smaller than a sphere).
 - **`PowerupTools.Smoke -powerupSmoke`** uses real clicks throughout:
+  - DEV begins with one of each power-up;
   - setup tiles show recipe circles (all filled in DEV);
   - outside DEV, storage takes exactly its slots and the next earned power-up is lost;
   - Mud + Lightning discovers Life (one circle), then Mud + Spirit shows **New Recipe Found** on Results with Life's second circle filled (`Logs/Recipe-circles-results.png`);
@@ -87,6 +100,7 @@ An `UpgradeDefinition` is a **pair unlock**, like an anomaly (`PairUnlockDefinit
   - in the next setup, View Powerups switches the list, heading and button; the Laser tile shows ×2; Gear hides it and Ammo shows it; its tile fills the first slot, a second click adds a second copy (counted **×2**), and a third, with both stored copies chosen and a slot still free, takes them both out; a click on a slot empties it; View Spheres switches back to All spheres;
   - in the level, both slots show the Laser; clicking the first loads it and spends one from storage while the second stays in its slot, and after the Laser shot the displaced sphere is the next shot;
   - the Laser not fired stays stored;
+  - a stored Bomb is chosen in setup (`Logs/Bomb-setup.png`) and loaded from its slot; a real shot lands it between a Laser and an infested Water below the core, and the blast destroys exactly the Bomb and the spheres touching it (alien knocked off) for no points or elements, while the Fire hanging from the infested Water falls away as a normal breakaway and everything else stays; the explosion sound plays, each frame is drawn at its set width (`Logs/Bomb-blast.png`), the animation ends and the turn goes on;
   - outside DEV, a Tools-majority world discovers the slot upgrade once and adds a slot;
   - Results shows the upgrade headed **Upgrade** with the chamber image, **Additional Powerup Slot Added** and its voice (`Logs/Powerup-upgrade.png`), and a real click dismisses it.
   - Renders: `Logs/Powerup-empty.png`, `Logs/Powerup-setup.png`, `Logs/Powerup-loaded.png`.

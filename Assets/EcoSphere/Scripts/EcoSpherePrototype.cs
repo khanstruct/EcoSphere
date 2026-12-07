@@ -515,6 +515,7 @@ namespace EcoSphere
             projectile.transform.SetParent(cluster, false);
             projectile.transform.localPosition = BoardRules.Position(chosen);
             board.Cells.Add(chosen, loadedType); visuals.Add(chosen, projectile); projectile = null;
+            if (IsBomb(loadedType)) { ResolveBlast(chosen); return; }   // a bomb explodes on attaching, before anything else it touches reacts
             if (IsLaser(loadedType))
             {
                 visuals[chosen].transform.localRotation = Quaternion.identity;

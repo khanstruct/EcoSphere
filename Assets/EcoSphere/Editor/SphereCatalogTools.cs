@@ -185,6 +185,9 @@ namespace EcoSphere.Editor
             {SphereIds.Rainbow,("Spheres/Rainbow/rainbow-surface-v1.png","Spheres/Rainbow/rainbow-icon-v2.png")},   // the v2 icon
             {SphereIds.Lava,("Spheres/Lava/lava-surface-v1.png","Spheres/Lava/lava-icon-v2.png")},   // the v2 icon
             {SphereIds.Metal,("Spheres/Metal/metal-surface-v2.png","Spheres/Metal/metal-icon-v1.png")},   // the v2 surface
+            // Power-up spheres keep their art with the other power-ups'.
+            {SphereIds.Laser,("Powerups/laser-surface-v1.png","Powerups/laser-icon-v3.png")},
+            {SphereIds.Bomb,("Spheres/Fire/fire-surface-v1.png","Powerups/bomb-ammo-v1.png")},   // a flat badge: the surface stays hidden
         };
 
         // The one place that picks a sphere's surface and icon: the default folder files, Core's art, or an ArtOverrides entry.
@@ -194,6 +197,8 @@ namespace EcoSphere.Editor
             string surfacePath=stem+"-surface-v1.png",iconPath=stem+"-icon-v1.png";
             if(role==SphereRole.Core){surfacePath="Core/core-surface-v2.png";iconPath="Core/core-halo-v1.png";}
             else if(ArtOverrides.TryGetValue(id,out var overrideArt)){surfacePath=overrideArt.surface;iconPath=overrideArt.icon;}
+            // An icon not yet imported as a sprite (new art) imports as a 256 px transparent one.
+            if(AssetImporter.GetAtPath("Assets/EcoSphere/Art/"+iconPath) is TextureImporter icon && icon.textureType!=TextureImporterType.Sprite)AnomalyTools.ImportImage("Assets/EcoSphere/Art/"+iconPath);
             definition.surface=AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/EcoSphere/Art/"+surfacePath);
             definition.icon=AssetDatabase.LoadAssetAtPath<Sprite>("Assets/EcoSphere/Art/"+iconPath);
         }

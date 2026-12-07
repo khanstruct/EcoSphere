@@ -8,7 +8,7 @@ namespace EcoSphere
     public static class SphereIds
     {
         public const int Core = -1, Ice = 0, Sunlight = 1, Laser = 2, Stone = 3, Fire = 4, Void = 5, Water = 6, Plant = 7, Life = 8, Mud = 9, Air = 10, Crystal = 11, Civilization = 12, Magic = 13, Technology = 14, Spirit = 15, Forest = 16, Fish = 17, Sand = 18, Bird = 19, Metal = 20, Wind = 21, Lava = 22, Mountain = 23, Obsidian = 24, Volcano = 25, Lightning = 26, Tools = 27, Moon = 28, Reptile = 29, Mammal = 30, Human = 31, Gravity = 32, Magnet = 33, Beast = 34, Livestock = 35, Storm = 36, Rainbow = 37,
-            Glass = 38, Blizzard = 39, Algae = 40, Oil = 41, Brick = 42, Flower = 43, Ocean = 44, Swamp = 45, Farm = 46, Industry = 47, LeyLines = 48, Glacier = 49, Firefly = 50, Portal = 51, Robot = 52, Plankton = 53, Insect = 54, Time = 55, Steam = 56, Meteor = 57, Island = 58, Cactus = 59, Fossil = 60, Starlight = 61, Constellation = 62, Coal = 63, Mining = 64, Navigation = 65, UFO = 66;
+            Glass = 38, Blizzard = 39, Algae = 40, Oil = 41, Brick = 42, Flower = 43, Ocean = 44, Swamp = 45, Farm = 46, Industry = 47, LeyLines = 48, Glacier = 49, Firefly = 50, Portal = 51, Robot = 52, Plankton = 53, Insect = 54, Time = 55, Steam = 56, Meteor = 57, Island = 58, Cactus = 59, Fossil = 60, Starlight = 61, Constellation = 62, Coal = 63, Mining = 64, Navigation = 65, UFO = 66, Bomb = 67;
     }
 
     // Append new IDs only: existing sphere assets and saves serialize these numeric values.
@@ -36,7 +36,8 @@ namespace EcoSphere
         public static bool IsRetired(ElementId element) => retired.Contains(element);
         public static bool IsActive(ElementId element) => Enum.IsDefined(typeof(ElementId), element) && !IsRetired(element);
     }
-    public enum SphereRole { Element, Laser, Core }
+    // Append roles only: sphere definitions serialize these values. Laser and Bomb are power-up spheres (never matched).
+    public enum SphereRole { Element, Laser, Core, Bomb }
     // Append categories only: sphere definitions serialize these values. All is a UI filter, not a category.
     public enum SphereCategory { Basic = 0, Forces = 1, Weather = 2, Life = 3, Technology = 4, Beyond = 5 }
 
@@ -99,6 +100,10 @@ namespace EcoSphere
         [Min(1), Tooltip("Turns an attached laser counts down before it fires.")] public int laserTurns = 3;
         [Min(.1f), Tooltip("Size of the countdown digits.")] public float countdownSize = 1.6f;
         public Color countdownColor = new Color(1, .65f, .75f);
+        [Header("Bomb (role Bomb)")]
+        [Tooltip("The explosion a Bomb-role sphere sets off the moment it attaches: its animation and sound.")] public BlastEffect blast;
+        [Min(1), Tooltip("How far the blast reaches, in rings of cells around the bomb (1 = the six spheres touching it). The core is never destroyed.")]
+        public int blastRange = 1;
         [Header("Optional sphere halo")]
         public Color glowColor=Color.white;
         [Range(0,1)] public float glowStrength;
@@ -200,6 +205,8 @@ namespace EcoSphere
             if (erodesOnMiss && (!Matchable || !erodeSound))
                 throw new InvalidOperationException(name + ": eroding spheres must be elements with an erode sound");
             if (color.a <= 0) throw new InvalidOperationException(name + ": the streak/visualizer color must be visible");
+            if (role == SphereRole.Bomb && (!blast || blastRange < 1)) throw new InvalidOperationException(name + ": a bomb needs a blast effect and a range of at least 1");
+            if (blast) blast.Validate();
             if (string.IsNullOrWhiteSpace(description) || description.Length > MaximumDescriptionLength)
                 throw new InvalidOperationException(name + ": a description of 1 to " + MaximumDescriptionLength + " characters is required");
         }

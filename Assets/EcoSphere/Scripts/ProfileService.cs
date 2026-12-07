@@ -20,6 +20,7 @@ namespace EcoSphere
                 {
                     active=PersistenceEnabled ? WorldSaveStore.Load(SavePath) : new PlayerProfile{universeSeed=Application.isPlaying && !SmokeRun ? Guid.NewGuid().GetHashCode()&int.MaxValue :3187};
                     foreach(var system in active.systems)systems.Add(system.number,system);
+                    StockDevelopmentPowerups(active);
                 }
                 return active;
             }
@@ -82,6 +83,12 @@ namespace EcoSphere
         public WorldRecord GetPlanet(int system,int index)
         {
             var record=GetSystem(system);if(index<0 || index>=record.worlds.Count)throw new ArgumentOutOfRangeException(nameof(index));return record.worlds[index];
+        }
+        // DEV begins every session with at least one of each power-up in storage.
+        static void StockDevelopmentPowerups(PlayerProfile profile)
+        {
+            if(!DevelopmentMode.Enabled)return;
+            foreach(var powerup in PowerupCatalog.Current.powerups)if(powerup && !profile.powerups.Contains(powerup.id))profile.powerups.Add(powerup.id);
         }
         public bool OwnsSphere(int id)=>Owns(Active,id);
         // The one ownership rule (collection, selection, discoveries, rewards and world generation): available at start,
