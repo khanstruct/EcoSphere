@@ -258,10 +258,12 @@ namespace EcoSphere
             var root = MakeSphereModel(name, parent, local, definition.shape, sphereMaterials[type], definition.surface, definition.surfaceTint, type < 0 ? 8 : 12);
             var appearance = root.GetComponent<SphereAppearance>();
             appearance.glow=SphereGlow.Create(root.transform,definition,Radius*2,root.layer);
-            if (type == LaserType) MakeLaserDisplay(root);
+            // A flat badge is its icon alone: the ball under it stays hidden.
+            if (type >= 0 && definition.flatBadge) appearance.surface.GetComponent<Renderer>().enabled = false;
+            if (IsLaser(type)) MakeLaserDisplay(root, definition);
             else if (type >= 0)
                 appearance.icon = SpritePart("Camera-facing type icon", definition.icon,
-                    root.transform, new Vector3(0, 0, -.47f * VisualScale), .5f * VisualScale, 4).transform;
+                    root.transform, new Vector3(0, 0, -.47f * VisualScale), definition.IconWidth(Radius * 2, .5f * VisualScale), 4).transform;
             return root;
         }
 
@@ -513,7 +515,7 @@ namespace EcoSphere
             projectile.transform.SetParent(cluster, false);
             projectile.transform.localPosition = BoardRules.Position(chosen);
             board.Cells.Add(chosen, loadedType); visuals.Add(chosen, projectile); projectile = null;
-            if (loadedType == LaserType)
+            if (IsLaser(loadedType))
             {
                 visuals[chosen].transform.localRotation = Quaternion.identity;
                 var laser = visuals[chosen].GetComponent<LaserSphere>();
@@ -585,7 +587,7 @@ namespace EcoSphere
                 {
                     Elements.Add(definition, pointsPerSphere);
                 }
-                if (type != LaserType) score += pointsPerSphere;
+                if (!IsLaser(type)) score += pointsPerSphere;
                 var visual = visuals[cell]; visuals.Remove(cell); board.Cells.Remove(cell);
                 if (released && contributes) StartCoroutine(Ascend(visual, type));
                 else StartCoroutine(DissolveMatch(visual,delays!=null && delays.TryGetValue(cell,out var delay) ? delay : 0,

@@ -79,7 +79,10 @@ namespace EcoSphere
             var symbol = new GameObject("Sphere icon"); symbol.layer = layer;
             symbol.transform.SetParent(stage.transform, false); symbol.transform.localPosition = new Vector3(0, 0, -.85f);
             var renderer = symbol.AddComponent<SpriteRenderer>(); renderer.sprite = icon;
-            if (icon) symbol.transform.localScale = Vector3.one * 1.05f / icon.bounds.size.x;
+            // A flat badge is its icon alone, the size of the globe; other spheres show a small icon over their ball.
+            float iconWidth = definition ? definition.IconWidth(GlobeScale, 1.05f) : 1.05f;
+            if (icon) symbol.transform.localScale = Vector3.one * iconWidth / icon.bounds.size.x;
+            if (definition && definition.flatBadge) BodyRenderer.enabled = false;
             var cameraObject = new GameObject("Sphere preview camera");
             cameraObject.transform.SetParent(stage.transform, false); cameraObject.transform.localPosition = new Vector3(0,0,-4);
             PreviewCamera = cameraObject.AddComponent<Camera>(); PreviewCamera.orthographic = true; PreviewCamera.orthographicSize = 1;

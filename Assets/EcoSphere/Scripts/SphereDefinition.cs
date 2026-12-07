@@ -88,6 +88,17 @@ namespace EcoSphere
         public Color ColorAt(float t) => HasGradient ? colorGradient.Evaluate(Mathf.Clamp01(t)) : color;
         [Tooltip("Visual body only. Collision, matching and scoring always use the round sphere footprint.")]
         public SphereShape shape;
+        [Tooltip("Drawn as its icon, a flat badge the size of the sphere, instead of a spinning ball with a small icon (e.g. the Laser). " +
+            "Only the look changes: the board, collisions and scoring are the same.")]
+        public bool flatBadge;
+        [Min(.1f), Tooltip("A flat badge's width as a multiple of the sphere's diameter (more than 1 when the art has a transparent margin).")]
+        public float badgeScale = 1;
+        // The icon's width on a sphere of this diameter: the whole sphere for a flat badge, else the small icon size given.
+        public float IconWidth(float diameter, float smallIcon) => flatBadge ? diameter * badgeScale : smallIcon;
+        [Header("Laser (role Laser)")]
+        [Min(1), Tooltip("Turns an attached laser counts down before it fires.")] public int laserTurns = 3;
+        [Min(.1f), Tooltip("Size of the countdown digits.")] public float countdownSize = 1.6f;
+        public Color countdownColor = new Color(1, .65f, .75f);
         [Header("Optional sphere halo")]
         public Color glowColor=Color.white;
         [Range(0,1)] public float glowStrength;

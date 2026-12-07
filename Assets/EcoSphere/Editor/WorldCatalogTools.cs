@@ -42,6 +42,7 @@ namespace EcoSphere.Editor
             SystemGenerationTools.Seed(catalog);   // star colors
             var aliens = InfestationTools.EnsureModifier(catalog);
             HiveTools.Seed(catalog, aliens);   // Alien Egg / Alien Hive share the infestation species
+            LaserTools.Configure();   // the Laser drawn as a flat badge
             PowerupTools.Seed(aliens);   // the Laser power-up, awarded by the alien breakaway
             NaturalIntroTools.Seed();   // the natural-element voice that opens a level holding a natural sphere
             OutlinedTextTools.Configure();   // the natural-element title's outlined text material
@@ -71,6 +72,7 @@ namespace EcoSphere.Editor
             BlackHoleTools.Validate();
             DarkMatterTools.Validate();
             PowerupTools.Validate();
+            LaserTools.Validate();
             NaturalIntroTools.Validate();
             OutlinedTextTools.Validate();
             PlayAreaTools.Validate();

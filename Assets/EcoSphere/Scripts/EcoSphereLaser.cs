@@ -7,7 +7,9 @@ namespace EcoSphere
 {
     public sealed partial class EcoSpherePrototype
     {
-        const int LaserType = 2;
+        // The Laser sphere the laser checks place and load; gameplay itself recognizes any sphere by its Laser role.
+        const int LaserType = SphereIds.Laser;
+        bool IsLaser(int type) => type >= 0 && Definition(type).role == SphereRole.Laser;
 
         void RotateLaserContact(Vector2Int cell)
         {
@@ -34,7 +36,8 @@ namespace EcoSphere
             var laser = powerup.GetComponent<LaserSphere>();
             shots = 1; laser.placedTurn = 1;
             yield return ResolveLasers();
-            Expect(laser.turns == 3, "Placement turn must not decrement timer");
+            int start = Definition(LaserType).laserTurns;
+            Expect(laser.turns == start, "Placement turn must not decrement timer");
             laser.RotateClockwise();
             Expect(laser.directionIndex == 1 && laser.LocalDirection.y < 0, "Hit rotates clockwise 60 degrees");
             for (int i = 0; i < 5; i++) laser.RotateClockwise();
@@ -69,13 +72,13 @@ namespace EcoSphere
                 visuals.Add(target, MakeSphere("Beam target", 0, cluster, BoardRules.Position(target)));
             }
             Expect(board.MatchFrom(cell).Count == 0, "Laser must not match");
-            shots++; yield return ResolveLasers(); Expect(laser.turns == 2, "First subsequent turn");
-            shots++; yield return ResolveLasers(); Expect(laser.turns == 1, "Second subsequent turn");
+            shots++; yield return ResolveLasers(); Expect(laser.turns == start - 1, "First subsequent turn");
+            shots++; yield return ResolveLasers(); Expect(laser.turns == start - 2, "Second subsequent turn");
             var expected=(double[])totals.Clone();int expectedScore=score;
             foreach(var target in board.Cells)
             {
                 Definition(target.Value).AddContributions(expected,ElementScoring.Breakaway);
-                if(target.Value!=LaserType)expectedScore+=ElementScoring.Breakaway;
+                if(!IsLaser(target.Value))expectedScore+=ElementScoring.Breakaway;
             }
             shots++; yield return ResolveLasers();
             Expect(board.Cells.Count == 0 && score==expectedScore,"Beam consumes laser, pierces all targets and scores");
@@ -96,34 +99,28 @@ namespace EcoSphere
             if (!found && board.Cells.Count > 0) { foreach (int type in activeSphereTypes) yield return type; }
         }
 
-        void MakeLaserDisplay(GameObject root)
+        // A Laser-role sphere: its icon is the socket that shows which way it will fire (turned by Face), and its countdown sits on top.
+        // As a flat badge the icon covers the whole sphere and the digits can be large.
+        void MakeLaserDisplay(GameObject root, SphereDefinition definition)
         {
             var laser = root.AddComponent<LaserSphere>();
-            Sprite icon = Definition(LaserType).icon;
-            if (icon)
-            {
-                // Pivot is the socket center, rather than the asymmetric artwork bounds.
-                icon = Sprite.Create(icon.texture, icon.rect, new Vector2(.5f, .44f), icon.pixelsPerUnit);
-                generatedSprites.Add(icon);
-            }
-            laser.mechanism = SpritePart("Laser socket and channel", icon, root.transform,
-                new Vector3(0, 0, -Radius - .02f), Radius * 2, 5).transform;
+            laser.turns = definition.laserTurns;
+            laser.mechanism = SpritePart("Laser socket and channel", definition.icon, root.transform,
+                new Vector3(0, 0, -Radius - .02f), definition.IconWidth(Radius * 2, Radius * 2), 5).transform;
             laser.mechanism.localRotation = Quaternion.Euler(0, 0, -90);
             var digits = new GameObject("Countdown");
             digits.transform.SetParent(root.transform, false);
             digits.transform.localPosition = new Vector3(0, 0, -Radius - .04f);
             laser.countdown = digits.AddComponent<TextMeshPro>();
             laser.countdown.font = uiFont;
-            laser.countdown.fontSize = 1.6f;
-
-
+            laser.countdown.fontSize = definition.countdownSize;
+            laser.countdown.fontStyle = FontStyles.Bold;
             laser.countdown.alignment = TextAlignmentOptions.Center;
-            laser.countdown.rectTransform.sizeDelta = new Vector2(.22f, .22f);
-            laser.countdown.color = new Color(1, .65f, .75f);
-            laser.countdown.text = "3";
-            var renderer = digits.GetComponent<MeshRenderer>();
-
-            renderer.sortingOrder = 6;
+            laser.countdown.textWrappingMode = TextWrappingModes.NoWrap;
+            laser.countdown.rectTransform.sizeDelta = Vector2.one * Radius * 2;
+            laser.countdown.color = definition.countdownColor;
+            laser.countdown.text = laser.turns.ToString();
+            digits.GetComponent<MeshRenderer>().sortingOrder = 6;
         }
 
         IEnumerator ResolveLasers()
