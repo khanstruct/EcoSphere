@@ -69,6 +69,11 @@ MonoBehaviour:
   deflectSound: {fileID: 0}
   breakSound: {fileID: 0}
   damagedOverlay: {fileID: 0}
+  smashesOnImpact: 0
+  smashSound: {fileID: 0}
+  smashBurst: 1
+  resistsSmash: 0
+  smashedSound: {fileID: 8300000, guid: ea54bcf196d87d34686679a41480ef4d, type: 3}
   erodesOnMiss: 0
   erodeSound: {fileID: 0}
   fieldStrength: 0
@@ -81,5 +86,5 @@ MonoBehaviour:
   freedGlowWidth: 1
   powerup: {fileID: 0}
   naturalWeight: 0
-  lostBurst: 0
+  lostBurst: 2
   lostBurstColor: {r: 0, g: 0, b: 0, a: 0}

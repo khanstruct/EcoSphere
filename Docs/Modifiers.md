@@ -108,6 +108,7 @@ The planned order of work:
 - **Clear screen:** when no spheres are left on screen but rows still wait, every waiting row comes down at once and the countdown starts over. The level is complete only when the screen is clear and nothing waits.
 - **Failing:** a sphere whose bottom crosses the fail line (`failLine`, just above the cannon) ends the level.
 - **Scoring:** par uses all 90 spheres (`WorldRules.StartingCells`).
+- **Wall spheres:** the cell past a wall is off the board, so a shot that strikes a wall sphere on its wall side slides around that sphere into the free cell under it (`AttachSlideDegrees`: the struck sphere only blocks cells on its far side) instead of finding no cell and bouncing back down. `StarfallTools.Smoke` fires straight and banked shots at both wall ends.
 - **Exclusions:** Continuous Rotation and Alien Hive need the cluster (`requiresCluster`) and never appear with Starfall. Frozen Cluster is also `requiresCluster`. Bloom is not built yet; mark it `requiresCluster` when it is.
 - **Tuning:** rows, the descent rate, ceiling and fail-line heights, and the arrival timing and colors are fields on `StarfallModifierDefinition` (`Data/Worlds/Modifiers/starfall.asset`).
 - **Chance:** 20% per new procedural world after the discovery.
@@ -184,6 +185,7 @@ The planned order of work:
 - **Breaking a snowball:** it shatters in white (`snowballBurst`, `snowballBurstColor`) to `Audio/snowball.mp3` (`snowballSound`), with no points or elements:
   - a shot that hits one breaks it and flies on through its place, through any further snowballs, and settles at the next real sphere (or the core);
   - a snowball breaking away, or struck by a laser, shatters the same way;
+  - a Brick shot smashes a snowball (whatever it was before) and takes its cell instead of flying on;
   - spheres a broken snowball leaves hanging break away as usual, even after a lost shot.
 - **Frost and snowballs ride their spheres:** both are sphere marks (`BoardRules.SphereMarks`), so Chaos moves them with their spheres.
 - **Chance:** 15% per new procedural world after the discovery; never on a world Close to the Sun, ×1.5 on a world Far From the Sun (`chanceWith`, rolled after the others; see Rules collected so far).

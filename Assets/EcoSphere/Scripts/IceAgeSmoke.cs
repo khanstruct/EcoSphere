@@ -66,6 +66,14 @@ namespace EcoSphere
             var expected=new ElementLedger((double[])totals.Clone());for(int i=0;i<3;i++)expected.Add(Definition(SphereIds.Fire),ElementScoring.MatchRate(3));
             Expect(lastMatch==3 && lastRelease==1 && !board.Cells.ContainsKey(new Vector2Int(-1,-1)) && SnowballsBroken==broken+1 && breaks==breaksBefore+1,"the snowball breaks away from the match and shatters");
             Expect(score==scoreBefore+3*ElementScoring.MatchRate(3) && SameTotals(expected.Totals),"the broken-away snowball adds no points or elements");
+            // 6. A Brick shot smashes a snowball (even one that was Metal) and takes its cell: it doesn't fly on.
+            SetTestBoard("Ice Age brick",(1,-1,SphereIds.Metal,false),(1,0,SphereIds.Stone,false),(2,-1,SphereIds.Void,false));
+            MakeSnowballForTest(new Vector2Int(1,-1));
+            broken=SnowballsBroken;breaksBefore=breaks;int smashed=SpheresSmashed;
+            yield return RealShot(SphereIds.Brick,new Vector2Int(1,-1));
+            while(!ready)yield return null;
+            Expect(SpheresSmashed==smashed+1 && SnowballsBroken==broken+1 && breaks==breaksBefore+1 && board.Cells.TryGetValue(new Vector2Int(1,-1),out int brickCell) && brickCell==SphereIds.Brick,
+                "a Brick smashes a snowball to the snowball sound and takes its cell");
             levelAudio.EffectPlayed-=Count;
             CaptureGameplay("Ice-age.png");
             Debug.Log($"ECOSPHERE_ICE_AGE: {Frostings} frosted, {SnowballsFormed} snowballs formed, {SnowballsBroken} broken; snowballs never match and give nothing");

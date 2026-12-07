@@ -172,7 +172,7 @@ namespace EcoSphere.Editor
                 description = "Ancient sea life, pressed deep underground over the ages, waiting to fuel the engines of industry.",
                 contributions = new[] { C(ElementId.Oil,2) }, unallocated = 2, naturalWeight = 1 },   // occurs naturally (blueprint chance 0.15, as Spirit)
             new SphereSeed { id = SphereIds.Brick, label = "Brick", element = ElementId.Brick, color = new Color32(180,82,58,255), category = SphereCategory.Technology, voice = "politosphere",
-                description = "Fired mud hardens into brick, laying the groundwork for the first great walls and cities.",
+                description = SphereCatalogTools.BrickDescription,
                 contributions = new[] { C(ElementId.Brick,2), C(ElementId.Mud,1) }, unallocated = 1 },
             new SphereSeed { id = SphereIds.Flower, label = "Flower", element = ElementId.Flower, color = new Color32(255,127,158,255), category = SphereCategory.Life, voice = "florasphere",
                 description = "Paints the land in bursts of color, scattering blooms across every meadow and hillside.",

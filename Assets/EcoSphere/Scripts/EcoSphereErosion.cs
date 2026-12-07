@@ -67,12 +67,14 @@ namespace EcoSphere
 
         // Removes a sphere without points or elements (a broken deflector, an eroded sphere): it dissolves, plays its sound
         // and bursts into its definition's particles (Sand crumbles, Crystal shatters).
-        void LoseSphere(Vector2Int cell, AudioClip sound)
+        // `fallback`: the burst for a sphere that has none of its own (a smashed sphere crumbles).
+        void LoseSphere(Vector2Int cell, AudioClip sound, SphereBurst fallback = SphereBurst.None)
         {
             if (board.Infested.Contains(cell)) KnockOffAlien(cell, false);
             ReleaseSmog(cell);
             var definition = Definition(board.Cells[cell]);
             var burst = LostBurst(cell, definition);
+            if (burst.burst == SphereBurst.None) burst.burst = fallback;
             IceAgeRules.Release(board, cell);
             var visual = visuals[cell]; visuals.Remove(cell); board.Cells.Remove(cell);
             SphereBursts.Spawn(burst.burst, visual.transform.position, Radius * 2 * cluster.lossyScale.x, burst.color, cluster.gameObject.layer);

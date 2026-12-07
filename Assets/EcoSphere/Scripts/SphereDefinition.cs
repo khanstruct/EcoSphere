@@ -107,6 +107,16 @@ namespace EcoSphere
         [Tooltip("Played when this sphere deflects a shot.")] public AudioClip deflectSound;
         [Tooltip("Played when a shot breaks this sphere.")] public AudioClip breakSound;
         [Tooltip("Drawn over the sphere once it has taken a hit and not yet broken (e.g. Crystal's cracks).")] public Sprite damagedOverlay;
+        [Header("Smashing")]
+        [Tooltip("A shot of this sphere smashes the first sphere it hits and takes its cell (e.g. Brick). The smashed sphere is lost without " +
+            "points or elements and counts as neither a match nor a breakaway. Spheres that resist smashing, the core and infested spheres " +
+            "are hit normally (an alien is knocked off as usual).")]
+        public bool smashesOnImpact;
+        [Tooltip("Played when this sphere's shot smashes a sphere that has no smashed sound of its own.")] public AudioClip smashSound;
+        [Tooltip("Particles for a smashed sphere that has no lost-sphere burst of its own.")] public SphereBurst smashBurst=SphereBurst.Crumble;
+        [Tooltip("Never smashed by a smashing shot (e.g. Brick, Metal); the shot attaches beside it as usual.")] public bool resistsSmash;
+        [Tooltip("Played when this sphere is smashed, in place of the smashing shot's sound (e.g. Crystal and Glass shatter, Sand slips away).")]
+        public AudioClip smashedSound;
         [Header("Erosion")]
         [Tooltip("After a shot that makes no match, the eroding sphere farthest from the core disappears (no points or elements). " +
             "Hazarded spheres (e.g. infested) don't count. Anything it was holding falls away as a normal breakaway.")]
@@ -174,6 +184,8 @@ namespace EcoSphere
             if (deflectedHits < 0 || deflectedHits > 10 || (deflectedHits > 0 && (!Matchable || !deflectSound || !breakSound)))
                 throw new InvalidOperationException(name + ": deflecting spheres must be elements with deflect and break sounds (0 to 10 hits)");
             if (!Enum.IsDefined(typeof(SphereBurst), lostBurst)) throw new InvalidOperationException(name + ": invalid lost-sphere burst");
+            if (smashesOnImpact && (!Matchable || !smashSound || !Enum.IsDefined(typeof(SphereBurst), smashBurst)))
+                throw new InvalidOperationException(name + ": smashing spheres must be elements with a smash sound");
             if (erodesOnMiss && (!Matchable || !erodeSound))
                 throw new InvalidOperationException(name + ": eroding spheres must be elements with an erode sound");
             if (color.a <= 0) throw new InvalidOperationException(name + ": the streak/visualizer color must be visible");

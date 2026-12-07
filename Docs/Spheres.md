@@ -237,6 +237,18 @@ Fish (ID 17) is orange (#F76B0D, from the icon; close to Fire's orange-red) and 
 
 Spheres whose art doesn't follow the `<label>-{surface,icon}-v1.png` pattern are listed in `SphereCatalogTools.ArtOverrides` (Stone's v2 art, Fish borrowing Water's surface). `ImportSphereArt` imports whichever files a folder has. `SphereIntroSmoke` checks each sphere's breakaway yield against its contribution lines.
 
+## Brick sphere and smashing
+
+Brick **smashes** (`SphereDefinition.smashesOnImpact`, with `smashSound` `Audio/brick-break.mp3`). This is sphere data, not a Brick-only branch: validation requires a smash sound on a matchable sphere, and `ShotSmash.Smashes` is the single rule. Its description ends "Smashes most spheres it hits."
+
+- A Brick shot smashes the first sphere it touches and takes its cell, then resolves matches and breakaways from there as any placed shot does. It never flies on.
+- The smashed sphere is lost like a broken deflector: no points, no elements, and it counts as neither a match nor a breakaway. Only the shot's own match counts.
+- Not smashed: spheres with `resistsSmash` (Brick, Metal), the core, and an infested sphere. The shot attaches beside these as usual, so an alien is knocked off while its sphere stays.
+- A deflector (Crystal) doesn't deflect a Brick: it is smashed at once. A snowball (Ice Age) is always smashed, whatever it was before, and shatters as a snowball does.
+- Sound and particles: the smashed sphere's `smashedSound` if it has one (Crystal and Glass: crystal-breaking; Sand: sandfall), else the shot's `smashSound`. It bursts with its own `lostBurst` (Crystal and Glass shatter, Sand crumbles), else the shot's `smashBurst` (crumble) in its color.
+- Seeding (`SphereCatalogTools.SeedSmashing`) runs once, while Brick has no smash sound, so Inspector edits stay.
+- Tests: the sphere catalog validation checks the data and the rule. `SphereIntroTools.Smoke -brickSmoke` fires real pointer Brick shots: Fire, Crystal, Glass and Sand are smashed with their sounds and no points, elements, match or breakaway; Brick, Metal, the core and an infested sphere (its alien knocked off) are not; and a Brick that smashes into a match of three Bricks scores only those three. The Ice Age smoke checks a Brick smashing a snowball. Render: `Logs/Brick-smash.png`.
+
 ## Sand sphere and erosion
 
 Sand (ID 18) is pale yellow (#FADE9B, between the icon's highlights and mid-tones), uses the lithosphere voice, and contributes 1 Sunlight, 2 Sand and 1 Null. Wind + Stone or Sunlight + Stone (sun-baked stone, restored as an early route) unlocks it. Wind has no sphere yet, so this recipe becomes reachable once one supplies Wind.

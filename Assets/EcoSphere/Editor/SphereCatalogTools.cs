@@ -150,6 +150,8 @@ namespace EcoSphere.Editor
             // Bursts when lost without points: sand crumbles in its own color, crystal shatters in purple.
             SeedLostBurst(catalog,SphereIds.Sand,SphereBurst.Crumble,Color.clear);
             SeedLostBurst(catalog,SphereIds.Crystal,SphereBurst.Shatter,new Color32(155,90,235,255));
+            SeedLostBurst(catalog,SphereIds.Glass,SphereBurst.Shatter,Color.clear);
+            SeedSmashing(catalog);
             EditorUtility.SetDirty(catalog);
             AssetDatabase.SaveAssets();
             catalog.Validate();
@@ -265,6 +267,23 @@ namespace EcoSphere.Editor
             var sphere=SphereCatalog.Current.Get(id);
             sphere.namesakeElement=namesake;SphereSeeds.Get(id).ApplyContributions(sphere);
             SphereCatalog.Current.InvalidateIndexes();EditorUtility.SetDirty(sphere);AssetDatabase.SaveAssets();
+        }
+
+        public const string BrickDescription = "Fired mud hardens into brick, laying the groundwork for the first great walls and cities. Smashes most spheres it hits.";
+        const string OldBrickDescription = "Fired mud hardens into brick, laying the groundwork for the first great walls and cities.";
+        // Brick smashes the first sphere it hits; Brick and Metal resist it; Crystal and Glass shatter and Sand slips away with their
+        // own sounds. Seeded once, while Brick has no smash sound yet, so later Inspector edits stay.
+        static void SeedSmashing(SphereCatalog catalog)
+        {
+            var brick = catalog.Get(SphereIds.Brick);
+            if (brick.description == OldBrickDescription) { brick.description = BrickDescription; EditorUtility.SetDirty(brick); }
+            if (brick.smashSound) return;
+            AudioClip Clip(string file) => AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/EcoSphere/Audio/" + file) ?? throw new Exception("Missing sound " + file);
+            brick.smashesOnImpact = true; brick.smashSound = Clip("brick-break.mp3"); brick.smashBurst = SphereBurst.Crumble;
+            foreach (int id in new[] { SphereIds.Brick, SphereIds.Metal }) catalog.Get(id).resistsSmash = true;
+            catalog.Get(SphereIds.Crystal).smashedSound = catalog.Get(SphereIds.Glass).smashedSound = Clip("crystal-breaking.mp3");
+            catalog.Get(SphereIds.Sand).smashedSound = Clip("sandfall.mp3");
+            foreach (int id in new[] { SphereIds.Brick, SphereIds.Metal, SphereIds.Crystal, SphereIds.Glass, SphereIds.Sand }) EditorUtility.SetDirty(catalog.Get(id));
         }
 
         // Sets an authored lost-sphere burst on an existing sphere only while it is still unset, so later Inspector edits stay.
@@ -607,6 +626,17 @@ namespace EcoSphere.Editor
             Expect(sand.lostBurst==SphereBurst.Crumble && sand.LostBurstColor==sand.color && crystal.lostBurst==SphereBurst.Shatter && crystal.LostBurstColor==(Color)new Color32(155,90,235,255),
                 "Sand must crumble in its own color; Crystal must shatter in purple");
             foreach(var other in catalog.spheres)Expect(other==sand || !other.erodesOnMiss,"only Sand erodes for now: "+other.displayName);
+            // Brick smashes the first sphere it hits, except Brick, Metal, the core and infested spheres; a snowball always smashes.
+            var brick=catalog.Get(SphereIds.Brick);var glass=catalog.Get(SphereIds.Glass);var fire=catalog.Get(SphereIds.Fire);
+            Expect(brick.smashesOnImpact && brick.smashSound && brick.smashSound.name=="brick-break" && brick.description==BrickDescription,"Brick smashes spheres with brick-break, and says so");
+            foreach(var other in catalog.spheres)Expect(other==brick || !other.smashesOnImpact,"only Brick smashes for now: "+other.displayName);
+            foreach(var other in catalog.spheres)Expect(other.resistsSmash==(other==brick || other==metal),"only Brick and Metal resist smashing: "+other.displayName);
+            Expect(crystal.smashedSound && crystal.smashedSound.name=="crystal-breaking" && glass.smashedSound==crystal.smashedSound && sand.smashedSound && sand.smashedSound.name=="sandfall" &&
+                glass.lostBurst==SphereBurst.Shatter,"smashed Crystal and Glass shatter to crystal-breaking; smashed Sand slips away to sandfall");
+            Expect(ShotSmash.Smashes(brick,fire,false,false,false) && ShotSmash.Smashes(brick,crystal,false,false,false) && !ShotSmash.Smashes(brick,brick,false,false,false) &&
+                !ShotSmash.Smashes(brick,metal,false,false,false) && !ShotSmash.Smashes(brick,null,true,false,false) && !ShotSmash.Smashes(brick,fire,false,true,false) &&
+                ShotSmash.Smashes(brick,metal,false,false,true) && !ShotSmash.Smashes(fire,crystal,false,false,false),
+                "a Brick shot smashes Fire and Crystal but not Brick, Metal, the core or an infested sphere; a snowball always; other shots never"); 
             Expect(catalog.recipeBook.TryCombine(ElementId.Stone,ElementId.Wind,out var sandFrom) && sandFrom==sand && catalog.recipeBook.TryCombine(ElementId.Stone,ElementId.Sunlight,out var sandFromSun) && sandFromSun==sand,"Wind + Stone and Sunlight + Stone must unlock Sand");
             Expect(catalog.recipeBook.TryCombine(ElementId.Plant,ElementId.Plant,out var forestFrom) && forestFrom==forest,"Plant + Plant must unlock Forest");
             Expect(catalog.ElementAppearance(ElementId.Plant)==catalog.Get(SphereIds.Plant) && catalog.ElementColor(ElementId.Plant)==catalog.Get(SphereIds.Plant).color,"Forest must not take over Plant's color or art");

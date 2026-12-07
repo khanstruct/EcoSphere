@@ -407,6 +407,7 @@ namespace EcoSphere
                 if (contact.Kind==ShotContactKind.Ceiling && TryAttachToCeiling()) return;   // Starfall: the shot sticks to the ceiling
                 AudioClip bounceSound=null;
                 if (contact.Kind==ShotContactKind.Blocker) bounceSound=StrikeBlocker(contact.SphereIndex,projectile.transform.position);   // Defense Grid: bounces off, nudging the drone
+                if (sphereHit && SmashesOnHit(hitCell)) { Smash(hitCell); Place(hitCell); return; }   // Brick: smashes the sphere and takes its cell
                 if (sphereHit && IsSnowball(hitCell))
                 {
                     // Ice Age: the shot shatters the snowball and flies on through its place (and through any snowball behind it).
@@ -461,10 +462,14 @@ namespace EcoSphere
             Place(chosen);
         }
 
-        // The free cell beside `hit` that the shot would settle into (nearest to the impact, never through another sphere).
+        // The free cell beside `hit` that the shot would settle into (nearest to the impact, never through another sphere). The
+        // struck sphere itself only blocks cells on its far side: the shot slides around its near side into any neighbouring cell
+        // within AttachSlideDegrees of the impact (needed where the nearest cell is off the board, e.g. past a Starfall wall).
+        const float AttachSlideDegrees = 125;
         bool TryChooseAttachCell(Vector2Int hit, out Vector2Int chosen)
         {
             Vector2 impact = projectile.transform.position;
+            Vector2 hitCenter = hit == Vector2Int.zero ? center : (Vector2)cluster.TransformPoint(BoardRules.Position(hit));
             bool found = false; float best = float.PositiveInfinity; chosen = default;
             foreach (var offset in BoardRules.Directions)
             {
@@ -476,9 +481,11 @@ namespace EcoSphere
                 var core = CoreCenter;   // none on Starfall: the hidden core's old spot blocks nothing
                 bool blocked = length > .0001f && core.HasValue && BoardRules.Sweep(impact + segment.normalized * .002f,
                     segment.normalized, core.Value, Radius * 2 - .025f, length, out _);
+                bool slides = Vector2.Angle(impact - hitCenter, point - hitCenter) <= AttachSlideDegrees;
                 foreach (var other in board.Cells)
                 {
                     if (blocked) break;
+                    if (other.Key == hit && slides) continue;
                     Vector2 otherPos = cluster.TransformPoint(BoardRules.Position(other.Key));
                     if (length > .0001f && BoardRules.Sweep(impact + segment.normalized * .002f,
                         segment.normalized, otherPos, Radius * 2 - .025f, length, out _)) blocked = true;

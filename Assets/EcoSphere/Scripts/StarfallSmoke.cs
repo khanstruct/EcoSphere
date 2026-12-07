@@ -70,6 +70,28 @@ namespace EcoSphere
             while(!ready)yield return null;
             Expect(board.Cells.Count==chain.Count+1 && lost==lostBefore && shotRicochets==0,"a shot attaches to a sphere over the hidden core's spot instead of bouncing off it");
 
+            // 2c. A shot striking a sphere at either wall still settles beside it instead of bouncing off: straight at it, and banked
+            // off the wall just below it so it strikes the sphere's wall side (where the cell past the wall is off the board).
+            foreach(int end in new[]{0,columns-1})
+                for(int aim=0;aim<10;aim++)
+                {
+                    c=CeilingRow;var block=new System.Collections.Generic.List<(int x,int y,int type,bool infested)>();
+                    for(int row=c;row>=c-1;row--)for(int col=0;col<columns;col++){var cell=StarfallLayout.Cell(row,col);block.Add((cell.x,cell.y,(row+col)%2==0 ? SphereIds.Stone : SphereIds.Void,false));}
+                    SetTestBoard("Starfall wall",block.ToArray());
+                    var wall=StarfallLayout.Cell(c-1,end);float outward=end==0 ? -1 : 1;
+                    Vector3 Target()
+                    {
+                        Vector3 sphere=cluster.TransformPoint(BoardRules.Position(wall));
+                        if(aim<5)return sphere+new Vector3(outward*(aim-2)*.5f*Radius,0,0);   // straight, across the sphere
+                        return new Vector3(outward*(Right-Radius),sphere.y-Radius*(1+(aim-5)*.9f),0);   // banked off the wall below it
+                    }
+                    shotsSinceDescent=0;UpdateStarfall();   // no row falls in during these shots
+                    int before=board.Cells.Count;lostBefore=lost;
+                    yield return RealShotAt(SphereIds.Ice,Target);
+                    while(!ready)yield return null;
+                    Expect(board.Cells.Count==before+1 && lost==lostBefore,$"shot {aim} at the {(end==0 ? "left" : "right")} wall sphere settles instead of bouncing off (cells {before}->{board.Cells.Count}, lost {lostBefore}->{lost}, ricochets {shotRicochets})");
+                }
+
             // 3. Matching the two ceiling spheres a Stone hangs from drops it; the screen is then clear, so every waiting row falls in.
             c=CeilingRow;
             var a=StarfallLayout.Cell(c,4);var b=a+new Vector2Int(1,0);var stone=a+new Vector2Int(0,-1);
@@ -127,7 +149,7 @@ namespace EcoSphere
         IEnumerator Start()
         {
             DontDestroyOnLoad(gameObject);yield return null;yield return null;
-            var record=WorldLevels.Get(1,3);record.modifiers.Remove("alien-infestation");if(!record.modifiers.Contains("starfall"))record.modifiers.Add("starfall");   // as a world that rolled it
+            var record=TestWorlds.Plain(1,3,"Starfall");record.modifiers.Add("starfall");   // as a world that rolled it (and nothing else in the shots' way)
             record.modifiers.Add("alien-hive");WorldModifierRules.Apply(record,WorldCatalog.Current);
             if(record.modifiers.Contains("alien-hive") || record.rules.StartingCells!=WorldCatalog.Current.Modifier("starfall").BoardSpheres)throw new Exception("Starfall: the world must drop the hive and score on its rows");
             FindAnyObjectByType<SystemView>().OpenPlanet(3);yield return null;yield return null;

@@ -67,6 +67,11 @@ MonoBehaviour:
   deflectSound: {fileID: 0}
   breakSound: {fileID: 0}
   damagedOverlay: {fileID: 0}
+  smashesOnImpact: 0
+  smashSound: {fileID: 0}
+  smashBurst: 1
+  resistsSmash: 1
+  smashedSound: {fileID: 0}
   erodesOnMiss: 0
   erodeSound: {fileID: 0}
   fieldStrength: 0
