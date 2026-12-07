@@ -18,7 +18,7 @@ namespace EcoSphere
             var record=WorldLevels.Get(1,3);record.modifiers.Remove("close-to-sun");if(!record.modifiers.Contains(far.id))record.modifiers.Add(far.id);
             FindAnyObjectByType<SystemView>().OpenPlanet(3);yield return null;yield return null;
             Expect(GameObject.Find(far.id),"setup must list Far From the Sun");
-            var prep=FindAnyObjectByType<LevelPrepView>();foreach(int id in new[]{SphereIds.Fire,SphereIds.Void,SphereIds.Ice,SphereIds.Water})prep.AddSphere(id);
+            var prep=FindAnyObjectByType<LevelPrepView>();prep.ChooseForTest(SphereIds.Fire,SphereIds.Void,SphereIds.Ice,SphereIds.Water);
             Expect(prep.Begin.interactable,"setup cannot begin");
             prep.Begin.onClick.Invoke();yield return null;yield return null;yield return null;
             var surface=FindAnyObjectByType<PlanetSurface>();

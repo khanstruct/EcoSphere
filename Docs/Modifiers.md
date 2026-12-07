@@ -23,15 +23,14 @@ The planned order of work:
 | Eclipse | Level | From the second shot, every other shot is blind: the board and background fade to black, the sun shows only its corona and the planet takes its night look; the cannon, ammo, chamber, aim line and UI stay visible. Light returns once the blind shot resolves. `eclipse.mp3` plays as the screen starts to fade. 15% per new world once unlocked, only in systems whose sun is a star (any color; never a Black Hole or other non-star sun). | Eclipse anomaly: Sunlight + Moon | `eclipse-v4` | Built |
 | Close to the Sun | Level | The two levels nearest the sun (slots 0–1, bottom of the System screen), filled from the nearest: 35% on the nearest, and the second only if the nearest has it (about 12%). Heats up 1.5× as easily and cools 0.6× as easily. Star systems only. | Natural (no anomaly, for now) | `close-to-sun-v1` | Built |
 | Far From the Sun | Level | The two levels farthest from the sun (the last two slots, top of the System screen), filled from the farthest: 35% on the farthest, and the next only if the farthest has it (about 12%). Cools 1.5× as easily and heats 0.6× as easily. Star systems only. | Natural (no anomaly, for now) | `far-from-sun-v2` | Built |
-| Continuous Rotation | Level | The cluster rotates throughout play. Never on the same world as Stationary. | Undecided | `continuous-rotation-v1` | Placeholder (hidden) |
-| Stationary | Level | Never on the same world as Continuous Rotation. | Undecided | `static-cluster-v1` (assumed) | Not built |
+| Continuous Rotation | Level | The cluster rotates throughout play. Never on the same world as Frozen Cluster (`excludes`); needs the cluster. | Undecided | `continuous-rotation-v1` | Placeholder (hidden) |
 | Limited Shots | Level | Planned; details undecided. | Undecided | `limited-shots-v1` | Not built |
 | Fertile (working name) | Level | A candidate a sun's color could apply; details undecided. | Undecided | none yet | Idea |
 | Magic (working name) | Level | A candidate a sun's color could apply; details undecided. | Undecided | none yet | Idea |
 | Smog | Level | 6-9 spheres start hidden under churning smog. A shot settling beside a covered sphere clears it; covered spheres still match. A shot that makes no match and clears no smog spreads one cloud to a neighboring sphere. 15% per new world once unlocked. | Smog anomaly: Industry + Industry or Mining + Coal (discovery image `Art/Anomalies/smog-discovery-v1.png`) | `smog-v1` | Built |
 | Starfall | Level | Rows of spheres hang from a ceiling in place of the rotating cluster: 5 rows on screen and 4 waiting. Every 5 shots a waiting row falls in at the top and everything moves down a row; with none left the ceiling itself descends. Clearing the screen brings every waiting row down at once. A sphere crossing the fail line above the cannon ends the level. 20% per new world once unlocked. Never with Continuous Rotation or Alien Hive (they need the cluster). | Starfall anomaly: Meteor + Constellation (discovery image `Art/Anomalies/starfall-discovery-v1.png`) | `starfall-v1` | Built |
 | Chaos | Level | After every shot resolves, the spheres held by the core (or Starfall's ceiling) shuffle into each other's places: the same types and amounts in the same cells. Aliens and smog ride their spheres; a freed sphere floating alone stays put. Spheres the shuffle brings together don't match until a shot joins them. 15% per new world once unlocked. | Chaos anomaly: Magic + Void (discovery image `Art/Anomalies/chaos-discovery-v1.png`) | `chaos-v1` | Built |
-| Frozen Cluster (Stationary) | Level | Effect still to be designed and built (see the catalog blueprint's Anomalies sheet). | Frozen Cluster anomaly: Glacier + Glacier (discovery image `Art/Anomalies/frozen-cluster-discovery-v1.png`) | none yet | Anomaly built (discovered on Results); effect not built |
+| Frozen Cluster (Stationary) | Level | The cluster never turns between shots. Needs the cluster, so Starfall worlds drop it; never on the same world as Continuous Rotation. Plays alongside every other modifier. 15% per new world once unlocked. | Frozen Cluster anomaly: Glacier + Glacier (discovery image `Art/Anomalies/frozen-cluster-discovery-v1.png`) | `static-cluster-v1` | Built |
 | Ice Age | Level | Effect still to be designed and built (see the catalog blueprint's Anomalies sheet). | Ice Age anomaly: Glacier + Time (discovery image `Art/Anomalies/ice-age-discovery-v1.png`) | none yet | Anomaly built (discovered on Results); effect not built |
 | Defense Grid | Level | Effect still to be designed and built (see the catalog blueprint's Anomalies sheet). | Defense Grid anomaly: Robot + Robot (discovery image `Art/Anomalies/defense-grid-discovery-v1.png`) | none yet | Anomaly built (discovered on Results); effect not built |
 | Dyson Sphere | System | A structure around a random-colored star in 20% of new star systems once unlocked (never System 1, never all three Galaxy paths). Civilization and Technology yield ×1.25 and Sunlight ×0.75 in its levels; Close to the Sun, Far From the Sun and Eclipse never appear; Limited Shots, Defense Grid and Smog are more likely (×2) once each is built and unlocked. See Sun.md, Dyson Sphere. | Dyson Sphere anomaly: UFO + Sunlight (discovery image `Art/Anomalies/dyson-sphere-discovery-v1.png`) | none yet | Built |
@@ -40,12 +39,13 @@ The planned order of work:
 ## Rules collected so far
 
 - **Anomalies** are unlocked like sphere recipes, from an element pair (or any of several: `PairUnlockDefinition.alsoUnlockedBy`, used by Smog). A discovery shows on Results after any sphere unlocks, with the anomaly-detected voice and its own text and image. Once unlocked, its modifier has a chance of appearing in future systems.
-- **Mutually exclusive:** Continuous Rotation and Stationary can't appear on the same world.
+- **Mutually exclusive:** a modifier lists the ones it never shares a world with (`WorldModifierDefinition.excludes`; listing it on either side is enough). When a world rolls both, the one rolled later is dropped. So far: Frozen Cluster and Continuous Rotation.
 - **Positional:** Close to the Sun is limited to the two levels nearest the sun, and Far From the Sun to the two farthest.
 - **Star systems only:** Eclipse, Close to the Sun and Far From the Sun need a sun that is a star (any color). They never appear around a Black Hole or any other sun type with Is Star off.
 - **System-level influence:** a Black Hole system changes the chances of some level modifiers on its levels.
 - **Sun color:** some systems get a randomly colored sun, and a sun's color can give its levels a chance of further level modifiers (e.g. Fertile, Magic). Like the Black Hole, the sun acts as a system-level source of modifier chances. The groundwork exists: `WorldCatalog.sunTypes` holds sun types (currently Yellow Star and Black Hole), and each system stores a `sunTypeId`. A sun type can be unlocked by an anomaly (`unlockedBy`) with a chance per new system (`systemChance`) from a first system (`minimumSystem`); `WorldGeneration.ChooseSun` rolls them on the system's own stream before any modifier is placed. The Black Hole uses this; colored suns can too.
-- **Layout modifiers:** a modifier that replaces the cluster with its own board (`WorldModifierDefinition.BoardSpheres` > 0, Starfall) drops every modifier marked `requiresCluster` (Continuous Rotation, Alien Hive) from the same world, and sets the world's starting sphere count (`WorldRules.startingSpheres`, used for par). `WorldModifierRules.Apply` does this as each procedural world is generated.
+- **Layout modifiers:** a modifier that replaces the cluster with its own board (`WorldModifierDefinition.BoardSpheres` > 0, Starfall) drops every modifier marked `requiresCluster` (Continuous Rotation, Alien Hive) from the same world, and sets the world's starting sphere count (`WorldRules.startingSpheres`, used for par). `WorldModifierRules.Apply` does this as each procedural world is generated, after dropping excluded modifiers.
+- **Rule changes:** a modifier can change its world's rules (`WorldModifierDefinition.ApplyRules`, also run by `WorldModifierRules.Apply`). Levels read the rules: Frozen Cluster sets the turn (`rotationDegrees`) to 0, and a level with no turn plays Frozen Cluster's attempted turn instead of rotating.
 - **Placeholders:** a modifier with no gameplay yet (`WorldModifierDefinition.HasGameplay` false) is never placed or shown (see Worlds.md, Placeholder modifiers).
 
 ## Open questions
@@ -54,7 +54,7 @@ The planned order of work:
 - More modifiers are expected; this list is a starting point.
 
 - Which level modifiers a Black Hole system makes more or less likely, and by how much.
-- How Close/Far From the Sun, Continuous Rotation, Stationary and Limited Shots are unlocked.
+- How Close/Far From the Sun, Continuous Rotation and Limited Shots are unlocked.
 
 ## Alien Infestation (done)
 
@@ -106,7 +106,7 @@ The planned order of work:
 - **Clear screen:** when no spheres are left on screen but rows still wait, every waiting row comes down at once and the countdown starts over. The level is complete only when the screen is clear and nothing waits.
 - **Failing:** a sphere whose bottom crosses the fail line (`failLine`, just above the cannon) ends the level.
 - **Scoring:** par uses all 90 spheres (`WorldRules.StartingCells`).
-- **Exclusions:** Continuous Rotation and Alien Hive need the cluster (`requiresCluster`) and never appear with Starfall. Stationary and Bloom are not built yet; mark them `requiresCluster` when they are.
+- **Exclusions:** Continuous Rotation and Alien Hive need the cluster (`requiresCluster`) and never appear with Starfall. Frozen Cluster is also `requiresCluster`. Bloom is not built yet; mark it `requiresCluster` when it is.
 - **Tuning:** rows, the descent rate, ceiling and fail-line heights, and the arrival timing and colors are fields on `StarfallModifierDefinition` (`Data/Worlds/Modifiers/starfall.asset`).
 - **Chance:** 20% per new procedural world after the discovery.
 - **Tests:**
@@ -129,6 +129,22 @@ The planned order of work:
 - **Tests:**
   - `ChaosTools.Validate` checks the data, the 256px icon, and the shuffle on a small board: the same types and amounts, the alien and smog riding their spheres, and a floating Moon left alone;
   - `ChaosTools.Smoke -chaosSmoke` fires a real pointer shot on a Chaos level and checks that the board shuffled once to the chaos sound and lasted as long as it, every model moved with its own type and alien, and the floating Moon stayed. Renders: `Logs/Chaos-shuffle.png`, `Logs/Chaos-after.png`.
+
+## Frozen Cluster (done)
+
+- **Anomaly:** Frozen Cluster, discovered when Glacier + Glacier lead a completed world. The catalog blueprint calls the modifier the Stationary Cluster.
+- **Modifier text:** "Ice has locked this world in place. The cluster doesn't turn between shots."
+- **Effect:** the world's turn (`rotationDegrees`) is 0 (`FrozenClusterModifierDefinition.ApplyRules`), so the cluster stays where it is all level.
+- **Attempted turn:** where the cluster would rotate after a shot, it tries to instead (`EcoSphereFrozenCluster`). It strains about 4° in its usual direction with a growing tremble, then snaps back with a small damped wobble to exactly where it was, and the status reads "CLUSTER FROZEN". This is for mood and as a reminder of the world's condition. `Audio/stationary-rotate.mp3` (`strainSound`) plays during it, and the attempt lasts exactly as long as the sound. The strain, its direction, the strain/snap split and the tremble are fields on `FrozenClusterModifierDefinition` (`Data/Worlds/Modifiers/frozen-cluster.asset`).
+- **Compatibility:**
+  - Starfall: never together. Frozen Cluster needs the cluster (`requiresCluster`), and Starfall's rows never turn anyway;
+  - Continuous Rotation: never together (`excludes`); the one rolled first stays;
+  - every other modifier (Alien Infestation, Alien Hive, Dark Matter, Eclipse, Close to / Far From the Sun, Smog, Chaos) plays alongside it. Chaos still shuffles, then the cluster tries to turn.
+- **Icon:** `static-cluster-v1`.
+- **Chance:** 15% per new procedural world after the discovery.
+- **Tests:**
+  - `FrozenClusterTools.Validate` checks the data and icon, that a Frozen Cluster world has no turn while others keep theirs, the Continuous Rotation exclusion both ways round, and every other playable modifier: Starfall drops Frozen Cluster, the rest keep it;
+  - `FrozenClusterTools.Smoke -frozenSmoke` opens a Frozen Cluster level through setup, checks that it reads no turn from its world's rules, and fires a real pointer shot: the cluster tries to turn (most of its strain, never past it) to the stationary-rotate sound, lasts as long as the sound, and snaps back to exactly where it was. Renders: `Logs/Frozen-cluster-strain.png`, `Logs/Frozen-cluster.png`.
 
 ## Close to / Far From the Sun (done)
 

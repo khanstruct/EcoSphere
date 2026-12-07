@@ -43,7 +43,7 @@ namespace EcoSphere
 
             view.OpenPlanet(0); yield return null; yield return null;
             var prep = FindAnyObjectByType<LevelPrepView>(); prep.DismissSetupTutorialForSmoke();
-            foreach (int id in new[] { SphereIds.Fire, SphereIds.Water, SphereIds.Ice, SphereIds.Void, SphereIds.Stone, SphereIds.Sunlight }) prep.AddSphere(id);
+            prep.ChooseForTest(SphereIds.Fire, SphereIds.Water, SphereIds.Ice, SphereIds.Void, SphereIds.Stone, SphereIds.Sunlight);
             Expect(prep.Begin.interactable, "setup cannot begin");
             prep.Begin.onClick.Invoke();
             for (float t = 0; t < 2f; t += Time.deltaTime) yield return null;

@@ -112,7 +112,7 @@ namespace EcoSphere
         {
             DontDestroyOnLoad(gameObject);yield return null;yield return null;
             FindAnyObjectByType<SystemView>().OpenPlanet(3);yield return null;yield return null;
-            var prep=FindAnyObjectByType<LevelPrepView>();foreach(int id in new[]{SphereIds.Stone,SphereIds.Void,SphereIds.Gravity,SphereIds.Magnet})prep.AddSphere(id);
+            var prep=FindAnyObjectByType<LevelPrepView>();prep.ChooseForTest(SphereIds.Stone,SphereIds.Void,SphereIds.Gravity,SphereIds.Magnet);
             if(!prep.Begin.interactable)throw new Exception("Shot field: setup cannot begin");
             prep.Begin.onClick.Invoke();yield return null;yield return null;
             var game=FindAnyObjectByType<EcoSpherePrototype>();

@@ -100,7 +100,7 @@ namespace EcoSphere
         }
         static IEnumerator Begin(LevelPrepView prep)
         {
-            foreach(int id in new[]{SphereIds.Fire,SphereIds.Water,SphereIds.Ice,SphereIds.Void})prep.AddSphere(id);
+            prep.ChooseForTest(SphereIds.Fire,SphereIds.Water,SphereIds.Ice,SphereIds.Void);
             Expect(prep.Begin.interactable,"setup cannot begin");
             yield return Click(prep,prep.Begin.transform,"Begin");
             for(float t=0;t<1.5f;t+=Time.deltaTime)yield return null;

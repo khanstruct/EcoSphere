@@ -127,7 +127,7 @@ namespace EcoSphere
         {
             DontDestroyOnLoad(gameObject);yield return null;yield return null;
             FindAnyObjectByType<SystemView>().OpenPlanet(3);yield return null;yield return null;
-            var prep=FindAnyObjectByType<LevelPrepView>();foreach(int id in new[]{SphereIds.Fire,SphereIds.Void,SphereIds.Stone,SphereIds.Sand})prep.AddSphere(id);
+            var prep=FindAnyObjectByType<LevelPrepView>();prep.ChooseForTest(SphereIds.Fire,SphereIds.Void,SphereIds.Stone,SphereIds.Sand);
             if(!prep.Begin.interactable)throw new Exception("Erosion: setup cannot begin");
             prep.Begin.onClick.Invoke();yield return null;yield return null;
             var game=FindAnyObjectByType<EcoSpherePrototype>();

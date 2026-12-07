@@ -4,16 +4,25 @@ namespace EcoSphere
     // Rules between a world's modifiers, applied once its modifiers are rolled (WorldGeneration) or set by hand (checks).
     public static class WorldModifierRules
     {
-        // A modifier that replaces the rotating cluster (Starfall) drops the ones that need it (requiresCluster) and records its
-        // board's sphere count in the world's rules, so par and star thresholds follow the real board.
+        // In order:
+        // - mutually exclusive modifiers (WorldModifierDefinition.excludes): the one rolled later is dropped;
+        // - a modifier that replaces the rotating cluster (Starfall) drops the ones that need it (requiresCluster) and records its
+        //   board's sphere count in the world's rules, so par and star thresholds follow the real board;
+        // - each remaining modifier applies its own rule changes (ApplyRules, e.g. Frozen Cluster stops the rotation).
         public static void Apply(WorldRecord world, WorldCatalog catalog)
         {
-            WorldModifierDefinition layout = null;
             var present = new List<WorldModifierDefinition>();
-            foreach (string id in world.modifiers) { var modifier = catalog.Modifier(id); present.Add(modifier); if (modifier.ReplacesCluster) layout = modifier; }
+            foreach (string id in world.modifiers)
+            {
+                var modifier = catalog.Modifier(id);
+                if (present.Exists(earlier => earlier.Excludes(modifier))) continue;
+                present.Add(modifier);
+            }
+            WorldModifierDefinition layout = present.Find(modifier => modifier.ReplacesCluster);
+            if (layout) present.RemoveAll(modifier => modifier.requiresCluster);
             world.rules.startingSpheres = layout ? layout.BoardSpheres : 0;
-            if (!layout) return;
-            foreach (var modifier in present) if (modifier.requiresCluster) world.modifiers.Remove(modifier.id);
+            world.modifiers.RemoveAll(id => !present.Exists(modifier => modifier.id == id));
+            foreach (var modifier in present) modifier.ApplyRules(world.rules);
         }
     }
 }

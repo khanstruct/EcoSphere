@@ -31,6 +31,7 @@ namespace EcoSphere.Editor
             SmogTools.PrepareAssets();
             StarfallTools.PrepareAssets();
             ChaosTools.PrepareAssets();
+            FrozenClusterTools.PrepareAssets();
             EclipseTools.Seed(catalog);
             BlackHoleTools.Seed(catalog);
             DarkMatterTools.Seed(catalog);
@@ -47,12 +48,14 @@ namespace EcoSphere.Editor
             SmogTools.Seed(catalog);   // the Smog modifier, unlocked by the Smog anomaly
             StarfallTools.Seed(catalog);   // Starfall levels, unlocked by the Starfall anomaly
             ChaosTools.Seed(catalog);   // the Chaos modifier, unlocked by the Chaos anomaly
+            FrozenClusterTools.Seed(catalog);   // Frozen Cluster, unlocked by the Frozen Cluster anomaly (after Continuous Rotation)
             DysonTools.Configure(catalog);   // Dyson Sphere systems, unlocked by the Dyson Sphere anomaly
             EclipseTools.Validate();
             HiveTools.Validate();
             SmogTools.Validate();
             StarfallTools.Validate();
             ChaosTools.Validate();
+            FrozenClusterTools.Validate();
             BlackHoleTools.Validate();
             DarkMatterTools.Validate();
             PowerupTools.Validate();

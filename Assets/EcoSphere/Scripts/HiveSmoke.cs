@@ -88,7 +88,7 @@ namespace EcoSphere
             var record=WorldLevels.Get(1,3);record.modifiers.Remove("alien-infestation");if(!record.modifiers.Contains("alien-hive"))record.modifiers.Add("alien-hive");   // as a world that rolled it
             FindAnyObjectByType<SystemView>().OpenPlanet(3);yield return null;yield return null;
             if(!GameObject.Find("alien-hive"))throw new Exception("Alien Hive: setup must list the Alien Hive modifier");
-            var prep=FindAnyObjectByType<LevelPrepView>();foreach(int id in new[]{SphereIds.Fire,SphereIds.Void,SphereIds.Ice,SphereIds.Water})prep.AddSphere(id);
+            var prep=FindAnyObjectByType<LevelPrepView>();prep.ChooseForTest(SphereIds.Fire,SphereIds.Void,SphereIds.Ice,SphereIds.Water);
             if(!prep.Begin.interactable)throw new Exception("Alien Hive: setup cannot begin");
             prep.Begin.onClick.Invoke();yield return null;yield return null;
             var game=FindAnyObjectByType<EcoSpherePrototype>();

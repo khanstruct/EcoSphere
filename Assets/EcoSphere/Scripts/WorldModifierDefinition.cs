@@ -39,6 +39,12 @@ namespace EcoSphere
         // Spheres a world starts with when this modifier replaces the rotating cluster with its own board; 0 when it doesn't.
         public virtual int BoardSpheres => 0;
         public bool ReplacesCluster => BoardSpheres > 0;
+        [Tooltip("Modifiers that never share a world with this one (e.g. Frozen Cluster and Continuous Rotation). Listing it on either side is enough; the one rolled later is dropped.")]
+        public List<WorldModifierDefinition> excludes = new List<WorldModifierDefinition>();
+        public bool Excludes(WorldModifierDefinition other) => other && other != this && (excludes.Contains(other) || other.excludes.Contains(this));
+        // Changes this modifier makes to its world's rules, applied once the world's modifiers are settled (e.g. Frozen Cluster
+        // stops the rotation). Levels read the rules, so nothing else needs to know which modifier did it.
+        public virtual void ApplyRules(WorldRules rules) { }
         [Tooltip("The anomaly the player must discover before this modifier can appear on new worlds. Empty: available from the start.")]
         public AnomalyDefinition unlockedBy;
         // Whether new worlds for this profile may roll this modifier (shared ownership rules: DEV owns every anomaly).

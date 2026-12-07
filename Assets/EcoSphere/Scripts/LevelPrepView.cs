@@ -316,6 +316,13 @@ namespace EcoSphere
             int index=Selected.IndexOf(type);
             if(index>=0)Remove(index);else AddSphere(type);
         }
+        // Checks: chooses `preferred` first, then fills any further slots the world asks for from the collection in order, so a
+        // check never depends on how many spheres its generated world happens to require.
+        internal void ChooseForTest(params int[] preferred)
+        {
+            foreach(int id in preferred)AddSphere(id);
+            foreach(int id in collectionTypes){if(Selected.Count>=RequiredSpheres)break;AddSphere(id);}
+        }
         public void AddSphere(int type)
         {
             if(SetupInputBlocked)return;

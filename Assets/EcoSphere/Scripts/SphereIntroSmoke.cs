@@ -51,7 +51,7 @@ namespace EcoSphere
             FindAnyObjectByType<SystemView>().OpenPlanet(3);yield return null;yield return null;
             var prep=FindAnyObjectByType<LevelPrepView>();
             var picks=new List<int>(SphereCatalog.Current.openingSpheres);picks.Add(SphereIds.Stone);picks.Add(sphere.id);
-            foreach(int id in picks)prep.AddSphere(id);
+            prep.ChooseForTest(picks.ToArray());
             Expect(prep.Begin.interactable,"not selectable in setup");
             prep.Begin.onClick.Invoke();yield return null;yield return null;
             var game=FindAnyObjectByType<EcoSpherePrototype>();

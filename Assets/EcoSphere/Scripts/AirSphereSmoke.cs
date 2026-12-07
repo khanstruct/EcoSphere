@@ -13,7 +13,7 @@ namespace EcoSphere
             RemoveCells(new HashSet<Vector2Int>{cells[0]},12);
             var visual=visuals[cells[1]];RemoveCells(new HashSet<Vector2Int>{cells[1]},50,true);UpdateVisualizer();
             int index=displayedElements.IndexOf(ElementId.Air);var sphere=Definition(SphereIds.Air);
-            if(totals[(int)ElementId.Air]!=46.5 || index<0 || energyBars.Count!=4 || energyBars[index].color!=sphere.color || resourceLabels[index].text!="Air" || visual.GetComponent<TrailRenderer>().startColor!=sphere.color || LevelAudio.MatchVoice(SphereIds.Air,30)!=sphere.resourceVoice)
+            if(totals[(int)ElementId.Air]!=46.5 || index<0 || energyBars.Count!=displayedElements.Count || displayedElements.FindAll(element=>element==ElementId.Air).Count!=1 || energyBars[index].color!=sphere.color || resourceLabels[index].text!="Air" || visual.GetComponent<TrailRenderer>().startColor!=sphere.color || LevelAudio.MatchVoice(SphereIds.Air,30)!=sphere.resourceVoice)
                 throw new Exception("Air weighted yield, single bar, namesake color, streak or audio incorrect");
         }
     }
@@ -26,7 +26,7 @@ namespace EcoSphere
             DontDestroyOnLoad(gameObject);yield return null;yield return null;
             if(!GameServices.Progress.IsSphereAvailable(SphereIds.Air))throw new Exception("Air unavailable in DEV collection");
             FindAnyObjectByType<SystemView>().OpenPlanet(3);yield return null;yield return null;
-            var prep=FindAnyObjectByType<LevelPrepView>();foreach(int id in new[]{SphereIds.Fire,SphereIds.Void,SphereIds.Water,SphereIds.Air})prep.AddSphere(id);
+            var prep=FindAnyObjectByType<LevelPrepView>();prep.ChooseForTest(SphereIds.Fire,SphereIds.Void,SphereIds.Water,SphereIds.Air);
             if(!prep.Begin.interactable)throw new Exception("Air not selectable in setup");
             prep.Begin.onClick.Invoke();yield return null;yield return null;
             FindAnyObjectByType<EcoSpherePrototype>().CheckAirGameplay();

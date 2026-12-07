@@ -8,10 +8,15 @@ namespace EcoSphere
 {
     public sealed partial class EcoSpherePrototype
     {
-        // A rolled natural sphere sits in its cell, is never offered as ammo, and counts as released when it falls away.
-        internal void CheckNaturalPlacement(int sphereId,Vector2Int cell)
+        // A rolled natural sphere sits in its cell (where the level now holds it: Starfall lays it out and Chaos shuffles it), is
+        // never offered as ammo, and counts as released when it falls away.
+        internal void CheckNaturalPlacement(int sphereId,Vector2Int worldCell)
         {
-            if(!board.Cells.TryGetValue(cell,out int type) || type!=sphereId || !visuals.ContainsKey(cell))throw new Exception("Natural occurrence: the rolled sphere is not on the board");
+            var natural=preparedWorld.naturalSpheres.Find(entry=>entry.sphereId==sphereId && entry.cell==worldCell);
+            if(natural==null)throw new Exception("Natural occurrence: the world has no such natural sphere");
+            var cell=NaturalCell(natural);
+            if(!board.Cells.TryGetValue(cell,out int type) || type!=sphereId || !visuals.ContainsKey(cell))
+                throw new Exception($"Natural occurrence: the rolled sphere {sphereId} is not on the board at {cell} (placed at {worldCell}; found {(board.Cells.ContainsKey(cell) ? board.Cells[cell].ToString() : "nothing")}; modifiers: {string.Join(", ",preparedWorld.modifiers)})");
             if(new List<int>(ElementTypes()).Contains(sphereId) || loadedType==sphereId || new List<int>(ammoRing.Chambers).Contains(sphereId))
                 throw new Exception("Natural occurrence: a natural sphere was offered as ammo");
         }
@@ -97,7 +102,7 @@ namespace EcoSphere
             naturalCell=record.naturalSpheres[0].cell;
             var view=FindAnyObjectByType<SystemView>();view.RefreshSystemHeading();view.OpenPlanet(2);yield return null;yield return null;
             var prep=FindAnyObjectByType<LevelPrepView>();
-            foreach(int id in new[]{SphereIds.Fire,SphereIds.Ice,SphereIds.Water,SphereIds.Stone,SphereIds.Void})prep.AddSphere(id);
+            prep.ChooseForTest(SphereIds.Fire,SphereIds.Ice,SphereIds.Water,SphereIds.Stone,SphereIds.Void);
             Expect(prep.Begin.interactable,"setup cannot begin");
             prep.Begin.onClick.Invoke();yield return null;yield return null;
             var game=FindAnyObjectByType<EcoSpherePrototype>();

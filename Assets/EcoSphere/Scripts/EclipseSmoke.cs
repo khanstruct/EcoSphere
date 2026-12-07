@@ -51,7 +51,7 @@ namespace EcoSphere
             var record=WorldLevels.Get(1,3);if(!record.modifiers.Contains("eclipse"))record.modifiers.Add("eclipse");   // as a world that rolled it
             FindAnyObjectByType<SystemView>().OpenPlanet(3);yield return null;yield return null;
             if(!GameObject.Find("eclipse"))throw new Exception("Eclipse: setup must list the Eclipse modifier");
-            var prep=FindAnyObjectByType<LevelPrepView>();foreach(int id in new[]{SphereIds.Fire,SphereIds.Void,SphereIds.Ice,SphereIds.Water})prep.AddSphere(id);
+            var prep=FindAnyObjectByType<LevelPrepView>();prep.ChooseForTest(SphereIds.Fire,SphereIds.Void,SphereIds.Ice,SphereIds.Water);
             if(!prep.Begin.interactable)throw new Exception("Eclipse: setup cannot begin");
             prep.Begin.onClick.Invoke();yield return null;yield return null;
             var game=FindAnyObjectByType<EcoSpherePrototype>();

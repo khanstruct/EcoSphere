@@ -98,6 +98,7 @@ namespace EcoSphere
             ApplyHive();
             ApplySmog();
             ApplyChaos();
+            ApplyFrozenCluster();
             Targeting = TargetingLevel.For(preparedWorld);   // Dark Matter hides the targeting line
             LoadNext();
             // A level holding a natural sphere first shows it (EcoSphereNaturalIntro); its tutorial follows.
@@ -609,7 +610,7 @@ namespace EcoSphere
             }
             yield return ChaosTurn();   // Chaos shuffles before the rotation
             if (starfall) yield return StarfallTurn();   // rows descend instead of the cluster rotating
-            else
+            else if (!Mathf.Approximately(rotationDegrees, 0))
             {
                 status.text = "CLUSTER ROTATING";
                 float previous = spinAngle; spinAngle += rotationDegrees;
@@ -621,6 +622,7 @@ namespace EcoSphere
                 }
                 cluster.rotation = Quaternion.Euler(0, 0, spinAngle);
             }
+            else yield return AttemptFrozenTurn();   // a world with no turn: Frozen Cluster tries to turn and snaps back
             while (armBusy) yield return null;
             if (CheckGameOver()) yield break;
             yield return ResolveLasers();

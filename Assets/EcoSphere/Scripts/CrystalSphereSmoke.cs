@@ -108,7 +108,7 @@ namespace EcoSphere
             try{settings.devModeEnabled=false;if(GameServices.Progress.IsSphereAvailable(SphereIds.Crystal))throw new Exception("Crystal must start locked normally");}
             finally{settings.devModeEnabled=previous;}
             FindAnyObjectByType<SystemView>().OpenPlanet(3);yield return null;yield return null;
-            var prep=FindAnyObjectByType<LevelPrepView>();foreach(int id in new[]{SphereIds.Fire,SphereIds.Void,SphereIds.Stone,SphereIds.Crystal})prep.AddSphere(id);
+            var prep=FindAnyObjectByType<LevelPrepView>();prep.ChooseForTest(SphereIds.Fire,SphereIds.Void,SphereIds.Stone,SphereIds.Crystal);
             if(!prep.Begin.interactable)throw new Exception("Crystal not selectable in setup");
             prep.Begin.onClick.Invoke();yield return null;yield return null;
             var game=FindAnyObjectByType<EcoSpherePrototype>();

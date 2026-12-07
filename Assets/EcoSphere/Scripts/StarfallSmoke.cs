@@ -132,7 +132,7 @@ namespace EcoSphere
             if(record.modifiers.Contains("alien-hive") || record.rules.StartingCells!=WorldCatalog.Current.Modifier("starfall").BoardSpheres)throw new Exception("Starfall: the world must drop the hive and score on its rows");
             FindAnyObjectByType<SystemView>().OpenPlanet(3);yield return null;yield return null;
             if(!GameObject.Find("starfall"))throw new Exception("Starfall: setup must list the Starfall modifier");
-            var prep=FindAnyObjectByType<LevelPrepView>();foreach(int id in new[]{SphereIds.Fire,SphereIds.Void,SphereIds.Ice,SphereIds.Water})prep.AddSphere(id);
+            var prep=FindAnyObjectByType<LevelPrepView>();prep.ChooseForTest(SphereIds.Fire,SphereIds.Void,SphereIds.Ice,SphereIds.Water);
             if(!prep.Begin.interactable)throw new Exception("Starfall: setup cannot begin");
             prep.Begin.onClick.Invoke();yield return null;yield return null;
             var game=FindAnyObjectByType<EcoSpherePrototype>();

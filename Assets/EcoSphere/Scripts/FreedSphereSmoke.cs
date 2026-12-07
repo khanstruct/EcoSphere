@@ -80,7 +80,7 @@ namespace EcoSphere
         {
             DontDestroyOnLoad(gameObject);yield return null;yield return null;
             FindAnyObjectByType<SystemView>().OpenPlanet(3);yield return null;yield return null;
-            var prep=FindAnyObjectByType<LevelPrepView>();foreach(int id in new[]{SphereIds.Fire,SphereIds.Void,SphereIds.Stone,SphereIds.Moon})prep.AddSphere(id);
+            var prep=FindAnyObjectByType<LevelPrepView>();prep.ChooseForTest(SphereIds.Fire,SphereIds.Void,SphereIds.Stone,SphereIds.Moon);
             if(!prep.Begin.interactable)throw new Exception("Freed spheres: setup cannot begin");
             prep.Begin.onClick.Invoke();yield return null;yield return null;
             var game=FindAnyObjectByType<EcoSpherePrototype>();

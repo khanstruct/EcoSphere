@@ -58,7 +58,7 @@ namespace EcoSphere
             finally{settings.devModeEnabled=previous;}
             FindAnyObjectByType<SystemView>().OpenPlanet(2);yield return null;yield return null;
             var prep=FindAnyObjectByType<LevelPrepView>();int[] selected={SphereIds.Fire,SphereIds.Void,SphereIds.Water,SphereIds.Mud};
-            foreach(int id in selected)prep.AddSphere(id);
+            prep.ChooseForTest(selected);
             if(!prep.Begin.interactable)throw new Exception("Mud missing from setup");
             prep.Begin.onClick.Invoke();yield return null;yield return null;
             var game=FindAnyObjectByType<EcoSpherePrototype>();game.CheckProceduralBoard(WorldLevels.Get(1,2),selected);game.CheckMudGameplay();
