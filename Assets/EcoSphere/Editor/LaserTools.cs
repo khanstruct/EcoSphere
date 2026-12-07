@@ -7,19 +7,20 @@ namespace EcoSphere.Editor
 {
     public static class LaserTools
     {
-        const string Folder = "Assets/EcoSphere/Art/Spheres/Laser/", Badge = Folder + "laser-icon-v3.png", OldIcon = Folder + "laser-icon-v1.png";
+        // The Laser's art sits with the other power-ups' art.
+        const string Folder = "Assets/EcoSphere/Art/Powerups/", Badge = Folder + "laser-icon-v3.png";
         // The v3 art's disc spans 219 of its 256 px, so the badge is drawn that much wider for the disc to fill the sphere.
         const float BadgeScale = 256f / 219, CountdownSize = 3.4f;
 
-        // Run from WorldCatalogTools.Configure: the Laser is drawn as the v3 flat badge with large countdown digits. Applied once, when
-        // the Laser still has its first icon; later Inspector edits stay.
+        // Run from WorldCatalogTools.Configure: the Laser is drawn as the v3 flat badge with large countdown digits. Applied only when
+        // the Laser has no icon; later Inspector edits stay.
         public static void Configure()
         {
             Import(Badge);
             var laser = SphereCatalog.Current.Get(SphereIds.Laser);
             var badge = AssetDatabase.LoadAssetAtPath<Sprite>(Badge);
             if (!badge) throw new Exception("Missing " + Badge);
-            if (!laser.icon || AssetDatabase.GetAssetPath(laser.icon) == OldIcon)
+            if (!laser.icon)
             {
                 laser.icon = badge; laser.flatBadge = true; laser.badgeScale = BadgeScale; laser.countdownSize = CountdownSize;
                 EditorUtility.SetDirty(laser); AssetDatabase.SaveAssets();
