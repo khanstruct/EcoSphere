@@ -31,21 +31,22 @@ namespace EcoSphere
             Expect(profile.PowerupCount("laser")==4,"storage holds any number of power-ups");
         }
 
-        // Real clicks: setup put a Laser in the first slot. Clicking it loads it and spends it from storage; the sphere it
-        // displaced is the next shot after the Laser fires.
+        // Real clicks: setup put two Lasers in the first two slots. Clicking the first loads it and spends one from storage, leaving
+        // the other in its slot; the sphere it displaced is the next shot after the Laser fires.
         internal IEnumerator CheckAssignedPowerups(int stored)
         {
             void Expect(bool value,string message){if(!value)throw new Exception("Power-ups: "+message);}
             var catalog=PowerupCatalog.Current;var profile=GameServices.Profile;
-            Expect(slotPowerups.Length==powerupFrames.Count && slotPowerups[0]=="laser" && slotPowerups[1]==null && slotPowerups[2]==null,"the level's slots hold setup's assignment");
-            Expect(powerupFrames[0].sprite==catalog.fullSlot && powerupFrames[1].sprite==catalog.emptySlot && powerupFrames[2].sprite==catalog.emptySlot &&
-                powerupSpheres[0] && !powerupSpheres[1],"assigned slots show their sphere in the green frame");
+            Expect(slotPowerups.Length==powerupFrames.Count && slotPowerups[0]=="laser" && slotPowerups[1]=="laser" && slotPowerups[2]==null,"the level's slots hold setup's assignment, two copies of the Laser");
+            Expect(powerupFrames[0].sprite==catalog.fullSlot && powerupFrames[1].sprite==catalog.fullSlot && powerupFrames[2].sprite==catalog.emptySlot &&
+                powerupSpheres[0] && powerupSpheres[1] && !powerupSpheres[2],"assigned slots show their sphere in the green frame");
             Expect(profile.PowerupCount("laser")==stored,"assigning spends nothing");
             while(!ready || projectile || armBusy)yield return null;
             int displaced=loadedType;
             Expect(Definition(displaced).Matchable,"an ordinary sphere is loaded before the power-up");
             yield return ClickWorld(powerupFrames[0].transform.position);
-            Expect(loadedType==SphereIds.Laser && ready && slotPowerups[0]==null && powerupFrames[0].sprite==catalog.emptySlot && profile.PowerupCount("laser")==stored-1,
+            Expect(loadedType==SphereIds.Laser && ready && slotPowerups[0]==null && powerupFrames[0].sprite==catalog.emptySlot && profile.PowerupCount("laser")==stored-1 &&
+                slotPowerups[1]=="laser" && powerupFrames[1].sprite==catalog.fullSlot,
                 "clicking a slot loads its Laser without firing and spends it from storage (loaded "+Definition(loadedType).displayName+", stored "+profile.PowerupCount("laser")+")");
             CaptureGameplay("Powerup-loaded.png");
             yield return RealShot(SphereIds.Laser,new Vector2Int(1,0));
@@ -94,7 +95,8 @@ namespace EcoSphere
             yield return Click(prep,tab,title+" tab");
         }
         // Chooses power-ups the way spheres are chosen, with real clicks: the View button switches the collection to the stored
-        // power-ups (All, Ammo, Gear, Events), a tile fills the first empty slot and clicking it again (or the slot) takes it out.
+        // power-ups (All, Ammo, Gear, Events); each click on a tile adds another stored copy to the first empty slot, and once
+        // every stored copy is chosen the next click takes them all out (with a slot still free). Clicking a slot empties it.
         static IEnumerator ChoosePowerups(LevelPrepView prep,int stored)
         {
             Expect(prep.CollectionView==SetupCollectionView.Spheres && prep.CollectionHeading.text=="Discovered Spheres","setup opens on the spheres");
@@ -108,15 +110,20 @@ namespace EcoSphere
             Expect(prep.SelectedPowerupCategory==PowerupCategory.Gear && !prep.PowerupTiles[0].gameObject.activeInHierarchy,"Gear hides the Laser");
             yield return ClickTab(prep,"Ammo");
             Expect(prep.SelectedPowerupCategory==PowerupCategory.Ammo && prep.PowerupTiles[0].gameObject.activeInHierarchy,"Ammo shows the Laser");
+            Expect(stored==2 && prep.PowerupSlotFrames.Count>stored,"the check has a slot more than the stored Lasers");
+            var check=prep.PowerupTiles[0].transform.Find("Selected check");var count=check.Find("Chosen count").GetComponent<TMPro.TMP_Text>();
             yield return Click(prep,prep.PowerupTiles[0].transform,"Laser tile");
-            Expect(prep.AssignedPowerups[0]=="laser" && prep.PowerupTiles[0].transform.Find("Selected check").gameObject.activeSelf,"a tile goes to the first empty slot and shows its check");
+            Expect(prep.AssignedPowerups[0]=="laser" && prep.AssignedPowerups[1]==null && check.gameObject.activeSelf && count.text=="","a tile goes to the first empty slot and shows its check");
             yield return Click(prep,prep.PowerupTiles[0].transform,"Laser tile");
-            Expect(prep.AssignedPowerups[0]==null && !prep.PowerupTiles[0].transform.Find("Selected check").gameObject.activeSelf,"clicking a chosen tile takes it out");
+            Expect(prep.AssignedPowerups[0]=="laser" && prep.AssignedPowerups[1]=="laser" && prep.AssignedPowerups[2]==null && count.text=="×2","clicking again adds a second copy, counted beside the check");
+            yield return Click(prep,prep.PowerupTiles[0].transform,"Laser tile");
+            Expect(prep.ChosenCount("laser")==0 && !check.gameObject.activeSelf,"with every stored copy chosen, the next click takes them all out (a slot is still free)");
             yield return Click(prep,prep.PowerupTiles[0].transform,"Laser tile");
             yield return Click(prep,prep.PowerupSlotFrames[0].transform,"power-up slot 1");
             Expect(prep.AssignedPowerups[0]==null && prep.PowerupSlotFrames[0].sprite==PowerupCatalog.Current.emptySlot,"clicking a filled slot empties it");
             yield return Click(prep,prep.PowerupTiles[0].transform,"Laser tile");
-            Expect(prep.AssignedPowerups[0]=="laser" && prep.AssignedPowerups[1]==null && prep.PowerupSlotFrames[0].sprite==PowerupCatalog.Current.fullSlot,"setup holds the assignment");
+            yield return Click(prep,prep.PowerupTiles[0].transform,"Laser tile");
+            Expect(prep.AssignedPowerups[0]=="laser" && prep.AssignedPowerups[1]=="laser" && prep.AssignedPowerups[2]==null && prep.PowerupSlotFrames[1].sprite==PowerupCatalog.Current.fullSlot,"setup holds the assignment");
             CapturePrep(prep,"Powerup-setup.png");
             yield return Click(prep,prep.ViewToggle.transform,"View Spheres");
             Expect(prep.CollectionView==SetupCollectionView.Spheres && prep.CollectionHeading.text=="Discovered Spheres" && prep.SelectedCategory==null,"View Spheres switches back to All spheres");
@@ -151,14 +158,16 @@ namespace EcoSphere
             yield return Begin(prep);
             yield return FindAnyObjectByType<EcoSpherePrototype>().CheckPowerupAward();
 
-            // 2. Choose a Laser in setup (four stored); firing it spends one, the rest stay stored.
+            // 2. Choose both stored Lasers in setup; firing one spends it, the other stays stored. Each copy fills a storage slot.
             yield return BackToSystem();
+            profile.Active.powerups.RemoveRange(2,profile.Active.powerups.Count-2);
+            Expect(profile.Powerups.Count==2 && profile.PowerupCount("laser")==2,"two stored Lasers take two storage slots");
             yield return OpenSetup(2);prep=FindAnyObjectByType<LevelPrepView>();
-            yield return ChoosePowerups(prep,4);
+            yield return ChoosePowerups(prep,2);
             yield return Begin(prep);
-            yield return FindAnyObjectByType<EcoSpherePrototype>().CheckAssignedPowerups(4);
+            yield return FindAnyObjectByType<EcoSpherePrototype>().CheckAssignedPowerups(2);
             yield return BackToSystem();
-            Expect(profile.PowerupCount("laser")==3,"the Lasers not fired stay in storage (stored "+profile.PowerupCount("laser")+")");
+            Expect(profile.PowerupCount("laser")==1,"the Lasers not fired stay in storage (stored "+profile.PowerupCount("laser")+")");
 
             // 3. Tools + Tools discovers a power-up slot upgrade (outside DEV), adding a slot; Results announces it as an upgrade.
             var settings=Resources.Load<DevelopmentSettings>("DevelopmentSettings");bool previousDev=settings.devModeEnabled;

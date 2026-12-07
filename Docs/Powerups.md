@@ -1,6 +1,6 @@
 # Power-ups
 
-Power-ups are **stored** on the profile (`PlayerProfile.powerups`), so they carry over from level to level and system to system. Storage holds one power-up per owned sphere whose recipe circles are all filled (see *Recipe circles*). Fire and Void start complete, so a new player stores 2. A power-up earned with storage full is lost. A level has **slots** to the left of the cannon, level with the ammo chamber row. In setup, the player assigns stored power-ups to those slots for that level.
+Power-ups are **stored** on the profile (`PlayerProfile.powerups`), so they carry over from level to level and system to system. Storage holds one power-up per owned sphere whose recipe circles are all filled (see *Recipe circles*). Fire and Void start complete, so a new player stores 2. A power-up earned with storage full is lost. Each copy fills its own storage slot: two stored Lasers take two. A level has **slots** to the left of the cannon, level with the ammo chamber row. In setup, the player assigns stored power-ups to those slots for that level.
 
 ## Slots
 
@@ -15,7 +15,7 @@ Power-ups are **stored** on the profile (`PlayerProfile.powerups`), so they carr
 Setup's **Chosen Spheres** panel has a **Power-ups** row along its bottom, with one frame per owned slot (`LevelPrepPowerups`). On wide screens the heading sits beside the frames on one line; on narrow ones it sits above them. The chosen-sphere slots fill the rest of the panel, in whichever grid makes them largest.
 - **Choosing, the way spheres are chosen:** the collection panel's **View Powerups** button (upper left) switches its list to the stored power-ups. The heading becomes **Powerups** and the button **View Spheres**, which switches back. The category tabs become **All, Ammo, Gear, Events** (`PowerupCategory`), each view opening on All.
   - One tile per stored power-up type, alphabetical, showing its sphere (Ammo) or icon (`PowerupDefinition.icon`, for Gear and Events) and how many are stored. With nothing stored the list says so.
-  - Clicking a tile puts it in the first empty slot and shows its check; clicking it again takes it out. A type goes in one slot at a time, as a sphere does.
+  - A level may hold several copies of one power-up, up to how many are stored. Clicking a tile puts another copy in the first empty slot and shows its check, with the chosen count (**×2**) beside it once there's more than one. When no more can go in (every stored copy is chosen, or no slot is free), the next click takes all its copies out.
   - Clicking a filled slot empties it, and later slots move up, like the chosen spheres. Clicking an empty slot opens the power-up list.
   - The two lists share one panel, one set of tabs and one filter (`LevelPrepCategories`: `SetupCollectionView`, `ShowCollection`).
 - **Begin:** hands the assignment to the level (`GameSession.PrepareLoadout`). A retry keeps the same assignment.
@@ -83,10 +83,10 @@ An `UpgradeDefinition` is a **pair unlock**, like an anomaly (`PairUnlockDefinit
   - Mud + Lightning discovers Life (one circle), then Mud + Spirit shows **New Recipe Found** on Results with Life's second circle filled (`Logs/Recipe-circles-results.png`);
   - with nothing stored, clicking an empty slot opens the power-up list, which says so, and View Spheres goes back with the slot still empty;
   - a real Fire match frees two infested spheres, and Xenosphere stores a Laser while the level's slots stay empty;
-  - storage holds any number;
-  - in the next setup, View Powerups switches the list, heading and button; the Laser tile shows ×4; Gear hides it and Ammo shows it; its tile fills the first slot, a second click or a click on the slot takes it out; View Spheres switches back to All spheres;
-  - in the level, that slot shows it; clicking it loads it and spends it from storage, and after the Laser shot the displaced sphere is the next shot;
-  - the Lasers not fired stay stored;
+  - storage holds any number in DEV; two stored Lasers then take two storage slots;
+  - in the next setup, View Powerups switches the list, heading and button; the Laser tile shows ×2; Gear hides it and Ammo shows it; its tile fills the first slot, a second click adds a second copy (counted **×2**), and a third, with both stored copies chosen and a slot still free, takes them both out; a click on a slot empties it; View Spheres switches back to All spheres;
+  - in the level, both slots show the Laser; clicking the first loads it and spends one from storage while the second stays in its slot, and after the Laser shot the displaced sphere is the next shot;
+  - the Laser not fired stays stored;
   - outside DEV, a Tools-majority world discovers the slot upgrade once and adds a slot;
   - Results shows the upgrade headed **Upgrade** with the chamber image, **Additional Powerup Slot Added** and its voice (`Logs/Powerup-upgrade.png`), and a real click dismisses it.
   - Renders: `Logs/Powerup-empty.png`, `Logs/Powerup-setup.png`, `Logs/Powerup-loaded.png`.

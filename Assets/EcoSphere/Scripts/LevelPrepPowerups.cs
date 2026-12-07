@@ -6,9 +6,11 @@ using UnityEngine.UI;
 namespace EcoSphere
 {
     // Setup's power-ups, chosen the way spheres are. The collection panel's View Powerups list shows one tile per stored power-up
-    // type (with how many are stored). Clicking a tile puts it in the first empty power-up slot, or takes it out if it is already
-    // in one; clicking a filled slot empties it, and later slots move up, like the chosen spheres. Clicking an empty slot opens the
-    // power-up list. Begin hands the assignment to the level (GameSession.PrepareLoadout); nothing is spent until one is fired.
+    // type (with how many are stored). A level may hold several copies of one power-up, up to how many are stored: clicking a tile
+    // puts another copy in the first empty slot, and once no more can go in (every copy chosen, or no slot free) the next click
+    // takes all its copies out. Clicking a filled slot empties it, and later slots move up, like the chosen spheres. Clicking an
+    // empty slot opens the power-up list. Begin hands the assignment to the level (GameSession.PrepareLoadout); nothing is spent
+    // until one is fired.
     public sealed partial class LevelPrepView
     {
         readonly List<Image> powerupSlotFrames = new List<Image>();
@@ -62,6 +64,9 @@ namespace EcoSphere
                 ButtonClickSound.Attach(button); button.transition = Selectable.Transition.None;
                 string chosen = id; button.onClick.AddListener(() => TogglePowerup(chosen));
                 var check = Image("Selected check", tile.transform, selectedCheck, new Vector2(56, 56), Vector2.zero);
+                // How many copies are chosen, beside the check; shown once more than one is.
+                var count = Text(ChosenCountName, check.transform, "", 30, new Vector2(70, 40), new Vector2(-62, 0));
+                count.alignment = TextAlignmentOptions.Right; count.fontStyle = FontStyles.Bold;
                 check.gameObject.SetActive(false);
             }
             var note = Text("Collection note", powerupList, powerupIds.Count == 0 ? "No power-ups stored yet" : "More power-ups await discovery", 22, new Vector2(480, 80), Vector2.zero);
@@ -70,21 +75,40 @@ namespace EcoSphere
             powerupList.gameObject.SetActive(false);
         }
 
-        // Clicking a tile chooses the power-up, or removes it if it is already in a slot.
+        const string ChosenCountName = "Chosen count";
+
+        // How many copies of this power-up are in the slots.
+        public int ChosenCount(string id)
+        {
+            int count = 0;
+            foreach (string assigned in assignedPowerups) if (assigned == id) count++;
+            return count;
+        }
+
+        bool CanAddPowerup(string id) => powerupIds.Contains(id) && System.Array.IndexOf(assignedPowerups, null) >= 0 && ChosenCount(id) < GameServices.Profile.PowerupCount(id);
+
+        // Clicking a tile chooses another copy of the power-up; when no more can go in, it takes all its copies out.
         public void TogglePowerup(string id)
         {
             if (SetupInputBlocked) return;
-            int slot = System.Array.IndexOf(assignedPowerups, id);
-            if (slot >= 0) RemovePowerup(slot); else AddPowerup(id);
+            if (CanAddPowerup(id)) AddPowerup(id); else RemoveAllPowerups(id);
         }
 
-        // Puts a stored power-up in the first empty slot.
+        // Puts another stored copy of a power-up in the first empty slot.
         public void AddPowerup(string id)
         {
-            if (SetupInputBlocked || !powerupIds.Contains(id) || System.Array.IndexOf(assignedPowerups, id) >= 0) return;
-            int slot = System.Array.IndexOf(assignedPowerups, null);
-            if (slot < 0) return;
-            assignedPowerups[slot] = id; Refresh();
+            if (SetupInputBlocked || !CanAddPowerup(id)) return;
+            assignedPowerups[System.Array.IndexOf(assignedPowerups, null)] = id; Refresh();
+        }
+
+        // Takes every chosen copy of a power-up out; the rest move up.
+        public void RemoveAllPowerups(string id)
+        {
+            if (SetupInputBlocked || ChosenCount(id) == 0) return;
+            var kept = new List<string>();
+            foreach (string assigned in assignedPowerups) if (assigned != null && assigned != id) kept.Add(assigned);
+            for (int i = 0; i < assignedPowerups.Length; i++) assignedPowerups[i] = i < kept.Count ? kept[i] : null;
+            Refresh();
         }
 
         // Empties a slot; the slots after it move up so the chosen power-ups stay together from the first slot.
@@ -120,9 +144,11 @@ namespace EcoSphere
             }
             for (int i = 0; i < powerupTiles.Count; i++)
             {
-                bool chosen = System.Array.IndexOf(assignedPowerups, powerupIds[i]) >= 0;
-                powerupTiles[i].color = new Color(1, 1, 1, chosen ? 1 : .35f);
-                powerupTiles[i].transform.Find("Selected check").gameObject.SetActive(chosen);
+                int chosen = ChosenCount(powerupIds[i]);
+                powerupTiles[i].color = new Color(1, 1, 1, chosen > 0 ? 1 : .35f);
+                var check = powerupTiles[i].transform.Find("Selected check");
+                check.gameObject.SetActive(chosen > 0);
+                check.Find(ChosenCountName).GetComponent<TMP_Text>().text = chosen > 1 ? "×" + chosen : "";
             }
         }
 
