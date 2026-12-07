@@ -111,6 +111,7 @@ namespace EcoSphere
         IEnumerator Start()
         {
             DontDestroyOnLoad(gameObject);yield return null;yield return null;
+            TestWorlds.Plain(1,3,"Shot field");
             FindAnyObjectByType<SystemView>().OpenPlanet(3);yield return null;yield return null;
             var prep=FindAnyObjectByType<LevelPrepView>();prep.ChooseForTest(SphereIds.Stone,SphereIds.Void,SphereIds.Gravity,SphereIds.Magnet);
             if(!prep.Begin.interactable)throw new Exception("Shot field: setup cannot begin");

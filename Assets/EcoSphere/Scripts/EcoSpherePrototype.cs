@@ -100,6 +100,7 @@ namespace EcoSphere
             ApplyChaos();
             ApplyFrozenCluster();
             ApplyIceAge();
+            ApplyDefenseGrid();
             Targeting = TargetingLevel.For(preparedWorld);   // Dark Matter hides the targeting line
             LoadNext();
             // A level holding a natural sphere first shows it (EcoSphereNaturalIntro); its tutorial follows.
@@ -336,7 +337,7 @@ namespace EcoSphere
                 Vector2 muzzle = (Vector2)loaded.transform.position + direction * (.55f * VisualScale);
                 collisionSnapshot.Refresh(board.Cells.Keys,cluster.localToWorldMatrix,CoreCenter);
                 var path=ProjectileSimulation.Trace(muzzle,direction,(Right-Left)*.75f,
-                    PlayBounds,collisionSnapshot.Centers,Radius*2,aimPoints,FieldFor(loadedType));
+                    PlayBounds,collisionSnapshot.Centers,Radius*2,aimPoints,FieldFor(loadedType),DroneBlockers(Radius));
                 aim.positionCount = path.Count;
                 for (int i = 0; i < path.Count; i++) aim.SetPosition(i, new Vector3(path[i].x, path[i].y, -2));
                 // A multicolor sphere (Rainbow) runs its gradient along the line; others use their color.
@@ -351,6 +352,7 @@ namespace EcoSphere
             }
             if (projectile) AdvanceProjectile(Mathf.Min(Time.deltaTime, .1f) * shotSpeed);
             UpdateEclipse();
+            UpdateDefenseGrid();
             UpdateStarfall();
             UpdateVisualizer();
         }
@@ -394,7 +396,7 @@ namespace EcoSphere
             for(int iteration=0;iteration<ProjectileSimulation.MaximumContacts && remaining>.00001f && projectile;iteration++)
             {
                 Vector2 origin=projectile.transform.position;
-                var contact=ProjectileSimulation.Sweep(origin,projectileDirection,remaining,bounds,collisionSnapshot.Centers,Radius*2);
+                var contact=ProjectileSimulation.Sweep(origin,projectileDirection,remaining,bounds,collisionSnapshot.Centers,Radius*2,DroneBlockers(Radius));
                 float nearest=contact.Distance;
                 bool hit=contact.Kind!=ShotContactKind.None,sphereHit=contact.Kind==ShotContactKind.Sphere,bottomHit=contact.Kind==ShotContactKind.Bottom;
                 Vector2 normal=contact.Normal;
@@ -404,6 +406,7 @@ namespace EcoSphere
                 if (!hit) break;
                 if (contact.Kind==ShotContactKind.Ceiling && TryAttachToCeiling()) return;   // Starfall: the shot sticks to the ceiling
                 AudioClip bounceSound=null;
+                if (contact.Kind==ShotContactKind.Blocker) bounceSound=StrikeBlocker(contact.SphereIndex,projectile.transform.position);   // Defense Grid: bounces off, nudging the drone
                 if (sphereHit && IsSnowball(hitCell))
                 {
                     // Ice Age: the shot shatters the snowball and flies on through its place (and through any snowball behind it).

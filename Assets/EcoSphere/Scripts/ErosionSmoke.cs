@@ -126,6 +126,7 @@ namespace EcoSphere
         IEnumerator Start()
         {
             DontDestroyOnLoad(gameObject);yield return null;yield return null;
+            TestWorlds.Plain(1,3,"Erosion");
             FindAnyObjectByType<SystemView>().OpenPlanet(3);yield return null;yield return null;
             var prep=FindAnyObjectByType<LevelPrepView>();prep.ChooseForTest(SphereIds.Fire,SphereIds.Void,SphereIds.Stone,SphereIds.Sand);
             if(!prep.Begin.interactable)throw new Exception("Erosion: setup cannot begin");

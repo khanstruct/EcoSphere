@@ -168,6 +168,7 @@ namespace EcoSphere
             if (direction.y < -.00001f) distance = Mathf.Min(distance, (Bottom - origin.y) / direction.y);
             var core = CoreCenter;   // no core on Starfall
             if (core.HasValue && BoardRules.Sweep(origin, direction, core.Value, Radius, distance, out float coreHit)) distance = coreHit;
+            distance = BeamBlockers(origin, direction, distance);   // a Defense Grid drone stops the beam
             return Mathf.Max(0, distance);
         }
 

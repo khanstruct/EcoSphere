@@ -2,7 +2,25 @@ using System.Collections.Generic;
 using UnityEngine;
 namespace EcoSphere
 {
-    public enum ShotContactKind { None, Wall, Sphere, Bottom, Ceiling }
+    public enum ShotContactKind { None, Wall, Sphere, Bottom, Ceiling, Blocker }
+    // Something shots bounce off that isn't part of the board (a Defense Grid drone): a circle, already widened by the radius of
+    // whatever is swept against it (a shot or a beam).
+    public readonly struct ShotBlocker
+    {
+        public readonly Vector2 Center;
+        public readonly float Radius;
+        public ShotBlocker(Vector2 center,float radius){Center=center;Radius=radius;}
+        // The first contact along a ray within `maximum`. A ray that starts inside (the blocker moved onto the shot) hits at once
+        // unless it is already heading out.
+        public bool Sweep(Vector2 origin,Vector2 direction,float maximum,out float distance)
+        {
+            Vector2 offset=origin-Center;distance=0;
+            if(offset.sqrMagnitude<=Radius*Radius)return Vector2.Dot(offset,direction)<0;
+            return BoardRules.Sweep(origin,direction,Center,Radius,maximum,out distance);
+        }
+        // The bounce normal at a point on (or inside) the blocker.
+        public Vector2 NormalAt(Vector2 point,Vector2 direction){var n=point-Center;return n.sqrMagnitude>1e-8f ? n.normalized : -direction;}
+    }
     public readonly struct ShotBounds
     {
         public readonly float Left,Right,Top,Bottom;
@@ -16,13 +34,14 @@ namespace EcoSphere
         public readonly float Distance;
         public readonly Vector2 Normal;
         public readonly int SphereIndex;
+        // The sphere's index for a Sphere contact, the blocker's for a Blocker contact.
         public ShotContact(ShotContactKind kind,float distance,Vector2 normal,int index=-1){Kind=kind;Distance=distance;Normal=normal;SphereIndex=index;}
     }
     // Scene-independent swept collision shared by the live projectile and its aim prediction.
     public static class ProjectileSimulation
     {
         public const int MaximumContacts=12;
-        public static ShotContact Sweep(Vector2 origin,Vector2 direction,float maximum,ShotBounds bounds,IReadOnlyList<Vector2> spheres,float radius)
+        public static ShotContact Sweep(Vector2 origin,Vector2 direction,float maximum,ShotBounds bounds,IReadOnlyList<Vector2> spheres,float radius,IReadOnlyList<ShotBlocker> blockers=null)
         {
             float distance=maximum;Vector2 normal=Vector2.zero;var kind=ShotContactKind.None;int index=-1;
             void Wall(float candidate,Vector2 candidateNormal,ShotContactKind candidateKind)
@@ -37,10 +56,14 @@ namespace EcoSphere
             if(spheres!=null)for(int i=0;i<spheres.Count;i++)
                 if(BoardRules.Sweep(origin,direction,spheres[i],radius,distance,out float hit))
                 {distance=hit;index=i;kind=ShotContactKind.Sphere;}
+            if(blockers!=null)for(int i=0;i<blockers.Count;i++)
+                if(blockers[i].Sweep(origin,direction,distance,out float hit) && (kind!=ShotContactKind.Blocker || hit<distance))
+                {distance=hit;index=i;kind=ShotContactKind.Blocker;normal=blockers[i].NormalAt(origin+direction*hit,direction);}
             return new ShotContact(kind,distance,normal,index);
         }
         // A shot field (Gravity, Magnet) bends the traced path in ShotField.StepLength steps, exactly as it bends the live shot.
-        public static List<Vector2> Trace(Vector2 origin,Vector2 direction,float length,ShotBounds bounds,IReadOnlyList<Vector2> spheres,float radius,List<Vector2> points,ShotField field=null)
+        // Walls and blockers bounce the path; it ends at a sphere, the bottom or a sticking ceiling.
+        public static List<Vector2> Trace(Vector2 origin,Vector2 direction,float length,ShotBounds bounds,IReadOnlyList<Vector2> spheres,float radius,List<Vector2> points,ShotField field=null,IReadOnlyList<ShotBlocker> blockers=null)
         {
             points.Clear();points.Add(origin);direction.Normalize();if(direction.sqrMagnitude<.5f)return points;
             bool bending=field!=null && !field.IsEmpty;
@@ -48,10 +71,10 @@ namespace EcoSphere
             {
                 float step=bending ? Mathf.Min(length,ShotField.StepLength) : length;
                 if(bending)direction=field.Bend(direction,origin,step);
-                var contact=Sweep(origin,direction,step,bounds,spheres,radius);
+                var contact=Sweep(origin,direction,step,bounds,spheres,radius,blockers);
                 origin+=direction*contact.Distance;points.Add(origin);length-=contact.Distance;
                 if(contact.Kind==ShotContactKind.None)continue;
-                if(contact.Kind!=ShotContactKind.Wall)break;
+                if(contact.Kind!=ShotContactKind.Wall && contact.Kind!=ShotContactKind.Blocker)break;
                 direction=BoardRules.Reflect(direction,contact.Normal).normalized;bounce++;
             }
             return points;
