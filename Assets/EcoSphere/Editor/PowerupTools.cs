@@ -25,7 +25,7 @@ namespace EcoSphere.Editor
             if (!laser)
             {
                 laser = ScriptableObject.CreateInstance<PowerupDefinition>();
-                laser.id = "laser"; laser.displayName = "Laser"; laser.ammo = SphereCatalog.Current.Get(SphereIds.Laser);
+                laser.id = "laser"; laser.displayName = "Laser"; laser.category = PowerupCategory.Ammo; laser.ammo = SphereCatalog.Current.Get(SphereIds.Laser);
                 AssetDatabase.CreateAsset(laser, Folder + "laser.asset");
             }
             if (!catalog.powerups.Contains(laser)) { catalog.powerups.Add(laser); EditorUtility.SetDirty(catalog); }
@@ -69,6 +69,7 @@ namespace EcoSphere.Editor
                 catalog.slotUpgrades.Exists(u => u.first == ElementId.Technology && u.second == ElementId.Technology) && catalog.slotUpgrades.TrueForAll(u => u.powerupSlots == 1),
                 "Tools + Tools and Technology + Technology each add one slot");
             PairUnlocks.Validate();
+            Expect(catalog.Get("laser") && catalog.Get("laser").category == PowerupCategory.Ammo, "the Laser is an Ammo power-up");
             Expect(GameAudioSettings.Current.upgrade && GameAudioSettings.Current.upgrade.name == "upgrade", "upgrades play the upgrade voice");
             Expect(catalog.slotUpgrades.TrueForAll(u => u.image && u.image.name == "powerup-chamber-discovery-v1" && u.discoveryText == SlotUpgradeText && u.DiscoveryTitle == "Upgrade" && u.DiscoveryName == null),
                 "slot upgrades show the power-up chamber image, headed Upgrade, with Additional Powerup Slot Added beneath");

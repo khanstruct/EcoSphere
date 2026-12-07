@@ -205,11 +205,11 @@ namespace EcoSphere
             var collection=Child("Discovered Spheres"); var loadout=Child("Your Spheres"); var conditions=Child("World Conditions");
             void In(Transform parent,string name,Vector2 size,Vector2 pos)=>ScreenLayout.Place((RectTransform)parent.Find(name),size,pos);
             In(collection,"Midnight backing",new Vector2(leftWidth-42,panelHeight-42),Vector2.zero);
-            In(collection,"Collection heading",new Vector2(leftWidth-50,60),new Vector2(0,panelHeight*.5f-65));
+            LayoutCollectionHeader(collection,leftWidth,panelHeight*.5f-65);
             LayoutCategoryTabs(leftWidth-65,panelHeight*.5f-125);
             float viewportHeight=panelHeight-230;
             In(collection,"Collection viewport",new Vector2(leftWidth-65,viewportHeight),new Vector2(0,-65));
-            var content=(RectTransform)collection.Find("Collection viewport/Sphere list");
+            var content=ActiveList; var shown=ActiveTiles;
             int columns=Mathf.Max(2,Mathf.FloorToInt((leftWidth-65)/245));
             float tileWidth=Mathf.Min(245,(leftWidth-65)/columns-10);
             // Keep the player's scroll position across relayouts (selecting a sphere relays out); only clamp it to the new bounds.
@@ -217,14 +217,16 @@ namespace EcoSphere
             content.anchoredPosition=new Vector2(0,Mathf.Clamp(content.anchoredPosition.y,0,Mathf.Max(0,content.sizeDelta.y-viewportHeight)));
             for(int i=0;i<visibleTileIndices.Count;i++)
             {
-                var rect=tiles[visibleTileIndices[i]].rectTransform; rect.anchorMin=rect.anchorMax=new Vector2(.5f,1);
+                var rect=shown[visibleTileIndices[i]].rectTransform; rect.anchorMin=rect.anchorMax=new Vector2(.5f,1);
                 rect.sizeDelta=new Vector2(tileWidth,260);
                 rect.anchoredPosition=new Vector2(-(columns-1)*(tileWidth+10)*.5f+(i%columns)*(tileWidth+10),-145-(i/columns)*275);
                 In(rect,"Midnight backing",rect.sizeDelta-new Vector2(42,42),Vector2.zero);
                 In(rect,"Rotating sphere",new Vector2(Mathf.Min(185,tileWidth-35),Mathf.Min(185,tileWidth-35)),new Vector2(0,20));
                 In(rect,"Selected check",new Vector2(56,56),new Vector2(tileWidth*.5f-42,rect.sizeDelta.y*.5f-42));
             }
-            In(content,"Collection note",new Vector2(leftWidth-90,80),new Vector2(0,-Mathf.CeilToInt(visibleTileIndices.Count/(float)columns)*275-90));
+            // Under the last row, measured from the list's top like the tiles.
+            var note=(RectTransform)content.Find("Collection note"); note.anchorMin=note.anchorMax=new Vector2(.5f,1);
+            note.sizeDelta=new Vector2(leftWidth-90,80); note.anchoredPosition=new Vector2(0,-Mathf.CeilToInt(visibleTileIndices.Count/(float)columns)*275-50);
             In(loadout,"Midnight backing",new Vector2(rightWidth-42,loadoutHeight-42),Vector2.zero);
             In(loadout,"Loadout heading",new Vector2(rightWidth-35,60),new Vector2(0,loadoutHeight*.5f-55));
             // The count sits under the heading so it reads as the sphere count, not the power-ups'.
@@ -258,7 +260,7 @@ namespace EcoSphere
             var viewport=Rect("Collection viewport",panel,new Vector2(510,755),new Vector2(-6,-22));
             viewport.gameObject.AddComponent<RectMask2D>();
             var hit=viewport.gameObject.AddComponent<Image>(); hit.color=Color.clear;
-            var content=Rect("Sphere list",viewport,new Vector2(510,755),Vector2.zero);
+            var content=Rect("Sphere list",viewport,new Vector2(510,755),Vector2.zero); sphereList=content;
             content.anchorMin=content.anchorMax=new Vector2(.5f,1); content.pivot=new Vector2(.5f,1);
             var scroll=panel.gameObject.AddComponent<ScrollRect>(); scroll.viewport=viewport; scroll.content=content;
             scroll.horizontal=false; scroll.vertical=true; scroll.movementType=ScrollRect.MovementType.Clamped;
@@ -287,6 +289,7 @@ namespace EcoSphere
             var note=Text("Collection note",content,"More spheres await discovery",22,new Vector2(480,80),new Vector2(0, -Mathf.CeilToInt(collectionTypes.Count / 2f) * 275 - 90));
             note.rectTransform.anchorMin=note.rectTransform.anchorMax=new Vector2(.5f,1);
             note.color=new Color(.6f,.66f,.74f);
+            BuildPowerupCollection(viewport);
             BuildCategoryTabs(panel);
             ApplyCategoryFilter();
         }
@@ -361,6 +364,7 @@ namespace EcoSphere
                 tiles[i].color=new Color(1,1,1,chosen?1:.35f);
                 tiles[i].transform.Find("Selected check").gameObject.SetActive(chosen);
             }
+            RefreshPowerups();
             count.text=Selected.Count+" / "+RequiredSpheres+" selected";
             Begin.interactable=Selected.Count==RequiredSpheres&&!string.IsNullOrWhiteSpace(world.GameplayScene);
             if(layoutCanvas)Reflow();

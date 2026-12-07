@@ -5,20 +5,21 @@ using UnityEngine.UI;
 
 namespace EcoSphere
 {
-    // Setup's power-up slots: one frame per slot the player owns (ProfileService.PowerupSlots), under the chosen spheres. Clicking
-    // a slot opens a picker of stored power-ups (with how many are still free to assign) and "Empty". Begin hands the assignment
-    // to the level (GameSession.PrepareLoadout); nothing is spent until a power-up is fired.
+    // Setup's power-ups, chosen the way spheres are. The collection panel's View Powerups list shows one tile per stored power-up
+    // type (with how many are stored). Clicking a tile puts it in the first empty power-up slot, or takes it out if it is already
+    // in one; clicking a filled slot empties it, and later slots move up, like the chosen spheres. Clicking an empty slot opens the
+    // power-up list. Begin hands the assignment to the level (GameSession.PrepareLoadout); nothing is spent until one is fired.
     public sealed partial class LevelPrepView
     {
         readonly List<Image> powerupSlotFrames = new List<Image>();
+        readonly List<Image> powerupTiles = new List<Image>();
+        readonly List<string> powerupIds = new List<string>();
         string[] assignedPowerups = new string[0];
-        RectTransform powerupPicker, pickerList;
-        TMP_Text pickerHeading;
-        int pickingSlot = -1;
+        RectTransform powerupList;
         internal IReadOnlyList<Image> PowerupSlotFrames => powerupSlotFrames;
         internal IReadOnlyList<string> AssignedPowerups => assignedPowerups;
-        internal bool PowerupPickerOpen => powerupPicker && powerupPicker.gameObject.activeSelf;
-        internal RectTransform PowerupPickerList => pickerList;
+        internal IReadOnlyList<Image> PowerupTiles => powerupTiles;
+        internal IReadOnlyList<string> PowerupTileIds => powerupIds;
         internal Camera PrepCamera => view;
 
         void BuildPowerupSlots(Transform loadout)
@@ -33,21 +34,76 @@ namespace EcoSphere
                 frameImage.raycastTarget = true;
                 var button = frameImage.gameObject.AddComponent<Button>(); button.targetGraphic = frameImage; button.transition = Selectable.Transition.None;
                 ButtonClickSound.Attach(button);
-                int slot = i; button.onClick.AddListener(() => OpenPowerupPicker(slot));
+                int slot = i; button.onClick.AddListener(() => ClickPowerupSlot(slot));
                 powerupSlotFrames.Add(frameImage);
             }
-            RefreshPowerupSlots();
         }
 
-        // How many of a power-up are stored and not already assigned to another slot.
-        int FreePowerups(string id, int exceptSlot)
+        // The power-up list: every stored type, alphabetical, built hidden under the collection viewport beside the sphere list.
+        void BuildPowerupCollection(RectTransform viewport)
         {
-            int free = GameServices.Profile.PowerupCount(id);
-            for (int i = 0; i < assignedPowerups.Length; i++) if (i != exceptSlot && assignedPowerups[i] == id) free--;
-            return free;
+            powerupList = Rect("Powerup list", viewport, new Vector2(510, 755), Vector2.zero);
+            powerupList.anchorMin = powerupList.anchorMax = new Vector2(.5f, 1); powerupList.pivot = new Vector2(.5f, 1);
+            var catalog = PowerupCatalog.Current;
+            foreach (var powerup in catalog.powerups) if (GameServices.Profile.PowerupCount(powerup.id) > 0) powerupIds.Add(powerup.id);
+            powerupIds.Sort((a, b) => string.Compare(catalog.Get(a).displayName, catalog.Get(b).displayName, System.StringComparison.OrdinalIgnoreCase));
+            foreach (string id in powerupIds)
+            {
+                var powerup = catalog.Get(id);
+                var tile = Frame(powerup.displayName, powerupList, new Vector2(245, 260), Vector2.zero);
+                tile.rectTransform.anchorMin = tile.rectTransform.anchorMax = new Vector2(.5f, 1);
+                tile.color = new Color(1, 1, 1, .35f); powerupTiles.Add(tile);
+                // Same parts as a sphere tile, so the panel lays both out alike: an ammo power-up shows its turning sphere, others their icon.
+                var picture = Rect("Rotating sphere", tile.transform, new Vector2(185, 185), new Vector2(0, 20));
+                if (powerup.ammo) Preview(picture, powerup.ammo.id);
+                else { var icon = picture.gameObject.AddComponent<Image>(); icon.sprite = powerup.icon; icon.preserveAspect = true; icon.raycastTarget = false; }
+                Text("Name", tile.transform, powerup.displayName + "  ×" + GameServices.Profile.PowerupCount(id), 27, new Vector2(210, 50), new Vector2(0, -85));
+                tile.raycastTarget = true; var button = tile.gameObject.AddComponent<Button>(); button.targetGraphic = tile;
+                ButtonClickSound.Attach(button); button.transition = Selectable.Transition.None;
+                string chosen = id; button.onClick.AddListener(() => TogglePowerup(chosen));
+                var check = Image("Selected check", tile.transform, selectedCheck, new Vector2(56, 56), Vector2.zero);
+                check.gameObject.SetActive(false);
+            }
+            var note = Text("Collection note", powerupList, powerupIds.Count == 0 ? "No power-ups stored yet" : "More power-ups await discovery", 22, new Vector2(480, 80), Vector2.zero);
+            note.rectTransform.anchorMin = note.rectTransform.anchorMax = new Vector2(.5f, 1);
+            note.color = new Color(.6f, .66f, .74f);
+            powerupList.gameObject.SetActive(false);
         }
 
-        void RefreshPowerupSlots()
+        // Clicking a tile chooses the power-up, or removes it if it is already in a slot.
+        public void TogglePowerup(string id)
+        {
+            if (SetupInputBlocked) return;
+            int slot = System.Array.IndexOf(assignedPowerups, id);
+            if (slot >= 0) RemovePowerup(slot); else AddPowerup(id);
+        }
+
+        // Puts a stored power-up in the first empty slot.
+        public void AddPowerup(string id)
+        {
+            if (SetupInputBlocked || !powerupIds.Contains(id) || System.Array.IndexOf(assignedPowerups, id) >= 0) return;
+            int slot = System.Array.IndexOf(assignedPowerups, null);
+            if (slot < 0) return;
+            assignedPowerups[slot] = id; Refresh();
+        }
+
+        // Empties a slot; the slots after it move up so the chosen power-ups stay together from the first slot.
+        public void RemovePowerup(int slot)
+        {
+            if (SetupInputBlocked || slot < 0 || slot >= assignedPowerups.Length || assignedPowerups[slot] == null) return;
+            for (int i = slot; i < assignedPowerups.Length - 1; i++) assignedPowerups[i] = assignedPowerups[i + 1];
+            assignedPowerups[assignedPowerups.Length - 1] = null;
+            Refresh();
+        }
+
+        void ClickPowerupSlot(int slot)
+        {
+            if (SetupInputBlocked || slot < 0 || slot >= assignedPowerups.Length) return;
+            if (assignedPowerups[slot] != null) RemovePowerup(slot); else ShowCollection(SetupCollectionView.Powerups);
+        }
+
+        // The slot frames (green when filled, with the power-up's sphere or icon) and the tiles' chosen state. Part of Refresh.
+        void RefreshPowerups()
         {
             var catalog = PowerupCatalog.Current;
             for (int i = 0; i < powerupSlotFrames.Count; i++)
@@ -57,78 +113,19 @@ namespace EcoSphere
                 if (old) { old.gameObject.SetActive(false); old.SetParent(null, false); Destroy(old.gameObject); }
                 var powerup = assignedPowerups[i] != null ? catalog.Get(assignedPowerups[i]) : null;
                 powerupSlotFrames[i].sprite = powerup ? catalog.fullSlot : catalog.emptySlot;
-                if (powerup) Preview(Rect("Assigned power-up", slot, slot.sizeDelta * .62f, Vector2.zero), powerup.ammo.id);
+                if (!powerup) continue;
+                var picture = Rect("Assigned power-up", slot, slot.sizeDelta * .62f, Vector2.zero);
+                if (powerup.ammo) Preview(picture, powerup.ammo.id);
+                else { var icon = picture.gameObject.AddComponent<Image>(); icon.sprite = powerup.icon; icon.preserveAspect = true; icon.raycastTarget = false; }
             }
-        }
-
-        public void OpenPowerupPicker(int slot)
-        {
-            if (SetupInputBlocked || slot < 0 || slot >= assignedPowerups.Length) return;
-            pickingSlot = slot;
-            if (!powerupPicker) BuildPowerupPicker();
-            foreach (Transform option in pickerList) Destroy(option.gameObject);
-            pickerList.DetachChildren();
-            pickerHeading.text = "Power-up slot " + (slot + 1);
-            var catalog = PowerupCatalog.Current; int row = 0;
-            foreach (var powerup in catalog.powerups)
+            for (int i = 0; i < powerupTiles.Count; i++)
             {
-                int free = FreePowerups(powerup.id, slot);
-                if (free <= 0) continue;
-                var option = PickerOption(powerup.displayName + "  ×" + free, row++, () => AssignPowerup(powerup.id));
-                option.name = "Pick " + powerup.id;
-                Preview(Rect("Power-up sphere", option.transform, new Vector2(70, 70), new Vector2(-200, 0)), powerup.ammo.id);
+                bool chosen = System.Array.IndexOf(assignedPowerups, powerupIds[i]) >= 0;
+                powerupTiles[i].color = new Color(1, 1, 1, chosen ? 1 : .35f);
+                powerupTiles[i].transform.Find("Selected check").gameObject.SetActive(chosen);
             }
-            if (row == 0)
-            {
-                var none = Text("No power-ups", pickerList, "No power-ups stored yet", 24, new Vector2(500, 60), new Vector2(0, -45 - 90 * row++));
-                none.rectTransform.anchorMin = none.rectTransform.anchorMax = new Vector2(.5f, 1);
-            }
-            PickerOption("Empty slot", row++, () => AssignPowerup(null)).name = "Pick empty";
-            PickerOption("Cancel", row++, ClosePowerupPicker).name = "Cancel";
-            powerupPicker.gameObject.SetActive(true); powerupPicker.SetAsLastSibling();
-            LayoutPowerupPicker(row);
         }
 
-        void AssignPowerup(string id)
-        {
-            if (pickingSlot < 0) return;
-            if (id == null || FreePowerups(id, pickingSlot) > 0) assignedPowerups[pickingSlot] = id;
-            ClosePowerupPicker(); RefreshPowerupSlots();
-        }
-        void ClosePowerupPicker() { pickingSlot = -1; if (powerupPicker) powerupPicker.gameObject.SetActive(false); }
-
-        void BuildPowerupPicker()
-        {
-            powerupPicker = Rect("Power-up picker", layoutCanvas.transform, Vector2.zero, Vector2.zero);
-            powerupPicker.anchorMin = Vector2.zero; powerupPicker.anchorMax = Vector2.one; powerupPicker.offsetMin = powerupPicker.offsetMax = Vector2.zero;
-            var shield = powerupPicker.gameObject.AddComponent<Image>(); shield.color = new Color(0, .005f, .015f, .8f); shield.raycastTarget = true;
-            var panel = Frame("Picker panel", powerupPicker, new Vector2(600, 400), Vector2.zero);
-            pickerHeading = Text("Picker heading", panel.transform, "", 30, new Vector2(520, 50), Vector2.zero);
-            pickerList = Rect("Picker options", panel.transform, new Vector2(520, 300), Vector2.zero);
-        }
-
-        Button PickerOption(string label, int row, UnityEngine.Events.UnityAction onClick)
-        {
-            var option = Frame("Option", pickerList, new Vector2(520, 80), new Vector2(0, -45 - 90 * row));
-            option.rectTransform.anchorMin = option.rectTransform.anchorMax = new Vector2(.5f, 1);
-            option.raycastTarget = true;
-            var text = Text("Label", option.transform, label, 26, new Vector2(380, 60), new Vector2(40, 0));
-            var button = option.gameObject.AddComponent<Button>(); button.targetGraphic = option;
-            ButtonClickSound.Attach(button); button.onClick.AddListener(onClick);
-            return button;
-        }
-
-        void LayoutPowerupPicker(int rows)
-        {
-            var panel = (RectTransform)powerupPicker.Find("Picker panel");
-            float height = 130 + rows * 90;
-            panel.sizeDelta = new Vector2(600, height);
-            ((RectTransform)panel.Find("Midnight backing")).sizeDelta = panel.sizeDelta - Vector2.one * 42;
-            ScreenLayout.Place(pickerHeading.rectTransform, new Vector2(520, 50), new Vector2(0, height * .5f - 55));
-            ScreenLayout.Place(pickerList, new Vector2(520, rows * 90), new Vector2(0, -25));
-        }
-
-        // Places the heading and slot frames in the loadout panel's bottom band (above the selection count).
         // The power-up row along the loadout panel's bottom; returns the top of the space it uses so the sphere slots take the rest.
         // Wide panels put the heading beside the frames on one line to leave the chosen spheres more height; narrow ones stack it above.
         float LayoutPowerupSlots(Transform loadout, float width, float height, bool wide)
