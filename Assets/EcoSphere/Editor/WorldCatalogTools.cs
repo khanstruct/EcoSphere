@@ -32,6 +32,7 @@ namespace EcoSphere.Editor
             StarfallTools.PrepareAssets();
             ChaosTools.PrepareAssets();
             FrozenClusterTools.PrepareAssets();
+            IceAgeTools.PrepareAssets();
             EclipseTools.Seed(catalog);
             BlackHoleTools.Seed(catalog);
             DarkMatterTools.Seed(catalog);
@@ -49,6 +50,7 @@ namespace EcoSphere.Editor
             StarfallTools.Seed(catalog);   // Starfall levels, unlocked by the Starfall anomaly
             ChaosTools.Seed(catalog);   // the Chaos modifier, unlocked by the Chaos anomaly
             FrozenClusterTools.Seed(catalog);   // Frozen Cluster, unlocked by the Frozen Cluster anomaly (after Continuous Rotation)
+            IceAgeTools.Seed(catalog);   // Ice Age, unlocked by the Ice Age anomaly (after the sun-distance modifiers)
             DysonTools.Configure(catalog);   // Dyson Sphere systems, unlocked by the Dyson Sphere anomaly
             EclipseTools.Validate();
             HiveTools.Validate();
@@ -56,6 +58,7 @@ namespace EcoSphere.Editor
             StarfallTools.Validate();
             ChaosTools.Validate();
             FrozenClusterTools.Validate();
+            IceAgeTools.Validate();
             BlackHoleTools.Validate();
             DarkMatterTools.Validate();
             PowerupTools.Validate();

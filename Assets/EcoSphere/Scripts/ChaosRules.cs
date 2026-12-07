@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 namespace EcoSphere
 {
-    // The Chaos shuffle on board data. Whatever rides on a sphere (an alien, smog) moves with it; the occupied cells stay the
+    // The Chaos shuffle on board data. Whatever rides on a sphere (BoardRules.SphereMarks: an alien, smog, frost) moves with it; the occupied cells stay the
     // same, so nothing is cut off and nothing matches.
     public static class ChaosRules
     {
@@ -23,15 +23,14 @@ namespace EcoSphere
             var to=new List<Vector2Int>(from);
             for(int i=to.Count-1;i>0;i--){int j=random.Next(i+1);(to[i],to[j])=(to[j],to[i]);}
             var moves=new Dictionary<Vector2Int,Vector2Int>();var types=new Dictionary<Vector2Int,int>();
-            var infested=new HashSet<Vector2Int>();var smogged=new HashSet<Vector2Int>();
-            for(int i=0;i<from.Count;i++)
+            for(int i=0;i<from.Count;i++){moves.Add(from[i],to[i]);types.Add(to[i],board.Cells[from[i]]);}
+            // Every mark on a sphere (alien, smog, frost, snowball) moves with it.
+            foreach(var marks in board.SphereMarks)
             {
-                moves.Add(from[i],to[i]);types.Add(to[i],board.Cells[from[i]]);
-                if(board.Infested.Contains(from[i]))infested.Add(to[i]);
-                if(board.Smogged.Contains(from[i]))smogged.Add(to[i]);
+                var moved=new HashSet<Vector2Int>();
+                foreach(var cell in from)if(marks.Contains(cell))moved.Add(moves[cell]);
+                marks.ExceptWith(from);marks.UnionWith(moved);
             }
-            board.Infested.ExceptWith(from);board.Infested.UnionWith(infested);
-            board.Smogged.ExceptWith(from);board.Smogged.UnionWith(smogged);
             foreach(var entry in types)board.Cells[entry.Key]=entry.Value;
             return moves;
         }

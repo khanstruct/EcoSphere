@@ -15,6 +15,13 @@ namespace EcoSphere
         public readonly HashSet<Vector2Int> Infested = new HashSet<Vector2Int>();
         // Spheres hidden under smog (SmogRules); they still match.
         public readonly HashSet<Vector2Int> Smogged = new HashSet<Vector2Int>();
+        // Ice Age (IceAgeRules): frosted spheres still behave normally; snowballs have lost their type and never match.
+        public readonly HashSet<Vector2Int> Frosted = new HashSet<Vector2Int>();
+        public readonly HashSet<Vector2Int> Snowballs = new HashSet<Vector2Int>();
+        // Marks that belong to the sphere in a cell and travel with it when spheres move (Chaos).
+        public IEnumerable<HashSet<Vector2Int>> SphereMarks { get { yield return Infested; yield return Smogged; yield return Frosted; yield return Snowballs; } }
+        // Whether the sphere in a cell can take part in a match: not infested and not a snowball.
+        public bool CanMatch(Vector2Int cell) => !Infested.Contains(cell) && !Snowballs.Contains(cell);
         public const float Spacing = GameplayGeometry.CellSpacing;
         public static Vector2 Position(Vector2Int c) =>
             new Vector2(Spacing * (c.x + c.y * .5f), Spacing * .8660254f * c.y);
@@ -22,7 +29,7 @@ namespace EcoSphere
         public HashSet<Vector2Int> MatchFrom(Vector2Int start,ISet<Vector2Int> excludedThisShot=null)
         {
             var result = new HashSet<Vector2Int>();
-            if (Infested.Contains(start) || (excludedThisShot!=null && excludedThisShot.Contains(start)) || !Cells.TryGetValue(start, out int type)) return result;
+            if (!CanMatch(start) || (excludedThisShot!=null && excludedThisShot.Contains(start)) || !Cells.TryGetValue(start, out int type)) return result;
             if (!SphereCatalog.Current.Get(type).Matchable) return result;
             var queue = new Queue<Vector2Int>();
             queue.Enqueue(start); result.Add(start);
@@ -32,7 +39,7 @@ namespace EcoSphere
                 foreach (var d in Directions)
                 {
                     var next = cell + d;
-                    if (!Infested.Contains(next) && (excludedThisShot==null || !excludedThisShot.Contains(next)) && Cells.TryGetValue(next, out int other) && other == type && result.Add(next))
+                    if (CanMatch(next) && (excludedThisShot==null || !excludedThisShot.Contains(next)) && Cells.TryGetValue(next, out int other) && other == type && result.Add(next))
                         queue.Enqueue(next);
                 }
             }

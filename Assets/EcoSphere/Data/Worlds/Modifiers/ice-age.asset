@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 732a6f2699f30f1488320c809f1b1373, type: 3}
+  m_Name: ice-age
+  m_EditorClassIdentifier: Assembly-CSharp::EcoSphere.IceAgeModifierDefinition
+  id: ice-age
+  displayName: Ice Age
+  description: The ages have turned cold. A shot that makes no match lets the frost creep in, and frosted spheres freeze into snowballs that never match. Shoot through them to break them.
+  icon: {fileID: 21300000, guid: 9bd9761fcde973c4a939e2027405eef3, type: 3}
+  proceduralChance: 0.15
+  guaranteedSystem: 0
+  guaranteedSlot: 0
+  placement: 0
+  requiresStar: 0
+  placementSlots: 2
+  requiresCluster: 0
+  excludes: []
+  chanceWith:
+  - modifier: {fileID: 11400000, guid: d852c3dfe8e39ae458a3af4ab6d09179, type: 2}
+    scale: 0
+  - modifier: {fileID: 11400000, guid: e3973a45fd861844d981d6abee7ff0ab, type: 2}
+    scale: 1.5
+  unlockedBy: {fileID: 11400000, guid: 68d42359f85a01741842c07dde095c90, type: 2}
+  snowballChance: 0.65
+  frostOverlay: {fileID: 21300000, guid: f67ec900edd468d48849328d880ee269, type: 3}
+  frostSize: 1.04
+  frostSeconds: 0.35
+  freezeSound: {fileID: 8300000, guid: fa471236a7c73de4ba42fb86d69f9e97, type: 3}
+  snowballSurface: {fileID: 2800000, guid: c2effb673257e4849ab2a4e3f6b5e348, type: 3}
+  snowballTint: {r: 1, g: 1, b: 1, a: 1}
+  snowballSound: {fileID: 8300000, guid: 214eb0ddcb6e2ed4fb6cf1ed6e071862, type: 3}
+  snowballBurst: 2
+  snowballBurstColor: {r: 1, g: 1, b: 1, a: 1}

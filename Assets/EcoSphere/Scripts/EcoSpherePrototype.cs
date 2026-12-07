@@ -99,6 +99,7 @@ namespace EcoSphere
             ApplySmog();
             ApplyChaos();
             ApplyFrozenCluster();
+            ApplyIceAge();
             Targeting = TargetingLevel.For(preparedWorld);   // Dark Matter hides the targeting line
             LoadNext();
             // A level holding a natural sphere first shows it (EcoSphereNaturalIntro); its tutorial follows.
@@ -248,18 +249,26 @@ namespace EcoSphere
 
         GameObject MakeSphere(string name, int type, Transform parent, Vector3 local)
         {
-            var root = new GameObject(name); root.transform.SetParent(parent, false); root.transform.localPosition = local;
             var definition = Definition(type);
-            var mesh = SphereShapes.CreateBody(definition.shape, "Rotating surface");
-            mesh.transform.SetParent(root.transform, false); mesh.transform.localScale = Vector3.one * Radius * 2;
-            ApplySurface(mesh.GetComponent<Renderer>(), sphereMaterials[type], definition.surface, definition.surfaceTint);
-            var appearance = root.AddComponent<SphereAppearance>(); appearance.surface = mesh.transform; appearance.shape = definition.shape;
+            var root = MakeSphereModel(name, parent, local, definition.shape, sphereMaterials[type], definition.surface, definition.surfaceTint, type < 0 ? 8 : 12);
+            var appearance = root.GetComponent<SphereAppearance>();
             appearance.glow=SphereGlow.Create(root.transform,definition,Radius*2,root.layer);
-            appearance.spin = type < 0 ? 8 : 12;
             if (type == LaserType) MakeLaserDisplay(root);
             else if (type >= 0)
                 appearance.icon = SpritePart("Camera-facing type icon", definition.icon,
                     root.transform, new Vector3(0, 0, -.47f * VisualScale), .5f * VisualScale, 4).transform;
+            return root;
+        }
+
+        // A sphere's spinning body alone (no glow or icon): every board sphere, and Ice Age's typeless snowballs.
+        GameObject MakeSphereModel(string name, Transform parent, Vector3 local, SphereShape shape, Material material, Texture2D surface, Color tint, float spin)
+        {
+            var root = new GameObject(name); root.transform.SetParent(parent, false); root.transform.localPosition = local;
+            var mesh = SphereShapes.CreateBody(shape, "Rotating surface");
+            mesh.transform.SetParent(root.transform, false); mesh.transform.localScale = Vector3.one * Radius * 2;
+            ApplySurface(mesh.GetComponent<Renderer>(), material, surface, tint);
+            var appearance = root.AddComponent<SphereAppearance>(); appearance.surface = mesh.transform; appearance.shape = shape;
+            appearance.spin = spin;
             return root;
         }
 
@@ -395,6 +404,15 @@ namespace EcoSphere
                 if (!hit) break;
                 if (contact.Kind==ShotContactKind.Ceiling && TryAttachToCeiling()) return;   // Starfall: the shot sticks to the ceiling
                 AudioClip bounceSound=null;
+                if (sphereHit && IsSnowball(hitCell))
+                {
+                    // Ice Age: the shot shatters the snowball and flies on through its place (and through any snowball behind it).
+                    ShatterSnowball(hitCell);
+                    collisionSnapshot.Refresh(board.Cells.Keys,cluster.localToWorldMatrix,CoreCenter);
+                    projectile.transform.position += (Vector3)(projectileDirection * .0001f);
+                    remaining = Mathf.Max(0, remaining - .0001f);
+                    continue;
+                }
                 if (sphereHit)
                 {
                     var target=hitCell==Vector2Int.zero ? null : Definition(board.Cells[hitCell]);
@@ -528,6 +546,8 @@ namespace EcoSphere
             foreach (var cell in cells)
             {
                 if(!released && board.Infested.Contains(cell))continue;
+                if(IsSnowball(cell)){ShatterSnowball(cell);continue;}   // a snowball breaking away (or lasered) shatters: no points or elements
+                IceAgeRules.Release(board,cell);   // frost goes with the sphere
                 if(board.Infested.Contains(cell)){KnockOffAlien(cell,false);freedAliens++;}
                 ReleaseSmog(cell);   // a covered sphere shows itself as it goes
                 int type = board.Cells[cell];
@@ -608,6 +628,7 @@ namespace EcoSphere
                 yield return CompleteWorld();
                 yield break;
             }
+            yield return IceAgeTurn();   // a shot with no match frosts a sphere or freezes one into a snowball
             yield return ChaosTurn();   // Chaos shuffles before the rotation
             if (starfall) yield return StarfallTurn();   // rows descend instead of the cluster rotating
             else if (!Mathf.Approximately(rotationDegrees, 0))

@@ -3,6 +3,14 @@ using UnityEngine;
 
 namespace EcoSphere
 {
+    [System.Serializable]
+    public struct ModifierChanceScale
+    {
+        public WorldModifierDefinition modifier;
+        [Min(0)] public float scale;
+        public ModifierChanceScale(WorldModifierDefinition modifier, float scale) { this.modifier = modifier; this.scale = scale; }
+    }
+
     [CreateAssetMenu(menuName = "EcoSphere/World Modifier")]
     public class WorldModifierDefinition : ScriptableObject
     {
@@ -41,6 +49,24 @@ namespace EcoSphere
         public bool ReplacesCluster => BoardSpheres > 0;
         [Tooltip("Modifiers that never share a world with this one (e.g. Frozen Cluster and Continuous Rotation). Listing it on either side is enough; the one rolled later is dropped.")]
         public List<WorldModifierDefinition> excludes = new List<WorldModifierDefinition>();
+        [Tooltip("Scales this modifier's chance on a world that already has another modifier (0: never together; 1.5: half as likely again). A modifier with any of these rolls after the others, once they're settled, on its own random stream.")]
+        public List<ModifierChanceScale> chanceWith = new List<ModifierChanceScale>();
+        public bool RollsAfterOthers => chanceWith != null && chanceWith.Count > 0;
+        public float ChanceScaleWith(ICollection<string> modifierIds)
+        {
+            float scale = 1;
+            foreach (var entry in chanceWith) if (entry.modifier && modifierIds.Contains(entry.modifier.id)) scale *= entry.scale;
+            return scale;
+        }
+        // This modifier's own roll stream on a world, so it never shifts the world's other rolls (stable FNV-1a hash of the id).
+        public System.Random RollStream(int worldSeed)
+        {
+            unchecked
+            {
+                uint hash = 2166136261; foreach (char c in id) hash = (hash ^ c) * 16777619;
+                return new System.Random(worldSeed ^ (int)hash);
+            }
+        }
         public bool Excludes(WorldModifierDefinition other) => other && other != this && (excludes.Contains(other) || other.excludes.Contains(this));
         // Changes this modifier makes to its world's rules, applied once the world's modifiers are settled (e.g. Frozen Cluster
         // stops the rotation). Levels read the rules, so nothing else needs to know which modifier did it.

@@ -10,7 +10,7 @@ namespace EcoSphere
 
         // A hazarded cell (currently: infested by an alien) doesn't count as its sphere type for type-based rules.
         // Future hazards join here.
-        bool IsHazarded(Vector2Int cell) => board.Infested.Contains(cell);
+        bool IsHazarded(Vector2Int cell) => board.Infested.Contains(cell) || board.Snowballs.Contains(cell);   // an alien or a snowball: it doesn't count as its type
 
         // The eroding sphere farthest from the core; ties go to the lowest, then leftmost cell so the choice is stable.
         internal Vector2Int? ErosionTarget()
@@ -44,9 +44,10 @@ namespace EcoSphere
         }
 
         // A shot lost out the bottom makes no match: erode, then let anything freed fall away as a normal breakaway.
+        // Anything a lost shot already cut loose (a snowball it shattered on the way) falls the same way.
         void ErodeAfterLostShot(int shotType)
         {
-            if (!ErodeAfterMiss(shotType)) return;
+            if (!ErodeAfterMiss(shotType) && FallingAfterBreak().Count == 0) return;
             resolutionSpherePoints.Clear();
             var released = FallingAfterBreak(); lastRelease = released.Count;
             RecordResolution(0, lastRelease, 0);
@@ -71,8 +72,10 @@ namespace EcoSphere
             if (board.Infested.Contains(cell)) KnockOffAlien(cell, false);
             ReleaseSmog(cell);
             var definition = Definition(board.Cells[cell]);
+            var burst = LostBurst(cell, definition);
+            IceAgeRules.Release(board, cell);
             var visual = visuals[cell]; visuals.Remove(cell); board.Cells.Remove(cell);
-            SphereBursts.Spawn(definition.lostBurst, visual.transform.position, Radius * 2 * cluster.lossyScale.x, definition.LostBurstColor, cluster.gameObject.layer);
+            SphereBursts.Spawn(burst.burst, visual.transform.position, Radius * 2 * cluster.lossyScale.x, burst.color, cluster.gameObject.layer);
             StartCoroutine(DissolveMatch(visual));
             if (levelAudio && sound) levelAudio.PlayEffect(sound);
         }

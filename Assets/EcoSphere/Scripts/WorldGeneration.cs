@@ -163,7 +163,7 @@ namespace EcoSphere
                     // The roll is always taken so locked or placeholder modifiers never shift the rest of generation; only modifiers
                     // with gameplay whose anomaly is unlocked (IsAvailableTo) apply.
                     // A structure scales its Often and Rarely modifiers' chances and excludes its Never ones (still only once unlocked).
-                    if (modifier.proceduralChance>0 && random.NextDouble() < modifier.proceduralChance*(structure!=null ? structure.ChanceScale(modifier) : 1) && modifier.IsAvailableTo(save) &&
+                    if (!modifier.RollsAfterOthers && modifier.proceduralChance>0 && random.NextDouble() < modifier.proceduralChance*(structure!=null ? structure.ChanceScale(modifier) : 1) && modifier.IsAvailableTo(save) &&
                         modifier.AllowsSlot(slot, slots.Length) && modifier.AllowsSun(sun) && (structure==null || structure.Allows(modifier))) world.modifiers.Add(modifier.id);
                 slots[slot] = world;
             }
@@ -180,6 +180,20 @@ namespace EcoSphere
             foreach(var modifier in catalog.proceduralModifiers)
                 if(modifier.IsAvailableTo(save) && modifier.AllowsSun(sun) && (structure==null || structure.Allows(modifier)) && modifier.guaranteedSystem==number && !slots[modifier.guaranteedSlot].modifiers.Contains(modifier.id))
                     slots[modifier.guaranteedSlot].modifiers.Add(modifier.id);
+            // Modifiers whose chance depends on others (chanceWith, e.g. Ice Age with Close/Far From the Sun) roll once the rest
+            // are settled, each on its own stream, so adding one never shifts any other roll.
+            foreach (var world in slots)
+            {
+                if (!world.IsProcedural) continue;
+                int slot = System.Array.IndexOf(slots, world);
+                foreach (var modifier in catalog.proceduralModifiers)
+                {
+                    if (!modifier.RollsAfterOthers || modifier.proceduralChance <= 0 || world.modifiers.Contains(modifier.id)) continue;
+                    double chance = modifier.proceduralChance * modifier.ChanceScaleWith(world.modifiers) * (structure != null ? structure.ChanceScale(modifier) : 1);
+                    if (modifier.RollStream(world.seed).NextDouble() < chance && modifier.IsAvailableTo(save) && modifier.AllowsSlot(slot, slots.Length) &&
+                        modifier.AllowsSun(sun) && (structure == null || structure.Allows(modifier))) world.modifiers.Add(modifier.id);
+                }
+            }
             foreach (var world in slots) if (world.IsProcedural) WorldModifierRules.Apply(world, catalog);   // e.g. Starfall drops Alien Hive
             // At most one naturally occurring sphere in the whole system, after modifiers so it never shifts them.
             NaturalOccurrence.Roll(system, slots, save, SphereCatalog.Current, catalog.naturalOccurrenceChance);

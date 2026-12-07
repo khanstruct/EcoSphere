@@ -30,7 +30,7 @@ namespace EcoSphere
             foreach (var direction in BoardRules.Directions)
             {
                 var cell = attached + direction;
-                if (!board.Cells.TryGetValue(cell, out int type) || !visuals.TryGetValue(cell, out var visual)) continue;
+                if (!board.Cells.TryGetValue(cell, out int type) || !visuals.TryGetValue(cell, out var visual) || IsSnowball(cell)) continue;   // a snowball is no crystal
                 var definition = Definition(type);
                 var impact = ShotDeflection.Resolve(definition, shotType, SphereDamage.HitsOn(visual));
                 if (impact == ShotImpact.Attach || !TryStrikeOnce(visual)) continue;

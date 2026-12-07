@@ -14,7 +14,7 @@ namespace EcoSphere
         internal void SetTestBoard(string label,params (int x,int y,int type,bool infested)[] cells)
         {
             foreach(var model in visuals.Values)Destroy(model);visuals.Clear();board.Cells.Clear();
-            foreach(var alien in aliens.Values)Destroy(alien);aliens.Clear();board.Infested.Clear();ClearSmogForTest();
+            foreach(var alien in aliens.Values)Destroy(alien);aliens.Clear();board.Infested.Clear();ClearSmogForTest();ClearIceForTest();
             foreach(var c in cells)
             {
                 var cell=new Vector2Int(c.x,c.y);board.Cells.Add(cell,c.type);visuals.Add(cell,MakeSphere(label+" "+cell,c.type,cluster,BoardRules.Position(cell)));

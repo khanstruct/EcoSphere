@@ -31,7 +31,7 @@ The planned order of work:
 | Starfall | Level | Rows of spheres hang from a ceiling in place of the rotating cluster: 5 rows on screen and 4 waiting. Every 5 shots a waiting row falls in at the top and everything moves down a row; with none left the ceiling itself descends. Clearing the screen brings every waiting row down at once. A sphere crossing the fail line above the cannon ends the level. 20% per new world once unlocked. Never with Continuous Rotation or Alien Hive (they need the cluster). | Starfall anomaly: Meteor + Constellation (discovery image `Art/Anomalies/starfall-discovery-v1.png`) | `starfall-v1` | Built |
 | Chaos | Level | After every shot resolves, the spheres held by the core (or Starfall's ceiling) shuffle into each other's places: the same types and amounts in the same cells. Aliens and smog ride their spheres; a freed sphere floating alone stays put. Spheres the shuffle brings together don't match until a shot joins them. 15% per new world once unlocked. | Chaos anomaly: Magic + Void (discovery image `Art/Anomalies/chaos-discovery-v1.png`) | `chaos-v1` | Built |
 | Frozen Cluster (Stationary) | Level | The cluster never turns between shots. Needs the cluster, so Starfall worlds drop it; never on the same world as Continuous Rotation. Plays alongside every other modifier. 15% per new world once unlocked. | Frozen Cluster anomaly: Glacier + Glacier (discovery image `Art/Anomalies/frozen-cluster-discovery-v1.png`) | `static-cluster-v1` | Built |
-| Ice Age | Level | Effect still to be designed and built (see the catalog blueprint's Anomalies sheet). | Ice Age anomaly: Glacier + Time (discovery image `Art/Anomalies/ice-age-discovery-v1.png`) | none yet | Anomaly built (discovered on Results); effect not built |
+| Ice Age | Level | After every shot that makes no match, one sphere frosts over or, more likely once there is frost, a frosted sphere freezes into a snowball. Snowballs never match, give no points or elements, and break when shot through or broken away. Never Close to the Sun; ×1.5 Far From the Sun; 15% elsewhere once unlocked. | Ice Age anomaly: Glacier + Time (discovery image `Art/Anomalies/ice-age-discovery-v1.png`) | `ice-age-v1` | Built |
 | Defense Grid | Level | Effect still to be designed and built (see the catalog blueprint's Anomalies sheet). | Defense Grid anomaly: Robot + Robot (discovery image `Art/Anomalies/defense-grid-discovery-v1.png`) | none yet | Anomaly built (discovered on Results); effect not built |
 | Dyson Sphere | System | A structure around a random-colored star in 20% of new star systems once unlocked (never System 1, never all three Galaxy paths). Civilization and Technology yield ×1.25 and Sunlight ×0.75 in its levels; Close to the Sun, Far From the Sun and Eclipse never appear; Limited Shots, Defense Grid and Smog are more likely (×2) once each is built and unlocked. See Sun.md, Dyson Sphere. | Dyson Sphere anomaly: UFO + Sunlight (discovery image `Art/Anomalies/dyson-sphere-discovery-v1.png`) | none yet | Built |
 | Bloom | Level | Effect still to be designed and built (see the catalog blueprint's Anomalies sheet). | Bloom anomaly: Forest + Forest (discovery image `Art/Anomalies/bloom-discovery-v1.png`) | none yet | Anomaly built (discovered on Results); effect not built |
@@ -46,6 +46,7 @@ The planned order of work:
 - **Sun color:** some systems get a randomly colored sun, and a sun's color can give its levels a chance of further level modifiers (e.g. Fertile, Magic). Like the Black Hole, the sun acts as a system-level source of modifier chances. The groundwork exists: `WorldCatalog.sunTypes` holds sun types (currently Yellow Star and Black Hole), and each system stores a `sunTypeId`. A sun type can be unlocked by an anomaly (`unlockedBy`) with a chance per new system (`systemChance`) from a first system (`minimumSystem`); `WorldGeneration.ChooseSun` rolls them on the system's own stream before any modifier is placed. The Black Hole uses this; colored suns can too.
 - **Layout modifiers:** a modifier that replaces the cluster with its own board (`WorldModifierDefinition.BoardSpheres` > 0, Starfall) drops every modifier marked `requiresCluster` (Continuous Rotation, Alien Hive) from the same world, and sets the world's starting sphere count (`WorldRules.startingSpheres`, used for par). `WorldModifierRules.Apply` does this as each procedural world is generated, after dropping excluded modifiers.
 - **Rule changes:** a modifier can change its world's rules (`WorldModifierDefinition.ApplyRules`, also run by `WorldModifierRules.Apply`). Levels read the rules: Frozen Cluster sets the turn (`rotationDegrees`) to 0, and a level with no turn plays Frozen Cluster's attempted turn instead of rotating.
+- **Chance depends on other modifiers:** a modifier can scale its chance by modifiers already on the same world (`WorldModifierDefinition.chanceWith`: a modifier and a multiplier; 0 means never together). Such a modifier rolls after all the others (`RollsAfterOthers`), on its own stream (`RollStream`: its id hashed with the world seed), so adding it doesn't reshuffle the rolls of the rest. So far: Ice Age (Close to the Sun ×0, Far From the Sun ×1.5).
 - **Placeholders:** a modifier with no gameplay yet (`WorldModifierDefinition.HasGameplay` false) is never placed or shown (see Worlds.md, Placeholder modifiers).
 
 ## Open questions
@@ -145,6 +146,31 @@ The planned order of work:
 - **Tests:**
   - `FrozenClusterTools.Validate` checks the data and icon, that a Frozen Cluster world has no turn while others keep theirs, the Continuous Rotation exclusion both ways round, and every other playable modifier: Starfall drops Frozen Cluster, the rest keep it;
   - `FrozenClusterTools.Smoke -frozenSmoke` opens a Frozen Cluster level through setup, checks that it reads no turn from its world's rules, and fires a real pointer shot: the cluster tries to turn (most of its strain, never past it) to the stationary-rotate sound, lasts as long as the sound, and snaps back to exactly where it was. Renders: `Logs/Frozen-cluster-strain.png`, `Logs/Frozen-cluster.png`.
+
+## Ice Age (done)
+
+- **Anomaly:** Ice Age, discovered when Glacier + Time lead a completed world.
+- **Modifier text:** "The ages have turned cold. A shot that makes no match lets the frost creep in, and frosted spheres freeze into snowballs that never match. Shoot through them to break them."
+- **Effect:** after every shot that makes no match (a lost shot included), exactly one sphere is affected (`IceAgeRules.TryAdvance`, run first in the turn's finish, before Chaos shuffles and the cluster turns):
+  - with no frost on the board, a random plain sphere frosts over. Aliens, smog, natural spheres and the core are never picked;
+  - with frost on the board, a frosted sphere freezes into a snowball (`snowballChance`, 65%), otherwise a new sphere frosts over. If the chosen kind has nothing to act on, the other is taken.
+  - `Audio/sphere-freeze.mp3` (`freezeSound`) plays for both.
+- **Frosted sphere (stage 1):** `Art/Effects/sphere-frost-overlay-v1.png` fades in over the sphere (`frostOverlay`, `frostSize`, `frostSeconds`). It behaves normally: it matches, scores and gives its elements.
+- **Snowball (stage 2):** the sphere's model is replaced by a white snowball (`Art/Spheres/Snowball/snowball-surface-v1.png`, `snowballSurface`). It has lost its type:
+  - it never matches (`BoardRules.Snowballs`, `BoardRules.CanMatch`), so it splits a line of matching spheres;
+  - typed behaviour ignores it (`IsHazarded`): shot fields, erosion, deflector cracks and staying when freed;
+  - it still holds up the spheres around it.
+- **Breaking a snowball:** it shatters in white (`snowballBurst`, `snowballBurstColor`) to `Audio/snowball.mp3` (`snowballSound`), with no points or elements:
+  - a shot that hits one breaks it and flies on through its place, through any further snowballs, and settles at the next real sphere (or the core);
+  - a snowball breaking away, or struck by a laser, shatters the same way;
+  - spheres a broken snowball leaves hanging break away as usual, even after a lost shot.
+- **Frost and snowballs ride their spheres:** both are sphere marks (`BoardRules.SphereMarks`), so Chaos moves them with their spheres.
+- **Chance:** 15% per new procedural world after the discovery; never on a world Close to the Sun, ×1.5 on a world Far From the Sun (`chanceWith`, rolled after the others; see Rules collected so far).
+- **Compatibility:** plays alongside every other modifier, Starfall included.
+- **Icon:** `ice-age-v1`.
+- **Tests:**
+  - `IceAgeTools.Validate` checks the data, the 256px art, the sounds and white shatter, the chance scaling, that every other playable modifier keeps Ice Age, and the rules on a small board: frost first (never on an infested or smogged sphere), then a snowball, new frost still possible, a snowball splitting a line and a frosted sphere still matching;
+  - `IceAgeTools.Smoke -iceAgeSmoke` opens an Ice Age level through setup and fires real pointer shots: a missed match frosts one sphere under the overlay to the freeze sound; the next freezes it into a snowball; Waters joined only through a snowball don't match; a shot at the core ploughs through three snowballs to the snowball sound with no points or elements; and a snowball breaking away from a match shatters in white and adds nothing. Renders: `Logs/Ice-age-frost.png`, `Logs/Ice-age-snowball.png`, `Logs/Ice-age.png`.
 
 ## Close to / Far From the Sun (done)
 
