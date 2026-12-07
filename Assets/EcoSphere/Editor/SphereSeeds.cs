@@ -261,6 +261,13 @@ namespace EcoSphere.Editor
                 description = "A powerup every sphere treats as its own type. It matches with whatever it touches; if it makes no match, it stays as a wild card.",
                 contributions = new[] { C(ElementId.Rainbow,1) },
                 extra = d => { d.flatBadge = true; d.badgeScale = 256f / 227; d.badgeSpin = 45; d.colorGradient = Spectrum(); } },   // the art's gem spans 227 of its 256 px; it turns clockwise; a spectrum aiming line
+            // A power-up sphere that becomes the type of the sphere it attaches to (role Morph, MorphRules); it gives nothing as itself.
+            new SphereSeed { id = SphereIds.Morph, label = "Morph", element = SphereDefinition.NoNamesake, color = new Color32(120,220,200,255),
+                role = SphereRole.Morph, category = SphereCategory.Technology,
+                description = "A powerup that becomes the sphere it hits. With only the core or powerups to touch, it crumbles away.",
+                contributions = new[] { C(ElementId.Spirit,1) },
+                extra = d => { d.flatBadge = true; d.badgeScale = 256f / 215; d.badgeSpin = 45; d.lostBurst = SphereBurst.Crumble;   // the art's disc spans 215 of its 256 px; it turns clockwise
+                    d.morphSound = Clip("morph.mp3"); d.morphFailSound = Clip("sandfall.mp3"); } },
             new SphereSeed { id = SphereIds.Core, label = "Core", element = ElementId.Core, color = new Color32(163,64,255,255), role = SphereRole.Core, extra = d => d.unlit = true },
         };
 

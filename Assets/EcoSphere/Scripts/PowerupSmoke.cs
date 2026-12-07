@@ -172,6 +172,60 @@ namespace EcoSphere
             while(!ready && !failed)yield return null;
         }
 
+        internal IEnumerator CheckMorph()
+        {
+            void Expect(bool value,string message){if(!value)throw new Exception("Morph: "+message);}
+            const int M=SphereIds.Morph,F=SphereIds.Fire,A=SphereIds.Water,I=SphereIds.Ice,W=SphereIds.Prismatic;
+            chaos=null;smog=null;iceAge=null;bloom=null;
+            var morph=Definition(M);var fire=new Vector2Int(1,-1);int threeRate=ElementScoring.MatchRate(3);
+            var played=new List<AudioClip>();levelAudio.EffectPlayed+=played.Add;
+            Vector3 At(Vector2Int cell)=>cluster.TransformPoint(BoardRules.Position(cell));
+            int MorphsOnBoard(){int count=0;foreach(var cell in board.Cells)if(cell.Value==M)count++;return count;}
+            Expect(slotPowerups[0]=="morph","setup's Morph is in the first slot");
+
+            // 1. It becomes the Fire it hits and matches the Fire pair as a Fire: three Fires score and give elements.
+            while(!ready || projectile || armBusy)yield return null;
+            SetTestBoard("Morph match",(1,0,A,false),(0,1,I,false),(-1,1,A,false),(-1,0,I,false),(0,-1,A,false),(1,-1,F,false),(2,-1,F,false));
+            yield return ClickWorld(powerupFrames[0].transform.position);
+            Expect(loadedType==M && slotPowerups[0]==null,"clicking the slot loads the Morph");
+            var held=loaded.GetComponent<SphereAppearance>().icon;Quaternion start=held.rotation;
+            yield return new WaitForSeconds(.3f);
+            Expect(held.rotation.eulerAngles.z>180 && Quaternion.Angle(start,held.rotation)>5,"its badge turns clockwise in the cannon");
+            CaptureGameplay("Morph-loaded.png");
+            var totalsBefore=(double[])totals.Clone();int scoreBefore=score;played.Clear();
+            yield return RealShotAt(M,()=>At(fire));
+            Expect(LastMorphType==F && LastMorphSource==fire,"it becomes the Fire it was heading at");
+            Expect(played.Contains(morph.morphSound),"the morph sound plays");
+            Expect(!board.Cells.ContainsKey(fire) && !board.Cells.ContainsKey(new Vector2Int(2,-1)) && MorphsOnBoard()==0 && board.Cells.Count==5,
+                "as a Fire it matches the Fire pair");
+            var expected=(double[])totalsBefore.Clone();for(int i=0;i<3;i++)Definition(F).AddContributions(expected,threeRate);
+            Expect(score==scoreBefore+3*threeRate,"three Fires score at a three-match's rate (score "+(score-scoreBefore)+")");
+            for(int i=0;i<totals.Length;i++)Expect(Math.Abs(totals[i]-expected[i])<1e-6,"three Fires give their elements ("+(ElementId)i+")");
+            while(!ready && !failed)yield return null;
+
+            // 2. No match: it stays as a Fire, drawn as one.
+            SetTestBoard("Morph stays",(1,0,A,false),(0,1,I,false),(-1,1,A,false),(-1,0,I,false),(0,-1,A,false),(1,-1,F,false));
+            yield return RealShotAt(M,()=>At(fire));
+            Vector2Int? changed=null;foreach(var cell in board.Cells)if(cell.Value==F && cell.Key!=fire)changed=cell.Key;
+            Expect(changed.HasValue && LastMorphType==F && MorphsOnBoard()==0 && board.Cells.Count==7,"with no three to make it stays, as a Fire");
+            var icon=visuals[changed.Value].GetComponent<SphereAppearance>().icon.GetComponent<SpriteRenderer>().sprite;
+            Expect(icon==Definition(F).icon && visuals[changed.Value].GetComponent<SphereAppearance>().definition==Definition(F),"it shows Fire's surface and icon");
+            CaptureGameplay("Morph-changed.png");
+            while(!ready && !failed)yield return null;
+
+            // 3. Only power-ups to touch: it crumbles away with sandfall, giving nothing.
+            SetTestBoard("Morph fails",(1,0,W,false),(0,1,W,false),(-1,1,W,false),(-1,0,W,false),(0,-1,W,false),(1,-1,W,false),(-1,2,F,false));
+            int failures=MorphFailures;scoreBefore=score;totalsBefore=(double[])totals.Clone();played.Clear();
+            yield return RealShotAt(M,()=>At(fire));
+            Expect(MorphFailures==failures+1 && LastMorphSource==null && MorphsOnBoard()==0 && board.Cells.Count==7,"touching only power-ups it disappears");
+            Expect(played.Contains(morph.morphFailSound) && !played.Contains(morph.morphSound),"it plays sandfall, not the morph sound");
+            Expect(score==scoreBefore,"it scores nothing");
+            for(int i=0;i<totals.Length;i++)Expect(Math.Abs(totals[i]-totalsBefore[i])<1e-9,"it gives nothing ("+(ElementId)i+")");
+            while(!ready && !failed)yield return null;
+            foreach(int type in ElementTypes())Expect(type!=M,"the Morph is never chosen as ammo");
+            levelAudio.EffectPlayed-=played.Add;
+        }
+
         IEnumerator ClickWorld(Vector3 world)
         {
             var mouse=PointerTestInput.PrepareMouse();
@@ -310,6 +364,18 @@ namespace EcoSphere
             CapturePrep(prep,"Prismatic-setup.png");
             yield return Begin(prep);
             yield return FindAnyObjectByType<EcoSpherePrototype>().CheckPrismatic();
+            yield return BackToSystem();
+
+            // 2d. Choose a Morph in setup; in the level it becomes the sphere it hits, or crumbles away beside power-ups alone.
+            profile.Active.powerups.Clear();Expect(profile.GrantPowerup(PowerupCatalog.Current.Get("morph")),"storage takes a Morph");
+            yield return OpenSetup(2);prep=FindAnyObjectByType<LevelPrepView>();
+            yield return Click(prep,prep.ViewToggle.transform,"View Powerups");
+            Expect(prep.PowerupTileIds.Count==1 && prep.PowerupTileIds[0]=="morph","the list shows the stored Morph");
+            yield return Click(prep,prep.PowerupTiles[0].transform,"Morph tile");
+            Expect(prep.AssignedPowerups[0]=="morph","the Morph goes in the first slot");
+            CapturePrep(prep,"Morph-setup.png");
+            yield return Begin(prep);
+            yield return FindAnyObjectByType<EcoSpherePrototype>().CheckMorph();
             yield return BackToSystem();
 
             // 3. Tools + Tools discovers a power-up slot upgrade (outside DEV), adding a slot; Results announces it as an upgrade.

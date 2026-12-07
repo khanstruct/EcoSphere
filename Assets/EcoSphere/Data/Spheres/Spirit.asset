@@ -18,9 +18,50 @@ MonoBehaviour:
   description: Fills the world with an unseen presence, a quiet bridge between life and magic.
   category: 5
   surface: {fileID: 2800000, guid: 3d8d5c9a712ae1b4c8b801c73b8d545e, type: 3}
+  surfaceTint: {r: 1, g: 1, b: 1, a: 1}
   icon: {fileID: 21300000, guid: d7e2e592a7e273f4da0616e592f3cac2, type: 3}
   color: {r: 0.65882355, g: 0.9019608, b: 0.7607843, a: 1}
+  colorGradient:
+    serializedVersion: 2
+    key0: {r: 1, g: 1, b: 1, a: 1}
+    key1: {r: 1, g: 1, b: 1, a: 1}
+    key2: {r: 0, g: 0, b: 0, a: 0}
+    key3: {r: 0, g: 0, b: 0, a: 0}
+    key4: {r: 0, g: 0, b: 0, a: 0}
+    key5: {r: 0, g: 0, b: 0, a: 0}
+    key6: {r: 0, g: 0, b: 0, a: 0}
+    key7: {r: 0, g: 0, b: 0, a: 0}
+    ctime0: 0
+    ctime1: 65535
+    ctime2: 0
+    ctime3: 0
+    ctime4: 0
+    ctime5: 0
+    ctime6: 0
+    ctime7: 0
+    atime0: 0
+    atime1: 65535
+    atime2: 0
+    atime3: 0
+    atime4: 0
+    atime5: 0
+    atime6: 0
+    atime7: 0
+    m_Mode: 0
+    m_ColorSpace: -1
+    m_NumColorKeys: 2
+    m_NumAlphaKeys: 2
   shape: 0
+  flatBadge: 0
+  badgeScale: 1
+  badgeSpin: 0
+  laserTurns: 3
+  countdownSize: 1.6
+  countdownColor: {r: 1, g: 0.65, b: 0.75, a: 1}
+  blast: {fileID: 0}
+  blastRange: 1
+  morphSound: {fileID: 0}
+  morphFailSound: {fileID: 0}
   glowColor: {r: 1, g: 1, b: 1, a: 1}
   glowStrength: 0
   resourceVoice: {fileID: 8300000, guid: 4393260889310664693b1c1bbea458fb, type: 3}
@@ -31,26 +72,31 @@ MonoBehaviour:
   contributions:
   - element: 48
     amount: 1
-    limited: 0
-    limitedBy: 0
-    limitRatio: 0
   - element: 54
     amount: 2
-    limited: 0
-    limitedBy: 0
-    limitRatio: 0
   - element: 4
     amount: 1
-    limited: 0
-    limitedBy: 0
-    limitRatio: 0
   unallocatedWeight: 0
   deflectedHits: 0
   deflectSound: {fileID: 0}
   breakSound: {fileID: 0}
   damagedOverlay: {fileID: 0}
+  smashesOnImpact: 0
+  smashSound: {fileID: 0}
+  smashBurst: 1
+  resistsSmash: 0
+  smashedSound: {fileID: 0}
   erodesOnMiss: 0
   erodeSound: {fileID: 0}
+  fieldStrength: 0
+  fieldRange: 3
+  fieldGroupBonus: 0
+  fieldIgnoresShotsContributing: 
+  staysWhenFreed: 0
+  freedGlowColor: {r: 1, g: 1, b: 1, a: 1}
+  freedGlowStrength: 0
+  freedGlowWidth: 1
+  powerup: {fileID: 11400000, guid: 01b063dcf68e06446b0b5ff40deb6ea9, type: 2}
   naturalWeight: 1
   lostBurst: 0
   lostBurstColor: {r: 0, g: 0, b: 0, a: 0}

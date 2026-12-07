@@ -49,6 +49,16 @@ The **Prismatic Shot** (`prismatic-shot.asset`, Ammo) loads the Prismatic sphere
 - **Never ammo:** it isn't an ammo sphere, so the cannon and chamber never load it from the board.
 - **Earned from:** Rainbow and Crystal (their `powerup`), per the catalog blueprint.
 
+## The Morph
+
+The **Morph** (`morph.asset`, Ammo) loads the Morph sphere (`SphereRole.Morph`, `SphereDefinition.TakesTargetType`). It is drawn as a flat badge from `Art/Powerups/morph-ammo-v1.png`, turning clockwise like the Prismatic Shot's gem.
+- **Becomes what it hits:** the moment it attaches it becomes the type of a sphere it touches, with that sphere's surface and icon, and plays its `morphSound` (`Audio/morph.mp3`). From then on the shot is that sphere: it matches, erodes, strikes deflectors and scores exactly as a shot of that type would (`EcoSpherePrototype.ResolveMorph`).
+- **Which sphere:** `MorphRules.Choose` tries the spheres it touches in the order it was heading at them, most directly ahead first, and takes the first with a type to take. Infested and smog-covered spheres count (it takes the type underneath, not the alien or the cloud).
+- **Passed over:** the core, power-up spheres (anything that can't match, Prismatic Shots included) and snowballs, which have lost their type. If that's all it touches, it crumbles away with its `morphFailSound` (`Audio/sandfall.mp3`), giving nothing, and the turn goes on like a lost shot.
+- **Deflectors** such as Crystal let it attach, as it takes their type.
+- **Gives nothing as itself** and is **never ammo**.
+- **Earned from:** Mud and Spirit (their `powerup`), per the catalog blueprint.
+
 ## Earning them
 
 Earned power-ups always go to **storage**, never into the current level's slots. When storage is full they're lost.
@@ -82,7 +92,7 @@ An `UpgradeDefinition` is a **pair unlock**, like an anomaly (`PairUnlockDefinit
 
 ## Data
 
-- **Power-up definitions:** `PowerupDefinition` assets in `Data/Powerups/`, each with an id, display name, category (Ammo, Gear or Events) and an ammo sphere (Ammo) or icon (the others, 256 px at most). The ammo power-ups are seeded from one table in `PowerupTools` (id, name, sphere loaded, spheres that award it): the **Laser** (`laser.asset`), the **Bomb** (`bomb.asset`) and the **Prismatic Shot** (`prismatic-shot.asset`).
+- **Power-up definitions:** `PowerupDefinition` assets in `Data/Powerups/`, each with an id, display name, category (Ammo, Gear or Events) and an ammo sphere (Ammo) or icon (the others, 256 px at most). The ammo power-ups are seeded from one table in `PowerupTools` (id, name, sphere loaded, spheres that award it): the **Laser** (`laser.asset`), the **Bomb** (`bomb.asset`), the **Prismatic Shot** (`prismatic-shot.asset`) and the **Morph** (`morph.asset`).
 - **Catalog:** `Resources/PowerupCatalog.asset` holds:
   - the power-ups;
   - the starting and maximum slots and the slot upgrades;
@@ -96,12 +106,13 @@ An `UpgradeDefinition` is a **pair unlock**, like an anomaly (`PairUnlockDefinit
   - Tools + Tools and Technology + Technology each add one slot, in any order, outside DEV, and DEV has three;
   - slot upgrades use the chamber image, the **Upgrade** heading, the **Additional Powerup Slot Added** text and the `upgrade` voice;
   - the pair-unlock rules (`PairUnlocks.Validate`);
-  - the red and green frames, each ammo power-up loading its sphere and awarded by its spheres (the Bomb by Volcano and Meteor, the Prismatic Shot by Rainbow and Crystal), and the alien breakaway awarding the Laser;
+  - the red and green frames, each ammo power-up loading its sphere and awarded by its spheres (the Bomb by Volcano and Meteor, the Prismatic Shot by Rainbow and Crystal, the Morph by Mud and Spirit), and the alien breakaway awarding the Laser;
   - every assigned power-up is in the catalog, and the top voiced sphere decides.
 - **`PowerupTools.Validate`** also checks the circles: Fire and Void start complete (2 storage), a natural discovery fills nothing, finding all of Sunlight's recipes adds a slot, a booster's red circle is filled, and DEV fills everything.
 - **`BombTools.Validate`** checks the Bomb sphere (a flat-badge Bomb-role sphere, range 1) and its explosion (nine 84 px frames, the explosion sound, the first frame's fireball a little smaller than a sphere).
 - **`PowerupTools.Validate`** also checks the ammo line: a pushed sphere takes chamber 0 and the rest move back, it loads next without drawing new ammo, a ring turn keeps the waiting sphere behind the last chamber, and with no chambers the displaced sphere still loads next.
 - **`PrismaticTools.Validate`** checks the Prismatic sphere (a wildcard flat badge turning clockwise, never ammo, giving nothing) and the match rules on small boards: Fire + Prismatic + Fire, a lone pair that stays, wild cards alone, two types at once, no other type let in, infested spheres, snowballs and Lasers never matching through it, and deflectors letting it attach.
+- **`MorphTools.Validate`** checks the Morph sphere (a Morph-role flat badge turning clockwise, never ammo, giving nothing, with the morph and sandfall sounds), its power-up and awards, deflectors letting it attach, and `MorphRules.Choose` on small boards: the sphere straight ahead wins and turning the heading picks another; Lasers, Prismatic Shots and snowballs are passed over for the next; infested and smogged spheres still give their type; power-ups or the core alone give nothing.
 - **`PowerupTools.Smoke -powerupSmoke`** uses real clicks throughout:
   - DEV begins with one of each power-up;
   - setup tiles show recipe circles (all filled in DEV);
@@ -115,6 +126,7 @@ An `UpgradeDefinition` is a **pair unlock**, like an anomaly (`PairUnlockDefinit
   - the Laser not fired stays stored;
   - a stored Bomb is chosen in setup (`Logs/Bomb-setup.png`) and loaded from its slot; a real shot lands it between a Laser and an infested Water below the core, and the blast destroys exactly the Bomb and the spheres touching it (alien knocked off) for no points or elements, while the Fire hanging from the infested Water falls away as a normal breakaway and everything else stays; the explosion sound plays, each frame is drawn at its set width (`Logs/Bomb-blast.png`), the animation ends and the turn goes on;
   - two stored Prismatic Shots both go into setup's slots (`Logs/Prismatic-setup.png`); in the level its gem turns clockwise; fired between a Fire pair it matches them and goes, only the two Fires scoring at a three-match's rate; fired between a lone Fire and a lone Water it stays as a wild card, giving nothing, never offered as ammo, still turning (`Logs/Prismatic-wildcard.png`); and a Fire shot beside it matches the lone Fire through it, taking it along;
+  - a stored Morph is chosen in setup (`Logs/Morph-setup.png`) and loaded from its slot, its badge turning clockwise (`Logs/Morph-loaded.png`); fired at a Fire beside another Fire it becomes Fire with the morph sound and the three Fires match, scoring and giving elements; fired at a lone Fire it stays as a Fire, drawn with Fire's icon (`Logs/Morph-changed.png`); fired among Prismatic Shots alone it crumbles away with sandfall, giving nothing; it is never offered as ammo;
   - outside DEV, a Tools-majority world discovers the slot upgrade once and adds a slot;
   - Results shows the upgrade headed **Upgrade** with the chamber image, **Additional Powerup Slot Added** and its voice (`Logs/Powerup-upgrade.png`), and a real click dismisses it.
   - Renders: `Logs/Powerup-empty.png`, `Logs/Powerup-setup.png`, `Logs/Powerup-loaded.png`.

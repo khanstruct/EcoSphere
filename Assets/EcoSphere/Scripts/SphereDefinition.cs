@@ -8,7 +8,7 @@ namespace EcoSphere
     public static class SphereIds
     {
         public const int Core = -1, Ice = 0, Sunlight = 1, Laser = 2, Stone = 3, Fire = 4, Void = 5, Water = 6, Plant = 7, Life = 8, Mud = 9, Air = 10, Crystal = 11, Civilization = 12, Magic = 13, Technology = 14, Spirit = 15, Forest = 16, Fish = 17, Sand = 18, Bird = 19, Metal = 20, Wind = 21, Lava = 22, Mountain = 23, Obsidian = 24, Volcano = 25, Lightning = 26, Tools = 27, Moon = 28, Reptile = 29, Mammal = 30, Human = 31, Gravity = 32, Magnet = 33, Beast = 34, Livestock = 35, Storm = 36, Rainbow = 37,
-            Glass = 38, Blizzard = 39, Algae = 40, Oil = 41, Brick = 42, Flower = 43, Ocean = 44, Swamp = 45, Farm = 46, Industry = 47, LeyLines = 48, Glacier = 49, Firefly = 50, Portal = 51, Robot = 52, Plankton = 53, Insect = 54, Time = 55, Steam = 56, Meteor = 57, Island = 58, Cactus = 59, Fossil = 60, Starlight = 61, Constellation = 62, Coal = 63, Mining = 64, Navigation = 65, UFO = 66, Bomb = 67, Prismatic = 68;
+            Glass = 38, Blizzard = 39, Algae = 40, Oil = 41, Brick = 42, Flower = 43, Ocean = 44, Swamp = 45, Farm = 46, Industry = 47, LeyLines = 48, Glacier = 49, Firefly = 50, Portal = 51, Robot = 52, Plankton = 53, Insect = 54, Time = 55, Steam = 56, Meteor = 57, Island = 58, Cactus = 59, Fossil = 60, Starlight = 61, Constellation = 62, Coal = 63, Mining = 64, Navigation = 65, UFO = 66, Bomb = 67, Prismatic = 68, Morph = 69;
     }
 
     // Append new IDs only: existing sphere assets and saves serialize these numeric values.
@@ -36,9 +36,10 @@ namespace EcoSphere
         public static bool IsRetired(ElementId element) => retired.Contains(element);
         public static bool IsActive(ElementId element) => Enum.IsDefined(typeof(ElementId), element) && !IsRetired(element);
     }
-    // Append roles only: sphere definitions serialize these values. Laser, Bomb and Wildcard are power-up spheres. A Wildcard (the
-    // Prismatic Shot) counts as every type in matches (MatchesAnyType) but has no type of its own: it is never ammo and gives nothing.
-    public enum SphereRole { Element, Laser, Core, Bomb, Wildcard }
+    // Append roles only: sphere definitions serialize these values. Laser, Bomb, Wildcard and Morph are power-up spheres. A Wildcard
+    // (the Prismatic Shot) counts as every type in matches (MatchesAnyType) but has no type of its own: it is never ammo and gives
+    // nothing. A Morph shot becomes the type of the sphere it attaches to (TakesTargetType), then plays on as that sphere.
+    public enum SphereRole { Element, Laser, Core, Bomb, Wildcard, Morph }
     // Append categories only: sphere definitions serialize these values. All is a UI filter, not a category.
     public enum SphereCategory { Basic = 0, Forces = 1, Weather = 2, Life = 3, Technology = 4, Beyond = 5 }
 
@@ -109,6 +110,9 @@ namespace EcoSphere
         [Tooltip("The explosion a Bomb-role sphere sets off the moment it attaches: its animation and sound.")] public BlastEffect blast;
         [Min(1), Tooltip("How far the blast reaches, in rings of cells around the bomb (1 = the six spheres touching it). The core is never destroyed.")]
         public int blastRange = 1;
+        [Header("Morph (role Morph)")]
+        [Tooltip("Played when a Morph shot becomes the type of the sphere it attached to.")] public AudioClip morphSound;
+        [Tooltip("Played when a Morph shot touches no sphere it can become (only the core or power-ups) and disappears.")] public AudioClip morphFailSound;
         [Header("Optional sphere halo")]
         public Color glowColor=Color.white;
         [Range(0,1)] public float glowStrength;
@@ -190,6 +194,8 @@ namespace EcoSphere
         // Whether removing this sphere in a match or breakaway scores points: element spheres only.
         public bool Scores => role == SphereRole.Element;
         public bool AmmoEligible => selectable && Matchable;
+        // A shot that becomes the sphere it attaches to (MorphRules picks which); deflectors let it attach, as it takes their type.
+        public bool TakesTargetType => role == SphereRole.Morph;
 
         public void Validate()
         {
@@ -216,6 +222,7 @@ namespace EcoSphere
             if (color.a <= 0) throw new InvalidOperationException(name + ": the streak/visualizer color must be visible");
             if (role == SphereRole.Bomb && (!blast || blastRange < 1)) throw new InvalidOperationException(name + ": a bomb needs a blast effect and a range of at least 1");
             if (blast) blast.Validate();
+            if (TakesTargetType && (!morphSound || !morphFailSound)) throw new InvalidOperationException(name + ": a morph needs its morph and fail sounds");
             if (string.IsNullOrWhiteSpace(description) || description.Length > MaximumDescriptionLength)
                 throw new InvalidOperationException(name + ": a description of 1 to " + MaximumDescriptionLength + " characters is required");
         }
@@ -224,8 +231,9 @@ namespace EcoSphere
         public float ContributionShare(ElementContribution entry) => TotalContributionUnits > 0 ? entry.amount / (float)TotalContributionUnits : 0;
         // Yield of one contribution line for `rate` earned points.
         public double ContributionYield(ElementContribution entry, double rate) => TotalContributionUnits > 0 ? rate * (entry.amount / (double)TotalContributionUnits) : 0;
-        // Core is structural and a wildcard only completes matches; Laser is collected when consumed but still never forms matches.
-        public bool Contributes => role != SphereRole.Core && role != SphereRole.Wildcard;
+        // Core is structural, a wildcard only completes matches and a morph gives only as the sphere it becomes; Laser is collected
+        // when consumed but still never forms matches.
+        public bool Contributes => role != SphereRole.Core && role != SphereRole.Wildcard && role != SphereRole.Morph;
 
         // Readable element yield, built from Contributions so the text can never disagree with scoring,
         // e.g. "Ice 50% · Water 25%". Largest share first; ties keep authored order. Core contributes nothing.
