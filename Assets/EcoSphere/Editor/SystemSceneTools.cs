@@ -160,11 +160,7 @@ namespace EcoSphere.Editor
                 EditorSceneManager.CloseScene(scene, true);
                 if (previous.IsValid()) SceneManager.SetActiveScene(previous);
             }
-            var scenes = EditorBuildSettings.scenes.ToList();
-            if (!scenes.Any(s => s.path == ScenePath)) scenes.Add(new EditorBuildSettingsScene(ScenePath, true));
-            var firstSystem = scenes.Find(s => s.path == ScenePath);
-            scenes.Remove(firstSystem); scenes.Insert(0,firstSystem);
-            EditorBuildSettings.scenes = scenes.ToArray();
+            BuildSceneOrder.Register(ScenePath);
             AssetDatabase.SaveAssets();
             Debug.Log("ECOSPHERE_SYSTEM_CREATED: 5 clickable planets; all sun sprites configured.");
         }

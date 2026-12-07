@@ -1,6 +1,6 @@
 # Galaxy map
 
-The game opens on the Galaxy scene (`Assets/EcoSphere/Scenes/Galaxy.unity`, first in the build). It shows the player's journey as a trail of suns. The current system's sun sits at a fixed "here" point, and the systems chosen before it trail behind.
+The title screen's Play button opens the Galaxy scene (`Assets/EcoSphere/Scenes/Galaxy.unity`, second in the build, after the title; see `Title.md`). It shows the player's journey as a trail of suns. The current system's sun sits at a fixed "here" point, and the systems chosen before it trail behind.
 
 ## Data (one place each)
 - **Trail:** `PlayerProfile.systems`, ordered by number. `SystemRecord.turn` (-1 left, 0 straight, +1 right) is the path taken from the previous sun. Saves from before the Galaxy have no turns, so they load as one straight trail.

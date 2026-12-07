@@ -13,8 +13,8 @@ using UnityEngine.UI;
 
 namespace EcoSphere.Editor
 {
-    // The Galaxy map: its settings asset, placeholder icons (gold, 256 px), sun info flavor text, the Galaxy scene (the first
-    // scene), the System screen's Galaxy corner button, and the data checks for branching systems.
+    // The Galaxy map: its settings asset, placeholder icons (gold, 256 px), sun info flavor text, the Galaxy scene (opened
+    // from the title), the System screen's Galaxy corner button, and the data checks for branching systems.
     public static class GalaxyTools
     {
         public const string ScenePath = "Assets/EcoSphere/Scenes/Galaxy.unity";
@@ -67,7 +67,7 @@ namespace EcoSphere.Editor
             AssetDatabase.SaveAssets();
             BuildScene();
             RemoveSystemNavigation();
-            Debug.Log("ECOSPHERE_GALAXY_CONFIGURED: settings, icons, sun flavor, Galaxy scene first in the build, System Galaxy button");
+            Debug.Log("ECOSPHERE_GALAXY_CONFIGURED: settings, icons, sun flavor, Galaxy scene after the title in the build, System Galaxy button");
         }
 
         static void BuildScene()
@@ -90,11 +90,7 @@ namespace EcoSphere.Editor
             canvas.AddComponent<GalaxyView>();
             new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
             EditorSceneManager.SaveScene(scene, ScenePath);
-            // The game opens on the Galaxy map.
-            var scenes = EditorBuildSettings.scenes.ToList();
-            scenes.RemoveAll(entry => entry.path == ScenePath);
-            scenes.Insert(0, new EditorBuildSettingsScene(ScenePath, true));
-            EditorBuildSettings.scenes = scenes.ToArray();
+            BuildSceneOrder.Register(ScenePath);   // after the title
         }
 
         // Systems are left and chosen on the Galaxy map now, so the System screen has no Previous / Next buttons.
@@ -108,7 +104,7 @@ namespace EcoSphere.Editor
             if (changed) { EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene); }
         }
 
-        // Run with -galaxySmoke (and -noDevMode): plays from the Galaxy scene, the game's first scene.
+        // Run with -galaxySmoke (and -noDevMode): plays from the Galaxy scene, which the title opens.
         public static void Smoke() { Configure(); EditorSceneManager.OpenScene(ScenePath); EditorApplication.isPlaying = true; }
 
         // Branching generation and saves, without play mode. Run with -quit.

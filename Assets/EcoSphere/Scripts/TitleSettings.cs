@@ -1,0 +1,93 @@
+using System;
+using System.Collections.Generic;
+using TMPro;
+using UnityEngine;
+
+namespace EcoSphere
+{
+    // One icon button along the bottom of the title screen. The id names what it opens; screens not built yet only report it.
+    [Serializable] public sealed class TitleMenuEntry
+    {
+        public string id, label;
+        public Sprite icon;
+        public const string ExitId = "exit", HomeWorldId = "home-world", SettingsId = "settings";
+    }
+
+    // Everything the title screen shows and how it is laid out (Resources/TitleSettings). The Title scene and its checks read it.
+    [CreateAssetMenu(menuName = "EcoSphere/Title Settings")]
+    public sealed class TitleSettings : ScriptableObject
+    {
+        [Header("Backdrop (the level's starfield and twinkling stars)")]
+        public Sprite starfield;
+        public Sprite twinkleStar;
+        [Header("Planet (a rotating globe across the bottom; only its upper half shows)")]
+        public Texture2D planetSurface;
+        [Range(.2f, 1.5f), Tooltip("Globe radius as a share of the view's width...")] public float planetWidthShare = .72f;
+        [Range(.1f, 1), Tooltip("...but never more than this share of the view's height (wide screens).")] public float planetHeightShare = .42f;
+        [Range(-1, 1), Tooltip("Where the globe's centre sits, in radii below (negative) or above the bottom edge.")] public float planetCenterOffset = 0;
+        [Tooltip("Degrees per second the globe turns.")] public float planetRotationSpeed = 3;
+        [Range(-45, 45), Tooltip("How far the globe's axis leans away from the viewer, in degrees, so its pole stays behind the horizon.")] public float planetTilt = 14;
+        [Range(0, 1)] public float planetSmoothness = .12f;
+        public Vector3 lightRotation = new Vector3(35, -30, 0);
+        [Min(0)] public float lightIntensity = 1.35f;
+        public Color ambientLight = new Color(.42f, .45f, .56f);
+        public Color atmosphereColor = new Color(.45f, .72f, 1, 1);
+        [Range(0, 1)] public float atmosphereStrength = .6f;
+        [Min(0)] public float atmosphereWidth = .05f;
+        [Header("Sun (rising from behind the planet)")]
+        [Tooltip("The sun type shown; empty uses the catalog's default sun.")] public string sunTypeId = "";
+        [Range(.05f, 1), Tooltip("Disc radius as a share of the globe's radius.")] public float sunRadiusShare = .3f;
+        [Tooltip("Disc centre from the globe's centre, in globe radii (x across, y up).")] public Vector2 sunOffset = new Vector2(.42f, .95f);
+        [Header("Logo")]
+        public Sprite logo;
+        [Tooltip("Layout units: the reference canvas is 900 x 1600 portrait, 1600 x 900 wide.")] public Vector2 logoSize = new Vector2(620, 310);
+        [Min(0), Tooltip("Gap between the safe area's top and the logo.")] public float logoTop = 60;
+        [Header("Play and sign in")]
+        public GameObject buttonPrefab;
+        public string playLabel = "Play";
+        [Tooltip("The Play button's centre from the screen centre (just below it).")] public Vector2 playOffset = new Vector2(0, -110);
+        [Tooltip("Where a profile picture will go once signing in is built.")] public Sprite profileFrame;
+        [Min(20)] public float profileSize = 150;
+        [Min(0), Tooltip("Gap between the profile circle and the Play button.")] public float profileGap = 36;
+        public string signInText = "Sign in", signInDetail = "to save your progress";
+        [Min(8)] public float signInSize = 34, signInDetailSize = 22;
+        public TMP_FontAsset font;
+        public Color textColor = new Color(.92f, .93f, .97f);
+        [Header("Bottom row (evenly spaced, left to right)")]
+        public List<TitleMenuEntry> bottomButtons = new List<TitleMenuEntry>();
+        [Min(40)] public float bottomButtonSize = 130;
+        [Min(0), Tooltip("Gap between the safe area's bottom and the buttons.")] public float bottomMargin = 50;
+
+        // The user authorized the title globe's surface map above the 256 px rule: it fills most of the screen.
+        // GameArtImportRules imports it at this size; every other title image stays within 256 px.
+        public const int PlanetSurfaceMaxSize = 1024;
+
+        static TitleSettings current;
+        public static TitleSettings Current
+        {
+            get
+            {
+                if (!current) current = Resources.Load<TitleSettings>("TitleSettings");
+                if (!current) throw new InvalidOperationException("Missing Resources/TitleSettings. Run EcoSphere/Build Title Scene.");
+                return current;
+            }
+        }
+
+        public void Validate()
+        {
+            void Expect(bool value, string message) { if (!value) throw new InvalidOperationException("Title settings: " + message); }
+            Expect(starfield && logo && planetSurface && buttonPrefab && profileFrame && font, "the starfield, logo, planet surface, button prefab, profile frame and font are set");
+            Expect(bottomButtons.Count > 0, "the bottom row has buttons");
+            var ids = new HashSet<string>();
+            foreach (var entry in bottomButtons)
+                Expect(entry != null && !string.IsNullOrWhiteSpace(entry.id) && ids.Add(entry.id) && !string.IsNullOrWhiteSpace(entry.label) && entry.icon,
+                    "bottom buttons need unique ids, labels and icons");
+            // Runtime art stays within 256 px (the starfield and the globe's surface keep their authorized exceptions).
+            Expect(Mathf.Max(planetSurface.width, planetSurface.height) <= PlanetSurfaceMaxSize, planetSurface.name + " exceeds " + PlanetSurfaceMaxSize + " px");
+            var art = new List<Texture>(); art.Add(logo.texture); art.Add(profileFrame.texture);
+            if (twinkleStar) art.Add(twinkleStar.texture);
+            foreach (var entry in bottomButtons) art.Add(entry.icon.texture);
+            foreach (var texture in art) Expect(Mathf.Max(texture.width, texture.height) <= 256, texture.name + " exceeds 256 px");
+        }
+    }
+}

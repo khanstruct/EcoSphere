@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 namespace EcoSphere
 {
-    public enum GamePhase { System, Galaxy, Setup, Playing, Completing, Rating, Results, Failed }
+    public enum GamePhase { System, Galaxy, Setup, Playing, Completing, Rating, Results, Failed, Title }
     public sealed class GameSession
     {
         public int SystemNumber=1,PlanetIndex;
@@ -39,7 +39,8 @@ namespace EcoSphere
     }
     public sealed class SceneNavigation
     {
-        public const string SystemScene="System",GalaxyScene="Galaxy";
+        public const string SystemScene="System",GalaxyScene="Galaxy",TitleScene="Title";
+        public void ShowTitle(){Load(TitleScene,GamePhase.Title);}
         public void ShowSystem(){GameServices.Session.ReturningToSystem=true;Load(SystemScene,GamePhase.System);}
         // Opens a system's System screen (from the Galaxy map).
         public void ShowSystem(int number){GameServices.Session.SystemNumber=number;ShowSystem();}
@@ -50,6 +51,17 @@ namespace EcoSphere
         public void ShowResults(){Load("Results",GamePhase.Results);}
         public void Play(string scene){Load(scene,GamePhase.Playing);}
         public void Retry(){GameServices.Session.PrepareRetry();Play(SceneManager.GetActiveScene().name);}
+        // Leaving the game (the title's Exit). Checks replace the handler so a click doesn't end their run.
+        public Action QuitHandler=QuitGame;
+        public void Quit()=>QuitHandler();
+        static void QuitGame()
+        {
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying=false;
+#else
+            Application.Quit();
+#endif
+        }
         void Load(string scene,GamePhase phase){GameServices.Pause.Reset();GameServices.Session.Phase=phase;SceneManager.LoadScene(scene);}
     }
     // One composition root. Services own state; scene controllers only present/use it.

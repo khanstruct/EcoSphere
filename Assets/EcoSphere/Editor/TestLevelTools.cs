@@ -70,9 +70,8 @@ namespace EcoSphere.Editor
             var levelEntry = scenes.Find(entry => entry.path == ScenePath);
             if (levelEntry == null) scenes.Add(new EditorBuildSettingsScene(ScenePath,true));
             else levelEntry.enabled = true;
-            var systemEntry = scenes.Find(entry => entry.path == SystemSceneTools.ScenePath);
-            if (systemEntry != null) { scenes.Remove(systemEntry); scenes.Insert(0,systemEntry); }
             EditorBuildSettings.scenes = scenes.ToArray();
+            BuildSceneOrder.Register(SystemSceneTools.ScenePath);
             AssetDatabase.SaveAssets();
             Debug.Log("ECOSPHERE_SCENE_CREATED " + ScenePath);
         }

@@ -1,0 +1,45 @@
+# Title screen
+
+The game opens on the Title scene (`Assets/EcoSphere/Scenes/Title.unity`). `BuildSceneOrder` is the one place that orders the start of the build: Title, then Galaxy, then System. The Title, Galaxy, System and test-level tools all register their scenes through it.
+
+## Layout
+
+`TitleView` builds the whole screen at runtime from `Resources/TitleSettings` (`TitleSettings`). The scene holds only the camera, the menu music, the canvas with `TitleView`, and the EventSystem.
+
+- **Backdrop.** The camera draws a world-space backdrop under the overlay canvas, built the same way as a level's:
+  - the shared `SpaceBackground`, with the starfield and twinkling stars;
+  - the catalog's default sun, or `sunTypeId`, drawn with the shared animated sun material and its own appearance;
+  - a slowly turning globe with the `solendri-surface` map.
+- **Globe.** Its centre sits on the bottom edge, so only its upper half shows. Its radius is `planetWidthShare` of the view's width, capped at `planetHeightShare` of its height on wide screens.
+  - The axis leans away from the viewer by `planetTilt`, which keeps the pole behind the horizon.
+  - It uses the smooth `GlobeMesh` rather than the built-in sphere, whose facets show on a globe this large.
+  - It has a soft atmosphere shell (`PlanetAtmosphere`).
+- **Sun.** It rises from behind the globe, at `sunOffset` (in globe radii) with a disc of `sunRadiusShare` radii.
+- **Logo.** At the top centre.
+- **Play.** The shared `CelestialButton` prefab, just below the centre (`playOffset`).
+- **Sign in.** The profile circle (`profile-frame-v1`) sits left of Play, with "Sign in" above it and "to save your progress" below it. A profile picture will go there once sign-in is built.
+- **Bottom row.** `bottomButtons`, spread evenly across the safe width: Exit (`power-button-v1`), Home World (`homeworld-button-v1`) and Settings (`settings-icon`). They use the shared icon-button colours from `SystemMenuSettings`.
+
+## Buttons
+
+- **Play** opens the Galaxy (`SceneNavigation.ShowGalaxy`). Loading saved progress will happen here once profiles do.
+- **Exit** calls `SceneNavigation.Quit`, which quits the player or stops play mode in the editor. Checks replace `QuitHandler`.
+- **Home World** and **Settings** have no screens yet. Like the System screen's corner buttons, they only report their id through `TitleView.Selected`.
+
+## Art
+
+- `power-button-v1.png` and `profile-frame-v1.png` are generated gold hammered-metal art, 256 px, made to match `settings-icon.png`.
+- All other title art stays within 256 px (`TitleSettings.Validate`). The starfield keeps its existing exception.
+- The globe's surface map is an authorized exception at 1024 px (`TitleSettings.PlanetSurfaceMaxSize`), because it fills most of the screen. `GameArtImportRules.Exceptions` imports it at that size. It repeats across and is clamped at the poles.
+
+## Checks
+
+`TitleTools.Smoke -noDevMode -titleSmoke` (`TitleSmoke`) checks the following:
+
+- The build opens on the title, then the Galaxy.
+- The logo, Play, sign-in circle and labels, and the evenly spaced bottom row are where they should be.
+- The globe's centre is on the bottom edge and it turns.
+- The animated sun is partly hidden behind it.
+- Real mouse clicks: Home World and Settings report their ids and stay on the title, Exit asks to quit, and Play opens the Galaxy.
+
+It captures `Logs/Title-portrait.png` and `Logs/Title-wide.png`.

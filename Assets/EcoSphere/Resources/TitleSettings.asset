@@ -1,0 +1,59 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2ac0cae7fa8b96b429b91c948333ad25, type: 3}
+  m_Name: TitleSettings
+  m_EditorClassIdentifier: Assembly-CSharp::EcoSphere.TitleSettings
+  starfield: {fileID: 21300000, guid: 47efd25fd762cf342bd410f8ffe7e60f, type: 3}
+  twinkleStar: {fileID: 21300000, guid: b5c498c88a6e0014886fdadcb565ffef, type: 3}
+  planetSurface: {fileID: 2800000, guid: 7b1898b609aab0f4ca8a642bd4c1e6f6, type: 3}
+  planetWidthShare: 0.72
+  planetHeightShare: 0.42
+  planetCenterOffset: 0
+  planetRotationSpeed: 3
+  planetTilt: 14
+  planetSmoothness: 0.12
+  lightRotation: {x: 35, y: -30, z: 0}
+  lightIntensity: 1.35
+  ambientLight: {r: 0.42, g: 0.45, b: 0.56, a: 1}
+  atmosphereColor: {r: 0.45, g: 0.72, b: 1, a: 1}
+  atmosphereStrength: 0.6
+  atmosphereWidth: 0.05
+  sunTypeId: 
+  sunRadiusShare: 0.3
+  sunOffset: {x: 0.42, y: 0.95}
+  logo: {fileID: 21300000, guid: a87c9629f1523c845b91b7bde778d49c, type: 3}
+  logoSize: {x: 620, y: 310}
+  logoTop: 60
+  buttonPrefab: {fileID: 222641970439823138, guid: 543a0177d55e1994da1a9fa38be28b55, type: 3}
+  playLabel: Play
+  playOffset: {x: 0, y: -110}
+  profileFrame: {fileID: 21300000, guid: b1022e6ec9165034883ffd5f16a5cd21, type: 3}
+  profileSize: 150
+  profileGap: 36
+  signInText: Sign in
+  signInDetail: to save your progress
+  signInSize: 34
+  signInDetailSize: 22
+  font: {fileID: 11400000, guid: 0bb58ff850d4db84383aaa564c57f5ba, type: 2}
+  textColor: {r: 0.92, g: 0.93, b: 0.97, a: 1}
+  bottomButtons:
+  - id: exit
+    label: Exit
+    icon: {fileID: 21300000, guid: bfd24b66b94570d48a8bc00ea739640c, type: 3}
+  - id: home-world
+    label: Home World
+    icon: {fileID: 21300000, guid: 8be1cd4c03117584ca16fee8b8bece1c, type: 3}
+  - id: settings
+    label: Settings
+    icon: {fileID: 21300000, guid: ed38a505a40d71a42bb29a9c9af47c86, type: 3}
+  bottomButtonSize: 130
+  bottomMargin: 50

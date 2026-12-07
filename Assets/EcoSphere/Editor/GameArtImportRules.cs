@@ -8,12 +8,20 @@ namespace EcoSphere.Editor
         // Planet textures the shader repeats in both directions (by material tiling) rather than wrapping once around the globe.
         static readonly string[] TiledBothAxes = { "/city-lights-" };
         static bool IsTiledBothAxes(string path) { foreach (var marker in TiledBothAxes) if (path.Contains(marker)) return true; return false; }
+        // Images the user authorized above 256 px, with their largest import size. (Full-screen starfields keep their own size.)
+        static readonly (string marker, int size)[] Exceptions = { ("/UI/solendri-surface", TitleSettings.PlanetSurfaceMaxSize) };
+        public static int MaxSize(string path)
+        {
+            foreach (var (marker, size) in Exceptions) if (path.Contains(marker)) return size;
+            return 256;
+        }
         void OnPreprocessTexture()
         {
             if (!assetPath.StartsWith("Assets/EcoSphere/Art/") && !assetPath.StartsWith("Assets/suns/")) return;
             if (assetPath.Contains("/Backgrounds/starfield-")) return;
             var importer = (TextureImporter)assetImporter;
-            importer.maxTextureSize = 256;
+            int limit = MaxSize(assetPath);
+            importer.maxTextureSize = limit;
             if (assetPath.StartsWith("Assets/EcoSphere/Art/Planets/") && assetPath.EndsWith(".png"))
             {
                 importer.textureType = TextureImporterType.Default;
@@ -28,8 +36,8 @@ namespace EcoSphere.Editor
             foreach (string platform in new[] { "Standalone", "Android", "iPhone", "WebGL" })
             {
                 var settings = importer.GetPlatformTextureSettings(platform);
-                if (!settings.overridden || settings.maxTextureSize <= 256) continue;
-                settings.maxTextureSize = 256;
+                if (!settings.overridden || settings.maxTextureSize <= limit) continue;
+                settings.maxTextureSize = limit;
                 importer.SetPlatformTextureSettings(settings);
             }
         }
