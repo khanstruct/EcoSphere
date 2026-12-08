@@ -296,6 +296,21 @@ namespace EcoSphere
             CapturePrep(prep,"Powerup-setup.png");
             yield return Click(prep,prep.ViewToggle.transform,"View Spheres");
             Expect(prep.CollectionView==SetupCollectionView.Spheres && prep.CollectionHeading.text=="Discovered Spheres" && prep.SelectedCategory==null,"View Spheres switches back to All spheres");
+            // Switching views rebuilds previews while others (the first tiles, the chosen power-ups) live on. However many are made,
+            // no two live previews may share a stage (a shared stage drew a power-up's badge over the Air tile).
+            void ExpectOwnStages(string view)
+            {
+                var stages=new HashSet<Vector3>();int live=0;
+                foreach(var preview in FindObjectsByType<SpherePreview>(FindObjectsSortMode.None))
+                    if(preview.StagePosition is Vector3 position){live++;Expect(stages.Add(position),"in "+view+", each live sphere preview renders its own stage ("+preview.name+" shares one after "+SpherePreview.Created+" made)");}
+                Expect(live>0,"the "+view+" view has previews");
+            }
+            while(SpherePreview.Created<=350)
+            {
+                yield return Click(prep,prep.ViewToggle.transform,"View Powerups");yield return null;ExpectOwnStages("Powerups");
+                yield return Click(prep,prep.ViewToggle.transform,"View Spheres");yield return null;ExpectOwnStages("Spheres");
+            }
+            CapturePrep(prep,"Powerup-spheres-again.png");
         }
         static IEnumerator Begin(LevelPrepView prep)
         {

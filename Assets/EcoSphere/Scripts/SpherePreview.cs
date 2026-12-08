@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 namespace EcoSphere
@@ -18,7 +19,15 @@ namespace EcoSphere
         public Color atmosphereColor;
         public PlanetStats planetStats;
         [Tooltip("Seeds world features such as rainbows (the world's seed), matching its gameplay planet.")] public int featureSeed;
-        static int serial;
+        // Each live preview renders its own offscreen stage, StageSpacing apart in a row. A slot is free again only once its preview
+        // is destroyed, so two live previews never share a stage (a shared one shows both spheres' icons in each preview).
+        public const float StageSpacing = 10;
+        static readonly HashSet<int> occupiedStages = new HashSet<int>();
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void ResetStages() { occupiedStages.Clear(); Created = 0; }
+        int stageSlot = -1;
+        // For the checks: previews made this session and where this one's stage sits.
+        internal static int Created { get; private set; }
+        internal Vector3? StagePosition => stage ? stage.transform.position : (Vector3?)null;
         GameObject stage;
         Transform globe, badge;
         SphereShape shape;
@@ -47,7 +56,9 @@ namespace EcoSphere
             if (definition) { surface = definition.surface; icon = definition.icon; }
             int layer = 30;
             stage = new GameObject("Sphere preview stage");
-            stage.transform.position = new Vector3((serial++ % 100) * 10, -1000, 0);
+            stageSlot = 0; while (!occupiedStages.Add(stageSlot)) stageSlot++;
+            Created++;
+            stage.transform.position = new Vector3(stageSlot * StageSpacing, -1000, 0);
             shape = definition ? definition.shape : SphereShape.Sphere;
             var sphere = SphereShapes.CreateBody(shape, "Preview body");
             BodyRenderer = sphere.GetComponent<Renderer>();
@@ -113,6 +124,7 @@ namespace EcoSphere
         void OnDestroy()
         {
             if (stage) Destroy(stage);
+            if (stageSlot >= 0) occupiedStages.Remove(stageSlot);
             if (target) { target.Release(); Destroy(target); }
             if (material) Destroy(material);
         }
