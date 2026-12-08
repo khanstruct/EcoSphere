@@ -263,8 +263,11 @@ namespace EcoSphere
             if (type >= 0 && definition.flatBadge) appearance.surface.GetComponent<Renderer>().enabled = false;
             if (IsLaser(type)) MakeLaserDisplay(root, definition);
             else if (type >= 0)
+            {
                 appearance.icon = SpritePart("Camera-facing type icon", definition.icon,
                     root.transform, new Vector3(0, 0, -.47f * VisualScale), definition.IconWidth(Radius * 2, .5f * VisualScale), 4).transform;
+                if (definition.HasCountdown) MakeCountdown(root, definition);   // e.g. the Time Bomb's digits on its face
+            }
             return root;
         }
 
@@ -519,12 +522,11 @@ namespace EcoSphere
             if (IsMorph(loadedType) && !ResolveMorph(chosen)) return;   // a morph becomes what it touches, then plays on as that sphere
             var mines = LandminesTouching(chosen);
             if (mines.Count > 0) { ready = false; StartCoroutine(ResolveLandmines(mines)); return; }   // the shot sets off the landmines it touches
+            if (visuals[chosen].TryGetComponent<TurnCountdown>(out var countdown)) countdown.placedTurn = shots;   // this turn doesn't count
             if (IsLaser(loadedType))
             {
                 visuals[chosen].transform.localRotation = Quaternion.identity;
-                var laser = visuals[chosen].GetComponent<LaserSphere>();
-                laser.placedTurn = shots;
-                laser.FaceRandomly();
+                visuals[chosen].GetComponent<LaserSphere>().FaceRandomly();
             }
             foreach (var offset in BoardRules.Directions) RotateLaserContact(chosen + offset);
             var cleansedInfestation=ClearAdjacentInfestations(chosen);
@@ -676,7 +678,7 @@ namespace EcoSphere
             yield return BloomTurn();   // Bloom: petals push the cluster outward and new spheres grow at the core
             while (armBusy) yield return null;
             if (CheckGameOver()) yield break;
-            yield return ResolveLasers();
+            yield return ResolveCountdowns();   // Lasers fire, Time Bombs explode
             if (starfall && board.Cells.Count == 0 && !BoardCleared) yield return BringDownWaitingRows();   // the laser cleared the screen
             if (BoardCleared)
             {

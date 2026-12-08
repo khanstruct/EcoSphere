@@ -1,14 +1,11 @@
-using TMPro;
 using UnityEngine;
 
 namespace EcoSphere
 {
+    // The Laser's aim (its countdown is the sphere's TurnCountdown).
     public sealed class LaserSphere : MonoBehaviour
     {
         public Transform mechanism;
-        public TextMeshPro countdown;
-        public int turns = 3;
-        public int placedTurn;
         public int directionIndex;
         public Vector2 LocalDirection => Quaternion.Euler(0, 0, -60 * directionIndex) * Vector2.right;
 
@@ -26,11 +23,5 @@ namespace EcoSphere
         public void FaceRandomly() => Face(Random.Range(0, Directions));
 
         public void RotateClockwise() => Face(directionIndex + 1);
-
-        void LateUpdate()
-        {
-            countdown.text = turns.ToString();
-            countdown.transform.rotation = Quaternion.identity;
-        }
     }
 }

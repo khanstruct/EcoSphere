@@ -33,11 +33,11 @@ namespace EcoSphere
             var cell = new Vector2Int(1, 0);
             var powerup = MakeSphere("Test laser", LaserType, cluster, BoardRules.Position(cell));
             visuals.Add(cell, powerup); board.Cells.Add(cell, LaserType);
-            var laser = powerup.GetComponent<LaserSphere>();
-            shots = 1; laser.placedTurn = 1;
-            yield return ResolveLasers();
-            int start = Definition(LaserType).laserTurns;
-            Expect(laser.turns == start, "Placement turn must not decrement timer");
+            var laser = powerup.GetComponent<LaserSphere>(); var countdown = powerup.GetComponent<TurnCountdown>();
+            shots = 1; countdown.placedTurn = 1;
+            yield return ResolveCountdowns();
+            int start = Definition(LaserType).countdownTurns;
+            Expect(countdown.turns == start, "Placement turn must not decrement timer");
             laser.RotateClockwise();
             Expect(laser.directionIndex == 1 && laser.LocalDirection.y < 0, "Hit rotates clockwise 60 degrees");
             for (int i = 0; i < 5; i++) laser.RotateClockwise();
@@ -72,15 +72,15 @@ namespace EcoSphere
                 visuals.Add(target, MakeSphere("Beam target", 0, cluster, BoardRules.Position(target)));
             }
             Expect(board.MatchFrom(cell).Count == 0, "Laser must not match");
-            shots++; yield return ResolveLasers(); Expect(laser.turns == start - 1, "First subsequent turn");
-            shots++; yield return ResolveLasers(); Expect(laser.turns == start - 2, "Second subsequent turn");
+            shots++; yield return ResolveCountdowns(); Expect(countdown.turns == start - 1, "First subsequent turn");
+            shots++; yield return ResolveCountdowns(); Expect(countdown.turns == start - 2, "Second subsequent turn");
             var expected=(double[])totals.Clone();int expectedScore=score;
             foreach(var target in board.Cells)
             {
                 Definition(target.Value).AddContributions(expected,ElementScoring.Breakaway);
                 if(!IsLaser(target.Value))expectedScore+=ElementScoring.Breakaway;
             }
-            shots++; yield return ResolveLasers();
+            shots++; yield return ResolveCountdowns();
             Expect(board.Cells.Count == 0 && score==expectedScore,"Beam consumes laser, pierces all targets and scores");
             for(int i=0;i<totals.Length;i++)Expect(totals[i]==expected[i],"Beam uses the target definitions' weighted elemental yields");
             Debug.Log("ECOSPHERE_LASER_SMOKE_PASSED: first shot, placement grace, random facing, six aiming steps, core/wall stop, countdown, piercing, consumption, scoring.");
@@ -104,39 +104,46 @@ namespace EcoSphere
         void MakeLaserDisplay(GameObject root, SphereDefinition definition)
         {
             var laser = root.AddComponent<LaserSphere>();
-            laser.turns = definition.laserTurns;
             laser.mechanism = SpritePart("Laser socket and channel", definition.icon, root.transform,
                 new Vector3(0, 0, -Radius - .02f), definition.IconWidth(Radius * 2, Radius * 2), 5).transform;
             laser.mechanism.localRotation = Quaternion.Euler(0, 0, -90);
+            MakeCountdown(root, definition);
+        }
+
+        // The turns left, drawn upright over the sphere's face in its countdown size and color (any HasCountdown sphere).
+        void MakeCountdown(GameObject root, SphereDefinition definition)
+        {
+            var countdown = root.AddComponent<TurnCountdown>();
+            countdown.turns = definition.countdownTurns;
             var digits = new GameObject("Countdown");
             digits.transform.SetParent(root.transform, false);
             digits.transform.localPosition = new Vector3(0, 0, -Radius - .04f);
-            laser.countdown = digits.AddComponent<TextMeshPro>();
-            laser.countdown.font = uiFont;
-            laser.countdown.fontSize = definition.countdownSize;
-            laser.countdown.fontStyle = FontStyles.Bold;
-            laser.countdown.alignment = TextAlignmentOptions.Center;
-            laser.countdown.textWrappingMode = TextWrappingModes.NoWrap;
-            laser.countdown.rectTransform.sizeDelta = Vector2.one * Radius * 2;
-            laser.countdown.color = definition.countdownColor;
-            laser.countdown.text = laser.turns.ToString();
+            countdown.digits = digits.AddComponent<TextMeshPro>();
+            countdown.digits.font = uiFont;
+            countdown.digits.fontSize = definition.countdownSize;
+            countdown.digits.fontStyle = FontStyles.Bold;
+            countdown.digits.alignment = TextAlignmentOptions.Center;
+            countdown.digits.textWrappingMode = TextWrappingModes.NoWrap;
+            countdown.digits.rectTransform.sizeDelta = Vector2.one * Radius * 2;
+            countdown.digits.color = definition.countdownColor;
+            countdown.digits.text = countdown.turns.ToString();
             digits.GetComponent<MeshRenderer>().sortingOrder = 6;
         }
 
-        IEnumerator ResolveLasers()
+        // Once per turn every counting-down sphere ticks (not on the turn it attached); those run out act in turn: a Laser fires
+        // its beam, a Time Bomb explodes.
+        IEnumerator ResolveCountdowns()
         {
             var due = new List<Vector2Int>();
             foreach (var entry in visuals)
-                if (entry.Value.TryGetComponent<LaserSphere>(out var laser) && laser.placedTurn != shots)
-                {
-                    laser.turns--;
-                    if (laser.turns <= 0) due.Add(entry.Key);
-                }
+                if (entry.Value.TryGetComponent<TurnCountdown>(out var countdown) && countdown.Tick(shots)) due.Add(entry.Key);
             foreach (var cell in due)
             {
-                // Another laser or its breakaway may already have removed this powerup.
+                // Another laser, blast or breakaway may already have removed this powerup.
                 if (!visuals.TryGetValue(cell, out var visual)) continue;
+                if (IsTimeBomb(cell)) { yield return ExplodeTimeBomb(cell); continue; }
                 var laser = visual.GetComponent<LaserSphere>();
+                if (!laser) continue;
                 Vector2 origin = visual.transform.position;
                 Vector2 direction = cluster.TransformDirection(laser.LocalDirection).normalized;
                 float distance = LaserDistance(origin, direction);

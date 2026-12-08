@@ -8,7 +8,7 @@ namespace EcoSphere
     public static class SphereIds
     {
         public const int Core = -1, Ice = 0, Sunlight = 1, Laser = 2, Stone = 3, Fire = 4, Void = 5, Water = 6, Plant = 7, Life = 8, Mud = 9, Air = 10, Crystal = 11, Civilization = 12, Magic = 13, Technology = 14, Spirit = 15, Forest = 16, Fish = 17, Sand = 18, Bird = 19, Metal = 20, Wind = 21, Lava = 22, Mountain = 23, Obsidian = 24, Volcano = 25, Lightning = 26, Tools = 27, Moon = 28, Reptile = 29, Mammal = 30, Human = 31, Gravity = 32, Magnet = 33, Beast = 34, Livestock = 35, Storm = 36, Rainbow = 37,
-            Glass = 38, Blizzard = 39, Algae = 40, Oil = 41, Brick = 42, Flower = 43, Ocean = 44, Swamp = 45, Farm = 46, Industry = 47, LeyLines = 48, Glacier = 49, Firefly = 50, Portal = 51, Robot = 52, Plankton = 53, Insect = 54, Time = 55, Steam = 56, Meteor = 57, Island = 58, Cactus = 59, Fossil = 60, Starlight = 61, Constellation = 62, Coal = 63, Mining = 64, Navigation = 65, UFO = 66, Bomb = 67, Prismatic = 68, Morph = 69, Landmine = 70;
+            Glass = 38, Blizzard = 39, Algae = 40, Oil = 41, Brick = 42, Flower = 43, Ocean = 44, Swamp = 45, Farm = 46, Industry = 47, LeyLines = 48, Glacier = 49, Firefly = 50, Portal = 51, Robot = 52, Plankton = 53, Insect = 54, Time = 55, Steam = 56, Meteor = 57, Island = 58, Cactus = 59, Fossil = 60, Starlight = 61, Constellation = 62, Coal = 63, Mining = 64, Navigation = 65, UFO = 66, Bomb = 67, Prismatic = 68, Morph = 69, Landmine = 70, TimeBomb = 71;
     }
 
     // Append new IDs only: existing sphere assets and saves serialize these numeric values.
@@ -42,7 +42,8 @@ namespace EcoSphere
     public enum SphereRole { Element, Laser, Core, Bomb, Wildcard, Morph }
     // What sets a Bomb-role sphere off (append only: definitions serialize these values). OnAttach: the moment it attaches (the
     // Bomb). WhenTouched: it waits on the board until a later shot lands touching it or an alien lands on it (the Landmine).
-    public enum BlastTrigger { OnAttach, WhenTouched }
+    // AfterTurns: it counts down its countdownTurns after attaching, then explodes (the Time Bomb).
+    public enum BlastTrigger { OnAttach, WhenTouched, AfterTurns }
     // Append categories only: sphere definitions serialize these values. All is a UI filter, not a category.
     public enum SphereCategory { Basic = 0, Forces = 1, Weather = 2, Life = 3, Technology = 4, Beyond = 5 }
 
@@ -105,8 +106,10 @@ namespace EcoSphere
         public float badgeSpin;
         // The icon's turn after `seconds`, as a rotation about the view axis (clockwise for a positive spin).
         public Quaternion BadgeRotation(float seconds) => Quaternion.Euler(0, 0, -badgeSpin * seconds);
-        [Header("Laser (role Laser)")]
-        [Min(1), Tooltip("Turns an attached laser counts down before it fires.")] public int laserTurns = 3;
+        [Header("Turn countdown (Laser; Time Bomb)")]
+        [Min(1), UnityEngine.Serialization.FormerlySerializedAs("laserTurns"),
+         Tooltip("Turns an attached sphere counts down before it acts (a Laser fires, a Time Bomb explodes); the turn it attaches on doesn't count.")]
+        public int countdownTurns = 3;
         [Min(.1f), Tooltip("Size of the countdown digits.")] public float countdownSize = 1.6f;
         public Color countdownColor = new Color(1, .65f, .75f);
         [Header("Bomb (role Bomb)")]
@@ -205,6 +208,8 @@ namespace EcoSphere
         public bool AmmoEligible => selectable && Matchable;
         // A shot that becomes the sphere it attaches to (MorphRules picks which); deflectors let it attach, as it takes their type.
         public bool TakesTargetType => role == SphereRole.Morph;
+        // Counts down its countdownTurns once attached (TurnCountdown), showing the digits on its face.
+        public bool HasCountdown => role == SphereRole.Laser || (role == SphereRole.Bomb && blastTrigger == BlastTrigger.AfterTurns);
 
         public void Validate()
         {

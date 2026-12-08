@@ -262,6 +262,13 @@ namespace EcoSphere.Editor
                 contributions = new[] { C(ElementId.Fire,1) },
                 extra = d => { d.flatBadge = true; d.badgeScale = 256f / 228; d.blast = BombTools.Explosion(); d.blastTrigger = BlastTrigger.WhenTouched;   // the art's disc spans 228 of its 256 px
                     d.fuseSound = Clip("landmine.mp3"); d.fuseFlash = BombTools.FuseFlash(); d.fuseFlashes = 4; d.resistsSmash = true; } },   // a Brick shot sets it off rather than smashing it
+            // A power-up sphere that counts down three turns on the board (role Bomb, trigger AfterTurns), then explodes like the Bomb but
+            // two rings wide: a late-game power-up that makes up for the wait with reach.
+            new SphereSeed { id = SphereIds.TimeBomb, label = "TimeBomb", displayName = "Time Bomb", element = SphereDefinition.NoNamesake, color = new Color32(255,140,30,255), role = SphereRole.Bomb, category = SphereCategory.Technology,
+                description = "A powerup that counts down three turns after it attaches, then explodes, destroying every sphere within two rings except the core.",
+                contributions = new[] { C(ElementId.Fire,1) },
+                extra = d => { d.flatBadge = true; d.badgeScale = 256f / 251; d.blast = BombTools.Explosion(); d.blastTrigger = BlastTrigger.AfterTurns; d.blastRange = 2;   // the art's disc spans 251 of its 256 px
+                    d.countdownTurns = 3; d.countdownSize = 3.4f; d.countdownColor = new Color32(255,140,30,255); } },   // orange digits on its dark face
             // A power-up sphere that every sphere treats as its own type (role Wildcard). It only completes matches; it gives nothing itself.
             new SphereSeed { id = SphereIds.Prismatic, label = "Prismatic", displayName = "Prismatic Shot", element = SphereDefinition.NoNamesake, color = new Color32(200,140,255,255),
                 role = SphereRole.Wildcard, category = SphereCategory.Technology,

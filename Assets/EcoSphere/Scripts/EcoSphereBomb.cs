@@ -15,6 +15,19 @@ namespace EcoSphere
         bool IsBomb(int type) => type >= 0 && Definition(type).role == SphereRole.Bomb && Definition(type).blastTrigger == BlastTrigger.OnAttach;
         bool IsLandmine(Vector2Int cell) => board.Cells.TryGetValue(cell, out int type) && type >= 0 &&
             Definition(type).role == SphereRole.Bomb && Definition(type).blastTrigger == BlastTrigger.WhenTouched;
+        bool IsTimeBomb(Vector2Int cell) => board.Cells.TryGetValue(cell, out int type) && type >= 0 &&
+            Definition(type).role == SphereRole.Bomb && Definition(type).blastTrigger == BlastTrigger.AfterTurns;
+
+        // A Time Bomb whose countdown ran out (ResolveCountdowns): it explodes by the Bomb's rules, at its own range, and the
+        // explosion plays out before the next counting-down sphere acts.
+        IEnumerator ExplodeTimeBomb(Vector2Int cell)
+        {
+            status.text = "TIME BOMB";
+            var effect = Definition(board.Cells[cell]).blast;
+            Detonate(cell, asShot: false);
+            yield return new WaitForSeconds(effect.Duration * .5f);
+        }
+
         // For the checks: landmines set off so far and the fuse flashes shown.
         internal int LandminesTriggered { get; private set; }
         internal int FuseFlashesShown { get; private set; }
@@ -109,7 +122,9 @@ namespace EcoSphere
         }
 
         // The bomb at `cell` explodes by the Bomb's rules: everything in range but the core is lost, what that cuts off falls away.
-        void Detonate(Vector2Int cell)
+        // A blast standing in for a shot's resolution (Bomb, Landmine) lets the smog spread as a missed shot would; a Time Bomb going
+        // off at the turn's end doesn't, the shot having already had its turn.
+        void Detonate(Vector2Int cell, bool asShot = true)
         {
             var definition = Definition(board.Cells[cell]);
             Vector3 center = visuals[cell].transform.localPosition;
@@ -122,25 +137,26 @@ namespace EcoSphere
                 LastBlasted.Add(target);
                 if (IsSnowball(target)) ShatterSnowball(target); else LoseSphere(target, null);
             }
-            StartCoroutine(PlayBlast(definition.blast, center));
+            StartCoroutine(PlayBlast(definition.blast, center, definition.blastRange));
             resolutionSpherePoints.Clear();
             lastMatch = 0;
             var released = FallingAfterBreak(); lastRelease = released.Count;
             RecordResolution(0, lastRelease, shotRicochets);
             BreakAway(released, resolutionSpherePoints);
-            SpreadSmog(false, clearedSmog);   // a blast that clears smog keeps it from spreading, as a cleared cloud does
+            if (asShot) SpreadSmog(false, clearedSmog);   // a blast that clears smog keeps it from spreading, as a cleared cloud does
             if (levelAudio) { levelAudio.Resolve(0, lastRelease); shotHasElementCallout = levelAudio.AnnounceResolution(resolutionSpherePoints); }
             AwardPowerups(resolutionSpherePoints);
             RefreshFreedGlows();
             complete = BoardCleared;
         }
 
-        // Plays the explosion once on the board, in front of the spheres; the sound may run on after the last frame.
-        IEnumerator PlayBlast(BlastEffect effect, Vector3 localCenter)
+        // Plays the explosion once on the board, in front of the spheres; the sound may run on after the last frame. It is drawn at
+        // its set size for each ring of reach (a range-2 blast twice as wide).
+        IEnumerator PlayBlast(BlastEffect effect, Vector3 localCenter, int range)
         {
             if (levelAudio) levelAudio.PlayEffect(effect.sound);
             var frames = effect.Frames;
-            var blast = SpritePart("Bomb blast", frames[0], cluster, new Vector3(localCenter.x, localCenter.y, -Radius * 2), effect.diameters * Radius * 2, 20);
+            var blast = SpritePart("Bomb blast", frames[0], cluster, new Vector3(localCenter.x, localCenter.y, -Radius * 2), effect.diameters * Radius * 2 * range, 20);
             blast.gameObject.layer = cluster.gameObject.layer;
             LastBlastEffect = blast;
             foreach (var frame in frames)

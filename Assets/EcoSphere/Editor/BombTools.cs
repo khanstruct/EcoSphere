@@ -83,7 +83,22 @@ namespace EcoSphere.Editor
             var powerup = PowerupCatalog.Current.Get("landmine");
             Expect(powerup && powerup.category == PowerupCategory.Ammo && powerup.ammo == mine, "the Landmine is an Ammo power-up loading the Landmine sphere");
             Expect(SphereCatalog.Current.Get(SphereIds.Swamp).powerup == powerup && SphereCatalog.Current.Get(SphereIds.Reptile).powerup == powerup, "Swamp and Reptile award the Landmine");
-            Debug.Log("ECOSPHERE_BOMB_DATA_PASSED: the Bomb and Landmine spheres and their explosion");
+            var timeBomb = SphereCatalog.Current.Get(SphereIds.TimeBomb);
+            Expect(timeBomb.role == SphereRole.Bomb && timeBomb.blastTrigger == BlastTrigger.AfterTurns && timeBomb.HasCountdown && !timeBomb.Matchable && !timeBomb.selectable &&
+                timeBomb.flatBadge && timeBomb.icon && timeBomb.icon.name == "timebomb-ammo-v1" && timeBomb.badgeSpin == 0, "the Time Bomb is an upright flat-badge bomb that counts down");
+            Expect(timeBomb.countdownTurns == 3 && timeBomb.blast == effect && timeBomb.blastRange == 2 && !timeBomb.fuseSound, "it explodes like the Bomb three turns after attaching, two rings wide");
+            Color orange = timeBomb.countdownColor;
+            Expect(orange.r > .9f && orange.g > .4f && orange.g < .7f && orange.b < .3f, "its countdown is orange");
+            Expect(!bomb.HasCountdown && !mine.HasCountdown && SphereCatalog.Current.Get(SphereIds.Laser).HasCountdown, "only the Laser and the Time Bomb count down");
+            var timed = PowerupCatalog.Current.Get("time-bomb");
+            Expect(timed && timed.category == PowerupCategory.Ammo && timed.ammo == timeBomb, "the Time Bomb is an Ammo power-up loading the Time Bomb sphere");
+            Expect(SphereCatalog.Current.Get(SphereIds.Oil).powerup == timed && SphereCatalog.Current.Get(SphereIds.Coal).powerup == timed, "Oil and Coal award the Time Bomb");
+            var countdown = new GameObject("Countdown check").AddComponent<TurnCountdown>();
+            countdown.turns = 3; countdown.placedTurn = 5;
+            Expect(!countdown.Tick(5) && countdown.turns == 3, "the turn it attaches on doesn't count");
+            Expect(!countdown.Tick(6) && !countdown.Tick(7) && countdown.Tick(8) && countdown.turns == 0, "it runs out on the third turn after");
+            UnityEngine.Object.DestroyImmediate(countdown.gameObject);
+            Debug.Log("ECOSPHERE_BOMB_DATA_PASSED: the Bomb, Landmine and Time Bomb spheres and their explosion");
         }
     }
 }

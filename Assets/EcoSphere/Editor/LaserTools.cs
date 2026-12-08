@@ -30,7 +30,7 @@ namespace EcoSphere.Editor
         public static void Validate()
         {
             var laser = SphereCatalog.Current.Get(SphereIds.Laser);
-            if (laser.role != SphereRole.Laser || !laser.flatBadge || AssetDatabase.GetAssetPath(laser.icon) != Badge || laser.laserTurns < 1)
+            if (laser.role != SphereRole.Laser || !laser.flatBadge || AssetDatabase.GetAssetPath(laser.icon) != Badge || laser.countdownTurns < 1 || !laser.HasCountdown)
                 throw new Exception("Laser: drawn as the v3 flat badge, with the Laser role and a countdown");
         }
 

@@ -163,6 +163,60 @@ namespace EcoSphere
             foreach(int type in ElementTypes())Expect(type!=L,"the Landmine is never chosen as ammo");
         }
 
+        // Real clicks and shots: setup put a Time Bomb in the first slot. Fired below the core it shows an orange 3 on its face and
+        // counts down one per later shot (not the one it attached on); after the third it explodes by the Bomb's rules, two rings wide.
+        internal IEnumerator CheckTimeBomb()
+        {
+            void Expect(bool value,string message){if(!value)throw new Exception("Time Bomb: "+message);}
+            const int T=SphereIds.TimeBomb,A=SphereIds.Water;
+            chaos=null;smog=null;iceAge=null;bloom=null;
+            var bomb=Definition(T);var effect=bomb.blast;
+            Expect(slotPowerups[0]=="time-bomb","setup's Time Bomb is in the first slot");
+            while(!ready || projectile || armBusy)yield return null;
+            SetTestBoard("Time Bomb test",(1,0,A,false),(0,1,A,false),(-1,1,A,false),(-1,0,A,false),(0,-1,A,false),(1,-1,A,false),
+                (2,0,A,false),(0,2,A,false),(-2,2,A,false),(-2,0,A,false),(2,-2,A,false),(-1,-1,A,false));
+            yield return ClickWorld(powerupFrames[0].transform.position);
+            Expect(loadedType==T && slotPowerups[0]==null,"clicking the slot loads the Time Bomb");
+            Expect(loaded.GetComponent<TurnCountdown>() && loaded.GetComponent<TurnCountdown>().digits.text=="3","the loaded Time Bomb shows its 3");
+            yield return RealShotAt(T,()=>cluster.TransformPoint(BoardRules.Position(new Vector2Int(0,-2))));
+            while(!ready && !failed)yield return null;
+            Vector2Int? placed=null;foreach(var cell in board.Cells)if(cell.Value==T)placed=cell.Key;
+            Expect(placed.HasValue,"it attaches and waits");
+            var countdown=visuals[placed.Value].GetComponent<TurnCountdown>();
+            yield return null;
+            Expect(countdown && countdown.turns==3 && countdown.digits.text=="3" && countdown.digits.color==bomb.countdownColor && countdown.digits.enabled,
+                "its face shows an orange 3 (the turn it attached on doesn't count)");
+            Expect(Quaternion.Angle(countdown.digits.transform.rotation,Quaternion.identity)<.01f,"the digits stay upright");
+            CaptureGameplay("TimeBomb-placed.png");
+            // Three more shots, of types that never match here; each ticks the countdown at the turn's end.
+            int[] shotsAfter={SphereIds.Ice,SphereIds.Void,SphereIds.Fire};
+            var played=new List<AudioClip>();levelAudio.EffectPlayed+=played.Add;
+            for(int i=0;i<3;i++)
+            {
+                played.Clear();
+                yield return RealShotAt(shotsAfter[i],()=>coreSphere.transform.position);
+                if(i<2)
+                {
+                    while(!ready && !failed)yield return null;
+                    Expect(board.Cells.TryGetValue(placed.Value,out int still) && still==T && countdown.turns==2-i && countdown.digits.text==(2-i).ToString(),
+                        "after shot "+(i+1)+" it shows "+(2-i));
+                }
+            }
+            while(LastBlastCell!=placed && !failed)yield return null;
+            Expect(played.Contains(effect.sound),"the explosion sound plays");
+            int Distance(Vector2Int a,Vector2Int b){var d=a-b;return (Mathf.Abs(d.x)+Mathf.Abs(d.y)+Mathf.Abs(d.x+d.y))/2;}
+            foreach(var cell in LastBlasted)Expect(Distance(cell,placed.Value)<=2 && cell!=Vector2Int.zero,"it destroys only within two rings ("+cell+")");
+            bool reachedSecondRing=false;foreach(var cell in LastBlasted)reachedSecondRing|=Distance(cell,placed.Value)==2;
+            Expect(LastBlasted.Contains(placed.Value) && reachedSecondRing,"it destroys itself and reaches the second ring ("+string.Join(" ",LastBlasted)+")");
+            foreach(var cell in board.Cells.Keys)Expect(Distance(cell,placed.Value)>2,"nothing within two rings survives ("+cell+")");
+            Expect(LastBlastEffect && Mathf.Abs(LastBlastEffect.bounds.size.x/(Radius*2*cluster.lossyScale.x)-effect.diameters*2)<.01f,"the explosion is drawn twice the Bomb's width");
+            yield return new WaitForSeconds(effect.Duration*.35f);
+            CaptureGameplay("TimeBomb-blast.png");
+            while(!ready && !complete && !failed)yield return null;
+            levelAudio.EffectPlayed-=played.Add;
+            Expect((ready || complete) && !failed,"the turn goes on after the blast");
+        }
+
         // Real clicks and shots: setup put two Prismatic Shots in the first slots. (Chaos, Smog, Ice Age and Bloom are held still.)
         // 1. Fired up between a Fire pair below the core, it matches them; only the two Fires score and give elements, at a three-match's rate.
         // 2. Fired between a lone Fire and a lone Water, it matches nothing and stays as a wild card, and it is never offered as ammo.
@@ -427,6 +481,17 @@ namespace EcoSphere
             Expect(prep.AssignedPowerups[0]=="landmine","the Landmine goes in the first slot");
             yield return Begin(prep);
             yield return FindAnyObjectByType<EcoSpherePrototype>().CheckLandmine();
+            yield return BackToSystem();
+
+            // 2b''. Choose a Time Bomb in setup; in the level it counts down three shots and explodes two rings wide.
+            profile.Active.powerups.Clear();Expect(profile.GrantPowerup(PowerupCatalog.Current.Get("time-bomb")),"storage takes a Time Bomb");
+            yield return OpenSetup(2);prep=FindAnyObjectByType<LevelPrepView>();
+            yield return Click(prep,prep.ViewToggle.transform,"View Powerups");
+            Expect(prep.PowerupTileIds.Count==1 && prep.PowerupTileIds[0]=="time-bomb","the list shows the stored Time Bomb");
+            yield return Click(prep,prep.PowerupTiles[0].transform,"Time Bomb tile");
+            Expect(prep.AssignedPowerups[0]=="time-bomb","the Time Bomb goes in the first slot");
+            yield return Begin(prep);
+            yield return FindAnyObjectByType<EcoSpherePrototype>().CheckTimeBomb();
             yield return BackToSystem();
 
             // 2c. Choose two Prismatic Shots in setup; in the level they match as any type or stay as wild cards.

@@ -6,7 +6,7 @@ namespace EcoSphere.Editor
 {
     // The power-up catalog (1 starting slot; Tools + Tools and Technology + Technology each unlock another, up to 3) and the ammo
     // power-ups: the Laser, awarded by the alien breakaway (Xenosphere), the Bomb (Volcano, Meteor), the Prismatic Shot (Rainbow,
-    // Crystal), the Morph (Mud, Spirit) and the Landmine (Swamp, Reptile), each awarded by its spheres' SphereDefinition.powerup. New assets are seeded once; later Inspector edits stay.
+    // Crystal), the Morph (Mud, Spirit), the Landmine (Swamp, Reptile) and the Time Bomb (Oil, Coal), each awarded by its spheres' SphereDefinition.powerup. New assets are seeded once; later Inspector edits stay.
     public static class PowerupTools
     {
         const string CatalogPath = "Assets/EcoSphere/Resources/PowerupCatalog.asset";
@@ -25,6 +25,7 @@ namespace EcoSphere.Editor
             ("prismatic-shot", "Prismatic Shot", SphereIds.Prismatic, new[] { SphereIds.Rainbow, SphereIds.Crystal }),
             ("morph", "Morph", SphereIds.Morph, new[] { SphereIds.Mud, SphereIds.Spirit }),
             ("landmine", "Landmine", SphereIds.Landmine, new[] { SphereIds.Swamp, SphereIds.Reptile }),
+            ("time-bomb", "Time Bomb", SphereIds.TimeBomb, new[] { SphereIds.Oil, SphereIds.Coal }),
         };
 
         public static void Seed(InfestationModifierDefinition aliens)
