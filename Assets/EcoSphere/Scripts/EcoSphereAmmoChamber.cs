@@ -109,7 +109,7 @@ namespace EcoSphere
             ArrangeRing(order);
         }
 
-        bool CanSwap => ready && loaded && !armBusy && !tutorialPaused && !complete && !failed && ammoRing != null && ammoRing.ChamberCount > 0;
+        bool CanSwap => ready && loaded && !PowerupLoaded && !armBusy && !tutorialPaused && !complete && !failed && ammoRing != null && ammoRing.ChamberCount > 0;
 
         public bool TrySwap()
         {

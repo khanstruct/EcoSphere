@@ -147,6 +147,8 @@ namespace EcoSphere
             int index=Active.powerups.IndexOf(id);if(index<0)return false;
             Active.powerups.RemoveAt(index);Save();return true;
         }
+        // Puts back a power-up spent when it was loaded but never fired. It just left storage, so it always fits.
+        public void ReturnPowerup(string id){if(string.IsNullOrEmpty(id))return;Active.powerups.Add(id);Save();}
         public bool UnlockSphere(int id)
         {
             if(!GrantSphere(id))return false;Save();return true;

@@ -378,7 +378,7 @@ namespace EcoSphere
         {
             if (tutorialPaused || !ready || !loaded || armBusy) return;
             FinishRingTurn();
-            ready = false; shots++; SpendShot();
+            ready = false; shots++; SpendShot(); ClearLoadedPowerup();
             shotRicochets = 0; shotHasElementCallout = false; struckThisShot.Clear();
             if (Definition(loadedType).FiresBeam) { StartCoroutine(FireBeam()); StartCoroutine(ReleaseArms()); return; }   // the Plasma Beam stays in the cannon
             if (levelAudio) levelAudio.Shoot();

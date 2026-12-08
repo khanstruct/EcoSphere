@@ -56,6 +56,15 @@ namespace EcoSphere
         // Puts a type back at the front of the line (chamber 0); everything behind it moves one place back.
         public void Push(int type) => chambers.Insert(0, type);
 
+        // Undoes a Push: takes the front of the line back out (every sphere behind it moves one place forward). False when empty.
+        public bool TakeFront(out int type)
+        {
+            type = default;
+            if (chambers.Count == 0) return false;
+            type = chambers[0]; chambers.RemoveAt(0);
+            return true;
+        }
+
         // Turns the ring one step: the current cannon type goes to the last chamber (ahead of any waiting behind it).
         public int Rotate(int cannon)
         {

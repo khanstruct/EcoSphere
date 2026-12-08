@@ -7,7 +7,9 @@ namespace EcoSphere
     // Power-ups in a level. The player stores any number on the profile (kept between levels and systems); setup assigns some
     // to this level's slots (ProfileService.PowerupSlots: 1 to start, more from slot upgrades), shown left of the cannon.
     // Clicking a slot loads its power-up sphere into the cannon and spends that power-up from storage; the sphere it displaced
-    // moves into the first ammo chamber, every chamber moving one place back, so it is the next shot. Unused assignments simply stay in storage. Power-ups earned during the level (the top voiced
+    // moves into the first ammo chamber, every chamber moving one place back, so it is the next shot. Power-ups never enter the
+    // chambers: choosing another while one is loaded returns the loaded one to its slot (and storage), and the chamber won't swap it.
+    // Clicking an empty slot while one is loaded puts it back there (and in storage), and the ammo it displaced returns to the cannon. Unused assignments simply stay in storage. Power-ups earned during the level (the top voiced
     // sphere's SphereDefinition.powerup, or the infestation's on the alien breakaway voice) go to storage, not the slots.
     public sealed partial class EcoSpherePrototype
     {
@@ -22,6 +24,11 @@ namespace EcoSphere
         internal IReadOnlyList<GameObject> PowerupSpheres => powerupSpheres;
         internal IReadOnlyList<string> SlotPowerups => slotPowerups;
         float PowerupFrameWidth => powerupCatalog.slotWidth;
+        // The cannon's power-up while it is loaded and not yet fired, and the slot it came from; null and -1 for ordinary ammo.
+        string loadedPowerup;
+        int loadedPowerupSlot = -1;
+        internal int LoadedPowerupSlot => loadedPowerupSlot;
+        internal bool PowerupLoaded => loadedPowerup != null;
 
         void BuildPowerupSlots()
         {
@@ -84,16 +91,30 @@ namespace EcoSphere
         bool CanUsePowerup => ready && loaded && !armBusy && !tutorialPaused && !complete && !failed;
 
         // Loads the slot's power-up sphere into the cannon and spends it from storage. The sphere it replaces moves into the first
-        // chamber and every chamber's sphere moves one place back (AmmoRing.Push), so the replaced sphere is the next shot.
+        // chamber and every chamber's sphere moves one place back (AmmoRing.Push), so the replaced sphere is the next shot. A power-up
+        // it replaces instead goes back to its own slot and storage; the line, already holding the ammo, stays as it is.
         public bool TryUsePowerup(int slot)
         {
-            if (!CanUsePowerup || slot < 0 || slot >= slotPowerups.Length || slotPowerups[slot] == null) return false;
+            if (!CanUsePowerup || slot < 0 || slot >= slotPowerups.Length) return false;
+            if (slotPowerups[slot] == null) return PowerupLoaded && PutBackPowerup(slot);
             var powerup = powerupCatalog.Get(slotPowerups[slot]);
             if (!powerup || !GameServices.Profile.SpendPowerup(powerup.id)) return false;
             FinishRingTurn();   // like firing: snap a ring still sliding into place
+            if (PowerupLoaded)
+            {
+                ReturnLoadedPowerup(loadedPowerupSlot);
+                slotPowerups[slot] = null; RefreshPowerupSlots();
+                loadedType = powerup.ammo.id; loadedPowerup = powerup.id; loadedPowerupSlot = slot;
+                var swapped = new List<GameObject> { null }; swapped.AddRange(chamberSpheres);
+                StartCoroutine(ShrinkAway(loaded));
+                ArrangeRing(swapped);
+                loaded.name = "Loaded " + powerup.displayName;
+                if (levelAudio) levelAudio.AmmoSwap();
+                return true;
+            }
             slotPowerups[slot] = null; RefreshPowerupSlots();
             ammoRing.Push(loadedType);
-            loadedType = powerup.ammo.id;
+            loadedType = powerup.ammo.id; loadedPowerup = powerup.id; loadedPowerupSlot = slot;
             // The power-up grows in the cannon (a null slot is spawned), the cannon's sphere slides into chamber 1, each chamber's
             // sphere slides back one place, and the last chamber's sphere, now waiting behind the line, shrinks away.
             var order = new List<GameObject> { null };
@@ -109,6 +130,37 @@ namespace EcoSphere
             if (levelAudio) levelAudio.AmmoSwap();
             return true;
         }
+
+        // The loaded, unfired power-up goes back into a slot (the one it came from, or an empty one clicked) and into storage.
+        void ReturnLoadedPowerup(int slot)
+        {
+            GameServices.Profile.ReturnPowerup(loadedPowerup);
+            slotPowerups[slot] = loadedPowerup;
+            loadedPowerup = null; loadedPowerupSlot = -1;
+            RefreshPowerupSlots();
+        }
+
+        // An empty slot clicked with a power-up loaded: the power-up goes back into that slot, and the ammo it displaced (the front of
+        // the line, AmmoRing.TakeFront) returns to the cannon, every chamber's sphere moving one place forward and the one waiting
+        // behind the last chamber coming into sight.
+        bool PutBackPowerup(int slot)
+        {
+            FinishRingTurn();
+            if (!ammoRing.TakeFront(out int ammo)) return false;
+            ReturnLoadedPowerup(slot);
+            loadedType = ammo;
+            var order = new List<GameObject>();
+            if (ammoRing.ChamberCount > 0) { order.AddRange(chamberSpheres); order.Add(null); }
+            else order.Add(null);
+            StartCoroutine(ShrinkAway(loaded));
+            ArrangeRing(order);
+            loaded.name = "Loaded " + Definition(loadedType).displayName;
+            if (levelAudio) levelAudio.AmmoSwap();
+            return true;
+        }
+
+        // A fired power-up is gone for good.
+        void ClearLoadedPowerup() { loadedPowerup = null; loadedPowerupSlot = -1; }
 
         // A sphere leaving sight behind the last chamber shrinks away as the ring turns.
         IEnumerator ShrinkAway(GameObject sphere)

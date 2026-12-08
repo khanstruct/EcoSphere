@@ -58,6 +58,39 @@ namespace EcoSphere
                 slotPowerups[1]=="laser" && powerupFrames[1].sprite==catalog.fullSlot,
                 "clicking a slot loads its Laser without firing and spends it from storage (loaded "+Definition(loadedType).displayName+", stored "+profile.PowerupCount("laser")+")");
             CaptureGameplay("Powerup-loaded.png");
+            // Power-ups never enter the chambers. Choosing the second slot's Laser returns the loaded one to the first slot and to
+            // storage; the line, which already holds the displaced sphere, doesn't move. The chamber won't swap a loaded power-up out.
+            var lineLoaded=new System.Collections.Generic.List<int>(ammoRing.Line);
+            yield return ClickWorld(powerupFrames[1].transform.position);
+            Expect(loadedType==SphereIds.Laser && LoadedPowerupSlot==1 && slotPowerups[0]=="laser" && powerupFrames[0].sprite==catalog.fullSlot && powerupSpheres[0] &&
+                slotPowerups[1]==null && powerupFrames[1].sprite==catalog.emptySlot && profile.PowerupCount("laser")==stored-1,
+                "choosing another power-up returns the loaded one to its slot and storage (stored "+profile.PowerupCount("laser")+")");
+            Expect(System.Linq.Enumerable.SequenceEqual(ammoRing.Line,lineLoaded) && chamberSpheres[0]==displacedSphere,"the replaced power-up never enters the chambers; the line stays as it was");
+            foreach(int type in ammoRing.Line)Expect(Definition(type).AmmoEligible,"only ammo spheres in the line");
+            yield return new WaitForSeconds(chamberStyle.turnDuration+.1f);
+            yield return ClickWorld(chamberFrames[0].transform.position);
+            Expect(loadedType==SphereIds.Laser && System.Linq.Enumerable.SequenceEqual(ammoRing.Line,lineLoaded),"the chamber won't swap a loaded power-up into the line");
+            // Clicking an empty slot with a power-up loaded puts it back there (and in storage); the displaced sphere returns to the
+            // cannon, each chamber's sphere moves forward one place and the one that waited behind the line comes back into the last.
+            yield return ClickWorld(powerupFrames[2].transform.position);
+            Expect(!PowerupLoaded && loadedType==displaced && loaded==displacedSphere && slotPowerups[0]=="laser" && slotPowerups[1]==null && slotPowerups[2]=="laser" &&
+                powerupFrames[2].sprite==catalog.fullSlot && powerupSpheres[2] && profile.PowerupCount("laser")==stored,
+                "an empty slot clicked takes the loaded power-up back, and the displaced "+Definition(displaced).displayName+" returns to the cannon (loaded "+Definition(loadedType).displayName+")");
+            Expect(System.Linq.Enumerable.SequenceEqual(ChamberTypes,chambersBefore) && ammoRing.Line.Count==ChamberCount,"the chambers are as they were before the power-up loaded");
+            yield return new WaitForSeconds(chamberStyle.turnDuration+.1f);
+            Expect(((Vector2)loaded.transform.position-(Vector2)gun.TransformPoint(LoadedLocal)).magnitude<.05f && chamberSpheres[ChamberCount-1] &&
+                ((Vector2)chamberSpheres[ChamberCount-1].transform.position-(Vector2)chamberFrames[ChamberCount-1].transform.position).magnitude<.05f,
+                "the displaced sphere settles back in the cannon and the last chamber is filled again");
+            CaptureGameplay("Powerup-put-back.png");
+            yield return ClickWorld(powerupFrames[2].transform.position);   // load it again, then put it back in its own (now empty) slot
+            Expect(LoadedPowerupSlot==2 && System.Linq.Enumerable.SequenceEqual(ammoRing.Line,lineLoaded),"loading it again pushes the same sphere back into the line");
+            yield return ClickWorld(powerupFrames[1].transform.position);
+            Expect(!PowerupLoaded && loadedType==displaced && slotPowerups[1]=="laser" && slotPowerups[2]==null && profile.PowerupCount("laser")==stored,"its own empty slot takes it back too");
+            yield return new WaitForSeconds(chamberStyle.turnDuration+.1f);
+            yield return ClickWorld(powerupFrames[0].transform.position);   // back as before: the first slot's Laser loaded, the second's waiting
+            yield return new WaitForSeconds(chamberStyle.turnDuration+.1f);
+            Expect(LoadedPowerupSlot==0 && slotPowerups[0]==null && slotPowerups[1]=="laser" && profile.PowerupCount("laser")==stored-1 &&
+                System.Linq.Enumerable.SequenceEqual(ammoRing.Line,lineLoaded),"switching back loads the first slot's Laser again, the second returned");
             yield return RealShot(SphereIds.Laser,new Vector2Int(1,0));
             while(!ready && !complete && !failed)yield return null;
             LaserSphere fired=null;
