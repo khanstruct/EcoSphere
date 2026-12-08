@@ -95,6 +95,16 @@ namespace EcoSphere
         // Every one-shot gameplay effect goes through here; EffectPlayed reports what was actually played.
         public event System.Action<AudioClip> EffectPlayed;
         public void PlayEffect(AudioClip clip){if(!clip || !effectsSource)return;effectsSource.PlayOneShot(clip);EffectPlayed?.Invoke(clip);}
+        // One effect looping until stopped (null): e.g. a clock ticking while a power-up's confirmation is on screen.
+        AudioSource loopSource;
+        public AudioClip Looping => loopSource && loopSource.isPlaying ? loopSource.clip : null;
+        public void Loop(AudioClip clip)
+        {
+            if (!loopSource) { if (!clip) return; loopSource = CreateSource("Looping effect", effectsVolume); loopSource.loop = true; }
+            if (loopSource.clip == clip && (clip == null || loopSource.isPlaying)) return;
+            loopSource.Stop(); loopSource.clip = clip;
+            if (clip) loopSource.Play();
+        }
 
         public void FireLaser()
         {

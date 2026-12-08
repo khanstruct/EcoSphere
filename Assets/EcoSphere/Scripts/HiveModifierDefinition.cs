@@ -55,5 +55,6 @@ namespace EcoSphere
             if(struck){struck=false;return false;}
             bool hatch=AlienWaiting;Current=hatch ? Stage.Closed : Current+1;return hatch;
         }
+        public void CopyFrom(HiveCycle other){Current=other.Current;struck=other.struck;}
     }
 }

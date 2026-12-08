@@ -73,6 +73,20 @@ namespace EcoSphere
             for(int i=0;i<countdownDots.Count;i++)countdownDots[i].color=i<remaining ? starfall.countdownLit : starfall.countdownSpent;
         }
 
+        // Time Warp: the rows still waiting and the countdown as a shot is fired, and putting them back (the board puts the rows'
+        // position back with the cluster's).
+        System.Action CaptureStarfall()
+        {
+            if(!starfall)return null;
+            var rows=starfallRows.ConvertAll(row=>new List<KeyValuePair<Vector2Int,int>>(row));
+            int ceiling=ceilingRow,since=shotsSinceDescent,descents=Descents;
+            return ()=>
+            {
+                starfallRows=rows.ConvertAll(row=>new List<KeyValuePair<Vector2Int,int>>(row));
+                ceilingRow=ceiling;shotsSinceDescent=since;Descents=descents;UpdateStarfall();
+            };
+        }
+
         // A shot that reaches the ceiling settles in the nearest free ceiling cell.
         bool TryAttachToCeiling()
         {

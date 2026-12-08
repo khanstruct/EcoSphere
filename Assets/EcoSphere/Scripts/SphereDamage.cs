@@ -13,5 +13,12 @@ namespace EcoSphere
             if (!sphere.TryGetComponent(out SphereDamage damage)) damage = sphere.AddComponent<SphereDamage>();
             return ++damage.Hits;
         }
+        // Puts back hits saved earlier (Time Warp).
+        public static void Restore(GameObject sphere, int hits)
+        {
+            if (hits <= 0) return;
+            if (!sphere.TryGetComponent(out SphereDamage damage)) damage = sphere.AddComponent<SphereDamage>();
+            damage.Hits = hits;
+        }
     }
 }

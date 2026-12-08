@@ -8,7 +8,8 @@ namespace EcoSphere
     public enum PowerupCategory { Ammo = 0, Gear = 1, Events = 2 }
 
     // A power-up the player can hold and spend: clicking it loads its sphere into the cannon (e.g. the Laser), or, for an Ammo power-up
-    // without a sphere of its own (CopiesAmmo: the Mirror Shot), loads beside the cannon's ammo as more copies of it.
+    // without a sphere of its own (CopiesAmmo: the Mirror Shot), loads beside the cannon's ammo as more copies of it. An Event
+    // happens when clicked (after confirmPrompt, if it has one): RewindsShot (Time Warp) undoes the last shot.
     [CreateAssetMenu(menuName = "EcoSphere/Powerup")]
     public sealed class PowerupDefinition : ScriptableObject
     {
@@ -22,6 +23,23 @@ namespace EcoSphere
         [Range(.2f, 1), Tooltip("Each copy's size in the cannon, so they fit side by side; they fire at full size.")] public float cannonCopyScale = .5f;
         // Loads beside the cannon's ammo as more copies of it, instead of loading a sphere of its own.
         public bool CopiesAmmo => category == PowerupCategory.Ammo && !ammo && shotCopies > 1;
+        [Header("Using it (Events)")]
+        [Tooltip("Asked with Cancel and Confirm before the Event happens (Time Warp: \"Activate Time Warp\"). Empty: it happens at once.")]
+        public string confirmPrompt;
+        [Tooltip("Played as the Event happens.")] public AudioClip useSound;
+        [Tooltip("Looped while its confirmation is on screen (Time Warp: a clock ticking).")] public AudioClip promptLoop;
+        [Header("Rewinding the last shot (an Event: Time Warp)")]
+        [Tooltip("Undoes the last shot: the level goes back to how it was as that shot was fired, the shot playing out in reverse.")]
+        public bool rewindsShot;
+        [Min(0), Tooltip("After one is used, the shots to take before another can be used (1: no rewinding twice in a row; the next shot can be undone).")] public int cooldownShots = 1;
+        [Min(.2f), Tooltip("How long the last shot takes to play out in reverse (it is sped up to fit).")] public float rewindSeconds = 1.6f;
+        [Header("A watch face in its slot (Time Warp)")]
+        [Tooltip("Turned over the icon about handsCenter; drawn pointing at 12 with the hub at the sprite's pivot. 256 px at most.")]
+        public Sprite hourHand, minuteHand;
+        [Tooltip("The dial's centre, from the icon's centre, as a share of the icon's width and height.")] public Vector2 handsCenter;
+        [Tooltip("Degrees the hour hand moves forward per shot fired while it is in a slot.")] public float hourDegreesPerShot = 30;
+        [Tooltip("Turns the minute hand makes, backwards, as it is used.")] public float rewindMinuteTurns = 1;
+        public bool HasDial => hourHand || minuteHand;
         public void Validate()
         {
             if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(displayName) || !Enum.IsDefined(typeof(PowerupCategory), category))
@@ -31,6 +49,11 @@ namespace EcoSphere
             if (!ammo && !icon) throw new InvalidOperationException("Power-up " + id + " needs an icon (it has no sphere to show)");
             if (shotCopies != 1 && !CopiesAmmo) throw new InvalidOperationException("Only an Ammo power-up without a sphere of its own copies shots: " + id);
             if (icon && Mathf.Max(icon.texture.width, icon.texture.height) > 256) throw new InvalidOperationException("Power-up icon exceeds 256 px: " + id);
+            if (category == PowerupCategory.Events && !rewindsShot) throw new InvalidOperationException("Event power-up " + id + " has no effect");
+            if (rewindsShot && category != PowerupCategory.Events) throw new InvalidOperationException("Only an Event rewinds a shot: " + id);
+            if (HasDial && !icon) throw new InvalidOperationException("Power-up " + id + " needs an icon for its watch hands");
+            foreach (var hand in new[] { hourHand, minuteHand })
+                if (hand && Mathf.Max(hand.texture.width, hand.texture.height) > 256) throw new InvalidOperationException("Power-up watch hand exceeds 256 px: " + id);
         }
     }
 }

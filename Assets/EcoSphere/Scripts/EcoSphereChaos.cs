@@ -21,6 +21,14 @@ namespace EcoSphere
             chaos.Validate();chaosRandom=new System.Random(preparedWorld.seed^0xc4a05);
         }
 
+        // Time Warp: the shots toward the next shuffle as a shot is fired, and putting them back.
+        System.Action CaptureChaos()
+        {
+            if(!chaos)return null;
+            int since=shotsSinceShuffle;
+            return ()=>shotsSinceShuffle=since;
+        }
+
         // The turn's shuffle, when one is due.
         IEnumerator ChaosTurn()
         {

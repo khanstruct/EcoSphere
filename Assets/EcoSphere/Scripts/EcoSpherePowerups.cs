@@ -84,8 +84,12 @@ namespace EcoSphere
                     sphere.transform.localScale = Vector3.one * powerupCatalog.sphereScale;
                     powerupSpheres[i] = sphere;
                 }
-                else powerupSpheres[i] = SpritePart("Held " + powerup.displayName, powerup.icon, chamberRoot, held, Radius * 2 * powerupCatalog.sphereScale,
-                    chamberStyle.cradleSortingOrder + 2).gameObject;
+                else
+                {
+                    var face = SpritePart("Held " + powerup.displayName, powerup.icon, chamberRoot, held, Radius * 2 * powerupCatalog.sphereScale, chamberStyle.cradleSortingOrder + 2);
+                    if (powerup.HasDial) AddDialHands(face, powerup);   // e.g. the Time Warp's watch (EcoSphereTimeWarp)
+                    powerupSpheres[i] = face.gameObject;
+                }
             }
         }
 
@@ -106,7 +110,9 @@ namespace EcoSphere
             if (!CanUsePowerup || slot < 0 || slot >= slotPowerups.Length) return false;
             if (slotPowerups[slot] == null) return PowerupLoaded && PutBackPowerup(slot);
             var powerup = powerupCatalog.Get(slotPowerups[slot]);
-            if (!powerup || !GameServices.Profile.SpendPowerup(powerup.id)) return false;
+            if (!powerup) return false;
+            if (powerup.category == PowerupCategory.Events) return TryUseEvent(slot, powerup);   // it happens, rather than loading (EcoSphereTimeWarp)
+            if (!GameServices.Profile.SpendPowerup(powerup.id)) return false;
             FinishRingTurn();   // like firing: snap a ring still sliding into place
             // A loaded copier goes back to its slot, leaving the ammo it copied; a copier chosen sends a loaded power-up back the way
             // an empty slot would, the ammo it displaced returning to the cannon. Either way the cannon then holds plain ammo.

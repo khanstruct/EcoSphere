@@ -412,6 +412,149 @@ namespace EcoSphere
             Debug.Log($"ECOSPHERE_ARC: {shown} pictures in 1.2 s across {sprites.Count} frames; struck from {LastArcHit} -> {lone.Length} lone Fires");
         }
 
+        // Real clicks and real shots: setup put two Time Warps and a Laser in the slots. (Chaos, Smog, Ice Age and Bloom are held
+        // still; Depletion is switched on with a known count.)
+        // 1. Before any shot the watches show 12 o'clock, dimmed: there is nothing to undo, and clicking one asks nothing.
+        // 2. A Fire shot matches two Fires and cuts an Ice loose while the cluster turns; the hour hands move on an hour. The Laser
+        //    is then loaded (spent from storage).
+        // 3. Clicking a Time Warp asks "Activate Time Warp" with the clock ticking (the game paused); Cancel changes nothing.
+        // 4. Confirmed: the time-warp sound plays, the minute hand turns backwards and the hour hand back while the shot plays out in
+        //    reverse, and the level is as it was when the shot was fired: board, score, elements, shots, Depletion, the cluster's
+        //    turn, the cannon, chambers, slots and storage (the Laser back in its slot). The Time Warp is spent.
+        // 5. The other Time Warp can't rewind again at once; after the next shot it can, undoing that shot.
+        internal IEnumerator CheckTimeWarp()
+        {
+            void Expect(bool value,string message){if(!value)throw new Exception("Time Warp: "+message);}
+            const int F=SphereIds.Fire,I=SphereIds.Ice,A=SphereIds.Water;
+            chaos=null;smog=null;iceAge=null;bloom=null;
+            var catalog=PowerupCatalog.Current;var warp=catalog.Get("time-warp");var profile=GameServices.Profile;
+            int first=Array.IndexOf(slotPowerups,"time-warp"),second=Array.LastIndexOf(slotPowerups,"time-warp"),laserSlot=Array.IndexOf(slotPowerups,"laser");
+            Expect(first>=0 && second>first && laserSlot>=0,"setup's two Time Warps and Laser are in the slots");
+            Transform Hand(int slot,string name)=>powerupSpheres[slot].transform.Find(name);
+            float Degrees(Transform hand)=>Mathf.DeltaAngle(0,hand.localEulerAngles.z);
+            var face=powerupSpheres[first].GetComponent<SpriteRenderer>();
+            Expect(face && face.sprite==warp.icon && Hand(first,"Hour hand") && Hand(first,"Minute hand") && powerupFrames[first].sprite==catalog.fullSlot,
+                "its slot shows the pocket watch with both hands, in the green frame");
+            Expect(Hand(first,"Hour hand").GetComponent<SpriteRenderer>().sortingOrder>face.sortingOrder,"the hands are drawn over the watch");
+            while(!ready || projectile || armBusy)yield return null;
+            yield return null;
+            Expect(Mathf.Abs(Degrees(Hand(first,"Hour hand"))+warp.hourDegreesPerShot*shots)<1 && Mathf.Abs(Degrees(Hand(first,"Minute hand")))<1,"the watch shows the shots fired so far, the minute hand at 12");
+
+            // 1. Nothing to undo yet.
+            Expect(face.color==catalog.unavailableTint,"with no shot to undo, the watch is dimmed");
+            yield return ClickWorld(powerupFrames[first].transform.position);
+            Expect(!PowerupPromptOpen && slotPowerups[first]=="time-warp","clicking it asks nothing");
+
+            // 2. The shot to undo, then the Laser loaded.
+            SetTestBoard("Time Warp test",(0,-1,F,false),(1,-1,F,false),(2,-2,I,false),(-1,0,A,false),(0,1,I,false),(-1,1,I,false));
+            var previousDepletion=depletion;depletion=CatalogDepletion();ShotsLeft=20;ShotsGivenBack=0;
+            yield return AimRealShotAt(F,()=>cluster.TransformPoint(BoardRules.Position(new Vector2Int(0,-1))));
+            rotationDegrees=24;
+            var cells=new Dictionary<Vector2Int,int>(board.Cells);var elements=(double[])totals.Clone();
+            int scoreBefore=score,shotsBefore=shots,typeBefore=loadedType;float spinBefore=spinAngle;var line=new List<int>(ammoRing.Line);
+            var stored=new List<string>(profile.Powerups);
+            yield return ClickToFire();
+            while(!ready && !complete && !failed)yield return null;
+            Expect(!complete && !failed && lastMatch==3 && lastRelease==1 && score>scoreBefore && ShotsLeft==20,"the shot matches three Fires and cuts the Ice loose (a shot back)");
+            Expect(!Mathf.Approximately(spinAngle,spinBefore) && LastShotRecording!=null && LastShotRecording.Finished && LastShotRecording.Frames>10,"the cluster turned; the shot was filmed ("+LastShotRecording?.Frames+" frames)");
+            yield return new WaitForSeconds(.4f);
+            Expect(Mathf.Abs(Degrees(Hand(first,"Hour hand"))+warp.hourDegreesPerShot*shots)<1 && Mathf.Abs(Degrees(Hand(second,"Hour hand"))+warp.hourDegreesPerShot*shots)<1,"each watch's hour hand moved on an hour");
+            Expect(face.color==Color.white,"with a shot to undo, the watch is bright");
+            yield return ClickWorld(powerupFrames[laserSlot].transform.position);
+            yield return new WaitForSeconds(chamberStyle.turnDuration+.1f);
+            Expect(loadedType==SphereIds.Laser && profile.PowerupCount("laser")==stored.FindAll(id=>id=="laser").Count-1,"the Laser loads, spent from storage");
+            CaptureGameplay("TimeWarp-before.png");
+
+            // 3. Asked, and cancelled.
+            int shotsAfter=shots;
+            yield return ClickWorld(powerupFrames[first].transform.position);
+            Expect(PowerupPromptOpen && ConfirmPopup.Message==warp.confirmPrompt && ConfirmPopup.CancelButton.gameObject.activeInHierarchy && ConfirmPopup.ContinueButton.gameObject.activeInHierarchy,
+                "clicking it asks \""+warp.confirmPrompt+"\" with Cancel and Confirm");
+            Expect(ConfirmPopup.ContinueButton.GetComponent<CelestialButton>().label.text=="Confirm" && ConfirmPopup.CancelButton.GetComponent<CelestialButton>().label.text=="Cancel","the buttons read Cancel and Confirm");
+            Expect(levelAudio.Looping==warp.promptLoop && warp.promptLoop.name=="clock-ticking" && Time.timeScale==0,"the clock ticks while it asks, the game paused");
+            yield return new WaitForSecondsRealtime(.2f);
+            // The prompt is an overlay: drawn through the gameplay camera for the render.
+            var dialog=ConfirmPopup.DialogCanvas;dialog.renderMode=RenderMode.ScreenSpaceCamera;dialog.worldCamera=view;dialog.planeDistance=1;
+            var target=new RenderTexture(900,1600,24);target.Create();SetPreviewTarget(target);ConfirmPopup.RefreshLayout(view);RenderPresentation();
+            var previous=RenderTexture.active;RenderTexture.active=target;
+            var pixels=new Texture2D(900,1600,TextureFormat.RGB24,false);pixels.ReadPixels(new Rect(0,0,900,1600),0,0);pixels.Apply();
+            System.IO.File.WriteAllBytes(System.IO.Path.Combine(Application.dataPath,"../Logs/TimeWarp-confirm.png"),pixels.EncodeToPNG());
+            RenderTexture.active=previous;SetPreviewTarget(null);target.Release();Destroy(target);Destroy(pixels);
+            dialog.renderMode=RenderMode.ScreenSpaceOverlay;dialog.worldCamera=null;ConfirmPopup.RefreshLayout();
+            yield return PointerTestInput.ClickUI(null,ConfirmPopup.CancelButton.transform,"Time Warp Cancel");
+            Expect(!PowerupPromptOpen && levelAudio.Looping==null && Time.timeScale>0,"Cancel closes it; the ticking stops and the game goes on");
+            Expect(slotPowerups[first]=="time-warp" && shots==shotsAfter && loadedType==SphereIds.Laser && Rewinds==0,"nothing is undone or spent");
+
+            // 4. Confirmed.
+            var played=new List<AudioClip>();levelAudio.EffectPlayed+=played.Add;
+            yield return ClickWorld(powerupFrames[first].transform.position);
+            Expect(PowerupPromptOpen,"asked again");
+            yield return PointerTestInput.ClickUI(null,ConfirmPopup.ContinueButton.transform,"Time Warp Confirm");
+            Expect(!PowerupPromptOpen && levelAudio.Looping==null,"Confirm closes it and the ticking stops");
+            yield return null;
+            Expect(Rewinding && played.Contains(warp.useSound) && warp.useSound.name=="time-warp" && !ready,"the time-warp sound plays as time rewinds");
+            // Through the rewind: the hands turn back, and late in it the fired sphere reappears and flies back toward the cannon.
+            var home=gun.TransformPoint(LoadedLocal);float farthest=0,lastMinute=0,started=Time.time;bool backwards=true,rolling=false,captured=false;
+            while(Rewinding)
+            {
+                float minute=Degrees(Hand(first,"Minute hand")),hour=Degrees(Hand(first,"Hour hand"));
+                float turned=Mathf.Repeat(minute,360);if(turned+1<lastMinute)backwards=false;lastMinute=turned;
+                if(hour>-warp.hourDegreesPerShot*shotsAfter+1 && hour<-warp.hourDegreesPerShot*(shotsAfter-1)-1)rolling=true;
+                if(loaded && loaded.activeSelf && loaded.transform.parent==transform)
+                {
+                    float away=Vector3.Distance(loaded.transform.position,home);farthest=Mathf.Max(farthest,away);
+                    if(!captured && away>1.2f){CaptureGameplay("TimeWarp-rewinding.png");captured=true;}
+                }
+                yield return null;
+            }
+            Expect(backwards && lastMinute>270,"the minute hand turned counterclockwise all the way round");
+            Expect(rolling,"the hour hand rolled back an hour meanwhile");
+            Expect(farthest>2 && captured,"the fired sphere flew back toward the cannon (from "+farthest.ToString("0.0")+" away)");
+            Expect(Mathf.Abs(Time.time-started-warp.rewindSeconds)<.3f,"in "+warp.rewindSeconds+" s");
+            levelAudio.EffectPlayed-=played.Add;
+            Expect(ready && Rewinds==1,"time has rewound");
+            Expect(board.Cells.Count==cells.Count,"the board has its "+cells.Count+" spheres again ("+board.Cells.Count+")");
+            foreach(var cell in cells)
+            {
+                Expect(board.Cells.TryGetValue(cell.Key,out int type) && type==cell.Value,"the "+Definition(cell.Value).displayName+" at "+cell.Key+" is back");
+                var sphere=visuals[cell.Key];
+                Expect(sphere && sphere.activeSelf && sphere.transform.parent==cluster && Vector3.Distance(sphere.transform.localPosition,(Vector3)BoardRules.Position(cell.Key))<1e-3f,"and in its place ("+cell.Key+")");
+            }
+            Expect(visuals.Count==cells.Count,"no other spheres remain");
+            Expect(score==scoreBefore && shots==shotsBefore && ShotsLeft==20 && ShotsGivenBack==0,"score, shots and Depletion's count are as they were");
+            for(int i=0;i<totals.Length;i++)Expect(Math.Abs(totals[i]-elements[i])<1e-9,"the elements are as they were ("+(ElementId)i+")");
+            Expect(Mathf.Approximately(spinAngle,spinBefore) && Quaternion.Angle(cluster.rotation,Quaternion.Euler(0,0,spinBefore))<.01f,"the cluster has turned back");
+            Expect(loadedType==typeBefore && loaded && loaded.transform.parent==gun && Vector3.Distance(loaded.transform.localPosition,LoadedLocal)<1e-3f && System.Linq.Enumerable.SequenceEqual(ammoRing.Line,line),
+                "the fired "+Definition(typeBefore).displayName+" is back in the cannon, the chambers as they were");
+            Expect(slotPowerups[laserSlot]=="laser" && powerupSpheres[laserSlot] && !PowerupLoaded,"the Laser loaded since is back in its slot");
+            var spent=new List<string>(stored);spent.Remove("time-warp");
+            Expect(System.Linq.Enumerable.SequenceEqual(profile.Powerups,spent),"storage is as it was, less the Time Warp");
+            Expect(slotPowerups[first]==null && powerupFrames[first].sprite==catalog.emptySlot,"the Time Warp is spent from its slot");
+            yield return null;
+            Expect(Mathf.Abs(Degrees(Hand(second,"Hour hand"))+warp.hourDegreesPerShot*shots)<1 && Mathf.Abs(Degrees(Hand(second,"Minute hand")))<1,"the other watch's hour hand is back an hour, its minute hand at 12");
+            CaptureGameplay("TimeWarp-after.png");
+
+            // 5. The cooldown.
+            var other=powerupSpheres[second].GetComponent<SpriteRenderer>();
+            Expect(other.color==catalog.unavailableTint && warp.cooldownShots==1,"right after a Time Warp the other is dimmed");
+            yield return ClickWorld(powerupFrames[second].transform.position);
+            Expect(!PowerupPromptOpen && Rewinds==1,"clicking it asks nothing: no rewinding twice in a row");
+            var beforeNext=new Dictionary<Vector2Int,int>(board.Cells);int shotsBeforeNext=shots;
+            yield return RealShotAt(I,()=>cluster.TransformPoint(BoardRules.Position(new Vector2Int(0,1))));
+            while(!ready)yield return null;
+            yield return null;
+            Expect(other.color==Color.white && board.Cells.Count==beforeNext.Count+1,"after the next shot it brightens");
+            yield return ClickWorld(powerupFrames[second].transform.position);
+            Expect(PowerupPromptOpen,"and asks");
+            yield return PointerTestInput.ClickUI(null,ConfirmPopup.ContinueButton.transform,"Time Warp Confirm");
+            yield return null;
+            while(Rewinding)yield return null;
+            Expect(Rewinds==2 && shots==shotsBeforeNext && board.Cells.Count==beforeNext.Count && slotPowerups[second]==null,"confirmed, it undoes that shot");
+            foreach(var cell in beforeNext)Expect(board.Cells.TryGetValue(cell.Key,out int type) && type==cell.Value,"the board is as it was before that shot ("+cell.Key+")");
+            depletion=previousDepletion;
+            Debug.Log($"ECOSPHERE_TIME_WARP: rewound {cells.Count} spheres, then the shot after it with the second Time Warp");
+        }
+
         // Real clicks and real shots: setup put two Mirror Shots and a Plasma Beam in the slots. (Chaos, Smog, Ice Age and Bloom are held
         // still; Depletion is switched on with a known count.)
         // 1. Clicking a Mirror Shot loads it beside the cannon's ammo, displacing nothing: the ammo shows as two smaller copies side by
@@ -837,6 +980,28 @@ namespace EcoSphere
             CapturePrep(prep,"MirrorShot-setup.png");
             yield return Begin(prep);
             yield return FindAnyObjectByType<EcoSpherePrototype>().CheckMirrorShot();
+            yield return BackToSystem();
+
+            // 2f. Choose two Time Warps (Events) and a Laser in setup; in the level a Time Warp undoes the last shot.
+            profile.Active.powerups.Clear();
+            for(int i=0;i<2;i++)Expect(profile.GrantPowerup(PowerupCatalog.Current.Get("time-warp")),"storage takes a Time Warp");
+            Expect(profile.GrantPowerup(PowerupCatalog.Current.Get("laser")),"storage takes a Laser");
+            yield return OpenSetup(2);prep=FindAnyObjectByType<LevelPrepView>();
+            yield return Click(prep,prep.ViewToggle.transform,"View Powerups");
+            int warpTile=-1,laserTile=-1;
+            for(int i=0;i<prep.PowerupTileIds.Count;i++){if(prep.PowerupTileIds[i]=="time-warp")warpTile=i;if(prep.PowerupTileIds[i]=="laser")laserTile=i;}
+            Expect(warpTile>=0 && laserTile>=0,"the list shows the stored Time Warps and Laser");
+            yield return ClickTab(prep,"Events");
+            Expect(prep.PowerupTiles[warpTile].gameObject.activeInHierarchy && !prep.PowerupTiles[laserTile].gameObject.activeInHierarchy,"the Events tab lists the Time Warp, not the Laser");
+            Expect(prep.PowerupTiles[warpTile].transform.Find("Rotating sphere/Hour hand") && prep.PowerupTiles[warpTile].transform.Find("Rotating sphere/Minute hand"),"its tile shows the watch with its hands");
+            yield return Click(prep,prep.PowerupTiles[warpTile].transform,"Time Warp tile");
+            yield return Click(prep,prep.PowerupTiles[warpTile].transform,"Time Warp tile");
+            yield return ClickTab(prep,"Ammo");
+            yield return Click(prep,prep.PowerupTiles[laserTile].transform,"Laser tile");
+            Expect(prep.AssignedPowerups[0]=="time-warp" && prep.AssignedPowerups[1]=="time-warp" && prep.AssignedPowerups[2]=="laser","both Time Warps and the Laser go in the slots");
+            CapturePrep(prep,"TimeWarp-setup.png");
+            yield return Begin(prep);
+            yield return FindAnyObjectByType<EcoSpherePrototype>().CheckTimeWarp();
             yield return BackToSystem();
 
             // 2c. Choose two Prismatic Shots in setup; in the level they match as any type or stay as wild cards.

@@ -65,6 +65,9 @@ namespace EcoSphere
             return true;
         }
 
+        // Puts back a whole line saved earlier (Time Warp).
+        public void Restore(IEnumerable<int> line) { chambers.Clear(); chambers.AddRange(line); }
+
         // Turns the ring one step: the current cannon type goes to the last chamber (ahead of any waiting behind it).
         public int Rotate(int cannon)
         {

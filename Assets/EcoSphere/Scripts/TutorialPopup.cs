@@ -5,7 +5,8 @@ using UnityEngine.UI;
 
 namespace EcoSphere
 {
-    // Reusable modal with an optional pointer and a hole for an explicitly allowed target.
+    // Reusable modal with an optional pointer and a hole for an explicitly allowed target. Show has one Continue button; Confirm asks
+    // a question with Cancel and Confirm (e.g. using the Time Warp power-up).
     public sealed class TutorialPopup : MonoBehaviour, ICanvasRaycastFilter
     {
         Canvas canvas;
@@ -14,12 +15,14 @@ namespace EcoSphere
         RectTransform interior;
         Texture2D roundedTexture;
         Sprite roundedSprite;
-        Action next;
+        Action next,cancel;
+        TMP_Text continueLabel;
 
         bool allowTarget;
         public bool IsOpen { get; private set; }
         public bool PreferLeft { get; set; }
         public Button ContinueButton { get; private set; }
+        public Button CancelButton { get; private set; }
         public string Message => text.text;
         public RectTransform Target => target;
         public Canvas DialogCanvas => canvas;
@@ -54,15 +57,26 @@ namespace EcoSphere
             text.transform.SetParent(box,false); text.font=font; text.fontSize=29; text.alignment=TextAlignmentOptions.Center;
             text.color=new Color(1,.96f,.85f); text.raycastTarget=false;
             var button=Instantiate(buttonPrefab,box); button.name="Tutorial Continue";
-            button.GetComponent<CelestialButton>().label.text="Continue";
+            continueLabel=button.GetComponent<CelestialButton>().label; continueLabel.text="Continue";
             ContinueButton=button.GetComponent<Button>(); ContinueButton.onClick.AddListener(()=> { if(!IsOpen)return; var callback=next; Close(); callback?.Invoke(); });
+            var cancelButton=Instantiate(buttonPrefab,box); cancelButton.name="Popup Cancel";
+            cancelButton.GetComponent<CelestialButton>().label.text="Cancel";
+            CancelButton=cancelButton.GetComponent<Button>(); CancelButton.onClick.AddListener(()=> { if(!IsOpen)return; var callback=cancel; Close(); callback?.Invoke(); });
+            cancelButton.SetActive(false);
             root.gameObject.SetActive(false);
         }
         public void Show(string message,RectTransform target,Action next,bool allowTarget=false)
         {
             if(!IsOpen) GameServices.Pause.Acquire(this);
-            this.target=target; this.next=next; this.allowTarget=allowTarget;
+            this.target=target; this.next=next; this.allowTarget=allowTarget; cancel=null;
+            continueLabel.text="Continue"; CancelButton.gameObject.SetActive(false);
             text.text=message; IsOpen=true; root.gameObject.SetActive(true);  RefreshLayout();
+        }
+        // A question: Confirm calls confirm, Cancel calls cancel (either closes it).
+        public void Confirm(string message,Action confirm,Action cancel=null,string confirmLabel="Confirm")
+        {
+            Show(message,null,confirm);
+            this.cancel=cancel; continueLabel.text=confirmLabel; CancelButton.gameObject.SetActive(true); RefreshLayout();
         }
         public void Close()
         {
@@ -98,7 +112,9 @@ namespace EcoSphere
             box.sizeDelta=new Vector2(width,height); box.anchoredPosition=new Vector2(x,y);
             interior.sizeDelta=box.sizeDelta-Vector2.one*80;
             ScreenLayout.Place(text.rectTransform,new Vector2(width-90,210),new Vector2(0,48));
-            ScreenLayout.Place(ContinueButton.GetComponent<RectTransform>(),new Vector2(360,120),new Vector2(0,-height*.5f+78));
+            bool asking=CancelButton.gameObject.activeSelf;   // Cancel on the left, Confirm on the right
+            ScreenLayout.Place(ContinueButton.GetComponent<RectTransform>(),new Vector2(asking ? 290 : 360,120),new Vector2(asking ? 160 : 0,-height*.5f+78));
+            if(asking)ScreenLayout.Place(CancelButton.GetComponent<RectTransform>(),new Vector2(290,120),new Vector2(-160,-height*.5f+78));
             pointer.gameObject.SetActive(target); tip.gameObject.SetActive(target);
             if(!target)return;
             Vector2 delta=end-box.anchoredPosition;

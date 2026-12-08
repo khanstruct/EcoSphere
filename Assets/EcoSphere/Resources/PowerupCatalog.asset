@@ -27,6 +27,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 037e0e8fcb725c74bb040230187bed8d, type: 2}
   - {fileID: 11400000, guid: b51807eb1d2c34140a1800af7f5e0ebf, type: 2}
   - {fileID: 11400000, guid: 17b8dcdb0248e884388e432884dd9b39, type: 2}
+  - {fileID: 11400000, guid: fb7d18498c864684dba391d1b5332949, type: 2}
   emptySlot: {fileID: 21300000, guid: fd31d720e69210a4abc747166f2a0145, type: 3}
   fullSlot: {fileID: 21300000, guid: 432f26a381f52984fb2b51b12eb236b5, type: 3}
   firstSlotOffset: {x: -1.75, y: 0}
@@ -34,3 +35,4 @@ MonoBehaviour:
   frameVisibleFraction: 0.84
   slotGap: 0
   sphereScale: 0.8
+  unavailableTint: {r: 0.42, g: 0.42, b: 0.48, a: 1}

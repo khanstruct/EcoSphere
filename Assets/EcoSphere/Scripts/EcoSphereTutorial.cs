@@ -139,6 +139,7 @@ namespace EcoSphere
         void LateUpdate()
         {
             if (tutorialPaused) UpdateTutorialLayout();
+            SampleShotRecording();   // Time Warp: filming the shot as it plays out
         }
 
         void UpdateTutorialLayout()

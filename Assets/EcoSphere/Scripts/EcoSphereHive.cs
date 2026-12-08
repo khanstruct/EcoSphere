@@ -57,6 +57,19 @@ namespace EcoSphere
             if(hiveCycle.AlienWaiting)hiveAlien=MakeAlien(hiveEgg.transform.parent,HiveAlienOrder);
         }
 
+        // Time Warp: the egg's stage as a shot is fired, and putting it back (with or without its waiting alien).
+        System.Action CaptureHive()
+        {
+            if(!hive)return null;
+            var cycle=new HiveCycle();cycle.CopyFrom(hiveCycle);
+            return ()=>
+            {
+                hiveCycle.CopyFrom(cycle);hiveEgg.Show(hiveCycle.Current);
+                if(hiveCycle.AlienWaiting && !hiveAlien)hiveAlien=MakeAlien(hiveEgg.transform.parent,HiveAlienOrder);
+                else if(!hiveCycle.AlienWaiting && hiveAlien){Destroy(hiveAlien);hiveAlien=null;}
+            };
+        }
+
         // Draws the cycle's stage, with the egg sound whenever the stage actually changes.
         void ShowHiveStage()
         {

@@ -58,7 +58,7 @@ namespace EcoSphere
                 // Same parts as a sphere tile, so the panel lays both out alike: an ammo power-up shows its turning sphere, others their icon.
                 var picture = Rect("Rotating sphere", tile.transform, new Vector2(185, 185), new Vector2(0, 20));
                 if (powerup.ammo) Preview(picture, powerup.ammo.id);
-                else { var icon = picture.gameObject.AddComponent<Image>(); icon.sprite = powerup.icon; icon.preserveAspect = true; icon.raycastTarget = false; }
+                else PowerupIcon(picture, powerup);
                 Text("Name", tile.transform, powerup.displayName + "  ×" + GameServices.Profile.PowerupCount(id), 27, new Vector2(210, 50), new Vector2(0, -85));
                 tile.raycastTarget = true; var button = tile.gameObject.AddComponent<Button>(); button.targetGraphic = tile;
                 ButtonClickSound.Attach(button); button.transition = Selectable.Transition.None;
@@ -76,6 +76,23 @@ namespace EcoSphere
         }
 
         const string ChosenCountName = "Chosen count";
+
+        // A power-up without a sphere shows its icon, with any watch hands over it at 12 (the Time Warp), as in its level slot.
+        static void PowerupIcon(RectTransform picture, PowerupDefinition powerup)
+        {
+            var icon = picture.gameObject.AddComponent<Image>(); icon.sprite = powerup.icon; icon.preserveAspect = true; icon.raycastTarget = false;
+            foreach (var (name, hand) in new[] { ("Hour hand", powerup.hourHand), ("Minute hand", powerup.minuteHand) })
+            {
+                if (!hand) continue;
+                var part = new GameObject(name, typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+                part.transform.SetParent(picture, false); part.sprite = hand; part.preserveAspect = true; part.raycastTarget = false;
+                var rect = part.rectTransform; rect.anchorMin = Vector2.zero; rect.anchorMax = Vector2.one; rect.offsetMin = rect.offsetMax = Vector2.zero;
+                // Same canvas as the icon: scaled alike, the hub moved onto the dial's centre.
+                float scale = Mathf.Min(picture.sizeDelta.x / powerup.icon.rect.width, picture.sizeDelta.y / powerup.icon.rect.height);
+                rect.anchoredPosition = Vector2.Scale(powerup.handsCenter, powerup.icon.rect.size) * scale;
+                rect.sizeDelta = Vector2.zero; rect.localScale = Vector3.one * hand.rect.width / powerup.icon.rect.width;
+            }
+        }
 
         // How many copies of this power-up are in the slots.
         public int ChosenCount(string id)
@@ -140,7 +157,7 @@ namespace EcoSphere
                 if (!powerup) continue;
                 var picture = Rect("Assigned power-up", slot, slot.sizeDelta * .62f, Vector2.zero);
                 if (powerup.ammo) Preview(picture, powerup.ammo.id);
-                else { var icon = picture.gameObject.AddComponent<Image>(); icon.sprite = powerup.icon; icon.preserveAspect = true; icon.raycastTarget = false; }
+                else PowerupIcon(picture, powerup);
             }
             for (int i = 0; i < powerupTiles.Count; i++)
             {

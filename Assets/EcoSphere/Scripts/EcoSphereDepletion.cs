@@ -67,6 +67,13 @@ namespace EcoSphere
 
         bool IsPowerupAmmo(int type) => powerupCatalog && powerupCatalog.powerups.Exists(powerup => powerup && powerup.ammo && powerup.ammo.id == type);
 
+        // Time Warp: the count as a shot is fired, and putting it back.
+        System.Action CaptureDepletion()
+        {
+            int left = ShotsLeft, given = ShotsGivenBack;
+            return () => { ShotsLeft = left; ShotsGivenBack = given; ShowShots(); };
+        }
+
         // Spheres that broke away give shots back (BreakAway, the one path for every breakaway).
         void RefillShots(int spheres)
         {

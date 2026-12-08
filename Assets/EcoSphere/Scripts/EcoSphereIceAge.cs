@@ -42,19 +42,21 @@ namespace EcoSphere
         IEnumerator Frost(Vector2Int cell)
         {
             if(!visuals.TryGetValue(cell,out var visual) || !visual)yield break;
-            var frost=SpritePart(FrostName,iceAge.frostOverlay,visual.transform,new Vector3(0,0,-.5f*VisualScale),Radius*2*iceAge.frostSize,6);
+            var frost=FrostOverlay(visual);
             var color=frost.color;
             for(float t=0;t<iceAge.frostSeconds && frost;t+=Time.deltaTime){color.a=t/iceAge.frostSeconds;frost.color=color;yield return null;}
             if(frost){color.a=1;frost.color=color;}
         }
 
+        SpriteRenderer FrostOverlay(GameObject visual)=>SpritePart(FrostName,iceAge.frostOverlay,visual.transform,new Vector3(0,0,-.5f*VisualScale),Radius*2*iceAge.frostSize,6);
+
         // The frosted sphere is replaced by a typeless snowball in the same cell.
         void FreezeIntoSnowball(Vector2Int cell)
         {
             if(visuals.TryGetValue(cell,out var old) && old)Destroy(old);
-            var snowball=MakeSphereModel("Snowball "+cell,cluster,BoardRules.Position(cell),SphereShape.Sphere,snowballMaterial,iceAge.snowballSurface,iceAge.snowballTint,12);
-            visuals[cell]=snowball;
+            visuals[cell]=MakeSnowball(cell);
         }
+        GameObject MakeSnowball(Vector2Int cell)=>MakeSphereModel("Snowball "+cell,cluster,BoardRules.Position(cell),SphereShape.Sphere,snowballMaterial,iceAge.snowballSurface,iceAge.snowballTint,12);
 
         // A snowball breaks: white shards, its sound, no points or elements.
         void ShatterSnowball(Vector2Int cell)

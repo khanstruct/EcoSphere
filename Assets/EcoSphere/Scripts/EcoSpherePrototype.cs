@@ -304,9 +304,9 @@ namespace EcoSphere
                 }
             }
             ApplyNaturalPlacements();
-            foreach(var cell in board.Cells)
-                visuals.Add(cell.Key,MakeSphere(Definition(cell.Value).displayName+" "+cell.Key,cell.Value,cluster,BoardRules.Position(cell.Key)));
+            foreach(var cell in board.Cells)visuals.Add(cell.Key,MakeBoardSphere(cell.Key,cell.Value));
         }
+        GameObject MakeBoardSphere(Vector2Int cell,int type)=>MakeSphere(Definition(type).displayName+" "+cell,type,cluster,BoardRules.Position(cell));
         void ApplyNaturalPlacements()
         {
             foreach(var natural in preparedWorld.naturalSpheres)
@@ -331,6 +331,7 @@ namespace EcoSphere
             loaded = MakeSphere("Loaded " + Definition(loadedType).displayName, loadedType, gun, LoadedLocal);
             AfterLoad(advanced);
             ready = true; status.text = "AIM · CLICK TO FIRE";
+            FinishShotRecording();   // Time Warp: the shot has played out
             if (StoneTutorial && (!smoke || TutorialTesting) && pendingTutorial >= 0) ShowTutorial(pendingTutorial);
         }
 
@@ -341,7 +342,7 @@ namespace EcoSphere
             if (halo) halo.localScale = Vector3.one * (1.8f * VisualScale / coreHalo.bounds.size.x) * (1 + .035f * Mathf.Sin(Time.time * 2));
             if (Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame && !smoke)
                 GameServices.UI.Retry();
-            if (ready && !smoke) HandleShooterInput();
+            if (ready && !smoke && !PowerupPromptOpen) HandleShooterInput();
             // Only show the guide once the cannon sphere has settled, not while the ring is turning.
             // No line at all when the level's targeting is None (Dark Matter).
             aim.enabled = ready && loaded && !touchCancelled && ringTurn == null && Targeting > TargetingLevel.None;
@@ -370,6 +371,7 @@ namespace EcoSphere
             UpdateStarfall();
             UpdateVisualizer();
             SyncCannonCopies();   // e.g. the Mirror Shot: the cannon's ammo shown as two copies
+            UpdatePowerupDials();   // e.g. the Time Warp's watch hands
         }
 
 
@@ -380,6 +382,7 @@ namespace EcoSphere
         {
             if (tutorialPaused || !ready || !loaded || armBusy) return;
             FinishRingTurn();
+            CaptureShot();   // Time Warp: the level as this shot leaves, to undo it
             int copies = ShotCopies; RestoreCannonCopies();   // e.g. the Mirror Shot: two conjoined copies, still one shot
             ready = false; shots++; SpendShot(); ClearLoadedPowerup();
             shotRicochets = 0; shotHasElementCallout = false; struckThisShot.Clear();
@@ -388,7 +391,7 @@ namespace EcoSphere
             projectile = loaded; loaded = null;
             projectile.transform.SetParent(transform, true);
             projectileDirection = direction.normalized;
-            LaunchFormation(copies);
+            LaunchFormation(copies); TrackShotCopies();
             status.text = "SHOT IN FLIGHT";
             StartCoroutine(ReleaseArms());
         }

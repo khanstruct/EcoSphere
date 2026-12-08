@@ -24,6 +24,7 @@ namespace EcoSphere
         // Centre-to-centre distance: the visible frame width plus the gap, so frames touch when the gap is 0.
         public float SlotSpacing => slotWidth * frameVisibleFraction + slotGap;
         [Range(.1f, 1.5f), Tooltip("A held power-up's sphere, relative to a board sphere.")] public float sphereScale = .8f;
+        [Tooltip("An Event in its slot that can't be used yet (Time Warp with no shot to undo) is tinted this.")] public Color unavailableTint = new Color(.42f, .42f, .48f, 1);
 
         public PowerupDefinition Get(string id) => powerups.Find(p => p && p.id == id);
         public void Validate()

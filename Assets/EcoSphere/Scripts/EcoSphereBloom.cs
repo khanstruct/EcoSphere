@@ -33,6 +33,14 @@ namespace EcoSphere
             bloom.Validate(); bloomRandom = new System.Random(preparedWorld.seed ^ 0xb100);
         }
 
+        // Time Warp: the shots toward the next bloom as a shot is fired, and putting them back.
+        System.Action CaptureBloom()
+        {
+            if (!bloom) return null;
+            int since = shotsSinceBloom;
+            return () => shotsSinceBloom = since;
+        }
+
         IEnumerator BloomTurn()
         {
             if (!bloom || ++shotsSinceBloom < bloom.shotsPerBloom) yield break;

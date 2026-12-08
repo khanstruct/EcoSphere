@@ -148,6 +148,8 @@ namespace EcoSphere
             Active.powerups.RemoveAt(index);Save();return true;
         }
         // Puts back a power-up spent when it was loaded but never fired. It just left storage, so it always fits.
+        // Puts back storage as it was saved earlier (Time Warp undoing a shot: power-ups it earned, or used since, are undone too).
+        public void RestorePowerups(IEnumerable<string> held){Active.powerups.Clear();Active.powerups.AddRange(held);Save();}
         public void ReturnPowerup(string id){if(string.IsNullOrEmpty(id))return;Active.powerups.Add(id);Save();}
         public bool UnlockSphere(int id)
         {

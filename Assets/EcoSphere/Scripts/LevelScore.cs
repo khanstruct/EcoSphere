@@ -26,5 +26,11 @@ namespace EcoSphere
         public double BonusFrom(ScoreBonusKind kind) => bonuses.TryGetValue(kind, out double points) ? points : 0;
         public int EventsFrom(ScoreBonusKind kind) => events.TryGetValue(kind, out int count) ? count : 0;
         public void Clear() { bonuses.Clear(); events.Clear(); Bonus = 0; }
+        public void CopyFrom(LevelScore other)
+        {
+            Clear(); Bonus = other.Bonus;
+            foreach (var entry in other.bonuses) bonuses[entry.Key] = entry.Value;
+            foreach (var entry in other.events) events[entry.Key] = entry.Value;
+        }
     }
 }

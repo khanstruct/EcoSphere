@@ -8,7 +8,8 @@ namespace EcoSphere.Editor
     // power-ups: the Laser, awarded by the alien breakaway (Xenosphere), the Bomb (Volcano, Meteor), the Prismatic Shot (Rainbow,
     // Crystal), the Morph (Mud, Spirit), the Landmine (Swamp, Reptile), the Time Bomb (Oil, Coal) and the Plasma Beam
     // (Technology, Robot), each awarded by its spheres' SphereDefinition.powerup; and the Ammo power-ups that copy the cannon's ammo
-    // instead of loading a sphere: the Mirror Shot (Glass, Water). New assets are seeded once; later Inspector edits stay.
+    // instead of loading a sphere: the Mirror Shot (Glass, Water); and the Events: Time Warp (Time, Fossil), undoing the last shot.
+    // New assets are seeded once; later Inspector edits stay.
     public static class PowerupTools
     {
         const string CatalogPath = "Assets/EcoSphere/Resources/PowerupCatalog.asset";
@@ -37,6 +38,35 @@ namespace EcoSphere.Editor
         {
             ("mirror-shot", "Mirror Shot", "Assets/EcoSphere/Art/Powerups/mirror-shot-gear-v1.png", 2, new[] { SphereIds.Glass, SphereIds.Water }),
         };
+
+        // Time Warp: an Event that undoes the last shot, asked first, shown as a pocket watch whose hour hand moves per shot.
+        const string TimeWarpArt = "Assets/EcoSphere/Art/Powerups/time-warp-";
+        const string TimeWarpPrompt = "Activate Time Warp";
+        static readonly Vector2 TimeWarpDialCentre = new Vector2(-.004f, -.084f);   // the dial's centre on the watch art, below its middle (the crown sits on top)
+        static readonly int[] TimeWarpAwardedBy = { SphereIds.Time, SphereIds.Fossil };
+
+        static void SeedTimeWarp(PowerupCatalog catalog)
+        {
+            foreach (var part in new[] { "watch", "hour-hand", "minute-hand" }) AnomalyTools.ImportImage(TimeWarpArt + part + "-v1.png");   // 256 px transparent sprites
+            var powerup = AssetDatabase.LoadAssetAtPath<PowerupDefinition>(Folder + "time-warp.asset");
+            if (!powerup)
+            {
+                powerup = ScriptableObject.CreateInstance<PowerupDefinition>();
+                powerup.id = "time-warp"; powerup.displayName = "Time Warp"; powerup.category = PowerupCategory.Events; powerup.rewindsShot = true;
+                powerup.confirmPrompt = TimeWarpPrompt; powerup.handsCenter = TimeWarpDialCentre;
+                AssetDatabase.CreateAsset(powerup, Folder + "time-warp.asset");
+            }
+            if (!powerup.icon || !powerup.hourHand || !powerup.minuteHand || !powerup.useSound || !powerup.promptLoop)
+            {
+                powerup.icon = AssetDatabase.LoadAssetAtPath<Sprite>(TimeWarpArt + "watch-v1.png");
+                powerup.hourHand = AssetDatabase.LoadAssetAtPath<Sprite>(TimeWarpArt + "hour-hand-v1.png");
+                powerup.minuteHand = AssetDatabase.LoadAssetAtPath<Sprite>(TimeWarpArt + "minute-hand-v1.png");
+                powerup.useSound = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/EcoSphere/Audio/time-warp.mp3");
+                powerup.promptLoop = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/EcoSphere/Audio/clock-ticking.mp3");
+                EditorUtility.SetDirty(powerup);
+            }
+            Register(catalog, powerup, TimeWarpAwardedBy);
+        }
 
         public static void Seed(InfestationModifierDefinition aliens)
         {
@@ -71,6 +101,7 @@ namespace EcoSphere.Editor
                 }
                 Register(catalog, powerup, awardedBy);
             }
+            SeedTimeWarp(catalog);
             var laser = catalog.Get("laser");
             AnomalyTools.ImportImage(EmptySlot); AnomalyTools.ImportImage(FullSlot);   // 256px transparent sprites
             if (!catalog.emptySlot || !catalog.fullSlot)
@@ -178,6 +209,15 @@ namespace EcoSphere.Editor
                 foreach (int source in awardedBy) Expect(SphereCatalog.Current.Get(source).powerup == powerup, SphereCatalog.Current.Get(source).displayName + " awards the " + name);
             }
             foreach (var powerup in catalog.powerups) Expect(powerup.CopiesAmmo == (powerup.shotCopies > 1), powerup.displayName + ": only Ammo without a sphere of its own copies shots");
+            var timeWarp = catalog.Get("time-warp");
+            Expect(timeWarp && timeWarp.category == PowerupCategory.Events && timeWarp.rewindsShot && !timeWarp.ammo && timeWarp.cooldownShots == 1,
+                "Time Warp is an Event that undoes the last shot; after one, a shot must be taken before another");
+            Expect(timeWarp.confirmPrompt == TimeWarpPrompt && timeWarp.useSound && timeWarp.useSound.name == "time-warp" && timeWarp.promptLoop && timeWarp.promptLoop.name == "clock-ticking",
+                "Time Warp asks \"" + TimeWarpPrompt + "\" (the clock ticking meanwhile) and plays its sound when used");
+            Expect(timeWarp.icon && timeWarp.icon.texture.name == "time-warp-watch-v1" && timeWarp.hourHand && timeWarp.hourHand.texture.name == "time-warp-hour-hand-v1" &&
+                timeWarp.minuteHand && timeWarp.minuteHand.texture.name == "time-warp-minute-hand-v1" && Mathf.Approximately(timeWarp.hourDegreesPerShot, 30) && Mathf.Approximately(timeWarp.rewindMinuteTurns, 1),
+                "Time Warp shows the pocket watch, its hour hand an hour on per shot and its minute hand turning back once as it is used");
+            foreach (int source in TimeWarpAwardedBy) Expect(SphereCatalog.Current.Get(source).powerup == timeWarp, SphereCatalog.Current.Get(source).displayName + " awards Time Warp");
             var laser = catalog.Get("laser");
             var aliens = WorldCatalog.Current.Modifier("alien-infestation") as InfestationModifierDefinition;
             Expect(aliens && aliens.breakawayPowerup == laser && aliens.breakawayVoice && aliens.breakawayVoice.name == "xenosphere", "the alien breakaway (Xenosphere) awards the Laser");
