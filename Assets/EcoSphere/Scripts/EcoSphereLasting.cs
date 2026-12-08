@@ -10,18 +10,18 @@ namespace EcoSphere
     // While one that freezes the level lasts (LevelFrozen) the turn's own activity is skipped (FinishTurn: the rotation or
     // Starfall's descent, Ice Age, Chaos, Frozen Cluster, Bloom, countdown spheres, the Hive), and so are a shot's knock-on effects
     // on the level (smog spreading, erosion); the eclipse stays as it is and counts only the shots that moved the level on
-    // (LevelShots), and drones stop where they are. Shots, matches and breakaways work as usual.
+    // (LevelRounds), and drones stop where they are. Shots, matches and breakaways work as usual.
     public sealed partial class EcoSpherePrototype
     {
         const string TurnsLeftName = "Turns left";
         PowerupDefinition lastingEvent;
-        int lastingSlot = -1, lastingTurns, heldShots;
+        int lastingSlot = -1, lastingTurns, heldRounds;
         internal bool LevelFrozen => lastingEvent && lastingEvent.freezesLevel;
         // For the checks.
         internal int LastingTurns => lastingEvent ? lastingTurns : 0;
         internal int LastingSlot => lastingEvent ? lastingSlot : -1;
-        // Shots that moved the level on (those fired while it was frozen don't count).
-        int LevelShots => shots - heldShots;
+        // Rounds that moved the level on (those passed while it was frozen don't count).
+        int LevelRounds => Rounds - heldRounds;
         bool LastingIn(int slot) => lastingEvent && slot == lastingSlot;
 
         void StartLasting(int slot, PowerupDefinition powerup)
@@ -32,10 +32,10 @@ namespace EcoSphere
             RefreshPowerupSlots();
         }
 
-        // FinishTurn(), as the level carries on after a turn: `held` when the level was frozen for it.
+        // PassRound(), as the level carries on after a round: `held` when the level was frozen for it.
         void TickLasting(bool held)
         {
-            if (held) heldShots++;
+            if (held) heldRounds++;
             if (!lastingEvent || --lastingTurns > 0) return;
             var ended = lastingEvent; lastingEvent = null;
             if (slotPowerups[lastingSlot] == ended.id) slotPowerups[lastingSlot] = null;
@@ -69,11 +69,11 @@ namespace EcoSphere
             if (turns && turns.TryGetComponent<TextMeshPro>(out var digits)) digits.text = lastingTurns.ToString();
         }
 
-        // Time Warp: the lasting Event and the shots held as a shot is fired, and putting them back.
+        // Time Warp: the lasting Event and the rounds held as a shot is fired, and putting them back.
         Action CaptureLasting()
         {
-            var powerup = lastingEvent; int slot = lastingSlot, turns = lastingTurns, held = heldShots;
-            return () => { lastingEvent = powerup; lastingSlot = slot; lastingTurns = turns; heldShots = held; RefreshPowerupSlots(); };
+            var powerup = lastingEvent; int slot = lastingSlot, turns = lastingTurns, held = heldRounds;
+            return () => { lastingEvent = powerup; lastingSlot = slot; lastingTurns = turns; heldRounds = held; RefreshPowerupSlots(); };
         }
     }
 }

@@ -28,10 +28,10 @@ namespace EcoSphere
 
         bool IsSnowball(Vector2Int cell)=>board.Snowballs.Contains(cell);
 
-        // After a shot that made no match (lost shots included), one sphere frosts over or freezes into a snowball.
-        IEnumerator IceAgeTurn()
+        // After a round with no match (lost shots and an Orbit included), one sphere frosts over or freezes into a snowball.
+        IEnumerator IceAgeTurn(bool matched)
         {
-            if(!iceAge || lastMatch>0)yield break;
+            if(!iceAge || matched)yield break;
             if(!IceAgeRules.TryAdvance(board,iceAgeRandom,snowballChance,cell=>IsNaturalPlacement(cell,board.Cells[cell]),out var cell,out bool snowball))yield break;
             if(levelAudio)levelAudio.PlayEffect(iceAge.freezeSound);
             if(snowball){FreezeIntoSnowball(cell);SnowballsFormed++;}

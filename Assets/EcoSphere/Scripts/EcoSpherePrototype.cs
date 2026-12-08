@@ -675,8 +675,17 @@ namespace EcoSphere
                 yield return CompleteWorld();
                 yield break;
             }
+            yield return PassRound(lastMatch > 0);
+            if (complete || failed) yield break;
+            LoadNext();
+        }
+
+        // A round of the level after a shot (or an Orbit, EcoSphereOrbit, with no shot): its own activity, countdown spheres, the
+        // Hive, then a lasting Event's turn. It ends early when the level is won or lost.
+        IEnumerator PassRound(bool matched)
+        {
             bool held = LevelFrozen;   // Stasis: the level's own turn is skipped (EcoSphereLasting)
-            if (!held) yield return LevelTurn();
+            if (!held) yield return LevelTurn(matched);
             while (armBusy) yield return null;
             if (CheckGameOver()) yield break;
             if (!held) yield return ResolveCountdowns();   // Lasers fire, Time Bombs explode
@@ -696,13 +705,12 @@ namespace EcoSphere
             }
             if (OutOfShots) { FailLevel(DepletedMessage); yield break; }   // Depletion: no shots left and the level not complete
             TickLasting(held);
-            LoadNext();
         }
 
-        // The level's own activity after a shot: frost, shuffling, the cluster turning (or Starfall's descent) and Bloom.
-        IEnumerator LevelTurn()
+        // The level's own activity in a round: frost, shuffling, the cluster turning (or Starfall's descent) and Bloom.
+        IEnumerator LevelTurn(bool matched)
         {
-            yield return IceAgeTurn();   // a shot with no match frosts a sphere or freezes one into a snowball
+            yield return IceAgeTurn(matched);   // a round with no match frosts a sphere or freezes one into a snowball
             yield return ChaosTurn();   // Chaos shuffles before the rotation
             if (starfall) yield return StarfallTurn();   // rows descend instead of the cluster rotating
             else if (!Mathf.Approximately(rotationDegrees, 0))

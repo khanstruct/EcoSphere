@@ -1034,6 +1034,23 @@ namespace EcoSphere
             yield return Begin(prep);
             yield return FindAnyObjectByType<EcoSpherePrototype>().CheckResupply();
             yield return BackToSystem();
+
+            // 2i. Choose two Orbits in setup, on a world with Ice Age, Smog and an Eclipse; in the level one passes a round without a shot.
+            profile.Active.powerups.Clear();
+            for(int i=0;i<2;i++)Expect(profile.GrantPowerup(PowerupCatalog.Current.Get("orbit")),"storage takes an Orbit");
+            stasisWorld.modifiers.Clear();stasisWorld.modifiers.AddRange(new[]{"ice-age","smog","eclipse"});WorldModifierRules.Apply(stasisWorld,WorldCatalog.Current);
+            yield return OpenSetup(3);prep=FindAnyObjectByType<LevelPrepView>();
+            yield return Click(prep,prep.ViewToggle.transform,"View Powerups");
+            yield return ClickTab(prep,"Events");
+            Expect(prep.PowerupTileIds.Count==1 && prep.PowerupTileIds[0]=="orbit" && prep.PowerupTiles[0].gameObject.activeInHierarchy,"the Events tab lists the stored Orbits");
+            Expect(prep.PowerupTiles[0].transform.Find("Rotating sphere/Orbiter") && prep.PowerupTiles[0].transform.Find("Rotating sphere/Icon"),"its tile shows the planet in front of the sun and moon");
+            yield return Click(prep,prep.PowerupTiles[0].transform,"Orbit tile");
+            yield return Click(prep,prep.PowerupTiles[0].transform,"Orbit tile");
+            Expect(prep.AssignedPowerups[0]=="orbit" && prep.AssignedPowerups[1]=="orbit","both Orbits go in the slots");
+            CapturePrep(prep,"Orbit-setup.png");
+            yield return Begin(prep);
+            yield return FindAnyObjectByType<EcoSpherePrototype>().CheckOrbit();
+            yield return BackToSystem();
             stasisWorld.modifiers.Clear();stasisWorld.modifiers.AddRange(worldModifiers);WorldModifierRules.Apply(stasisWorld,WorldCatalog.Current);
 
             // 2c. Choose two Prismatic Shots in setup; in the level they match as any type or stay as wild cards.

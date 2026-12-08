@@ -12,7 +12,8 @@ namespace EcoSphere
     // happens when clicked (after confirmPrompt, if it has one): RewindsShot (Time Warp) undoes the last shot; one that Lasts stays
     // in its slot for activeTurns turns, counting down on its activeIcon, and while it lasts FreezesLevel (Stasis) holds the level still;
     // the others happen at once: RerollsAmmo draws new ammo for the cannon and chambers and RestoresShots gives shots on a level
-    // with limited shots (Resupply).
+    // with limited shots (Resupply), and PassesRound moves the level on a round without a shot (Orbit). An icon may carry watch
+    // hands (Time Warp) or a body orbiting it (Orbit), both turning a step each round.
     [CreateAssetMenu(menuName = "EcoSphere/Powerup")]
     public sealed class PowerupDefinition : ScriptableObject
     {
@@ -59,7 +60,18 @@ namespace EcoSphere
         [Tooltip("Draws new ammo for the cannon (unless a power-up sphere is loaded there) and every chamber, as the line would.")]
         public bool rerollsAmmo;
         [Min(0), Tooltip("Shots given on a level with limited shots (Depletion; Resupply: 5). Nothing elsewhere.")] public int restoresShots;
-        public bool HasEventEffect => rewindsShot || freezesLevel || rerollsAmmo || restoresShots > 0;
+        [Header("Passing a round (an Event: Orbit)")]
+        [Tooltip("The level moves on a round as if a shot had been taken, without one (and with no match): the cluster turns, countdown " +
+            "spheres tick, aliens hatch, smog spreads, frost forms, Starfall, Chaos and Bloom count on, the eclipse moves on its cycle.")]
+        public bool passesRound;
+        public bool HasEventEffect => rewindsShot || freezesLevel || rerollsAmmo || restoresShots > 0 || passesRound;
+        [Header("A body orbiting its icon (Orbit)")]
+        [Tooltip("Drawn behind the icon, turning about orbiterCenter a step each round (the sun and moon behind Orbit's planet). 256 px at most.")]
+        public Sprite orbiter;
+        [Tooltip("The point it turns about, from the icon's centre, as a share of the icon's width and height.")] public Vector2 orbiterCenter;
+        [Min(.05f), Tooltip("Its size, as a share of the icon's.")] public float orbiterScale = 1;
+        [Tooltip("Its turn before any round, in degrees clockwise from how it is drawn.")] public float orbiterStartDegrees;
+        [Tooltip("Degrees it turns clockwise each round.")] public float orbiterDegreesPerRound = 180;
         public void Validate()
         {
             if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(displayName) || !Enum.IsDefined(typeof(PowerupCategory), category))
@@ -72,7 +84,9 @@ namespace EcoSphere
             if (category == PowerupCategory.Events && !HasEventEffect) throw new InvalidOperationException("Event power-up " + id + " has no effect");
             if (rewindsShot && category != PowerupCategory.Events) throw new InvalidOperationException("Only an Event rewinds a shot: " + id);
             if ((Lasts || freezesLevel) && category != PowerupCategory.Events) throw new InvalidOperationException("Only an Event lasts turns: " + id);
-            if ((rerollsAmmo || restoresShots > 0) && category != PowerupCategory.Events) throw new InvalidOperationException("Only an Event resupplies: " + id);
+            if ((rerollsAmmo || restoresShots > 0 || passesRound) && category != PowerupCategory.Events) throw new InvalidOperationException("Only an Event resupplies or passes a round: " + id);
+            if (orbiter && !icon) throw new InvalidOperationException("Power-up " + id + " needs an icon for its orbiting body");
+            if (orbiter && Mathf.Max(orbiter.texture.width, orbiter.texture.height) > 256) throw new InvalidOperationException("Power-up orbiting body exceeds 256 px: " + id);
             if (freezesLevel && !Lasts) throw new InvalidOperationException("Power-up " + id + " freezes the level for no turns");
             if (activeIcon && Mathf.Max(activeIcon.texture.width, activeIcon.texture.height) > 256) throw new InvalidOperationException("Power-up active icon exceeds 256 px: " + id);
             if (HasDial && !icon) throw new InvalidOperationException("Power-up " + id + " needs an icon for its watch hands");

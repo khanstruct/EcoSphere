@@ -77,10 +77,23 @@ namespace EcoSphere
 
         const string ChosenCountName = "Chosen count";
 
-        // A power-up without a sphere shows its icon, with any watch hands over it at 12 (the Time Warp), as in its level slot.
+        // A power-up without a sphere shows its icon, with any watch hands over it at 12 (the Time Warp) and any orbiting body behind
+        // it as before a round (Orbit), as in its level slot.
         static void PowerupIcon(RectTransform picture, PowerupDefinition powerup)
         {
-            var icon = picture.gameObject.AddComponent<Image>(); icon.sprite = powerup.icon; icon.preserveAspect = true; icon.raycastTarget = false;
+            float iconScale = Mathf.Min(picture.sizeDelta.x / powerup.icon.rect.width, picture.sizeDelta.y / powerup.icon.rect.height);
+            var holder = picture.gameObject;
+            if (powerup.orbiter)
+            {
+                var body = new GameObject("Orbiter", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+                body.transform.SetParent(picture, false); body.sprite = powerup.orbiter; body.preserveAspect = true; body.raycastTarget = false;
+                body.rectTransform.sizeDelta = powerup.icon.rect.size * iconScale * powerup.orbiterScale;
+                body.rectTransform.anchoredPosition = Vector2.Scale(powerup.orbiterCenter, powerup.icon.rect.size) * iconScale;
+                body.rectTransform.localRotation = Quaternion.Euler(0, 0, -powerup.orbiterStartDegrees);
+                holder = new GameObject("Icon", typeof(RectTransform));   // the icon in front of it
+                var rect = (RectTransform)holder.transform; rect.SetParent(picture, false); rect.anchorMin = Vector2.zero; rect.anchorMax = Vector2.one; rect.offsetMin = rect.offsetMax = Vector2.zero;
+            }
+            var icon = holder.AddComponent<Image>(); icon.sprite = powerup.icon; icon.preserveAspect = true; icon.raycastTarget = false;
             foreach (var (name, hand) in new[] { ("Hour hand", powerup.hourHand), ("Minute hand", powerup.minuteHand) })
             {
                 if (!hand) continue;

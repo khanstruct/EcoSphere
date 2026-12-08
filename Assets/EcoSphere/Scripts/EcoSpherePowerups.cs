@@ -89,6 +89,7 @@ namespace EcoSphere
                     var face = SpritePart("Held " + powerup.displayName, SlotIcon(i, powerup), chamberRoot, held, Radius * 2 * powerupCatalog.sphereScale, chamberStyle.cradleSortingOrder + 2);
                     if (powerup.HasDial) AddDialHands(face, powerup);   // e.g. the Time Warp's watch (EcoSphereTimeWarp)
                     if (LastingIn(i)) AddTurnsLeft(face, powerup);   // e.g. Stasis's turns left (EcoSphereLasting)
+                    if (powerup.orbiter) AddOrbiter(face, powerup);   // e.g. Orbit's sun and moon (EcoSphereOrbit)
                     powerupSpheres[i] = face.gameObject;
                 }
             }

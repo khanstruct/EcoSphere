@@ -112,7 +112,7 @@ namespace EcoSphere
             ready = false; rewindingSlot = slot; status.text = "TIME WARP";
             FinishRingTurn(); RestoreCannonCopies();
             if (levelAudio && powerup.useSound) levelAudio.PlayEffect(powerup.useSound);
-            dialRewindFrom = shots;
+            dialRewindFrom = Rounds;
             foreach (var restore in snapshot.restore) restore();
 
             // The film, backwards, on the restored spheres (and stand-ins for shot copies that have no sphere to come back to).
@@ -162,12 +162,12 @@ namespace EcoSphere
             ready = true; status.text = "AIM · CLICK TO FIRE";
         }
 
-        // The hands on watch-faced slots: the hour hand an hour on per shot (rolling back with a rewind, the minute hand spinning
-        // backwards meanwhile). An Event that can't be used yet is dimmed.
+        // The hands on watch-faced slots: the hour hand an hour on per round (rolling back with a rewind, the minute hand spinning
+        // backwards meanwhile), and orbiting bodies a step on per round (EcoSphereOrbit). An Event that can't be used yet is dimmed.
         void UpdatePowerupDials()
         {
             if (!powerupCatalog) return;
-            dialHours = dialRewind >= 0 ? Mathf.Lerp(dialRewindFrom, shots, dialRewind) : Mathf.MoveTowards(dialHours, shots, Time.deltaTime / HourTickSeconds);
+            dialHours = dialRewind >= 0 ? Mathf.Lerp(dialRewindFrom, Rounds, dialRewind) : Mathf.MoveTowards(dialHours, Rounds, Time.deltaTime / HourTickSeconds);
             for (int i = 0; i < powerupSpheres.Count && i < slotPowerups.Length; i++)
             {
                 var held = powerupSpheres[i];
@@ -178,6 +178,7 @@ namespace EcoSphere
                     var tint = EventAvailable(powerup) || i == rewindingSlot || LastingIn(i) ? Color.white : powerupCatalog.unavailableTint;
                     foreach (var part in held.GetComponentsInChildren<SpriteRenderer>()) part.color = tint;
                 }
+                TurnOrbiter(held, powerup);
                 if (!powerup.HasDial) continue;
                 var hour = held.transform.Find(HourHandName);
                 if (hour) hour.localRotation = Quaternion.Euler(0, 0, -powerup.hourDegreesPerShot * dialHours);
@@ -249,12 +250,14 @@ namespace EcoSphere
         // The score, elements and the counts behind them.
         Action CaptureLevelCounts()
         {
+            int extra = extraRounds;
             int savedScore = score, matched = matchedCount, fired = shots, lostShots = lost, match = lastMatch, release = lastRelease, bounces = ricochets, broken = breakawaySpheres;
             var elements = (double[])totals.Clone();
             var bonuses = new LevelScore(); bonuses.CopyFrom(levelScore);
             var groups = new SortedDictionary<int, int>(matchGroupSizes);
             return () =>
             {
+                extraRounds = extra;
                 score = savedScore; matchedCount = matched; shots = fired; lost = lostShots; lastMatch = match; lastRelease = release; ricochets = bounces; breakawaySpheres = broken;
                 Array.Copy(elements, totals, totals.Length);
                 levelScore.CopyFrom(bonuses);

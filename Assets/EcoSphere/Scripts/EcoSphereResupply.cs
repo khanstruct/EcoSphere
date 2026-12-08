@@ -2,7 +2,8 @@ using UnityEngine;
 
 namespace EcoSphere
 {
-    // Events that happen at once (neither rewinding nor lasting): spent from their slot and storage to their useSound as they act.
+    // Events that happen at once (neither rewinding nor lasting): spent from their slot and storage to their useSound as they act
+    // (Resupply here; Orbit's round, EcoSphereOrbit).
     // RerollsAmmo (Resupply) draws new ammo for the cannon and every chamber, the way the line draws it, the new spheres growing
     // into place; a power-up sphere loaded in the cannon stays there (the ammo it displaced, waiting in the line, is drawn again).
     // RestoresShots gives shots on a level with limited shots (Depletion), through the same counter and "+N" as breakaways.
@@ -14,10 +15,11 @@ namespace EcoSphere
         void UseAtOnce(int slot, PowerupDefinition powerup)
         {
             if (!GameServices.Profile.SpendPowerup(powerup.id)) return;
-            slotPowerups[slot] = null; RefreshPowerupSlots();
+            if (!powerup.passesRound) { slotPowerups[slot] = null; RefreshPowerupSlots(); }   // an Orbit leaves once its round has passed
             if (levelAudio && powerup.useSound) levelAudio.PlayEffect(powerup.useSound);
             if (powerup.rerollsAmmo) RerollAmmo();
             GiveShots(powerup.restoresShots, null);   // its own sound has played
+            if (powerup.passesRound) StartCoroutine(PassRoundWithoutShot(slot, powerup));   // e.g. Orbit (EcoSphereOrbit)
         }
 
         void RerollAmmo()

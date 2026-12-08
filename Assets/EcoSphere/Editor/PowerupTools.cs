@@ -9,7 +9,8 @@ namespace EcoSphere.Editor
     // Crystal), the Morph (Mud, Spirit), the Landmine (Swamp, Reptile), the Time Bomb (Oil, Coal) and the Plasma Beam
     // (Technology, Robot), each awarded by its spheres' SphereDefinition.powerup; and the Ammo power-ups that copy the cannon's ammo
     // instead of loading a sphere: the Mirror Shot (Glass, Water); and the Events: Time Warp (Time, Fossil), undoing the last shot,
-    // Stasis (Ice, Glacier, Blizzard), holding the level still for three turns, and Resupply (Farm, Livestock), new ammo and shots.
+    // Stasis (Ice, Glacier, Blizzard), holding the level still for three turns, Resupply (Farm, Livestock), new ammo and shots, and
+    // Orbit (Gravity, Moon), a round without a shot.
     // New assets are seeded once; later Inspector edits stay.
     public static class PowerupTools
     {
@@ -58,6 +59,14 @@ namespace EcoSphere.Editor
         const string ResupplyIcon = "Assets/EcoSphere/Art/Powerups/resupply-event-v1.png";
         const int ResupplyShots = 5;
         static readonly int[] ResupplyAwardedBy = { SphereIds.Farm, SphereIds.Livestock };
+
+        // Orbit: an Event that passes a round without a shot, its planet with the sun and moon behind it swapping places each round.
+        const string OrbitArt = "Assets/EcoSphere/Art/Powerups/orbit-";
+        // The sun-moon art lies on its side (sun left, moon right); turned a quarter clockwise the sun is on top. Its pivot sits above the
+        // planet's centre by the bodies' reach, so the lower body is hidden behind the planet and the upper one clears its top.
+        const float OrbitScale = .7f, OrbitStartDegrees = 90, OrbitDegreesPerRound = 180;
+        static readonly Vector2 OrbitCentre = new Vector2(-.004f, 70 * OrbitScale / 256);   // the bodies are 70 px from the art's centre
+        static readonly int[] OrbitAwardedBy = { SphereIds.Gravity, SphereIds.Moon };
 
         static void SeedTimeWarp(PowerupCatalog catalog)
         {
@@ -125,6 +134,28 @@ namespace EcoSphere.Editor
             Register(catalog, powerup, ResupplyAwardedBy);
         }
 
+        static void SeedOrbit(PowerupCatalog catalog)
+        {
+            foreach (var part in new[] { "planet", "sun-moon" }) AnomalyTools.ImportImage(OrbitArt + part + "-v1.png");   // 256 px transparent sprites
+            var powerup = AssetDatabase.LoadAssetAtPath<PowerupDefinition>(Folder + "orbit.asset");
+            if (!powerup)
+            {
+                powerup = ScriptableObject.CreateInstance<PowerupDefinition>();
+                powerup.id = "orbit"; powerup.displayName = "Orbit"; powerup.category = PowerupCategory.Events; powerup.passesRound = true;
+                powerup.orbiterCenter = OrbitCentre; powerup.orbiterScale = OrbitScale;
+                powerup.orbiterStartDegrees = OrbitStartDegrees; powerup.orbiterDegreesPerRound = OrbitDegreesPerRound;
+                AssetDatabase.CreateAsset(powerup, Folder + "orbit.asset");
+            }
+            if (!powerup.icon || !powerup.orbiter || !powerup.useSound)
+            {
+                powerup.icon = AssetDatabase.LoadAssetAtPath<Sprite>(OrbitArt + "planet-v1.png");
+                powerup.orbiter = AssetDatabase.LoadAssetAtPath<Sprite>(OrbitArt + "sun-moon-v1.png");
+                powerup.useSound = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/EcoSphere/Audio/orbit.mp3");
+                EditorUtility.SetDirty(powerup);
+            }
+            Register(catalog, powerup, OrbitAwardedBy);
+        }
+
         public static void Seed(InfestationModifierDefinition aliens)
         {
             System.IO.Directory.CreateDirectory(Folder);
@@ -161,6 +192,7 @@ namespace EcoSphere.Editor
             SeedTimeWarp(catalog);
             SeedStasis(catalog);
             SeedResupply(catalog);
+            SeedOrbit(catalog);
             var laser = catalog.Get("laser");
             AnomalyTools.ImportImage(EmptySlot); AnomalyTools.ImportImage(FullSlot);   // 256px transparent sprites
             if (!catalog.emptySlot || !catalog.fullSlot)
@@ -291,6 +323,14 @@ namespace EcoSphere.Editor
             Expect(string.IsNullOrEmpty(resupply.confirmPrompt) && resupply.useSound && resupply.useSound.name == "resupply" && resupply.icon && resupply.icon.texture.name == "resupply-event-v1",
                 "Resupply happens when clicked, to its sound, shown as the ammo crate");
             foreach (int source in ResupplyAwardedBy) Expect(SphereCatalog.Current.Get(source).powerup == resupply, SphereCatalog.Current.Get(source).displayName + " awards Resupply");
+            var orbit = catalog.Get("orbit");
+            Expect(orbit && orbit.category == PowerupCategory.Events && orbit.passesRound && !orbit.Lasts && !orbit.rewindsShot && !orbit.rerollsAmmo && string.IsNullOrEmpty(orbit.confirmPrompt),
+                "Orbit is an Event that passes a round when clicked");
+            Expect(orbit.useSound && orbit.useSound.name == "orbit" && orbit.icon && orbit.icon.texture.name == "orbit-planet-v1" && orbit.orbiter && orbit.orbiter.texture.name == "orbit-sun-moon-v1",
+                "Orbit plays its sound and shows its planet with the sun and moon behind it");
+            Expect(Mathf.Approximately(orbit.orbiterStartDegrees, OrbitStartDegrees) && Mathf.Approximately(orbit.orbiterDegreesPerRound, OrbitDegreesPerRound),
+                "the sun starts on top and the sun and moon swap places each round");
+            foreach (int source in OrbitAwardedBy) Expect(SphereCatalog.Current.Get(source).powerup == orbit, SphereCatalog.Current.Get(source).displayName + " awards Orbit");
             var laser = catalog.Get("laser");
             var aliens = WorldCatalog.Current.Modifier("alien-infestation") as InfestationModifierDefinition;
             Expect(aliens && aliens.breakawayPowerup == laser && aliens.breakawayVoice && aliens.breakawayVoice.name == "xenosphere", "the alien breakaway (Xenosphere) awards the Laser");
