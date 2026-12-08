@@ -88,7 +88,7 @@ namespace EcoSphere
                 {
                     var face = SpritePart("Held " + powerup.displayName, SlotIcon(i, powerup), chamberRoot, held, Radius * 2 * powerupCatalog.sphereScale, chamberStyle.cradleSortingOrder + 2);
                     if (powerup.HasDial) AddDialHands(face, powerup);   // e.g. the Time Warp's watch (EcoSphereTimeWarp)
-                    if (LastingIn(i)) AddTurnsLeft(face, powerup);   // e.g. Stasis's turns left (EcoSphereLasting)
+                    if (LastingIn(i)) AddTurnsLeft(face, i, powerup);   // e.g. Stasis's turns left (EcoSphereLasting)
                     if (powerup.orbiter) AddOrbiter(face, powerup);   // e.g. Orbit's sun and moon (EcoSphereOrbit)
                     powerupSpheres[i] = face.gameObject;
                 }
@@ -112,7 +112,7 @@ namespace EcoSphere
             if (!CanUsePowerup || slot < 0 || slot >= slotPowerups.Length) return false;
             if (slotPowerups[slot] == null) return PowerupLoaded && PutBackPowerup(slot);
             var powerup = powerupCatalog.Get(slotPowerups[slot]);
-            if (!powerup) return false;
+            if (!powerup || !SuitsLevel(powerup)) return false;   // e.g. the Wormhole on a Starfall world
             if (powerup.category == PowerupCategory.Events) return TryUseEvent(slot, powerup);   // it happens, rather than loading (EcoSphereTimeWarp)
             if (!GameServices.Profile.SpendPowerup(powerup.id)) return false;
             FinishRingTurn();   // like firing: snap a ring still sliding into place

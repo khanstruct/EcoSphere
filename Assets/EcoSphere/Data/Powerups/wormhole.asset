@@ -1,0 +1,66 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d64f284fcc7495a48a37126d8ead7e21, type: 3}
+  m_Name: wormhole
+  m_EditorClassIdentifier: Assembly-CSharp::EcoSphere.PowerupDefinition
+  id: wormhole
+  displayName: Wormhole
+  category: 2
+  ammo: {fileID: 0}
+  icon: {fileID: 21300000, guid: f2538113a7f578548805f4500457644e, type: 3}
+  unsuitedModifiers:
+  - starfall
+  shotCopies: 1
+  cannonCopyScale: 0.5
+  rootConversions: 0
+  rootAttraction: 2
+  rootSecondsPerStep: 1
+  rootsOverlay: {fileID: 0}
+  rootsOverlayDiameters: 2
+  rootsLoop: {fileID: 0}
+  confirmPrompt: 
+  useSound: {fileID: 8300000, guid: 21c9565d8bde4524683972af7cb7a180, type: 3}
+  promptLoop: {fileID: 0}
+  rewindsShot: 0
+  cooldownShots: 1
+  rewindSeconds: 1.6
+  hourHand: {fileID: 0}
+  minuteHand: {fileID: 0}
+  handsCenter: {x: 0, y: 0}
+  hourDegreesPerShot: 30
+  rewindMinuteTurns: 1
+  activeTurns: 3
+  activeIcon: {fileID: 0}
+  turnsCenter: {x: -0.035, y: -0.06}
+  turnsSize: 12
+  turnsColor: {r: 0.8392157, g: 1, b: 1, a: 1}
+  endSound: {fileID: 0}
+  freezesLevel: 0
+  rerollsAmmo: 0
+  restoresShots: 0
+  passesRound: 0
+  portal: {fileID: 21300000, guid: b226d5c64b7a1034dac22aa2ae041199, type: 3}
+  portalDiameters: 4
+  portalOpening: 0.7
+  portalTiltDegrees: 70
+  portalSpinDegrees: 120
+  lowerPortalCounterSpins: 1
+  portalFormSeconds: 1
+  portalFormSwirlDegrees: 540
+  lowerPortalLift: 2.8
+  upperPortalDrop: 0.7
+  passSound: {fileID: 8300000, guid: 09fc260134fe6424fb32c7b4517df6ed, type: 3}
+  orbiter: {fileID: 0}
+  orbiterCenter: {x: 0, y: 0}
+  orbiterScale: 1
+  orbiterStartDegrees: 0
+  orbiterDegreesPerRound: 180

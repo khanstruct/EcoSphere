@@ -140,6 +140,7 @@ namespace EcoSphere
         {
             if (tutorialPaused) UpdateTutorialLayout();
             SampleShotRecording();   // Time Warp: filming the shot as it plays out
+            SyncAimBeyond();   // the Wormhole: the aim line's stretch out of the far portal shows with the line
         }
 
         void UpdateTutorialLayout()

@@ -2,7 +2,24 @@ using System.Collections.Generic;
 using UnityEngine;
 namespace EcoSphere
 {
-    public enum ShotContactKind { None, Wall, Sphere, Bottom, Ceiling, Blocker }
+    public enum ShotContactKind { None, Wall, Sphere, Bottom, Ceiling, Blocker, Portal }
+    // A horizontal opening facing down (the Wormhole): a shot whose centre crosses it heading up, within HalfWidth of Center, leaves
+    // the Exit portal from below, heading down; one passing beside it, or crossing it heading down, flies on as if it weren't there.
+    public readonly struct ShotPortal
+    {
+        public readonly Vector2 Center;
+        public readonly float HalfWidth;
+        public readonly int Exit;
+        public ShotPortal(Vector2 center,float halfWidth,int exit){Center=center;HalfWidth=halfWidth;Exit=exit;}
+        // Where a shot crossing `portals[index]` at `point` comes out, and its new heading: the same offset across the exit, mirrored
+        // to head down, just below it.
+        public static Vector2 Through(IReadOnlyList<ShotPortal> portals,int index,Vector2 point,ref Vector2 direction)
+        {
+            var entry=portals[index];var exit=portals[entry.Exit];
+            direction=new Vector2(direction.x,-Mathf.Abs(direction.y));
+            return exit.Center+new Vector2(point.x-entry.Center.x,-.0005f);
+        }
+    }
     // Something shots bounce off that isn't part of the board (a Defense Grid drone): a circle, already widened by the radius of
     // whatever is swept against it (a shot or a beam).
     public readonly struct ShotBlocker
@@ -34,14 +51,14 @@ namespace EcoSphere
         public readonly float Distance;
         public readonly Vector2 Normal;
         public readonly int SphereIndex;
-        // The sphere's index for a Sphere contact, the blocker's for a Blocker contact.
+        // The sphere's index for a Sphere contact, the blocker's for a Blocker contact, the portal's for a Portal contact.
         public ShotContact(ShotContactKind kind,float distance,Vector2 normal,int index=-1){Kind=kind;Distance=distance;Normal=normal;SphereIndex=index;}
     }
     // Scene-independent swept collision shared by the live projectile and its aim prediction.
     public static class ProjectileSimulation
     {
         public const int MaximumContacts=12;
-        public static ShotContact Sweep(Vector2 origin,Vector2 direction,float maximum,ShotBounds bounds,IReadOnlyList<Vector2> spheres,float radius,IReadOnlyList<ShotBlocker> blockers=null)
+        public static ShotContact Sweep(Vector2 origin,Vector2 direction,float maximum,ShotBounds bounds,IReadOnlyList<Vector2> spheres,float radius,IReadOnlyList<ShotBlocker> blockers=null,IReadOnlyList<ShotPortal> portals=null)
         {
             float distance=maximum;Vector2 normal=Vector2.zero;var kind=ShotContactKind.None;int index=-1;
             void Wall(float candidate,Vector2 candidateNormal,ShotContactKind candidateKind)
@@ -59,21 +76,34 @@ namespace EcoSphere
             if(blockers!=null)for(int i=0;i<blockers.Count;i++)
                 if(blockers[i].Sweep(origin,direction,distance,out float hit) && (kind!=ShotContactKind.Blocker || hit<distance))
                 {distance=hit;index=i;kind=ShotContactKind.Blocker;normal=blockers[i].NormalAt(origin+direction*hit,direction);}
+            if(portals!=null && direction.y>.00001f)for(int i=0;i<portals.Count;i++)
+            {
+                float hit=(portals[i].Center.y-origin.y)/direction.y;
+                if(hit<0 || hit>=distance || Mathf.Abs(origin.x+direction.x*hit-portals[i].Center.x)>portals[i].HalfWidth)continue;
+                distance=hit;index=i;kind=ShotContactKind.Portal;normal=Vector2.zero;
+            }
             return new ShotContact(kind,distance,normal,index);
         }
         // A shot field (Gravity, Magnet) bends the traced path in ShotField.StepLength steps, exactly as it bends the live shot.
-        // Walls and blockers bounce the path; it ends at a sphere, the bottom or a sticking ceiling.
-        public static List<Vector2> Trace(Vector2 origin,Vector2 direction,float length,ShotBounds bounds,IReadOnlyList<Vector2> spheres,float radius,List<Vector2> points,ShotField field=null,IReadOnlyList<ShotBlocker> blockers=null)
+        // Walls and blockers bounce the path; it ends at a sphere, the bottom or a sticking ceiling. Through a portal it goes on in
+        // `beyond` (from the exit), if given; a second portal ends it.
+        public static List<Vector2> Trace(Vector2 origin,Vector2 direction,float length,ShotBounds bounds,IReadOnlyList<Vector2> spheres,float radius,List<Vector2> points,ShotField field=null,IReadOnlyList<ShotBlocker> blockers=null,IReadOnlyList<ShotPortal> portals=null,List<Vector2> beyond=null)
         {
-            points.Clear();points.Add(origin);direction.Normalize();if(direction.sqrMagnitude<.5f)return points;
+            points.Clear();points.Add(origin);beyond?.Clear();direction.Normalize();if(direction.sqrMagnitude<.5f)return points;
+            var line=points;
             bool bending=field!=null && !field.IsEmpty;
             for(int bounce=0;bounce<MaximumContacts && length>.00001f;)
             {
                 float step=bending ? Mathf.Min(length,ShotField.StepLength) : length;
                 if(bending)direction=field.Bend(direction,origin,step);
-                var contact=Sweep(origin,direction,step,bounds,spheres,radius,blockers);
-                origin+=direction*contact.Distance;points.Add(origin);length-=contact.Distance;
+                var contact=Sweep(origin,direction,step,bounds,spheres,radius,blockers,portals);
+                origin+=direction*contact.Distance;line.Add(origin);length-=contact.Distance;
                 if(contact.Kind==ShotContactKind.None)continue;
+                if(contact.Kind==ShotContactKind.Portal)
+                {
+                    if(beyond==null || line==beyond)break;
+                    origin=ShotPortal.Through(portals,contact.SphereIndex,origin,ref direction);line=beyond;line.Add(origin);bounce++;continue;
+                }
                 if(contact.Kind!=ShotContactKind.Wall && contact.Kind!=ShotContactKind.Blocker)break;
                 direction=BoardRules.Reflect(direction,contact.Normal).normalized;bounce++;
             }

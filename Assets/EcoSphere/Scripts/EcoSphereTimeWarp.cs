@@ -51,8 +51,10 @@ namespace EcoSphere
         }
         // There is a finished shot to undo, and it isn't one of the shots after the last Time Warp.
         bool CanRewind => lastShot != null && lastShot.recording.Finished && shots >= rewindsAllowedFromShot;
-        // One lasting Event at a time (EcoSphereLasting).
-        bool EventAvailable(PowerupDefinition powerup) => (!powerup.rewindsShot || CanRewind) && (!powerup.Lasts || !lastingEvent);
+        // A lasting Event can't be started again while it lasts (EcoSphereLasting).
+        bool EventAvailable(PowerupDefinition powerup) => SuitsLevel(powerup) && (!powerup.rewindsShot || CanRewind) && (!powerup.Lasts || !IsLasting(powerup));
+        // Whether a power-up works on this level's world (PowerupDefinition.unsuitedModifiers: the Wormhole on a Starfall world).
+        bool SuitsLevel(PowerupDefinition powerup) => preparedWorld == null || powerup.SuitsWorld(preparedWorld.ModifierDefinitions);
 
         // TryUsePowerup's Event path: asks first when the Event has a prompt.
         bool TryUseEvent(int slot, PowerupDefinition powerup)
@@ -173,9 +175,10 @@ namespace EcoSphere
                 var held = powerupSpheres[i];
                 var powerup = slotPowerups[i] != null ? powerupCatalog.Get(slotPowerups[i]) : null;
                 if (!held || !powerup) continue;
-                if (powerup.category == PowerupCategory.Events)
+                if (powerup.category == PowerupCategory.Events || !SuitsLevel(powerup))
                 {
-                    var tint = EventAvailable(powerup) || i == rewindingSlot || LastingIn(i) ? Color.white : powerupCatalog.unavailableTint;
+                    bool usable = powerup.category == PowerupCategory.Events ? EventAvailable(powerup) : SuitsLevel(powerup);
+                    var tint = usable || i == rewindingSlot || LastingIn(i) ? Color.white : powerupCatalog.unavailableTint;
                     foreach (var part in held.GetComponentsInChildren<SpriteRenderer>()) part.color = tint;
                 }
                 TurnOrbiter(held, powerup);

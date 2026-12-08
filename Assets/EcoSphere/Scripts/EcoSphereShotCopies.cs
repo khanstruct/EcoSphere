@@ -87,7 +87,7 @@ namespace EcoSphere
                 foreach (var member in formation)
                 {
                     if (!member || member == projectile) continue;
-                    var other = ProjectileSimulation.Sweep(member.transform.position, projectileDirection, remaining, bounds, collisionSnapshot.Centers, Radius * 2, DroneBlockers(Radius));
+                    var other = ProjectileSimulation.Sweep(member.transform.position, projectileDirection, remaining, bounds, collisionSnapshot.Centers, Radius * 2, DroneBlockers(Radius), Portals);
                     if (other.Distance < contact.Distance) { contact = other; projectile = member; }
                 }
             formationLeader = projectile;

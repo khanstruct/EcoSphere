@@ -45,6 +45,10 @@ namespace EcoSphere
         readonly Dictionary<Vector2Int, GameObject> visuals = new Dictionary<Vector2Int, GameObject>();
         readonly BoardCollisionSnapshot collisionSnapshot = new BoardCollisionSnapshot();
         readonly List<Vector2> aimPoints = new List<Vector2>(13);
+        // The aim line's stretch out of the far portal (the Wormhole), drawn as a second line.
+        readonly List<Vector2> aimBeyondPoints = new List<Vector2>(13);
+        LineRenderer aimBeyond;
+        void SyncAimBeyond() { if (aimBeyond) aimBeyond.enabled = aim.enabled && aimBeyondPoints.Count > 1; }
         readonly double[] totals = new double[Enum.GetValues(typeof(ElementId)).Length];
         ElementLedger elementLedger;
         // Every gameplay element gain goes through this ledger.
@@ -234,6 +238,8 @@ namespace EcoSphere
                     transform = part.transform, vertices = part.sprite.vertices, triangles = part.sprite.triangles });
             aim = Line("Loaded element aiming line", transform, ColorFor(activeSphereTypes[0]), .03f, 9);
             aim.positionCount = 2;
+            aimBeyond = Line("Aiming line beyond a portal", transform, ColorFor(activeSphereTypes[0]), .03f, 9);
+            aimBeyond.positionCount = 0;
             BuildChambers();
             BuildPowerupSlots();
         }
@@ -352,7 +358,7 @@ namespace EcoSphere
                 collisionSnapshot.Refresh(board.Cells.Keys,cluster.localToWorldMatrix,CoreCenter);
                 var path=Definition(loadedType).FiresBeam ? BeamPath(muzzle,direction)   // a beam goes straight, through spheres and drones
                     : ProjectileSimulation.Trace(muzzle,direction,(Right-Left)*.75f,
-                    PlayBounds,collisionSnapshot.Centers,Radius*2,aimPoints,FieldFor(loadedType),DroneBlockers(Radius));
+                    PlayBounds,collisionSnapshot.Centers,Radius*2,aimPoints,FieldFor(loadedType),DroneBlockers(Radius),Portals,aimBeyondPoints);
                 aim.positionCount = path.Count;
                 for (int i = 0; i < path.Count; i++) aim.SetPosition(i, new Vector3(path[i].x, path[i].y, -2));
                 // A multicolor sphere (Rainbow) runs its gradient along the line; others use their color.
@@ -364,6 +370,10 @@ namespace EcoSphere
                     aimSolid.SetKeys(new[] { new GradientColorKey(c, 0), new GradientColorKey(c, 1) }, new[] { new GradientAlphaKey(c.a, 0), new GradientAlphaKey(c.a, 1) });
                     aim.colorGradient = aimSolid;
                 }
+                if (Definition(loadedType).FiresBeam) aimBeyondPoints.Clear();
+                aimBeyond.positionCount = aimBeyondPoints.Count;
+                for (int i = 0; i < aimBeyondPoints.Count; i++) aimBeyond.SetPosition(i, new Vector3(aimBeyondPoints[i].x, aimBeyondPoints[i].y, -2));
+                aimBeyond.colorGradient = aim.colorGradient;
             }
             if (projectile) AdvanceProjectile(Mathf.Min(Time.deltaTime, .1f) * shotSpeed);
             UpdateEclipse();
@@ -372,6 +382,7 @@ namespace EcoSphere
             UpdateVisualizer();
             SyncCannonCopies();   // e.g. the Mirror Shot: the cannon's ammo shown as two copies
             SyncSeedRoots();   // the Seed: roots around the loaded sphere
+            SyncPortals();   // the Wormhole: its portals open, spinning, while it lasts
             UpdatePowerupDials();   // e.g. the Time Warp's watch hands
             UpdateTurnsLeft();   // e.g. Stasis's turns left
         }
@@ -420,7 +431,7 @@ namespace EcoSphere
             for(int iteration=0;iteration<ProjectileSimulation.MaximumContacts && remaining>.00001f && projectile;iteration++)
             {
                 Vector2 origin=projectile.transform.position;
-                var contact=ProjectileSimulation.Sweep(origin,projectileDirection,remaining,bounds,collisionSnapshot.Centers,Radius*2,DroneBlockers(Radius));
+                var contact=ProjectileSimulation.Sweep(origin,projectileDirection,remaining,bounds,collisionSnapshot.Centers,Radius*2,DroneBlockers(Radius),Portals);
                 contact=LeadFormation(contact,remaining,bounds);origin=projectile.transform.position;   // conjoined copies: the first to meet something leads
                 float nearest=contact.Distance;
                 bool hit=contact.Kind!=ShotContactKind.None,sphereHit=contact.Kind==ShotContactKind.Sphere,bottomHit=contact.Kind==ShotContactKind.Bottom;
@@ -429,6 +440,7 @@ namespace EcoSphere
                 MoveShot(projectileDirection * nearest);
                 remaining -= nearest;
                 if (!hit) break;
+                if (contact.Kind==ShotContactKind.Portal) { PassThroughPortal(contact.SphereIndex); continue; }   // the Wormhole: out of the other portal, heading down
                 if (contact.Kind==ShotContactKind.Ceiling && TryAttachToCeiling()) return;   // Starfall: the shot sticks to the ceiling
                 AudioClip bounceSound=null;
                 if (contact.Kind==ShotContactKind.Blocker) bounceSound=StrikeBlocker(contact.SphereIndex,projectile.transform.position);   // Defense Grid: bounces off, nudging the drone

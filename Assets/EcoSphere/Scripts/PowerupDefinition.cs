@@ -13,8 +13,9 @@ namespace EcoSphere
     // happens when clicked (after confirmPrompt, if it has one): RewindsShot (Time Warp) undoes the last shot; one that Lasts stays
     // in its slot for activeTurns turns, counting down on its activeIcon, and while it lasts FreezesLevel (Stasis) holds the level still;
     // the others happen at once: RerollsAmmo draws new ammo for the cannon and chambers and RestoresShots gives shots on a level
-    // with limited shots (Resupply), and PassesRound moves the level on a round without a shot (Orbit). An icon may carry watch
-    // hands (Time Warp) or a body orbiting it (Orbit), both turning a step each round.
+    // with limited shots (Resupply), and PassesRound moves the level on a round without a shot (Orbit). While one that OpensPortals
+    // lasts (the Wormhole) two linked portals stand in the play area. An icon may carry watch hands (Time Warp) or a body orbiting
+    // it (Orbit), both turning a step each round. A power-up doesn't work on a world with any of its unsuitedModifiers.
     [CreateAssetMenu(menuName = "EcoSphere/Powerup")]
     public sealed class PowerupDefinition : ScriptableObject
     {
@@ -22,6 +23,13 @@ namespace EcoSphere
         public PowerupCategory category = PowerupCategory.Ammo;
         [Tooltip("The sphere this power-up loads into the cannon when used (Ammo power-ups).")] public SphereDefinition ammo;
         [Tooltip("Shown in setup and in its level slot for power-ups without an ammo sphere. 256 px at most.")] public Sprite icon;
+        [Tooltip("World modifier ids it can't work with: on such a world its slot is dimmed and it can't be used (the Wormhole: starfall).")]
+        public List<string> unsuitedModifiers = new List<string>();
+        public bool SuitsWorld(IEnumerable<WorldModifierDefinition> modifiers)
+        {
+            if (modifiers != null) foreach (var modifier in modifiers) if (modifier && unsuitedModifiers.Contains(modifier.id)) return false;
+            return true;
+        }
         [Header("Copying the cannon's ammo (an Ammo power-up without a sphere of its own: the Mirror Shot)")]
         [Min(1), Tooltip("Conjoined copies of the loaded ammo the shot fires, side by side (the Mirror Shot: 2). On limited-ammo worlds they are one shot.")]
         public int shotCopies = 1;
@@ -76,7 +84,22 @@ namespace EcoSphere
         [Tooltip("The level moves on a round as if a shot had been taken, without one (and with no match): the cluster turns, countdown " +
             "spheres tick, aliens hatch, smog spreads, frost forms, Starfall, Chaos and Bloom count on, the eclipse moves on its cycle.")]
         public bool passesRound;
-        public bool HasEventEffect => rewindsShot || freezesLevel || rerollsAmmo || restoresShots > 0 || passesRound;
+        [Header("Opening portals while it lasts (a lasting Event: the Wormhole)")]
+        [Tooltip("A shot entering either portal from below leaves the other from below, heading down: one a little above the cannon, " +
+            "the other at the top of the play area, both facing down. Drawn tilted away, spinning. 256 px at most. None: no portals.")]
+        public Sprite portal;
+        [Min(.5f), Tooltip("Each portal's drawn width, in sphere diameters.")] public float portalDiameters = 4;
+        [Range(.2f, 1), Tooltip("The share of its width a shot's centre passes through; beside that, shots go around it.")] public float portalOpening = .7f;
+        [Range(0, 85), Tooltip("Degrees each portal is tilted away about its width, so it is seen at a slant facing down.")] public float portalTiltDegrees = 70;
+        [Tooltip("Degrees a second each portal spins about its own face, clockwise.")] public float portalSpinDegrees = 120;
+        [Tooltip("The lower portal spins the other way.")] public bool lowerPortalCounterSpins = true;
+        [Min(.1f), Tooltip("Seconds each portal takes to grow out of a point into its full size as it opens.")] public float portalFormSeconds = 1;
+        [Tooltip("Extra degrees each portal swirls in as it forms, slowing into its usual spin.")] public float portalFormSwirlDegrees = 540;
+        [Min(0), Tooltip("The lower portal's height above the cannon's sphere, in sphere diameters.")] public float lowerPortalLift = 2.8f;
+        [Min(0), Tooltip("The upper portal's depth below the play area's top, in sphere diameters.")] public float upperPortalDrop = .7f;
+        [Tooltip("Played as a shot passes through a portal.")] public AudioClip passSound;
+        public bool OpensPortals => portal;
+        public bool HasEventEffect => rewindsShot || freezesLevel || rerollsAmmo || restoresShots > 0 || passesRound || OpensPortals;
         [Header("A body orbiting its icon (Orbit)")]
         [Tooltip("Drawn behind the icon, turning about orbiterCenter a step each round (the sun and moon behind Orbit's planet). 256 px at most.")]
         public Sprite orbiter;
@@ -102,6 +125,8 @@ namespace EcoSphere
             if (orbiter && !icon) throw new InvalidOperationException("Power-up " + id + " needs an icon for its orbiting body");
             if (orbiter && Mathf.Max(orbiter.texture.width, orbiter.texture.height) > 256) throw new InvalidOperationException("Power-up orbiting body exceeds 256 px: " + id);
             if (freezesLevel && !Lasts) throw new InvalidOperationException("Power-up " + id + " freezes the level for no turns");
+            if (OpensPortals && (!Lasts || category != PowerupCategory.Events)) throw new InvalidOperationException("Only a lasting Event opens portals: " + id);
+            if (portal && Mathf.Max(portal.texture.width, portal.texture.height) > 256) throw new InvalidOperationException("Power-up portal exceeds 256 px: " + id);
             if (activeIcon && Mathf.Max(activeIcon.texture.width, activeIcon.texture.height) > 256) throw new InvalidOperationException("Power-up active icon exceeds 256 px: " + id);
             if (HasDial && !icon) throw new InvalidOperationException("Power-up " + id + " needs an icon for its watch hands");
             foreach (var hand in new[] { hourHand, minuteHand })

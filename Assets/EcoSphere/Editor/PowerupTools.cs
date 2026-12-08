@@ -76,6 +76,15 @@ namespace EcoSphere.Editor
         const float SeedSecondsPerStep = 1, SeedRootsDiameters = 2;   // the ring wraps the sphere's edge, its roots reaching about half a sphere out
         static readonly int[] SeedAwardedBy = { SphereIds.Flower, SphereIds.Forest, SphereIds.Algae };
 
+        // Wormhole: an Event lasting three rounds, two portals linking the cannon's end of the play area to the top. Not for Starfall.
+        const string WormholeIcon = "Assets/EcoSphere/Art/Powerups/wormhole-event-v1.png";
+        const string WormholePortal = "Assets/EcoSphere/Art/Effects/wormhole-circular-v2.png";
+        const int WormholeRounds = 3;
+        static readonly Vector2 WormholeTurnsCenter = new Vector2(-.035f, -.06f);   // the dark throat of the icon, below and left of its middle
+        static readonly Color WormholeTurnsColor = new Color32(214, 255, 255, 255);   // the icon's brightest cyan swirl
+        static readonly string[] WormholeUnsuited = { "starfall" };
+        static readonly int[] WormholeAwardedBy = { SphereIds.Portal };
+
         static void SeedTimeWarp(PowerupCatalog catalog)
         {
             foreach (var part in new[] { "watch", "hour-hand", "minute-hand" }) AnomalyTools.ImportImage(TimeWarpArt + part + "-v1.png");   // 256 px transparent sprites
@@ -187,6 +196,29 @@ namespace EcoSphere.Editor
             Register(catalog, powerup, SeedAwardedBy);
         }
 
+        static void SeedWormhole(PowerupCatalog catalog)
+        {
+            AnomalyTools.ImportImage(WormholeIcon); AnomalyTools.ImportImage(WormholePortal);   // 256 px transparent sprites
+            var powerup = AssetDatabase.LoadAssetAtPath<PowerupDefinition>(Folder + "wormhole.asset");
+            if (!powerup)
+            {
+                powerup = ScriptableObject.CreateInstance<PowerupDefinition>();
+                powerup.id = "wormhole"; powerup.displayName = "Wormhole"; powerup.category = PowerupCategory.Events;
+                powerup.activeTurns = WormholeRounds; powerup.turnsCenter = WormholeTurnsCenter; powerup.turnsColor = WormholeTurnsColor;
+                powerup.unsuitedModifiers = new System.Collections.Generic.List<string>(WormholeUnsuited);
+                AssetDatabase.CreateAsset(powerup, Folder + "wormhole.asset");
+            }
+            if (!powerup.icon || !powerup.portal || !powerup.useSound || !powerup.passSound)
+            {
+                powerup.icon = AssetDatabase.LoadAssetAtPath<Sprite>(WormholeIcon);
+                powerup.portal = AssetDatabase.LoadAssetAtPath<Sprite>(WormholePortal);
+                powerup.useSound = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/EcoSphere/Audio/wormhole.mp3");
+                powerup.passSound = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/EcoSphere/Audio/pass-through-wormhole.mp3");
+                EditorUtility.SetDirty(powerup);
+            }
+            Register(catalog, powerup, WormholeAwardedBy);
+        }
+
         public static void Seed(InfestationModifierDefinition aliens)
         {
             System.IO.Directory.CreateDirectory(Folder);
@@ -225,6 +257,7 @@ namespace EcoSphere.Editor
             SeedResupply(catalog);
             SeedOrbit(catalog);
             SeedSeed(catalog);
+            SeedWormhole(catalog);
             var laser = catalog.Get("laser");
             AnomalyTools.ImportImage(EmptySlot); AnomalyTools.ImportImage(FullSlot);   // 256px transparent sprites
             if (!catalog.emptySlot || !catalog.fullSlot)
@@ -371,6 +404,16 @@ namespace EcoSphere.Editor
                 Mathf.Max(seed.rootsOverlay.texture.width, seed.rootsOverlay.texture.height) <= 256, "the Seed shows its seedling and wraps its sphere in the 256 px roots overlay");
             Expect(seed.rootsLoop == AssetDatabase.LoadAssetAtPath<AudioClip>(SeedLoop), "the Seed's roots play seed-roots while they grow (once it is in Audio)");
             foreach (int source in SeedAwardedBy) Expect(SphereCatalog.Current.Get(source).powerup == seed, SphereCatalog.Current.Get(source).displayName + " awards the Seed");
+            var wormhole = catalog.Get("wormhole");
+            Expect(wormhole && wormhole.category == PowerupCategory.Events && wormhole.OpensPortals && wormhole.activeTurns == WormholeRounds && !wormhole.freezesLevel && string.IsNullOrEmpty(wormhole.confirmPrompt),
+                "the Wormhole is an Event that opens its portals for " + WormholeRounds + " rounds when clicked");
+            Expect(wormhole.useSound && wormhole.useSound.name == "wormhole" && wormhole.passSound && wormhole.passSound.name == "pass-through-wormhole",
+                "the Wormhole plays wormhole as it opens and pass-through-wormhole as a shot goes through");
+            Expect(wormhole.icon && wormhole.icon.texture.name == "wormhole-event-v1" && wormhole.portal && wormhole.portal.texture.name == "wormhole-circular-v2" &&
+                Mathf.Max(wormhole.portal.texture.width, wormhole.portal.texture.height) <= 256, "the Wormhole shows its icon and draws its portals from the 256 px wormhole-circular-v2");
+            var starfallWorld = AssetDatabase.LoadAssetAtPath<WorldModifierDefinition>("Assets/EcoSphere/Data/Worlds/Modifiers/starfall.asset");
+            Expect(starfallWorld && !wormhole.SuitsWorld(new[] { starfallWorld }) && wormhole.SuitsWorld(new WorldModifierDefinition[0]), "the Wormhole doesn't work on Starfall worlds");
+            foreach (int source in WormholeAwardedBy) Expect(SphereCatalog.Current.Get(source).powerup == wormhole, SphereCatalog.Current.Get(source).displayName + " awards the Wormhole");
             var laser = catalog.Get("laser");
             var aliens = WorldCatalog.Current.Modifier("alien-infestation") as InfestationModifierDefinition;
             Expect(aliens && aliens.breakawayPowerup == laser && aliens.breakawayVoice && aliens.breakawayVoice.name == "xenosphere", "the alien breakaway (Xenosphere) awards the Laser");
