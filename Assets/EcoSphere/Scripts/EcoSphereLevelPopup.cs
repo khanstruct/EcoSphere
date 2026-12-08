@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace EcoSphere
 {
-    // The level's popup, centred on the screen: power-up prompts ("Activate Time Warp", EcoSphereTimeWarp) and, when the level is
+    // The level's popup, centred on the screen: power-up prompts ("Activate Time Warp?", EcoSphereTimeWarp; "Activate Stasis?", EcoSphereLasting) and, when the level is
     // lost (FailLevel), "Creation Failed" with Retry (the level again, same loadout) and Continue (back to the System screen).
     public sealed partial class EcoSpherePrototype
     {

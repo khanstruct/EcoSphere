@@ -8,7 +8,8 @@ namespace EcoSphere.Editor
     // power-ups: the Laser, awarded by the alien breakaway (Xenosphere), the Bomb (Volcano, Meteor), the Prismatic Shot (Rainbow,
     // Crystal), the Morph (Mud, Spirit), the Landmine (Swamp, Reptile), the Time Bomb (Oil, Coal) and the Plasma Beam
     // (Technology, Robot), each awarded by its spheres' SphereDefinition.powerup; and the Ammo power-ups that copy the cannon's ammo
-    // instead of loading a sphere: the Mirror Shot (Glass, Water); and the Events: Time Warp (Time, Fossil), undoing the last shot.
+    // instead of loading a sphere: the Mirror Shot (Glass, Water); and the Events: Time Warp (Time, Fossil), undoing the last shot,
+    // and Stasis (Ice, Glacier, Blizzard), holding the level still for three turns.
     // New assets are seeded once; later Inspector edits stay.
     public static class PowerupTools
     {
@@ -41,9 +42,17 @@ namespace EcoSphere.Editor
 
         // Time Warp: an Event that undoes the last shot, asked first, shown as a pocket watch whose hour hand moves per shot.
         const string TimeWarpArt = "Assets/EcoSphere/Art/Powerups/time-warp-";
-        const string TimeWarpPrompt = "Activate Time Warp";
+        const string TimeWarpPrompt = "Activate Time Warp?";
         static readonly Vector2 TimeWarpDialCentre = new Vector2(-.004f, -.084f);   // the dial's centre on the watch art, below its middle (the crown sits on top)
         static readonly int[] TimeWarpAwardedBy = { SphereIds.Time, SphereIds.Fossil };
+
+        // Stasis: an Event that holds the level still for three turns, asked first, its pause sign turning into the turns left.
+        const string StasisArt = "Assets/EcoSphere/Art/Powerups/stasis-event-";
+        const string StasisPrompt = "Activate Stasis?";
+        const int StasisTurns = 3;
+        static readonly Vector2 StasisTurnsCentre = new Vector2(.01f, .016f);   // the glass sphere's centre on the art, a little above the middle
+        static readonly Color StasisTurnsColor = new Color32(232, 251, 251, 255);   // the pause bars' glow on stasis-event-v1
+        static readonly int[] StasisAwardedBy = { SphereIds.Ice, SphereIds.Glacier, SphereIds.Blizzard };
 
         static void SeedTimeWarp(PowerupCatalog catalog)
         {
@@ -66,6 +75,29 @@ namespace EcoSphere.Editor
                 EditorUtility.SetDirty(powerup);
             }
             Register(catalog, powerup, TimeWarpAwardedBy);
+        }
+
+        static void SeedStasis(PowerupCatalog catalog)
+        {
+            foreach (var part in new[] { "v1", "v2" }) AnomalyTools.ImportImage(StasisArt + part + ".png");   // 256 px transparent sprites
+            var powerup = AssetDatabase.LoadAssetAtPath<PowerupDefinition>(Folder + "stasis.asset");
+            if (!powerup)
+            {
+                powerup = ScriptableObject.CreateInstance<PowerupDefinition>();
+                powerup.id = "stasis"; powerup.displayName = "Stasis"; powerup.category = PowerupCategory.Events; powerup.freezesLevel = true;
+                powerup.activeTurns = StasisTurns; powerup.confirmPrompt = StasisPrompt;
+                powerup.turnsCenter = StasisTurnsCentre; powerup.turnsColor = StasisTurnsColor;
+                AssetDatabase.CreateAsset(powerup, Folder + "stasis.asset");
+            }
+            if (!powerup.icon || !powerup.activeIcon || !powerup.useSound || !powerup.endSound)
+            {
+                powerup.icon = AssetDatabase.LoadAssetAtPath<Sprite>(StasisArt + "v1.png");
+                powerup.activeIcon = AssetDatabase.LoadAssetAtPath<Sprite>(StasisArt + "v2.png");
+                powerup.useSound = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/EcoSphere/Audio/stasis.mp3");
+                powerup.endSound = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/EcoSphere/Audio/stasis-end.mp3");
+                EditorUtility.SetDirty(powerup);
+            }
+            Register(catalog, powerup, StasisAwardedBy);
         }
 
         public static void Seed(InfestationModifierDefinition aliens)
@@ -102,6 +134,7 @@ namespace EcoSphere.Editor
                 Register(catalog, powerup, awardedBy);
             }
             SeedTimeWarp(catalog);
+            SeedStasis(catalog);
             var laser = catalog.Get("laser");
             AnomalyTools.ImportImage(EmptySlot); AnomalyTools.ImportImage(FullSlot);   // 256px transparent sprites
             if (!catalog.emptySlot || !catalog.fullSlot)
@@ -218,6 +251,14 @@ namespace EcoSphere.Editor
                 timeWarp.minuteHand && timeWarp.minuteHand.texture.name == "time-warp-minute-hand-v1" && Mathf.Approximately(timeWarp.hourDegreesPerShot, 30) && Mathf.Approximately(timeWarp.rewindMinuteTurns, 1),
                 "Time Warp shows the pocket watch, its hour hand an hour on per shot and its minute hand turning back once as it is used");
             foreach (int source in TimeWarpAwardedBy) Expect(SphereCatalog.Current.Get(source).powerup == timeWarp, SphereCatalog.Current.Get(source).displayName + " awards Time Warp");
+            var stasis = catalog.Get("stasis");
+            Expect(stasis && stasis.category == PowerupCategory.Events && stasis.freezesLevel && stasis.activeTurns == StasisTurns && !stasis.rewindsShot && !stasis.promptLoop,
+                "Stasis is an Event that holds the level still for " + StasisTurns + " turns, asked in silence");
+            Expect(stasis.confirmPrompt == StasisPrompt && stasis.useSound && stasis.useSound.name == "stasis" && stasis.endSound && stasis.endSound.name == "stasis-end",
+                "Stasis asks \"" + StasisPrompt + "\", plays its sound when used and another as it ends");
+            Expect(stasis.icon && stasis.icon.texture.name == "stasis-event-v1" && stasis.activeIcon && stasis.activeIcon.texture.name == "stasis-event-v2",
+                "Stasis shows the pause sign, then the empty sphere with the turns left while it lasts");
+            foreach (int source in StasisAwardedBy) Expect(SphereCatalog.Current.Get(source).powerup == stasis, SphereCatalog.Current.Get(source).displayName + " awards Stasis");
             var laser = catalog.Get("laser");
             var aliens = WorldCatalog.Current.Modifier("alien-infestation") as InfestationModifierDefinition;
             Expect(aliens && aliens.breakawayPowerup == laser && aliens.breakawayVoice && aliens.breakawayVoice.name == "xenosphere", "the alien breakaway (Xenosphere) awards the Laser");

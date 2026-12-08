@@ -34,6 +34,7 @@ namespace EcoSphere
         // Callers resolve the breakaway afterwards, so anything it held falls away normally and the ammo check sees the result.
         bool ErodeAfterMiss(int shotType)
         {
+            if (LevelFrozen) return false;   // Stasis: nothing erodes
             if (!Definition(shotType).Matchable || Definition(shotType).erodesOnMiss) return false;
             var target = ErosionTarget();
             if (target == null) return false;

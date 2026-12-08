@@ -21,10 +21,10 @@ namespace EcoSphere
             foreach(var frame in powerupFrames)Expect(frame.transform.position.x<gun.position.x && frame.sprite==catalog.emptySlot,"slots sit left of the cannon, empty (red) when setup assigned nothing");
             CaptureGameplay("Powerup-empty.png");
             while(!ready || projectile || armBusy)yield return null;
-            // A Fire match cuts loose an Ice and two infested Ices hanging from it, well away from where the shot lands (so its
-            // attachment knocks no alien off): the Xenosphere breakaway awards the Laser. (Ice awards nothing itself; Water would
-            // award its Mirror Shot.)
-            SetTestBoard("Power-up test",(0,-1,SphereIds.Fire,false),(1,-1,SphereIds.Fire,false),(-1,-1,SphereIds.Ice,false),(-2,-1,SphereIds.Ice,true),(-2,0,SphereIds.Ice,true),(1,0,SphereIds.Water,false),(0,1,SphereIds.Ice,false));
+            // A Fire match cuts loose a Void and two infested Voids hanging from it, well away from where the shot lands (so its
+            // attachment knocks no alien off): the Xenosphere breakaway awards the Laser. (Void awards nothing itself; Ice would
+            // award its Stasis and Water its Mirror Shot.)
+            SetTestBoard("Power-up test",(0,-1,SphereIds.Fire,false),(1,-1,SphereIds.Fire,false),(-1,-1,SphereIds.Void,false),(-2,-1,SphereIds.Void,true),(-2,0,SphereIds.Void,true),(1,0,SphereIds.Water,false),(0,1,SphereIds.Void,false));
             yield return RealShot(SphereIds.Fire,new Vector2Int(1,-1));
             while(!ready)yield return null;
             Expect(PowerupsAwarded==1 && profile.PowerupCount("laser")==1,"the alien breakaway stores a Laser (awarded "+PowerupsAwarded+")");
@@ -417,7 +417,7 @@ namespace EcoSphere
         // 1. Before any shot the watches show 12 o'clock, dimmed: there is nothing to undo, and clicking one asks nothing.
         // 2. A Fire shot matches two Fires and cuts an Ice loose while the cluster turns; the hour hands move on an hour. The Laser
         //    is then loaded (spent from storage).
-        // 3. Clicking a Time Warp asks "Activate Time Warp" with the clock ticking (the game paused); Cancel changes nothing.
+        // 3. Clicking a Time Warp asks "Activate Time Warp?" with the clock ticking (the game paused); Cancel changes nothing.
         // 4. Confirmed: the time-warp sound plays, the minute hand turns backwards and the hour hand back while the shot plays out in
         //    reverse, and the level is as it was when the shot was fired: board, score, elements, shots, Depletion, the cluster's
         //    turn, the cannon, chambers, slots and storage (the Laser back in its slot). The Time Warp is spent.
@@ -997,6 +997,23 @@ namespace EcoSphere
             yield return Begin(prep);
             yield return FindAnyObjectByType<EcoSpherePrototype>().CheckTimeWarp();
             yield return BackToSystem();
+
+            // 2g. Choose a Stasis (an Event) in setup, on a world with a Defense Grid and an Eclipse; in the level it holds them still.
+            profile.Active.powerups.Clear();
+            Expect(profile.GrantPowerup(PowerupCatalog.Current.Get("stasis")),"storage takes a Stasis");
+            var stasisWorld=WorldLevels.Get(1,3);var worldModifiers=new List<string>(stasisWorld.modifiers);
+            stasisWorld.modifiers.Clear();stasisWorld.modifiers.AddRange(new[]{"defense-grid","eclipse"});WorldModifierRules.Apply(stasisWorld,WorldCatalog.Current);
+            yield return OpenSetup(3);prep=FindAnyObjectByType<LevelPrepView>();
+            yield return Click(prep,prep.ViewToggle.transform,"View Powerups");
+            yield return ClickTab(prep,"Events");
+            Expect(prep.PowerupTileIds.Count==1 && prep.PowerupTileIds[0]=="stasis" && prep.PowerupTiles[0].gameObject.activeInHierarchy,"the Events tab lists the stored Stasis");
+            yield return Click(prep,prep.PowerupTiles[0].transform,"Stasis tile");
+            Expect(prep.AssignedPowerups[0]=="stasis","the Stasis goes in the first slot");
+            CapturePrep(prep,"Stasis-setup.png");
+            yield return Begin(prep);
+            yield return FindAnyObjectByType<EcoSpherePrototype>().CheckStasis();
+            yield return BackToSystem();
+            stasisWorld.modifiers.Clear();stasisWorld.modifiers.AddRange(worldModifiers);WorldModifierRules.Apply(stasisWorld,WorldCatalog.Current);
 
             // 2c. Choose two Prismatic Shots in setup; in the level they match as any type or stay as wild cards.
             profile.Active.powerups.Clear();

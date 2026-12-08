@@ -31,3 +31,4 @@ MonoBehaviour:
   - element: 0
     amount: 2
   unallocatedWeight: 1
+  powerup: {fileID: 11400000, guid: c9535331eed724440b9245f37620ee8d, type: 2}

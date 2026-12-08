@@ -19,7 +19,7 @@ MonoBehaviour:
   icon: {fileID: 21300000, guid: 3c5c822dd9b913a41b98c8a278f3d12c, type: 3}
   shotCopies: 1
   cannonCopyScale: 0.5
-  confirmPrompt: Activate Time Warp
+  confirmPrompt: Activate Time Warp?
   useSound: {fileID: 8300000, guid: f7cab8146743477489e0c0615847fa7f, type: 3}
   promptLoop: {fileID: 8300000, guid: b5227b288fef3e04a97aea5b6b28f0e9, type: 3}
   rewindsShot: 1

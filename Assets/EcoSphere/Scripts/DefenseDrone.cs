@@ -19,6 +19,8 @@ namespace EcoSphere
         bool moving;
         // Checks may hold a drone still (its spins and nudges still play).
         internal bool Held;
+        // The level is frozen (Stasis): it stops where it is, mid-move or mid-spin (a beam still knocks it aside).
+        internal bool Frozen;
         internal int Moves { get; private set; }
         internal int Spins { get; private set; }
         internal float LastPause { get; private set; }
@@ -89,6 +91,7 @@ namespace EcoSphere
                 float t = 1 - nudgeTime / definition.nudgeSeconds; t = 1 - (1 - t) * (1 - t);
                 SetPosition(Vector2.Lerp(nudgeFrom, nudgeTo, t));
             }
+            else if (Frozen) return;
             else if (moving && !Held)
             {
                 // Eases in and out over the first and last stretch of each move.
@@ -98,7 +101,7 @@ namespace EcoSphere
                 if (Vector2.Distance(transform.position, target) < .0005f) { moving = false; Pause(); }
             }
             else if (!Held && (pauseLeft -= dt) <= 0) Move();
-            if (spinLength > 0)
+            if (spinLength > 0 && !Frozen)
             {
                 spinTime += dt;
                 float t = Mathf.Clamp01(spinTime / spinLength);

@@ -372,6 +372,7 @@ namespace EcoSphere
             UpdateVisualizer();
             SyncCannonCopies();   // e.g. the Mirror Shot: the cannon's ammo shown as two copies
             UpdatePowerupDials();   // e.g. the Time Warp's watch hands
+            UpdateTurnsLeft();   // e.g. Stasis's turns left
         }
 
 
@@ -674,6 +675,33 @@ namespace EcoSphere
                 yield return CompleteWorld();
                 yield break;
             }
+            bool held = LevelFrozen;   // Stasis: the level's own turn is skipped (EcoSphereLasting)
+            if (!held) yield return LevelTurn();
+            while (armBusy) yield return null;
+            if (CheckGameOver()) yield break;
+            if (!held) yield return ResolveCountdowns();   // Lasers fire, Time Bombs explode
+            if (starfall && board.Cells.Count == 0 && !BoardCleared) yield return BringDownWaitingRows();   // the laser cleared the screen
+            if (BoardCleared)
+            {
+                complete = true;
+                yield return CompleteWorld();
+                yield break;
+            }
+            if (!held) yield return AdvanceHive();
+            if (BoardCleared)   // a landmine an alien set off cleared the board
+            {
+                complete = true;
+                yield return CompleteWorld();
+                yield break;
+            }
+            if (OutOfShots) { FailLevel(DepletedMessage); yield break; }   // Depletion: no shots left and the level not complete
+            TickLasting(held);
+            LoadNext();
+        }
+
+        // The level's own activity after a shot: frost, shuffling, the cluster turning (or Starfall's descent) and Bloom.
+        IEnumerator LevelTurn()
+        {
             yield return IceAgeTurn();   // a shot with no match frosts a sphere or freezes one into a snowball
             yield return ChaosTurn();   // Chaos shuffles before the rotation
             if (starfall) yield return StarfallTurn();   // rows descend instead of the cluster rotating
@@ -691,25 +719,6 @@ namespace EcoSphere
             }
             else yield return AttemptFrozenTurn();   // a world with no turn: Frozen Cluster tries to turn and snaps back
             yield return BloomTurn();   // Bloom: petals push the cluster outward and new spheres grow at the core
-            while (armBusy) yield return null;
-            if (CheckGameOver()) yield break;
-            yield return ResolveCountdowns();   // Lasers fire, Time Bombs explode
-            if (starfall && board.Cells.Count == 0 && !BoardCleared) yield return BringDownWaitingRows();   // the laser cleared the screen
-            if (BoardCleared)
-            {
-                complete = true;
-                yield return CompleteWorld();
-                yield break;
-            }
-            yield return AdvanceHive();
-            if (BoardCleared)   // a landmine an alien set off cleared the board
-            {
-                complete = true;
-                yield return CompleteWorld();
-                yield break;
-            }
-            if (OutOfShots) { FailLevel(DepletedMessage); yield break; }   // Depletion: no shots left and the level not complete
-            LoadNext();
         }
 
         IEnumerator CompleteWorld()

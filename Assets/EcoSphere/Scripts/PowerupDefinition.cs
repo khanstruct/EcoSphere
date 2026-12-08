@@ -9,7 +9,8 @@ namespace EcoSphere
 
     // A power-up the player can hold and spend: clicking it loads its sphere into the cannon (e.g. the Laser), or, for an Ammo power-up
     // without a sphere of its own (CopiesAmmo: the Mirror Shot), loads beside the cannon's ammo as more copies of it. An Event
-    // happens when clicked (after confirmPrompt, if it has one): RewindsShot (Time Warp) undoes the last shot.
+    // happens when clicked (after confirmPrompt, if it has one): RewindsShot (Time Warp) undoes the last shot; one that Lasts stays
+    // in its slot for activeTurns turns, counting down on its activeIcon, and while it lasts FreezesLevel (Stasis) holds the level still.
     [CreateAssetMenu(menuName = "EcoSphere/Powerup")]
     public sealed class PowerupDefinition : ScriptableObject
     {
@@ -24,7 +25,7 @@ namespace EcoSphere
         // Loads beside the cannon's ammo as more copies of it, instead of loading a sphere of its own.
         public bool CopiesAmmo => category == PowerupCategory.Ammo && !ammo && shotCopies > 1;
         [Header("Using it (Events)")]
-        [Tooltip("Asked with Cancel and Confirm before the Event happens (Time Warp: \"Activate Time Warp\"). Empty: it happens at once.")]
+        [Tooltip("Asked with Cancel and Confirm before the Event happens (Time Warp: \"Activate Time Warp?\"). Empty: it happens at once.")]
         public string confirmPrompt;
         [Tooltip("Played as the Event happens.")] public AudioClip useSound;
         [Tooltip("Looped while its confirmation is on screen (Time Warp: a clock ticking).")] public AudioClip promptLoop;
@@ -40,6 +41,18 @@ namespace EcoSphere
         [Tooltip("Degrees the hour hand moves forward per shot fired while it is in a slot.")] public float hourDegreesPerShot = 30;
         [Tooltip("Turns the minute hand makes, backwards, as it is used.")] public float rewindMinuteTurns = 1;
         public bool HasDial => hourHand || minuteHand;
+        [Header("Lasting turns (an Event: Stasis)")]
+        [Min(0), Tooltip("Turns the Event lasts once used, counted down in its slot; it is spent when they run out (Stasis: 3). 0: spent at once.")]
+        public int activeTurns;
+        [Tooltip("Its slot's icon while it lasts, with the turns left drawn over it. 256 px at most.")] public Sprite activeIcon;
+        [Tooltip("Where the turns left are drawn, from the icon's centre, as a share of the icon's width and height.")] public Vector2 turnsCenter;
+        [Min(.1f), Tooltip("The turns left's font size, in the icon's own units (a 256 px icon is 2.56 across).")] public float turnsSize = 12;
+        [Tooltip("The turns left's color.")] public Color turnsColor = Color.white;
+        [Tooltip("Played when its turns run out.")] public AudioClip endSound;
+        [Tooltip("While it lasts the level holds still: no rotation or descent, no hatching, frost, smog spreading, erosion, shuffling or " +
+            "blooming, the eclipse stays as it is, countdown spheres don't count and drones stop. Shots, matches and breakaways work as usual.")]
+        public bool freezesLevel;
+        public bool Lasts => activeTurns > 0;
         public void Validate()
         {
             if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(displayName) || !Enum.IsDefined(typeof(PowerupCategory), category))
@@ -49,8 +62,11 @@ namespace EcoSphere
             if (!ammo && !icon) throw new InvalidOperationException("Power-up " + id + " needs an icon (it has no sphere to show)");
             if (shotCopies != 1 && !CopiesAmmo) throw new InvalidOperationException("Only an Ammo power-up without a sphere of its own copies shots: " + id);
             if (icon && Mathf.Max(icon.texture.width, icon.texture.height) > 256) throw new InvalidOperationException("Power-up icon exceeds 256 px: " + id);
-            if (category == PowerupCategory.Events && !rewindsShot) throw new InvalidOperationException("Event power-up " + id + " has no effect");
+            if (category == PowerupCategory.Events && !rewindsShot && !freezesLevel) throw new InvalidOperationException("Event power-up " + id + " has no effect");
             if (rewindsShot && category != PowerupCategory.Events) throw new InvalidOperationException("Only an Event rewinds a shot: " + id);
+            if ((Lasts || freezesLevel) && category != PowerupCategory.Events) throw new InvalidOperationException("Only an Event lasts turns: " + id);
+            if (freezesLevel && !Lasts) throw new InvalidOperationException("Power-up " + id + " freezes the level for no turns");
+            if (activeIcon && Mathf.Max(activeIcon.texture.width, activeIcon.texture.height) > 256) throw new InvalidOperationException("Power-up active icon exceeds 256 px: " + id);
             if (HasDial && !icon) throw new InvalidOperationException("Power-up " + id + " needs an icon for its watch hands");
             foreach (var hand in new[] { hourHand, minuteHand })
                 if (hand && Mathf.Max(hand.texture.width, hand.texture.height) > 256) throw new InvalidOperationException("Power-up watch hand exceeds 256 px: " + id);

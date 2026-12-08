@@ -51,7 +51,8 @@ namespace EcoSphere
         }
         // There is a finished shot to undo, and it isn't one of the shots after the last Time Warp.
         bool CanRewind => lastShot != null && lastShot.recording.Finished && shots >= rewindsAllowedFromShot;
-        bool EventAvailable(PowerupDefinition powerup) => !powerup.rewindsShot || CanRewind;
+        // One lasting Event at a time (EcoSphereLasting).
+        bool EventAvailable(PowerupDefinition powerup) => (!powerup.rewindsShot || CanRewind) && (!powerup.Lasts || !lastingEvent);
 
         // TryUsePowerup's Event path: asks first when the Event has a prompt.
         bool TryUseEvent(int slot, PowerupDefinition powerup)
@@ -72,6 +73,7 @@ namespace EcoSphere
         void UseEvent(int slot, PowerupDefinition powerup)
         {
             if (powerup.rewindsShot) StartCoroutine(RewindLastShot(slot, powerup));
+            else if (powerup.Lasts) StartLasting(slot, powerup);   // e.g. Stasis
         }
 
         // Fire(): the level as this shot leaves, when a slot holds a power-up that could undo it.
@@ -80,7 +82,7 @@ namespace EcoSphere
             lastShot = null;
             if (!powerupCatalog || !HoldsRewinder) return;
             var snapshot = new ShotSnapshot();
-            foreach (var part in new[] { CaptureBoard(), CaptureLevelCounts(), CaptureCannon(), CaptureDepletion(), CaptureHive(), CaptureStarfall(), CaptureBloom(), CaptureChaos() })
+            foreach (var part in new[] { CaptureBoard(), CaptureLevelCounts(), CaptureCannon(), CaptureDepletion(), CaptureHive(), CaptureStarfall(), CaptureBloom(), CaptureChaos(), CaptureLasting() })
                 if (part != null) snapshot.restore.Add(part);
             foreach (var entry in visuals) if (entry.Value) snapshot.cells[snapshot.recording.Track(entry.Value)] = entry.Key;
             if (loaded) snapshot.shot = snapshot.recording.Track(loaded);
@@ -172,7 +174,7 @@ namespace EcoSphere
                 if (!held || !powerup) continue;
                 if (powerup.category == PowerupCategory.Events)
                 {
-                    var tint = EventAvailable(powerup) || i == rewindingSlot ? Color.white : powerupCatalog.unavailableTint;
+                    var tint = EventAvailable(powerup) || i == rewindingSlot || LastingIn(i) ? Color.white : powerupCatalog.unavailableTint;
                     foreach (var part in held.GetComponentsInChildren<SpriteRenderer>()) part.color = tint;
                 }
                 if (!powerup.HasDial) continue;

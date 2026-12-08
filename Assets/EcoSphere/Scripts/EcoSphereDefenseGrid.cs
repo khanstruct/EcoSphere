@@ -104,6 +104,7 @@ namespace EcoSphere
         // The eye glows red through an Eclipse's darkness, as strongly as the darkness.
         void UpdateDefenseGrid()
         {
+            foreach (var drone in drones) drone.Frozen = LevelFrozen;   // Stasis: drones stop where they are
             float amount = Mathf.SmoothStep(0, 1, EclipseDarkness);
             for (int i = 0; i < droneGlows.Count; i++)
             {

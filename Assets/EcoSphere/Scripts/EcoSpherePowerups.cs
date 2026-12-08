@@ -72,7 +72,7 @@ namespace EcoSphere
             {
                 var powerup = slotPowerups[i] != null ? powerupCatalog.Get(slotPowerups[i]) : null;
                 powerupFrames[i].sprite = powerup ? powerupCatalog.fullSlot : powerupCatalog.emptySlot;
-                string id = powerup ? powerup.id : null;
+                string id = SlotLook(i, powerup);   // a lasting Event (Stasis) changes its look
                 if (shownPowerups[i] == id) continue;
                 if (powerupSpheres[i]) Destroy(powerupSpheres[i]);
                 powerupSpheres[i] = null; shownPowerups[i] = id;
@@ -86,8 +86,9 @@ namespace EcoSphere
                 }
                 else
                 {
-                    var face = SpritePart("Held " + powerup.displayName, powerup.icon, chamberRoot, held, Radius * 2 * powerupCatalog.sphereScale, chamberStyle.cradleSortingOrder + 2);
+                    var face = SpritePart("Held " + powerup.displayName, SlotIcon(i, powerup), chamberRoot, held, Radius * 2 * powerupCatalog.sphereScale, chamberStyle.cradleSortingOrder + 2);
                     if (powerup.HasDial) AddDialHands(face, powerup);   // e.g. the Time Warp's watch (EcoSphereTimeWarp)
+                    if (LastingIn(i)) AddTurnsLeft(face, powerup);   // e.g. Stasis's turns left (EcoSphereLasting)
                     powerupSpheres[i] = face.gameObject;
                 }
             }
