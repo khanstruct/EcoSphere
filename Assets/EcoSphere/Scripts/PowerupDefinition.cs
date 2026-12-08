@@ -10,7 +10,9 @@ namespace EcoSphere
     // A power-up the player can hold and spend: clicking it loads its sphere into the cannon (e.g. the Laser), or, for an Ammo power-up
     // without a sphere of its own (CopiesAmmo: the Mirror Shot), loads beside the cannon's ammo as more copies of it. An Event
     // happens when clicked (after confirmPrompt, if it has one): RewindsShot (Time Warp) undoes the last shot; one that Lasts stays
-    // in its slot for activeTurns turns, counting down on its activeIcon, and while it lasts FreezesLevel (Stasis) holds the level still.
+    // in its slot for activeTurns turns, counting down on its activeIcon, and while it lasts FreezesLevel (Stasis) holds the level still;
+    // the others happen at once: RerollsAmmo draws new ammo for the cannon and chambers and RestoresShots gives shots on a level
+    // with limited shots (Resupply).
     [CreateAssetMenu(menuName = "EcoSphere/Powerup")]
     public sealed class PowerupDefinition : ScriptableObject
     {
@@ -53,6 +55,11 @@ namespace EcoSphere
             "blooming, the eclipse stays as it is, countdown spheres don't count and drones stop. Shots, matches and breakaways work as usual.")]
         public bool freezesLevel;
         public bool Lasts => activeTurns > 0;
+        [Header("Resupplying (an Event: Resupply)")]
+        [Tooltip("Draws new ammo for the cannon (unless a power-up sphere is loaded there) and every chamber, as the line would.")]
+        public bool rerollsAmmo;
+        [Min(0), Tooltip("Shots given on a level with limited shots (Depletion; Resupply: 5). Nothing elsewhere.")] public int restoresShots;
+        public bool HasEventEffect => rewindsShot || freezesLevel || rerollsAmmo || restoresShots > 0;
         public void Validate()
         {
             if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(displayName) || !Enum.IsDefined(typeof(PowerupCategory), category))
@@ -62,9 +69,10 @@ namespace EcoSphere
             if (!ammo && !icon) throw new InvalidOperationException("Power-up " + id + " needs an icon (it has no sphere to show)");
             if (shotCopies != 1 && !CopiesAmmo) throw new InvalidOperationException("Only an Ammo power-up without a sphere of its own copies shots: " + id);
             if (icon && Mathf.Max(icon.texture.width, icon.texture.height) > 256) throw new InvalidOperationException("Power-up icon exceeds 256 px: " + id);
-            if (category == PowerupCategory.Events && !rewindsShot && !freezesLevel) throw new InvalidOperationException("Event power-up " + id + " has no effect");
+            if (category == PowerupCategory.Events && !HasEventEffect) throw new InvalidOperationException("Event power-up " + id + " has no effect");
             if (rewindsShot && category != PowerupCategory.Events) throw new InvalidOperationException("Only an Event rewinds a shot: " + id);
             if ((Lasts || freezesLevel) && category != PowerupCategory.Events) throw new InvalidOperationException("Only an Event lasts turns: " + id);
+            if ((rerollsAmmo || restoresShots > 0) && category != PowerupCategory.Events) throw new InvalidOperationException("Only an Event resupplies: " + id);
             if (freezesLevel && !Lasts) throw new InvalidOperationException("Power-up " + id + " freezes the level for no turns");
             if (activeIcon && Mathf.Max(activeIcon.texture.width, activeIcon.texture.height) > 256) throw new InvalidOperationException("Power-up active icon exceeds 256 px: " + id);
             if (HasDial && !icon) throw new InvalidOperationException("Power-up " + id + " needs an icon for its watch hands");

@@ -9,7 +9,7 @@ namespace EcoSphere.Editor
     // Crystal), the Morph (Mud, Spirit), the Landmine (Swamp, Reptile), the Time Bomb (Oil, Coal) and the Plasma Beam
     // (Technology, Robot), each awarded by its spheres' SphereDefinition.powerup; and the Ammo power-ups that copy the cannon's ammo
     // instead of loading a sphere: the Mirror Shot (Glass, Water); and the Events: Time Warp (Time, Fossil), undoing the last shot,
-    // and Stasis (Ice, Glacier, Blizzard), holding the level still for three turns.
+    // Stasis (Ice, Glacier, Blizzard), holding the level still for three turns, and Resupply (Farm, Livestock), new ammo and shots.
     // New assets are seeded once; later Inspector edits stay.
     public static class PowerupTools
     {
@@ -53,6 +53,11 @@ namespace EcoSphere.Editor
         static readonly Vector2 StasisTurnsCentre = new Vector2(.01f, .016f);   // the glass sphere's centre on the art, a little above the middle
         static readonly Color StasisTurnsColor = new Color32(232, 251, 251, 255);   // the pause bars' glow on stasis-event-v1
         static readonly int[] StasisAwardedBy = { SphereIds.Ice, SphereIds.Glacier, SphereIds.Blizzard };
+
+        // Resupply: an Event that happens at once, new ammo in the cannon and chambers and 5 shots on a level with limited shots.
+        const string ResupplyIcon = "Assets/EcoSphere/Art/Powerups/resupply-event-v1.png";
+        const int ResupplyShots = 5;
+        static readonly int[] ResupplyAwardedBy = { SphereIds.Farm, SphereIds.Livestock };
 
         static void SeedTimeWarp(PowerupCatalog catalog)
         {
@@ -100,6 +105,26 @@ namespace EcoSphere.Editor
             Register(catalog, powerup, StasisAwardedBy);
         }
 
+        static void SeedResupply(PowerupCatalog catalog)
+        {
+            AnomalyTools.ImportImage(ResupplyIcon);   // a 256 px transparent sprite
+            var powerup = AssetDatabase.LoadAssetAtPath<PowerupDefinition>(Folder + "resupply.asset");
+            if (!powerup)
+            {
+                powerup = ScriptableObject.CreateInstance<PowerupDefinition>();
+                powerup.id = "resupply"; powerup.displayName = "Resupply"; powerup.category = PowerupCategory.Events;
+                powerup.rerollsAmmo = true; powerup.restoresShots = ResupplyShots;
+                AssetDatabase.CreateAsset(powerup, Folder + "resupply.asset");
+            }
+            if (!powerup.icon || !powerup.useSound)
+            {
+                powerup.icon = AssetDatabase.LoadAssetAtPath<Sprite>(ResupplyIcon);
+                powerup.useSound = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/EcoSphere/Audio/resupply.mp3");
+                EditorUtility.SetDirty(powerup);
+            }
+            Register(catalog, powerup, ResupplyAwardedBy);
+        }
+
         public static void Seed(InfestationModifierDefinition aliens)
         {
             System.IO.Directory.CreateDirectory(Folder);
@@ -135,6 +160,7 @@ namespace EcoSphere.Editor
             }
             SeedTimeWarp(catalog);
             SeedStasis(catalog);
+            SeedResupply(catalog);
             var laser = catalog.Get("laser");
             AnomalyTools.ImportImage(EmptySlot); AnomalyTools.ImportImage(FullSlot);   // 256px transparent sprites
             if (!catalog.emptySlot || !catalog.fullSlot)
@@ -259,6 +285,12 @@ namespace EcoSphere.Editor
             Expect(stasis.icon && stasis.icon.texture.name == "stasis-event-v1" && stasis.activeIcon && stasis.activeIcon.texture.name == "stasis-event-v2",
                 "Stasis shows the pause sign, then the empty sphere with the turns left while it lasts");
             foreach (int source in StasisAwardedBy) Expect(SphereCatalog.Current.Get(source).powerup == stasis, SphereCatalog.Current.Get(source).displayName + " awards Stasis");
+            var resupply = catalog.Get("resupply");
+            Expect(resupply && resupply.category == PowerupCategory.Events && resupply.rerollsAmmo && resupply.restoresShots == ResupplyShots && !resupply.Lasts && !resupply.rewindsShot,
+                "Resupply is an Event that rerolls the ammo and gives " + ResupplyShots + " shots, at once");
+            Expect(string.IsNullOrEmpty(resupply.confirmPrompt) && resupply.useSound && resupply.useSound.name == "resupply" && resupply.icon && resupply.icon.texture.name == "resupply-event-v1",
+                "Resupply happens when clicked, to its sound, shown as the ammo crate");
+            foreach (int source in ResupplyAwardedBy) Expect(SphereCatalog.Current.Get(source).powerup == resupply, SphereCatalog.Current.Get(source).displayName + " awards Resupply");
             var laser = catalog.Get("laser");
             var aliens = WorldCatalog.Current.Modifier("alien-infestation") as InfestationModifierDefinition;
             Expect(aliens && aliens.breakawayPowerup == laser && aliens.breakawayVoice && aliens.breakawayVoice.name == "xenosphere", "the alien breakaway (Xenosphere) awards the Laser");

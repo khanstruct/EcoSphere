@@ -1013,6 +1013,27 @@ namespace EcoSphere
             yield return Begin(prep);
             yield return FindAnyObjectByType<EcoSpherePrototype>().CheckStasis();
             yield return BackToSystem();
+
+            // 2h. Choose a Resupply and a Laser in setup, on a world with Depletion; in the level the Resupply redraws the ammo and gives shots.
+            profile.Active.powerups.Clear();
+            Expect(profile.GrantPowerup(PowerupCatalog.Current.Get("resupply")),"storage takes a Resupply");
+            Expect(profile.GrantPowerup(PowerupCatalog.Current.Get("laser")),"storage takes a Laser");
+            stasisWorld.modifiers.Clear();stasisWorld.modifiers.Add("depletion");WorldModifierRules.Apply(stasisWorld,WorldCatalog.Current);
+            yield return OpenSetup(3);prep=FindAnyObjectByType<LevelPrepView>();
+            yield return Click(prep,prep.ViewToggle.transform,"View Powerups");
+            int resupplyTile=-1;laserTile=-1;
+            for(int i=0;i<prep.PowerupTileIds.Count;i++){if(prep.PowerupTileIds[i]=="resupply")resupplyTile=i;if(prep.PowerupTileIds[i]=="laser")laserTile=i;}
+            Expect(resupplyTile>=0 && laserTile>=0,"the list shows the stored Resupply and Laser");
+            yield return ClickTab(prep,"Events");
+            Expect(resupplyTile>=0 && prep.PowerupTiles[resupplyTile].gameObject.activeInHierarchy && !prep.PowerupTiles[laserTile].gameObject.activeInHierarchy,"the Events tab lists the Resupply, not the Laser");
+            yield return Click(prep,prep.PowerupTiles[resupplyTile].transform,"Resupply tile");
+            yield return ClickTab(prep,"Ammo");
+            yield return Click(prep,prep.PowerupTiles[laserTile].transform,"Laser tile");
+            Expect(prep.AssignedPowerups[0]=="resupply" && prep.AssignedPowerups[1]=="laser","the Resupply and the Laser go in the slots");
+            CapturePrep(prep,"Resupply-setup.png");
+            yield return Begin(prep);
+            yield return FindAnyObjectByType<EcoSpherePrototype>().CheckResupply();
+            yield return BackToSystem();
             stasisWorld.modifiers.Clear();stasisWorld.modifiers.AddRange(worldModifiers);WorldModifierRules.Apply(stasisWorld,WorldCatalog.Current);
 
             // 2c. Choose two Prismatic Shots in setup; in the level they match as any type or stay as wild cards.

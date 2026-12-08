@@ -57,3 +57,4 @@ MonoBehaviour:
   naturalWeight: 0
   lostBurst: 0
   lostBurstColor: {r: 0, g: 0, b: 0, a: 0}
+  powerup: {fileID: 11400000, guid: a5ef9749c22f01546b7d2ce2be315626, type: 2}

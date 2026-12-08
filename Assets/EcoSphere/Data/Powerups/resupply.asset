@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d64f284fcc7495a48a37126d8ead7e21, type: 3}
+  m_Name: resupply
+  m_EditorClassIdentifier: Assembly-CSharp::EcoSphere.PowerupDefinition
+  id: resupply
+  displayName: Resupply
+  category: 2
+  ammo: {fileID: 0}
+  icon: {fileID: 21300000, guid: 9b3df9eaa3cb18e459d4c42c7a77881b, type: 3}
+  shotCopies: 1
+  cannonCopyScale: 0.5
+  confirmPrompt: 
+  useSound: {fileID: 8300000, guid: be2d64b9a99c0e945bf8b416c28bac25, type: 3}
+  promptLoop: {fileID: 0}
+  rewindsShot: 0
+  cooldownShots: 1
+  rewindSeconds: 1.6
+  hourHand: {fileID: 0}
+  minuteHand: {fileID: 0}
+  handsCenter: {x: 0, y: 0}
+  hourDegreesPerShot: 30
+  rewindMinuteTurns: 1
+  activeTurns: 0
+  activeIcon: {fileID: 0}
+  turnsCenter: {x: 0, y: 0}
+  turnsSize: 12
+  turnsColor: {r: 1, g: 1, b: 1, a: 1}
+  endSound: {fileID: 0}
+  freezesLevel: 0
+  rerollsAmmo: 1
+  restoresShots: 5

@@ -77,10 +77,15 @@ namespace EcoSphere
         // Spheres that broke away give shots back (BreakAway, the one path for every breakaway).
         void RefillShots(int spheres)
         {
-            if (!depletion || spheres <= 0 || failed) return;
-            int given = spheres * depletion.shotsPerBreakaway;
+            if (depletion && spheres > 0) GiveShots(spheres * depletion.shotsPerBreakaway, depletion.reloadSound);
+        }
+
+        // Shots given back (breakaways, a Resupply), shown on the counter with a rising "+N" to `sound`. Nothing without Depletion.
+        void GiveShots(int given, AudioClip sound)
+        {
+            if (!depletion || given <= 0 || failed) return;
             ShotsLeft += given; ShotsGivenBack += given;
-            if (levelAudio) levelAudio.PlayEffect(depletion.reloadSound);
+            if (levelAudio && sound) levelAudio.PlayEffect(sound);
             ShowShots();
             StartCoroutine(RefillCallout(given));
         }

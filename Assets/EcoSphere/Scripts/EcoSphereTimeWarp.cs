@@ -74,6 +74,7 @@ namespace EcoSphere
         {
             if (powerup.rewindsShot) StartCoroutine(RewindLastShot(slot, powerup));
             else if (powerup.Lasts) StartLasting(slot, powerup);   // e.g. Stasis
+            else UseAtOnce(slot, powerup);   // e.g. Resupply
         }
 
         // Fire(): the level as this shot leaves, when a slot holds a power-up that could undo it.
