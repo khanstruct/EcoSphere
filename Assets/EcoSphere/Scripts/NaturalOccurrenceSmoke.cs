@@ -110,6 +110,32 @@ namespace EcoSphere
             game.CheckNaturalPlacement(naturalId,naturalCell);
             yield return game.ExerciseProceduralShot();
             if(!game.ReleasedNatural(naturalId))game.CheckNaturalPlacement(naturalId,naturalCell);   // ammo stays clear after a real reload
+            // 2b. A failed attempt grants nothing (not the natural sphere it broke free, no recipes) but keeps the power-ups it earned,
+            // through a retry too.
+            var earned=PowerupCatalog.Current.Get("bomb");
+            settings.devModeEnabled=false;
+            try
+            {
+                var profile=GameServices.Profile;profile.Active.powerups.Clear();   // DEV seeded one of each; outside DEV storage has its own size
+                Expect(!profile.OwnsSphere(naturalId) && profile.Powerups.Count<profile.PowerupStorage,"the test profile must not own the natural sphere, and has room to store a power-up");
+                int recipes=profile.Active.foundRecipes.Count,stored=profile.PowerupCount(earned.id),owned=profile.Active.unlockedSpheres.Count;
+                game.FailAfterReleaseForSmoke(earned);
+                Expect(game.Failed && game.ReleasedNatural(naturalId),"the natural sphere broke free and the level failed");
+                for(float t=0;t<1.5f;t+=Time.unscaledDeltaTime)yield return null;
+                Expect(GameServices.Session.Phase==GamePhase.Failed && SceneManager.GetActiveScene().name!="Results" && WorldLevels.Get(1,2).completion==null,"a failed level opens no results and completes nothing");
+                Expect(!profile.OwnsSphere(naturalId) && profile.Active.unlockedSpheres.Count==owned,"failing never grants the natural sphere it broke free (or any sphere)");
+                Expect(profile.Active.foundRecipes.Count==recipes,"failing records no recipes");
+                Expect(profile.PowerupCount(earned.id)==stored+1,"a power-up earned before failing stays stored");
+                var failedGame=game;
+                GameServices.UI.Retry();
+                float reload=Time.realtimeSinceStartup+20;
+                while((!game || game==failedGame) && Time.realtimeSinceStartup<reload){yield return null;game=FindAnyObjectByType<EcoSpherePrototype>();}
+                Expect(game && game!=failedGame,"retrying reloads the level");
+                Expect(profile.PowerupCount(earned.id)==stored+1 && !profile.OwnsSphere(naturalId),"the earned power-up is still stored on the retry, and the natural sphere still undiscovered");
+            }
+            finally{settings.devModeEnabled=previousDev;}
+            yield return game.CheckNaturalIntro(naturalId,naturalCell);   // the retry opens with the intro again
+            game.CheckNaturalPlacement(naturalId,naturalCell);
             // Normal ownership for the reward: DEV would treat Spirit as already owned and suppress the discovery.
             settings.devModeEnabled=false;
             try

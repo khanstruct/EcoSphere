@@ -19,6 +19,8 @@ namespace EcoSphere
         public static int Ring(Vector2Int cell) => Mathf.Max(Mathf.Abs(cell.x), Mathf.Abs(cell.y), Mathf.Abs(cell.x + cell.y));
         // Where any natural sphere, rolled or authored, may sit: inside the cluster and never attached to the core.
         public static bool IsAllowedCell(Vector2Int cell, int rings) => Ring(cell) >= InnermostRing && Ring(cell) <= rings;
+        // A cell touching the core, where no natural sphere may sit or be moved (e.g. by Chaos).
+        public static bool TouchesCore(Vector2Int cell) => Ring(cell) < InnermostRing;
 
         // Returns the world that received a natural sphere, or null.
         public static WorldRecord Roll(SystemRecord system, IReadOnlyList<WorldRecord> worlds, PlayerProfile profile, SphereCatalog catalog, float chance)

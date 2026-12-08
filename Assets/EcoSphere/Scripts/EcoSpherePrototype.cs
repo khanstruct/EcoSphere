@@ -267,6 +267,7 @@ namespace EcoSphere
                 appearance.icon = SpritePart("Camera-facing type icon", definition.icon,
                     root.transform, new Vector3(0, 0, -.47f * VisualScale), definition.IconWidth(Radius * 2, .5f * VisualScale), 4).transform;
                 if (definition.HasCountdown) MakeCountdown(root, definition);   // e.g. the Time Bomb's digits on its face
+                appearance.flicker = BadgeFlicker.For(definition);   // e.g. the Arc Beam's sparks
                 if (definition.twinBadge)   // a second copy over the first, turning the other way (the Plasma Beam)
                     appearance.twin = SpritePart("Camera-facing twin icon", definition.icon,
                         root.transform, new Vector3(0, 0, -.48f * VisualScale), definition.IconWidth(Radius * 2, .5f * VisualScale), 5).transform;
@@ -431,6 +432,7 @@ namespace EcoSphere
                     remaining = Mathf.Max(0, remaining - .0001f);
                     continue;
                 }
+                if (sphereHit && StrikesIsolated(loadedType)) { StartCoroutine(StrikeArcs(hitCell, projectile.transform.position)); return; }   // Arc Beam: never attaches
                 if (sphereHit)
                 {
                     var target=hitCell==Vector2Int.zero ? null : Definition(board.Cells[hitCell]);

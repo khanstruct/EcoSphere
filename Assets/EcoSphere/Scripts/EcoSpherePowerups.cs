@@ -108,7 +108,7 @@ namespace EcoSphere
                 var swapped = new List<GameObject> { null }; swapped.AddRange(chamberSpheres);
                 StartCoroutine(ShrinkAway(loaded));
                 ArrangeRing(swapped);
-                loaded.name = "Loaded " + powerup.displayName;
+                loaded.name = "Loaded " + powerup.displayName; PlayLoadSound();
                 if (levelAudio) levelAudio.AmmoSwap();
                 return true;
             }
@@ -126,9 +126,20 @@ namespace EcoSphere
             }
             else Destroy(loaded);   // no chambers: it waits, unseen, at the front of the line
             ArrangeRing(order);
-            loaded.name = "Loaded " + powerup.displayName;
+            loaded.name = "Loaded " + powerup.displayName; PlayLoadSound();
             if (levelAudio) levelAudio.AmmoSwap();
             return true;
+        }
+
+        // For the checks: load sounds played.
+        internal int LoadSoundsPlayed { get; private set; }
+        // A power-up just loaded into the cannon announces itself once (SphereDefinition.loadSound, e.g. the Arc Beam's crackle).
+        void PlayLoadSound()
+        {
+            var sound = Definition(loadedType).loadSound;
+            if (!sound) return;
+            if (levelAudio) levelAudio.PlayEffect(sound);
+            LoadSoundsPlayed++;
         }
 
         // The loaded, unfired power-up goes back into a slot (the one it came from, or an empty one clicked) and into storage.

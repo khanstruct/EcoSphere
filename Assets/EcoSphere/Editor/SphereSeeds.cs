@@ -276,6 +276,15 @@ namespace EcoSphere.Editor
                 contributions = new[] { C(ElementId.Technology,1) },
                 extra = d => { d.flatBadge = true; d.badgeScale = 256f / 218; d.badgeSpin = 120; d.twinBadge = true;   // the art's swirl spans 218 of its 256 px
                     d.beamSound = Clip("plasma-beam.mp3"); d.beamColor = new Color32(150,235,255,255); d.beamWidth = .35f; d.beamGrowSeconds = .5f; } },
+            // A power-up shot that never attaches (role Arc): the sphere it hits sends arcs to every isolated sphere of its type,
+            // destroying them. Its badge flickers through three spark pictures, each at a random angle; it crackles once as it's loaded.
+            new SphereSeed { id = SphereIds.ArcBeam, label = "ArcBeam", displayName = "Arc Beam", element = SphereDefinition.NoNamesake, color = new Color32(90,160,255,255), role = SphereRole.Arc, category = SphereCategory.Weather,
+                description = "A powerup that never attaches: the sphere it hits sends arcs of electricity to every isolated sphere of its type, destroying them.",
+                contributions = new[] { C(ElementId.Lightning,1) },
+                extra = d => { d.flatBadge = true; d.badgeScale = 256f / 190;   // the art's ball of sparks spans about 190 of its 256 px
+                    d.badgeFrameSeconds = new Vector2(.08f, .18f); d.badgeFrameRandomAngle = true; d.loadSound = Clip("electricity.mp3");
+                    d.arcSound = Clip("electricity.mp3"); d.arcColor = new Color32(40,110,255,255); d.arcCoreColor = new Color32(235,245,255,255);   // the art's blue and white
+                    d.arcWidth = .12f; d.arcSeconds = .35f; d.arcStagger = .08f; d.arcJitter = .35f; } },
             // A power-up sphere that every sphere treats as its own type (role Wildcard). It only completes matches; it gives nothing itself.
             new SphereSeed { id = SphereIds.Prismatic, label = "Prismatic", displayName = "Prismatic Shot", element = SphereDefinition.NoNamesake, color = new Color32(200,140,255,255),
                 role = SphereRole.Wildcard, category = SphereCategory.Technology,

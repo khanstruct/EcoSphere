@@ -319,6 +319,98 @@ namespace EcoSphere
             Expect(ready && !failed && loadedType!=P && !cannonSphere,"the Plasma Beam is spent and the turn goes on");
         }
 
+        // Real clicks and real shots: setup put an Arc Beam in the first slot. Its badge flickers through its three pictures at random
+        // angles, silently, in the slot and in the cannon; loading it crackles once. Fired at a Fire pair below the core, the shot
+        // is destroyed on impact and blue-and-white arcs leap from the pair to each lone Fire, each to the electricity sound; the lone
+        // Fires go for nothing, the pair stays, and the Ice that hung from a lone Fire falls away and scores. A second Arc Beam at the
+        // pair, with no lone Fire left, fizzles.
+        internal IEnumerator CheckArcBeam()
+        {
+            void Expect(bool value,string message){if(!value)throw new Exception("Arc Beam: "+message);}
+            const int X=SphereIds.ArcBeam,F=SphereIds.Fire,A=SphereIds.Water;
+            chaos=null;smog=null;iceAge=null;bloom=null;
+            var arc=Definition(X);
+            Expect(slotPowerups[0]=="arc-beam" && powerupSpheres[0],"setup's Arc Beam is in the first slot");
+            while(!ready || projectile || armBusy)yield return null;
+            var pair=new[]{new Vector2Int(1,-2),new Vector2Int(1,-1)};var lone=new[]{new Vector2Int(-1,1),new Vector2Int(-1,-1)};var hanging=new Vector2Int(-2,2);
+            SetTestBoard("Arc Beam test",(1,0,A,false),(0,1,A,false),(-1,0,A,false),(0,-1,A,false),(1,-1,F,false),(1,-2,F,false),(-1,1,F,false),(-1,-1,F,false),(-2,2,SphereIds.Ice,false));
+            // In the slot it flickers, silently.
+            var played=new List<AudioClip>();levelAudio.EffectPlayed+=played.Add;
+            int Electricity()=>played.FindAll(clip=>clip==arc.arcSound).Count;
+            var slotted=powerupSpheres[0].GetComponent<SphereAppearance>();int slotFrames=slotted.FramesShown;
+            yield return new WaitForSeconds(.6f);
+            Expect(slotted.flicker!=null && slotted.FramesShown>=slotFrames+3 && Electricity()==0,"in its slot the badge flickers without a sound");
+            int loads=LoadSoundsPlayed;
+            yield return ClickWorld(powerupFrames[0].transform.position);
+            Expect(loadedType==X && slotPowerups[0]==null,"clicking the slot loads the Arc Beam");
+            Expect(LoadSoundsPlayed==loads+1 && Electricity()==1,"loading it plays the electricity sound once");
+            // In the cannon: random pictures at random angles, with no more sound.
+            yield return new WaitForSeconds(chamberStyle.turnDuration+.05f);
+            var appearance=loaded.GetComponent<SphereAppearance>();var icon=appearance.icon.GetComponent<SpriteRenderer>();
+            var sprites=new HashSet<Sprite>();var angles=new List<float>();int framesBefore=appearance.FramesShown;played.Clear();
+            for(float t=0;t<1.2f;t+=Time.deltaTime)
+            {
+                yield return null;
+                Expect(Array.IndexOf(arc.badgeFrames,icon.sprite)>=0,"it only ever shows its own spark pictures");
+                sprites.Add(icon.sprite);angles.Add(appearance.icon.eulerAngles.z);
+            }
+            int shown=appearance.FramesShown-framesBefore;
+            Expect(shown>=6,"the pictures change rapidly ("+shown+" in 1.2 s)");
+            Expect(sprites.Count==arc.badgeFrames.Length,"it cycles through all three pictures");
+            float spread=0;foreach(float angle in angles)spread=Mathf.Max(spread,Mathf.Abs(Mathf.DeltaAngle(angles[0],angle)));
+            Expect(spread>30,"each picture appears at a random angle");
+            Expect(Electricity()==0,"new pictures in the cannon play no sound ("+Electricity()+" for "+shown+" pictures)");
+            CaptureGameplay("ArcBeam-loaded.png");
+
+            // The strike.
+            var before=new Dictionary<Vector2Int,int>(board.Cells);int scoreBefore=score;var totalsBefore=(double[])totals.Clone();
+            int shots=ArcShots;bool sawArcs=false;
+            yield return AimRealShotAt(X,()=>cluster.TransformPoint(BoardRules.Position(pair[0])));
+            played.Clear();
+            yield return ClickToFire();
+            while(ArcShots==shots)yield return null;
+            Expect(!projectile && board.Cells.Count==before.Count,"the shot is destroyed on impact; it never attaches");
+            Expect(LastArcHit.HasValue && Array.IndexOf(pair,LastArcHit.Value)>=0,"it hit the Fire pair ("+LastArcHit+")");
+            Vector2 source=cluster.TransformPoint(BoardRules.Position(LastArcHit.Value));
+            while(LiveArcs.Count<lone.Length && board.Cells.ContainsKey(lone[0]) && board.Cells.ContainsKey(lone[1]))yield return null;
+            if(LiveArcs.Count>=lone.Length)
+            {
+                sawArcs=true;
+                foreach(var line in LiveArcs)
+                {
+                    Expect(Vector2.Distance(line.GetPosition(0),source)<.01f,"each arc leaps from the sphere it hit");
+                    Expect(line.startColor.b>line.startColor.r && line.startColor.b>line.startColor.g,"the arcs glow blue");
+                }
+                var cores=new List<LineRenderer>();foreach(var renderer in GetComponentsInChildren<LineRenderer>())if(renderer.name=="Arc core")cores.Add(renderer);
+                Expect(cores.Count>=lone.Length && cores.TrueForAll(core=>core.startColor.r>.85f && core.startColor.g>.85f && core.startColor.b>.85f),"with white cores");
+                CaptureGameplay("ArcBeam-strike.png");
+            }
+            Expect(sawArcs,"an arc leaps to each lone Fire, their arcs crackling together");
+            while(!ready && !complete && !failed)yield return null;
+            Expect(Electricity()==1+lone.Length,"the electricity sounds once for the hit and once for each struck sphere ("+Electricity()+" for "+lone.Length+" struck)");
+            Expect(LastArced.SetEquals(lone),"exactly the lone Fires are struck ("+string.Join(",",LastArced)+")");
+            foreach(var cell in lone)Expect(!board.Cells.ContainsKey(cell),"the lone Fire at "+cell+" is destroyed");
+            foreach(var cell in pair)Expect(board.Cells.TryGetValue(cell,out int type) && type==F,"the Fire pair at "+cell+" is spared");
+            foreach(var cell in before.Keys)if(before[cell]==A)Expect(board.Cells.ContainsKey(cell),"the Water at "+cell+" stays");
+            Expect(!board.Cells.ContainsKey(hanging),"the Ice hanging from a lone Fire falls away");
+            var expected=(double[])totalsBefore.Clone();
+            Definition(SphereIds.Ice).AddContributions(expected,ElementScoring.Breakaway);
+            Expect(score==scoreBefore+ElementScoring.Breakaway,"struck spheres give no points; the breakaway scores as usual (score "+score+")");
+            for(int i=0;i<totals.Length;i++)Expect(Math.Abs(totals[i]-expected[i])<1e-6,"struck spheres give no elements; the breakaway's do ("+(ElementId)i+")");
+            Expect(ready && !failed && loadedType!=X,"the Arc Beam is spent and the turn goes on");
+
+            // With no lone Fire left, the pair has no one to strike: the shot fizzles to a single spark.
+            int fizzles=ArcFizzles;int count=board.Cells.Count;
+            yield return AimRealShotAt(X,()=>cluster.TransformPoint(BoardRules.Position(pair[0])));
+            played.Clear();
+            yield return ClickToFire();
+            while(!ready && !complete && !failed)yield return null;
+            Expect(Electricity()==1,"a fizzle sounds once, for the hit");
+            Expect(ArcFizzles==fizzles+1 && LastArced.Count==0 && board.Cells.Count==count,"an Arc Beam with nothing isolated to strike fizzles, destroying nothing");
+            levelAudio.EffectPlayed-=played.Add;
+            Debug.Log($"ECOSPHERE_ARC: {shown} pictures in 1.2 s across {sprites.Count} frames; struck from {LastArcHit} -> {lone.Length} lone Fires");
+        }
+
         // Real clicks and shots: setup put two Prismatic Shots in the first slots. (Chaos, Smog, Ice Age and Bloom are held still.)
         // 1. Fired up between a Fire pair below the core, it matches them; only the two Fires score and give elements, at a three-match's rate.
         // 2. Fired between a lone Fire and a lone Water, it matches nothing and stays as a wild card, and it is never offered as ammo.
@@ -606,6 +698,18 @@ namespace EcoSphere
             CapturePrep(prep,"PlasmaBeam-setup.png");
             yield return Begin(prep);
             yield return FindAnyObjectByType<EcoSpherePrototype>().CheckPlasmaBeam();
+            yield return BackToSystem();
+
+            // 2b''''. Choose an Arc Beam in setup; in the level it flickers and strikes every lone sphere of the type it hits.
+            profile.Active.powerups.Clear();Expect(profile.GrantPowerup(PowerupCatalog.Current.Get("arc-beam")),"storage takes an Arc Beam");
+            yield return OpenSetup(2);prep=FindAnyObjectByType<LevelPrepView>();
+            yield return Click(prep,prep.ViewToggle.transform,"View Powerups");
+            Expect(prep.PowerupTileIds.Count==1 && prep.PowerupTileIds[0]=="arc-beam","the list shows the stored Arc Beam");
+            yield return Click(prep,prep.PowerupTiles[0].transform,"Arc Beam tile");
+            Expect(prep.AssignedPowerups[0]=="arc-beam","the Arc Beam goes in the first slot");
+            CapturePrep(prep,"ArcBeam-setup.png");
+            yield return Begin(prep);
+            yield return FindAnyObjectByType<EcoSpherePrototype>().CheckArcBeam();
             yield return BackToSystem();
 
             // 2c. Choose two Prismatic Shots in setup; in the level they match as any type or stay as wild cards.

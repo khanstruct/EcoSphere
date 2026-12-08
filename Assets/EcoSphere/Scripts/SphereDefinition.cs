@@ -8,7 +8,7 @@ namespace EcoSphere
     public static class SphereIds
     {
         public const int Core = -1, Ice = 0, Sunlight = 1, Laser = 2, Stone = 3, Fire = 4, Void = 5, Water = 6, Plant = 7, Life = 8, Mud = 9, Air = 10, Crystal = 11, Civilization = 12, Magic = 13, Technology = 14, Spirit = 15, Forest = 16, Fish = 17, Sand = 18, Bird = 19, Metal = 20, Wind = 21, Lava = 22, Mountain = 23, Obsidian = 24, Volcano = 25, Lightning = 26, Tools = 27, Moon = 28, Reptile = 29, Mammal = 30, Human = 31, Gravity = 32, Magnet = 33, Beast = 34, Livestock = 35, Storm = 36, Rainbow = 37,
-            Glass = 38, Blizzard = 39, Algae = 40, Oil = 41, Brick = 42, Flower = 43, Ocean = 44, Swamp = 45, Farm = 46, Industry = 47, LeyLines = 48, Glacier = 49, Firefly = 50, Portal = 51, Robot = 52, Plankton = 53, Insect = 54, Time = 55, Steam = 56, Meteor = 57, Island = 58, Cactus = 59, Fossil = 60, Starlight = 61, Constellation = 62, Coal = 63, Mining = 64, Navigation = 65, UFO = 66, Bomb = 67, Prismatic = 68, Morph = 69, Landmine = 70, TimeBomb = 71, PlasmaBeam = 72;
+            Glass = 38, Blizzard = 39, Algae = 40, Oil = 41, Brick = 42, Flower = 43, Ocean = 44, Swamp = 45, Farm = 46, Industry = 47, LeyLines = 48, Glacier = 49, Firefly = 50, Portal = 51, Robot = 52, Plankton = 53, Insect = 54, Time = 55, Steam = 56, Meteor = 57, Island = 58, Cactus = 59, Fossil = 60, Starlight = 61, Constellation = 62, Coal = 63, Mining = 64, Navigation = 65, UFO = 66, Bomb = 67, Prismatic = 68, Morph = 69, Landmine = 70, TimeBomb = 71, PlasmaBeam = 72, ArcBeam = 73;
     }
 
     // Append new IDs only: existing sphere assets and saves serialize these numeric values.
@@ -39,8 +39,9 @@ namespace EcoSphere
     // Append roles only: sphere definitions serialize these values. Laser, Bomb, Wildcard and Morph are power-up spheres. A Wildcard
     // (the Prismatic Shot) counts as every type in matches (MatchesAnyType) but has no type of its own: it is never ammo and gives
     // nothing. A Morph shot becomes the type of the sphere it attaches to (TakesTargetType), then plays on as that sphere. A Beam
-    // (the Plasma Beam) never leaves the cannon: firing it sends a straight beam across the play area instead (FiresBeam).
-    public enum SphereRole { Element, Laser, Core, Bomb, Wildcard, Morph, Beam }
+    // (the Plasma Beam) never leaves the cannon: firing it sends a straight beam across the play area instead (FiresBeam). An Arc
+    // (the Arc Beam) never attaches: the sphere it hits sends arcs to every isolated sphere of that type, destroying them (StrikesIsolated).
+    public enum SphereRole { Element, Laser, Core, Bomb, Wildcard, Morph, Beam, Arc }
     // What sets a Bomb-role sphere off (append only: definitions serialize these values). OnAttach: the moment it attaches (the
     // Bomb). WhenTouched: it waits on the board until a later shot lands touching it or an alien lands on it (the Landmine).
     // AfterTurns: it counts down its countdownTurns after attaching, then explodes (the Time Bomb).
@@ -111,6 +112,14 @@ namespace EcoSphere
         public bool twinBadge;
         // The second copy's turn: the same speed the other way.
         public Quaternion TwinBadgeRotation(float seconds) => Quaternion.Euler(0, 0, badgeSpin * seconds);
+        [Tooltip("Pictures the badge flickers between at random, the icon among them (e.g. the Arc Beam's sparks). Empty: the icon stays.")]
+        public Sprite[] badgeFrames;
+        [Tooltip("How long each flickered picture shows, in seconds (picked at random in this range).")]
+        public Vector2 badgeFrameSeconds = new Vector2(.08f, .18f);
+        [Tooltip("Each flickered picture appears turned to a random angle.")] public bool badgeFrameRandomAngle;
+        [UnityEngine.Serialization.FormerlySerializedAs("badgeFrameSound"), Tooltip("Played once as the sphere is loaded into the cannon (e.g. the Arc Beam's crackle).")]
+        public AudioClip loadSound;
+        public bool FlickersBadge => badgeFrames != null && badgeFrames.Length > 1;
         [Header("Turn countdown (Laser; Time Bomb)")]
         [Min(1), UnityEngine.Serialization.FormerlySerializedAs("laserTurns"),
          Tooltip("Turns an attached sphere counts down before it acts (a Laser fires, a Time Bomb explodes); the turn it attaches on doesn't count.")]
@@ -135,6 +144,14 @@ namespace EcoSphere
         public Color beamColor = new Color(.5f, .95f, 1, 1);
         [Min(.01f), Tooltip("The beam's widest, in sphere diameters. It starts as a thin line.")] public float beamWidth = .35f;
         [Min(0), Tooltip("Seconds the beam spends growing to its widest; it then shrinks away for the rest of the sound.")] public float beamGrowSeconds = .5f;
+        [Header("Arc (role Arc)")]
+        [Tooltip("Played once as the shot hits, then again for each sphere an arc strikes.")] public AudioClip arcSound;
+        [Tooltip("The arcs' outer glow.")] public Color arcColor = new Color(.25f, .55f, 1, 1);
+        [Tooltip("The arcs' bright core.")] public Color arcCoreColor = Color.white;
+        [Min(.01f), Tooltip("An arc's width, in sphere diameters (its core is a third of it).")] public float arcWidth = .12f;
+        [Min(.05f), Tooltip("Seconds each arc crackles before the sphere it strikes is destroyed.")] public float arcSeconds = .35f;
+        [Min(0), Tooltip("Seconds between one arc leaping and the next.")] public float arcStagger = .08f;
+        [Min(0), Tooltip("How far an arc's kinks stray from a straight line, in sphere diameters.")] public float arcJitter = .35f;
         [Header("Optional sphere halo")]
         public Color glowColor=Color.white;
         [Range(0,1)] public float glowStrength;
@@ -220,6 +237,8 @@ namespace EcoSphere
         public bool TakesTargetType => role == SphereRole.Morph;
         // Fired as a straight beam from the cannon (role Beam); it never travels or attaches.
         public bool FiresBeam => role == SphereRole.Beam;
+        // Never attaches: the sphere it hits sends arcs to every isolated sphere of its type (ArcRules), destroying them.
+        public bool StrikesIsolated => role == SphereRole.Arc;
         // Counts down its countdownTurns once attached (TurnCountdown), showing the digits on its face.
         public bool HasCountdown => role == SphereRole.Laser || (role == SphereRole.Bomb && blastTrigger == BlastTrigger.AfterTurns);
 
@@ -251,6 +270,13 @@ namespace EcoSphere
             if (fuseFlash && fuseFlashes > 0 && !fuseSound) throw new InvalidOperationException(name + ": a fuse flash needs a fuse sound to time it");
             if (blast) blast.Validate();
             if (FiresBeam && (!beamSound || beamGrowSeconds >= beamSound.length)) throw new InvalidOperationException(name + ": a beam needs its sound, longer than its growing time");
+            if (StrikesIsolated && !arcSound) throw new InvalidOperationException(name + ": an arc needs its strike sound");
+            if (badgeFrames != null && badgeFrames.Length > 0)
+            {
+                if (Array.IndexOf(badgeFrames, icon) < 0 || Array.Exists(badgeFrames, frame => !frame || frame.rect.size != icon.rect.size))
+                    throw new InvalidOperationException(name + ": badge frames must include the icon and share its size");
+                if (badgeFrameSeconds.x <= 0 || badgeFrameSeconds.y < badgeFrameSeconds.x) throw new InvalidOperationException(name + ": invalid badge frame timing");
+            }
             if (TakesTargetType && (!morphSound || !morphFailSound)) throw new InvalidOperationException(name + ": a morph needs its morph and fail sounds");
             if (string.IsNullOrWhiteSpace(description) || description.Length > MaximumDescriptionLength)
                 throw new InvalidOperationException(name + ": a description of 1 to " + MaximumDescriptionLength + " characters is required");
@@ -262,7 +288,7 @@ namespace EcoSphere
         public double ContributionYield(ElementContribution entry, double rate) => TotalContributionUnits > 0 ? rate * (entry.amount / (double)TotalContributionUnits) : 0;
         // Core is structural, a wildcard only completes matches and a morph gives only as the sphere it becomes; Laser is collected
         // when consumed but still never forms matches.
-        public bool Contributes => role != SphereRole.Core && role != SphereRole.Wildcard && role != SphereRole.Morph && role != SphereRole.Beam;
+        public bool Contributes => role != SphereRole.Core && role != SphereRole.Wildcard && role != SphereRole.Morph && role != SphereRole.Beam && role != SphereRole.Arc;
 
         // Readable element yield, built from Contributions so the text can never disagree with scoring,
         // e.g. "Ice 50% · Water 25%". Largest share first; ties keep authored order. Core contributes nothing.

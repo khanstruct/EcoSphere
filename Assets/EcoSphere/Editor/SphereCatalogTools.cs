@@ -193,9 +193,17 @@ namespace EcoSphere.Editor
             {SphereIds.Landmine,("Spheres/Fire/fire-surface-v1.png","Powerups/landmine-ammo-v1.png")},   // a flat badge too
             {SphereIds.TimeBomb,("Spheres/Fire/fire-surface-v1.png","Powerups/timebomb-ammo-v1.png")},   // a flat badge too
             {SphereIds.PlasmaBeam,("Spheres/Technology/technology-surface-v1.png","Powerups/plasma-beam-ammo-v1.png")},   // a flat badge too
+            {SphereIds.ArcBeam,("Spheres/Lightning/lightning-surface-v1.png","Powerups/arc-beam-ammo-frame-1-v1.png")},   // a flat badge flickering through its frames
         };
 
-        // The one place that picks a sphere's surface and icon: the default folder files, Core's art, or an ArtOverrides entry.
+        // Flickering badges (SphereDefinition.badgeFrames): every picture, the icon first (paths relative to Art/).
+        static readonly Dictionary<int,string[]> BadgeFrameArt=new Dictionary<int,string[]>
+        {
+            {SphereIds.ArcBeam,new[]{"Powerups/arc-beam-ammo-frame-1-v1.png","Powerups/arc-beam-ammo-frame-2-v1.png","Powerups/arc-beam-ammo-frame-3-v1.png"}},
+        };
+
+        // The one place that picks a sphere's surface and icon: the default folder files, Core's art, or an ArtOverrides entry; and a
+        // flickering badge's pictures (BadgeFrameArt).
         static void AssignArt(SphereDefinition definition,int id,string label,SphereRole role)
         {
             string stem="Spheres/"+label+"/"+FileStem(label);
@@ -206,6 +214,14 @@ namespace EcoSphere.Editor
             if(AssetImporter.GetAtPath("Assets/EcoSphere/Art/"+iconPath) is TextureImporter icon && icon.textureType!=TextureImporterType.Sprite)AnomalyTools.ImportImage("Assets/EcoSphere/Art/"+iconPath);
             definition.surface=AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/EcoSphere/Art/"+surfacePath);
             definition.icon=AssetDatabase.LoadAssetAtPath<Sprite>("Assets/EcoSphere/Art/"+iconPath);
+            if(!BadgeFrameArt.TryGetValue(id,out var frames))return;
+            definition.badgeFrames=new Sprite[frames.Length];
+            for(int i=0;i<frames.Length;i++)
+            {
+                string path="Assets/EcoSphere/Art/"+frames[i];
+                if(AssetImporter.GetAtPath(path) is TextureImporter frame && frame.textureType!=TextureImporterType.Sprite)AnomalyTools.ImportImage(path);
+                definition.badgeFrames[i]=AssetDatabase.LoadAssetAtPath<Sprite>(path) ?? throw new System.Exception("Missing badge frame "+path);
+            }
         }
         internal const string CrystalCracksArt="Assets/EcoSphere/Art/Spheres/Crystal/crystal-cracks-v1.png";
         // Crystal cracks on its first hit (showing its cracks overlay) and shatters on the next.
@@ -218,6 +234,8 @@ namespace EcoSphere.Editor
             crystal.deflectedHits=1;crystal.damagedOverlay=AssetDatabase.LoadAssetAtPath<Sprite>(CrystalCracksArt);
             EditorUtility.SetDirty(crystal);AssetDatabase.SaveAssets();
         }
+        // A flickering badge with a picture lost (not yet imported as a sprite, say), or none assigned.
+        static bool MissingBadgeFrame(int id,SphereDefinition definition)=>BadgeFrameArt.ContainsKey(id) && (definition.badgeFrames==null || Array.Exists(definition.badgeFrames,frame=>!frame));
         // Re-applies the art table to an existing sphere asset (seeding only fills new ones), e.g. after its icon changes.
         public static void ReapplyArt(int id)
         {
@@ -335,7 +353,7 @@ namespace EcoSphere.Editor
                 AssetDatabase.CreateAsset(definition, path);
             }
             // Art replaced by a newer version (the old file deleted): pick it up again from the art table.
-            else if (!definition.surface || !definition.icon) { AssignArt(definition, seed.id, seed.label, seed.role); EditorUtility.SetDirty(definition); }
+            else if (!definition.surface || !definition.icon || MissingBadgeFrame(seed.id, definition)) { AssignArt(definition, seed.id, seed.label, seed.role); EditorUtility.SetDirty(definition); }
             if (!catalog.spheres.Contains(definition)) catalog.spheres.Add(definition);
             // Seed missing assignments without replacing designer-authored clips.
             if (!definition.resourceVoice && seed.voice != null)
@@ -640,7 +658,8 @@ namespace EcoSphere.Editor
             var brick=catalog.Get(SphereIds.Brick);var glass=catalog.Get(SphereIds.Glass);var fire=catalog.Get(SphereIds.Fire);
             Expect(brick.smashesOnImpact && brick.smashSound && brick.smashSound.name=="brick-break" && brick.description==BrickDescription,"Brick smashes spheres with brick-break, and says so");
             foreach(var other in catalog.spheres)Expect(other==brick || !other.smashesOnImpact,"only Brick smashes for now: "+other.displayName);
-            foreach(var other in catalog.spheres)Expect(other.resistsSmash==(other==brick || other==metal),"only Brick and Metal resist smashing: "+other.displayName);
+            foreach(var other in catalog.spheres)Expect(other.resistsSmash==(other==brick || other==metal || (other.role==SphereRole.Bomb && other.blastTrigger==BlastTrigger.WhenTouched)),
+                "only Brick, Metal and touch-set bombs (the Landmine, set off instead) resist smashing: "+other.displayName);
             Expect(crystal.smashedSound && crystal.smashedSound.name=="crystal-breaking" && glass.smashedSound==crystal.smashedSound && sand.smashedSound && sand.smashedSound.name=="sandfall" &&
                 glass.lostBurst==SphereBurst.Shatter,"smashed Crystal and Glass shatter to crystal-breaking; smashed Sand slips away to sandfall");
             Expect(ShotSmash.Smashes(brick,fire,false,false,false) && ShotSmash.Smashes(brick,crystal,false,false,false) && !ShotSmash.Smashes(brick,brick,false,false,false) &&

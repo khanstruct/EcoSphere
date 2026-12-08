@@ -470,7 +470,7 @@ The natural-occurrence smoke (`SphereIntroTools.Smoke -naturalSmoke`) checks the
 - nothing is placed when every candidate is owned, at chance 0, or in DEV;
 - rolls are deterministic and don't reshuffle the rest of generation.
 
-It then plays a real world record: the level opens with the Natural Element intro (sphere large in the middle, title above, voice playing, a real click firing nothing, then the sphere settles into its cell; Logs/Natural-intro.png), and the rolled Spirit stays out of ammo through setup and a real shot, then releases and is discovered as Natural on Results.
+It then plays a real world record: the level opens with the Natural Element intro (sphere large in the middle, title above, voice playing, a real click firing nothing, then the sphere settles into its cell; Logs/Natural-intro.png), and the rolled Spirit stays out of ammo through setup and a real shot. A first attempt then earns a Bomb, breaks the natural sphere free and fails: no results open, the sphere stays undiscovered, no recipe is recorded, and the Bomb stays in storage through a retry. On the retry the intro plays again, and the sphere releases and is discovered as Natural on Results.
 
 ## Progression in normal play
 

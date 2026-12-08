@@ -28,6 +28,7 @@ namespace EcoSphere.Editor
             ("landmine", "Landmine", SphereIds.Landmine, new[] { SphereIds.Swamp, SphereIds.Reptile }),
             ("time-bomb", "Time Bomb", SphereIds.TimeBomb, new[] { SphereIds.Oil, SphereIds.Coal }),
             ("plasma-beam", "Plasma Beam", SphereIds.PlasmaBeam, new[] { SphereIds.Technology, SphereIds.Robot }),
+            ("arc-beam", "Arc Beam", SphereIds.ArcBeam, new[] { SphereIds.Lightning, SphereIds.Storm }),
         };
 
         public static void Seed(InfestationModifierDefinition aliens)

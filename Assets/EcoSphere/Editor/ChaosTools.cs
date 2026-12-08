@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using UnityEditor;
 using UnityEngine;
@@ -76,6 +77,24 @@ namespace EcoSphere.Editor
                 movedAny |= moves.Any(move => move.Key != move.Value);
             }
             Expect(movedAny, "shuffles move spheres");
+            // A natural sphere never lands touching the core: it trades its landing cell with a sphere free to go there.
+            var natural = dir * 2; var landed = new HashSet<Vector2Int>(); bool wouldTouch = false;
+            for (int seed = 1; seed <= 60; seed++)
+            {
+                BoardRules Ringed()
+                {
+                    var built = new BoardRules(); built.Cells[Vector2Int.zero] = SphereIds.Core;
+                    foreach (var d in BoardRules.Directions) { built.Cells[d] = SphereIds.Fire; built.Cells[d * 2] = SphereIds.Water; }
+                    built.Cells[natural] = SphereIds.Spirit; return built;
+                }
+                var ringed = Ringed(); var free = Ringed(); wouldTouch |= NaturalOccurrence.TouchesCore(ChaosRules.Shuffle(free, ChaosRules.Shufflable(free), new System.Random(seed))[natural]);
+                var moves = ChaosRules.Shuffle(ringed, ChaosRules.Shufflable(ringed), new System.Random(seed), cell => cell == natural);
+                Expect(!NaturalOccurrence.TouchesCore(moves[natural]) && ringed.Cells[moves[natural]] == SphereIds.Spirit, "a natural sphere never shuffles next to the core (seed " + seed + ")");
+                Expect(ringed.Cells.Count == 13 && ringed.Cells.Values.Count(t => t == SphereIds.Fire) == 6, "every other sphere still shuffles");
+                landed.Add(moves[natural]);
+            }
+            Expect(wouldTouch, "without the rule a natural sphere would sometimes land next to the core");
+            Expect(landed.Count >= 3, "a natural sphere still moves among the cells clear of the core");
             Debug.Log("ECOSPHERE_CHAOS_DATA_PASSED: Chaos unlocks from the Chaos anomaly at " + chaos.proceduralChance.ToString("0%") + " per new world, shuffling every " + chaos.shotsPerShuffle + " shot(s)");
         }
 

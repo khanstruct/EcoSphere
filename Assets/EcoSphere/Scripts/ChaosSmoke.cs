@@ -62,6 +62,27 @@ namespace EcoSphere
             Expect(board.Infested.Count==1,"the alien is still there");
             foreach(var cell in board.Infested)Expect(visuals[cell]==plantModel && board.Cells[cell]==SphereIds.Plant,"the alien rode its Plant to its new place");
             Debug.Log($"ECOSPHERE_CHAOS: the board shuffled after the shot in {LastShuffleSeconds:0.00}s to a {chaos.shuffleSound.length:0.00}s sound; {moved} spheres moved with their types and alien, and the floating Moon stayed");
+
+            // A natural sphere rides the shuffles but never lands touching the core, where it could never break away.
+            var natural=d[1]*2;var full=new List<(int x,int y,int type,bool infested)>();
+            foreach(var cell in d){full.Add((cell.x,cell.y,SphereIds.Fire,false));full.Add((cell.x*2,cell.y*2,SphereIds.Water,false));}
+            full.RemoveAll(entry=>entry.x==natural.x && entry.y==natural.y);full.Add((natural.x,natural.y,SphereIds.Spirit,false));
+            SetTestBoard("Chaos natural",full.ToArray());
+            var placement=new NaturalSpherePlacement{sphereId=SphereIds.Spirit,cell=natural};preparedWorld.naturalSpheres.Add(placement);
+            try
+            {
+                var spiritModel=visuals[natural];var places=new HashSet<Vector2Int>();
+                for(int i=0;i<8;i++)
+                {
+                    yield return Shuffle();
+                    Vector2Int at=default;foreach(var pair in visuals)if(pair.Value==spiritModel)at=pair.Key;
+                    Expect(board.Cells[at]==SphereIds.Spirit && IsNaturalPlacement(at,SphereIds.Spirit),"the natural sphere is still tracked where it landed");
+                    Expect(!NaturalOccurrence.TouchesCore(at),"a natural sphere never shuffles next to the core (landed at "+at+")");
+                    places.Add(at);
+                }
+                Expect(places.Count>=2,"the natural sphere still moves with the shuffles");
+            }
+            finally{preparedWorld.naturalSpheres.Remove(placement);}
         }
     }
 

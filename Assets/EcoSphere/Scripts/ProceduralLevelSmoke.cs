@@ -25,6 +25,17 @@ namespace EcoSphere
             while(!ready && !complete && !failed && Time.realtimeSinceStartup<deadline)yield return null;
             if(shots!=before+1 || failed || (!ready && !complete))throw new Exception("Procedural shot did not resolve using common gameplay");
         }
+        // A failed attempt: a power-up is earned (through the level's award path), everything but the core falls away (the natural
+        // sphere included), then the level fails as a sphere reaching the edge would fail it.
+        internal void FailAfterReleaseForSmoke(PowerupDefinition earned)
+        {
+            GrantPowerup(earned);
+            var cells=new HashSet<Vector2Int>(board.Cells.Keys);cells.Remove(Vector2Int.zero);
+            RemoveCells(cells,ElementScoring.Breakaway,true);
+            if(loaded){Destroy(loaded);loaded=null;}
+            FailLevel("CREATION FAILED · NO REWARDS · R TO RESTART");
+        }
+        internal bool Failed=>failed;
         internal void FinishProceduralForSmoke()
         {
             if(complete)return;

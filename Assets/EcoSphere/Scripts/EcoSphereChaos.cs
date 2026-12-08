@@ -45,7 +45,8 @@ namespace EcoSphere
             var cells=ChaosRules.Shufflable(board);
             if(cells.Count<2)yield break;
             status.text="CHAOS";
-            var moves=ChaosRules.Shuffle(board,cells,chaosRandom);
+            // Natural spheres stay clear of the core, where they could never break away (none on Starfall, which has no core).
+            var moves=ChaosRules.Shuffle(board,cells,chaosRandom,starfall ? null : (System.Predicate<Vector2Int>)(cell=>IsNaturalPlacement(cell,board.Cells[cell])));
             RemapSphereObjects(moves);
             Shuffles++;
             // The shuffle lasts exactly as long as its sound: each sphere leaves after its own small delay and flies for the
@@ -72,6 +73,7 @@ namespace EcoSphere
                 float z=sphere.localPosition.z;
                 Vector2 a=BoardRules.Position(from),b=BoardRules.Position(to);
                 Vector2 side=Vector2.Perpendicular((b-a).normalized)*chaos.arc*(Random.value<.5f ? -1 : 1);
+                if(sphere.TryGetComponent<TrailRenderer>(out var leftover))DestroyImmediate(leftover);   // a trail from a shuffle just before, still fading
                 var trail=sphere.gameObject.AddComponent<TrailRenderer>();trail.sharedMaterial=lineMaterial;trail.sortingOrder=30;
                 trail.time=.14f;trail.startWidth=Radius*.9f;trail.endWidth=0;trail.minVertexDistance=.03f;
                 var faded=chaos.trailColor;faded.a=0;trail.startColor=chaos.trailColor;trail.endColor=faded;
