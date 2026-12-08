@@ -217,6 +217,75 @@ namespace EcoSphere
             Expect((ready || complete) && !failed,"the turn goes on after the blast");
         }
 
+        // Real clicks and a real shot: setup put a Plasma Beam in the first slot. In the cannon two copies of its swirl turn opposite
+        // ways; the aim guide is one straight line. Fired, the sphere stays in the cannon while a beam (thin, growing for half a second,
+        // then shrinking away over the rest of its sound) destroys every sphere in its line for nothing; the Ice that hung from the
+        // beamed Fire falls away and scores as a breakaway.
+        internal IEnumerator CheckPlasmaBeam()
+        {
+            void Expect(bool value,string message){if(!value)throw new Exception("Plasma Beam: "+message);}
+            const int P=SphereIds.PlasmaBeam,A=SphereIds.Water;
+            chaos=null;smog=null;iceAge=null;bloom=null;
+            var beam=Definition(P);
+            Expect(slotPowerups[0]=="plasma-beam","setup's Plasma Beam is in the first slot");
+            while(!ready || projectile || armBusy)yield return null;
+            var target=new Vector2Int(1,-2);var hanging=new Vector2Int(0,-2);
+            SetTestBoard("Plasma Beam test",(1,0,A,false),(0,1,A,false),(-1,1,A,false),(-1,0,A,false),(1,-1,A,false),(1,-2,SphereIds.Fire,false),(0,-2,SphereIds.Ice,false));
+            yield return ClickWorld(powerupFrames[0].transform.position);
+            Expect(loadedType==P && slotPowerups[0]==null,"clicking the slot loads the Plasma Beam");
+            var appearance=loaded.GetComponent<SphereAppearance>();
+            Expect(appearance.icon && appearance.twin && appearance.twin.GetComponent<SpriteRenderer>().sprite==beam.icon,"the cannon shows two copies of the swirl");
+            Quaternion iconStart=appearance.icon.rotation,twinStart=appearance.twin.rotation;
+            yield return new WaitForSeconds(.3f);
+            Expect(appearance.icon.rotation.eulerAngles.z>180 && appearance.twin.rotation.eulerAngles.z<180 && Quaternion.Angle(iconStart,appearance.icon.rotation)>5 &&
+                Quaternion.Angle(twinStart,appearance.twin.rotation)>5,"one copy turns clockwise, the other counterclockwise");
+            CaptureGameplay("PlasmaBeam-loaded.png");
+
+            var before=new Dictionary<Vector2Int,int>(board.Cells);int scoreBefore=score;var totalsBefore=(double[])totals.Clone();
+            var played=new List<AudioClip>();levelAudio.EffectPlayed+=played.Add;
+            var cannonSphere=loaded;
+            yield return AimRealShotAt(P,()=>cluster.TransformPoint(BoardRules.Position(target)));
+            yield return null;
+            Expect(aim.enabled && aim.positionCount==2,"the aim guide is one straight line");
+            cannonSphere=loaded;int fired=BeamsFired;
+            yield return ClickToFire();
+            Expect(BeamsFired==fired+1 && !projectile && loaded==cannonSphere && loaded,"firing sends a beam; the sphere stays in the cannon");
+            Expect(played.Contains(beam.beamSound),"the plasma-beam sound plays");
+            var line=LastBeamLine;float widest=beam.beamWidth*Radius*2;
+            Expect(line && line.positionCount==2,"the beam is one straight line (no ricochet)");
+            float early=line.startWidth;
+            yield return new WaitForSeconds(beam.beamGrowSeconds-.05f);
+            Expect(line && early<widest*.35f && line.startWidth>widest*.85f,"it starts thin and grows for half a second ("+early.ToString("0.000")+" -> "+line.startWidth.ToString("0.000")+")");
+            CaptureGameplay("PlasmaBeam-fire.png");
+            yield return new WaitForSeconds((beam.beamSound.length-beam.beamGrowSeconds)*.5f);
+            Expect(line && line.startWidth<widest*.8f,"then it shrinks");
+            yield return new WaitForSeconds(beam.beamSound.length*.5f);
+            Expect(!line,"it is gone once its sound has played");
+            // Its reach: from the muzzle, straight, to the core, a wall or the ceiling.
+            Vector2 start=LastBeamStart,end=LastBeamEnd,heading=(end-start).normalized;
+            bool atCore=CoreCenter.HasValue && Vector2.Distance(end,CoreCenter.Value)<Radius*2.05f;
+            Expect(atCore || Mathf.Abs(end.x-Left)<.01f || Mathf.Abs(end.x-Right)<.01f || Mathf.Abs(end.y-Top)<.01f,"it stops at the core, a wall or the ceiling ("+end+")");
+            // Every sphere in its line goes; spheres clear of it stay (cells right at the edge of its reach are left to the rule).
+            foreach(var cell in before.Keys)
+            {
+                Vector2 centre=cluster.TransformPoint(BoardRules.Position(cell));float along=Vector2.Dot(centre-start,heading);
+                float off=Mathf.Abs(heading.x*(centre-start).y-heading.y*(centre-start).x);
+                bool inLine=along>0 && along<(end-start).magnitude+Radius;
+                if(inLine && off<Radius*.95f)Expect(LastBeamed.Contains(cell),"the sphere at "+cell+" in the beam's line is destroyed");
+                if(!inLine || off>Radius*1.1f)Expect(!LastBeamed.Contains(cell),"the sphere at "+cell+" clear of the beam is not destroyed");
+            }
+            Expect(LastBeamed.Contains(target) && !board.Cells.ContainsKey(target),"the Fire it was aimed at is destroyed");
+            Expect(!LastBeamed.Contains(hanging) && !board.Cells.ContainsKey(hanging),"the Ice hanging from it falls away");
+            var expected=(double[])totalsBefore.Clone();int expectedScore=scoreBefore;
+            foreach(var cell in before.Keys)
+                if(!LastBeamed.Contains(cell) && !board.Cells.ContainsKey(cell)){Definition(before[cell]).AddContributions(expected,ElementScoring.Breakaway);expectedScore+=ElementScoring.Breakaway;}
+            Expect(score==expectedScore,"beamed spheres give no points; the breakaway scores as usual (score "+score+", expected "+expectedScore+")");
+            for(int i=0;i<totals.Length;i++)Expect(Math.Abs(totals[i]-expected[i])<1e-6,"beamed spheres give no elements; the breakaway's do ("+(ElementId)i+")");
+            while(!ready && !complete && !failed)yield return null;
+            levelAudio.EffectPlayed-=played.Add;
+            Expect(ready && !failed && loadedType!=P && !cannonSphere,"the Plasma Beam is spent and the turn goes on");
+        }
+
         // Real clicks and shots: setup put two Prismatic Shots in the first slots. (Chaos, Smog, Ice Age and Bloom are held still.)
         // 1. Fired up between a Fire pair below the core, it matches them; only the two Fires score and give elements, at a three-match's rate.
         // 2. Fired between a lone Fire and a lone Water, it matches nothing and stays as a wild card, and it is never offered as ammo.
@@ -492,6 +561,18 @@ namespace EcoSphere
             Expect(prep.AssignedPowerups[0]=="time-bomb","the Time Bomb goes in the first slot");
             yield return Begin(prep);
             yield return FindAnyObjectByType<EcoSpherePrototype>().CheckTimeBomb();
+            yield return BackToSystem();
+
+            // 2b'''. Choose a Plasma Beam in setup; in the level it fires a straight beam from the cannon.
+            profile.Active.powerups.Clear();Expect(profile.GrantPowerup(PowerupCatalog.Current.Get("plasma-beam")),"storage takes a Plasma Beam");
+            yield return OpenSetup(2);prep=FindAnyObjectByType<LevelPrepView>();
+            yield return Click(prep,prep.ViewToggle.transform,"View Powerups");
+            Expect(prep.PowerupTileIds.Count==1 && prep.PowerupTileIds[0]=="plasma-beam","the list shows the stored Plasma Beam");
+            yield return Click(prep,prep.PowerupTiles[0].transform,"Plasma Beam tile");
+            Expect(prep.AssignedPowerups[0]=="plasma-beam","the Plasma Beam goes in the first slot");
+            CapturePrep(prep,"PlasmaBeam-setup.png");
+            yield return Begin(prep);
+            yield return FindAnyObjectByType<EcoSpherePrototype>().CheckPlasmaBeam();
             yield return BackToSystem();
 
             // 2c. Choose two Prismatic Shots in setup; in the level they match as any type or stay as wild cards.

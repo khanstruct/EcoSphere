@@ -128,16 +128,32 @@ namespace EcoSphere
         {
             var definition = Definition(board.Cells[cell]);
             Vector3 center = visuals[cell].transform.localPosition;
-            LastBlastCell = cell; LastBlasted.Clear();
+            LastBlastCell = cell;
+            bool clearedSmog = LoseWithoutReward(CellsWithin(cell, definition.blastRange), LastBlasted);
+            StartCoroutine(PlayBlast(definition.blast, center, definition.blastRange));
+            ResolveAfterLoss(asShot, clearedSmog);
+        }
+
+        // Destroys the spheres in `cells` (never the core) the way broken or eroded ones go: no points, elements or voice. Blasts and
+        // beams share it. `record` collects what was destroyed; true when any of them were under smog.
+        bool LoseWithoutReward(IEnumerable<Vector2Int> cells, HashSet<Vector2Int> record)
+        {
+            record.Clear();
             bool clearedSmog = false;
-            foreach (var target in CellsWithin(cell, definition.blastRange))
+            foreach (var target in cells)
             {
                 if (!board.Cells.TryGetValue(target, out int type) || type < 0 || Definition(type).role == SphereRole.Core) continue;
                 clearedSmog |= board.Smogged.Contains(target);
-                LastBlasted.Add(target);
+                record.Add(target);
                 if (IsSnowball(target)) ShatterSnowball(target); else LoseSphere(target, null);
             }
-            StartCoroutine(PlayBlast(definition.blast, center, definition.blastRange));
+            return clearedSmog;
+        }
+
+        // After spheres were destroyed without reward: what that cut off falls away as an ordinary breakaway (points, elements, voice,
+        // power-up), and the shot otherwise counts as one with no match.
+        void ResolveAfterLoss(bool asShot, bool clearedSmog)
+        {
             resolutionSpherePoints.Clear();
             lastMatch = 0;
             var released = FallingAfterBreak(); lastRelease = released.Count;

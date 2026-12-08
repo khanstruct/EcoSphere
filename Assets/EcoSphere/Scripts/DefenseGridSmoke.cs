@@ -86,6 +86,26 @@ namespace EcoSphere
             drone.Held=false;moves=drone.Moves;
             for(float t=0;t<3 && drone.Moves==moves;t+=Time.deltaTime)yield return null;
             Expect(drone.Moves>moves,"after the hit the drone carries on");
+
+            // 7. A Plasma Beam fired straight at the held drone passes on through: the drone is knocked aside out of its path, to the hit sound.
+            drone.Held=true;while(drone.Spinning)yield return null;
+            yield return new WaitForSeconds(defenseGrid.nudgeSeconds);
+            drone.transform.position=new Vector3(0,defenseGrid.lowestY+.8f,drone.transform.position.z);
+            Vector2 inPath=drone.Position;int heard=hitSounds;hits=DroneHits;
+            yield return AimRealShotAt(SphereIds.PlasmaBeam,()=>drone.Position);
+            yield return null;
+            Expect(aim.positionCount==2 && Vector2.Distance(aimPoints[1],aimPoints[0])>Vector2.Distance(aimPoints[0],inPath)+drone.BodyRadius,"the beam's aim guide runs on through the drone");
+            yield return ClickToFire();
+            Vector2 start=LastBeamStart,heading=(LastBeamEnd-LastBeamStart).normalized;
+            Expect(DroneHits==hits+1 && hitSounds==heard+1,"the beam hits the drone once, to the hit sound");
+            Expect(Vector2.Distance(LastBeamStart,LastBeamEnd)>Vector2.Distance(LastBeamStart,inPath)+drone.BodyRadius,"the drone doesn't stop the beam");
+            yield return new WaitForSeconds(defenseGrid.nudgeSeconds+.05f);
+            float clear=Mathf.Abs(heading.x*(drone.Position-start).y-heading.y*(drone.Position-start).x);
+            float halfBeam=Definition(SphereIds.PlasmaBeam).beamWidth*Radius;
+            Expect(clear>=drone.BodyRadius+halfBeam-.01f,"the drone is knocked to the side, out of the beam's path ("+clear.ToString("0.00")+" from it)");
+            CaptureGameplay("Defense-grid-plasma.png");
+            while(!ready && !complete && !failed)yield return null;
+            drone.Held=false;
             levelAudio.EffectPlayed-=Count;
             Debug.Log($"ECOSPHERE_DEFENSE: {drone.Moves} moves at {speeds.Count} speeds, a {most/360:0} turn spin in {spin:0.00}s, nudged {(after-before).magnitude:0.00} by a hit; the eye glows in the Eclipse");
         }

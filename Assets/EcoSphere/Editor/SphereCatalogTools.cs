@@ -192,6 +192,7 @@ namespace EcoSphere.Editor
             {SphereIds.Morph,("Spheres/Spirit/spirit-surface-v1.png","Powerups/morph-ammo-v1.png")},   // a flat badge too
             {SphereIds.Landmine,("Spheres/Fire/fire-surface-v1.png","Powerups/landmine-ammo-v1.png")},   // a flat badge too
             {SphereIds.TimeBomb,("Spheres/Fire/fire-surface-v1.png","Powerups/timebomb-ammo-v1.png")},   // a flat badge too
+            {SphereIds.PlasmaBeam,("Spheres/Technology/technology-surface-v1.png","Powerups/plasma-beam-ammo-v1.png")},   // a flat badge too
         };
 
         // The one place that picks a sphere's surface and icon: the default folder files, Core's art, or an ArtOverrides entry.

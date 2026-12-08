@@ -163,7 +163,9 @@ namespace EcoSphere
             }
         }
 
-        float LaserDistance(Vector2 origin, Vector2 direction)
+        // How far a beam from `origin` reaches: to a wall, the ceiling, the bottom or the core (none on Starfall), and to a Defense Grid
+        // drone unless `dronesStop` is false (the Plasma Beam knocks drones aside instead).
+        float LaserDistance(Vector2 origin, Vector2 direction, bool dronesStop = true)
         {
             float distance = float.PositiveInfinity;
             if (direction.x > .00001f) distance = Mathf.Min(distance, (Right - origin.x) / direction.x);
@@ -172,7 +174,7 @@ namespace EcoSphere
             if (direction.y < -.00001f) distance = Mathf.Min(distance, (Bottom - origin.y) / direction.y);
             var core = CoreCenter;   // no core on Starfall
             if (core.HasValue && BoardRules.Sweep(origin, direction, core.Value, Radius, distance, out float coreHit)) distance = coreHit;
-            distance = BeamBlockers(origin, direction, distance);   // a Defense Grid drone stops the beam
+            if (dronesStop) distance = BeamBlockers(origin, direction, distance);   // a Defense Grid drone stops the beam
             return Mathf.Max(0, distance);
         }
 

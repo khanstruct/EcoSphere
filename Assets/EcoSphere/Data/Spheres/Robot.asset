@@ -52,6 +52,25 @@ MonoBehaviour:
     m_NumColorKeys: 2
     m_NumAlphaKeys: 2
   shape: 0
+  flatBadge: 0
+  badgeScale: 1
+  badgeSpin: 0
+  twinBadge: 0
+  countdownTurns: 3
+  countdownSize: 1.6
+  countdownColor: {r: 1, g: 0.65, b: 0.75, a: 1}
+  blast: {fileID: 0}
+  blastRange: 1
+  blastTrigger: 0
+  fuseSound: {fileID: 0}
+  fuseFlash: {fileID: 0}
+  fuseFlashes: 4
+  morphSound: {fileID: 0}
+  morphFailSound: {fileID: 0}
+  beamSound: {fileID: 0}
+  beamColor: {r: 0.5, g: 0.95, b: 1, a: 1}
+  beamWidth: 0.35
+  beamGrowSeconds: 0.5
   glowColor: {r: 1, g: 1, b: 1, a: 1}
   glowStrength: 0
   resourceVoice: {fileID: 8300000, guid: 08b6d2050339fde48b076dba5202b94e, type: 3}
@@ -69,6 +88,11 @@ MonoBehaviour:
   deflectSound: {fileID: 0}
   breakSound: {fileID: 0}
   damagedOverlay: {fileID: 0}
+  smashesOnImpact: 0
+  smashSound: {fileID: 0}
+  smashBurst: 1
+  resistsSmash: 0
+  smashedSound: {fileID: 0}
   erodesOnMiss: 0
   erodeSound: {fileID: 0}
   fieldStrength: 0
@@ -79,7 +103,7 @@ MonoBehaviour:
   freedGlowColor: {r: 1, g: 1, b: 1, a: 1}
   freedGlowStrength: 0
   freedGlowWidth: 1
-  powerup: {fileID: 0}
+  powerup: {fileID: 11400000, guid: 037e0e8fcb725c74bb040230187bed8d, type: 2}
   naturalWeight: 0
   lostBurst: 0
   lostBurstColor: {r: 0, g: 0, b: 0, a: 0}

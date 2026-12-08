@@ -6,6 +6,8 @@ namespace EcoSphere
     {
         public Transform surface;
         public Transform icon;
+        // A second copy of the icon turning the other way (SphereDefinition.twinBadge), if any.
+        public Transform twin;
         public Transform glow;
         public float spin = 12;
         // Its definition: the icon turns in place by SphereDefinition.badgeSpin (0 keeps it upright).
@@ -19,6 +21,7 @@ namespace EcoSphere
             elapsed += Time.deltaTime;
             if (surface) surface.rotation = SphereShapes.Orientation(shape, elapsed, spin);
             if (icon) icon.rotation = definition ? definition.BadgeRotation(elapsed) : Quaternion.identity;
+            if (twin && definition) twin.rotation = definition.TwinBadgeRotation(elapsed);
             if (glow) glow.rotation = Quaternion.identity;
         }
     }

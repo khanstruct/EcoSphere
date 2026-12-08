@@ -53,6 +53,31 @@ namespace EcoSphere
             nudgeFrom = transform.position; nudgeTo = Clamp(nudgeFrom + away * definition.nudgeDistance); nudgeTime = definition.nudgeSeconds;
         }
 
+        // How far the drone's body reaches from its centre (its farthest hit circle), however it is turned.
+        public float BodyRadius
+        {
+            get
+            {
+                float reach = 0;
+                foreach (var circle in definition.hitCircles) reach = Mathf.Max(reach, (circle.offset.magnitude + circle.radius) * definition.Width);
+                return reach;
+            }
+        }
+
+        // A beam from `origin` along `direction` passes through: the drone is knocked sideways, off the side it is on, just far enough
+        // that its body clears the beam by `clearance` (the other side when the patrol area has no room), and rests there a moment.
+        public void KnockAside(Vector2 origin, Vector2 direction, float clearance)
+        {
+            direction.Normalize(); var across = new Vector2(-direction.y, direction.x);
+            Vector2 at = transform.position; float side = Vector2.Dot(at - origin, across), reach = BodyRadius + clearance;
+            Vector2 Aside(float sign) => Clamp(at + across * (sign * reach - side));
+            bool Clear(Vector2 point) => Mathf.Abs(Vector2.Dot(point - origin, across)) >= reach - .001f;
+            float preferred = side >= 0 ? 1 : -1;
+            var to = Aside(preferred); if (!Clear(to) && Clear(Aside(-preferred))) to = Aside(-preferred);
+            nudgeFrom = at; nudgeTo = to; nudgeTime = definition.nudgeSeconds;
+            moving = false; Pause();
+        }
+
         internal void SpinNow() => StartSpin();
 
         void Update()

@@ -269,6 +269,13 @@ namespace EcoSphere.Editor
                 contributions = new[] { C(ElementId.Fire,1) },
                 extra = d => { d.flatBadge = true; d.badgeScale = 256f / 251; d.blast = BombTools.Explosion(); d.blastTrigger = BlastTrigger.AfterTurns; d.blastRange = 2;   // the art's disc spans 251 of its 256 px
                     d.countdownTurns = 3; d.countdownSize = 3.4f; d.countdownColor = new Color32(255,140,30,255); } },   // orange digits on its dark face
+            // A power-up that never leaves the cannon (role Beam): firing it sends a straight beam to the core, a wall or the ceiling,
+            // destroying every sphere in its line. Two copies of its swirl turn opposite ways in the cannon.
+            new SphereSeed { id = SphereIds.PlasmaBeam, label = "PlasmaBeam", displayName = "Plasma Beam", element = SphereDefinition.NoNamesake, color = new Color32(120,230,255,255), role = SphereRole.Beam, category = SphereCategory.Technology,
+                description = "A powerup that fires a straight beam from the cannon, destroying every sphere in its line until it reaches the core, a wall or the ceiling.",
+                contributions = new[] { C(ElementId.Technology,1) },
+                extra = d => { d.flatBadge = true; d.badgeScale = 256f / 218; d.badgeSpin = 120; d.twinBadge = true;   // the art's swirl spans 218 of its 256 px
+                    d.beamSound = Clip("plasma-beam.mp3"); d.beamColor = new Color32(150,235,255,255); d.beamWidth = .35f; d.beamGrowSeconds = .5f; } },
             // A power-up sphere that every sphere treats as its own type (role Wildcard). It only completes matches; it gives nothing itself.
             new SphereSeed { id = SphereIds.Prismatic, label = "Prismatic", displayName = "Prismatic Shot", element = SphereDefinition.NoNamesake, color = new Color32(200,140,255,255),
                 role = SphereRole.Wildcard, category = SphereCategory.Technology,

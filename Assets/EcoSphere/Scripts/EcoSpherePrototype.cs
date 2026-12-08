@@ -267,6 +267,9 @@ namespace EcoSphere
                 appearance.icon = SpritePart("Camera-facing type icon", definition.icon,
                     root.transform, new Vector3(0, 0, -.47f * VisualScale), definition.IconWidth(Radius * 2, .5f * VisualScale), 4).transform;
                 if (definition.HasCountdown) MakeCountdown(root, definition);   // e.g. the Time Bomb's digits on its face
+                if (definition.twinBadge)   // a second copy over the first, turning the other way (the Plasma Beam)
+                    appearance.twin = SpritePart("Camera-facing twin icon", definition.icon,
+                        root.transform, new Vector3(0, 0, -.48f * VisualScale), definition.IconWidth(Radius * 2, .5f * VisualScale), 5).transform;
             }
             return root;
         }
@@ -345,7 +348,8 @@ namespace EcoSphere
             {
                 Vector2 muzzle = (Vector2)loaded.transform.position + direction * (.55f * VisualScale);
                 collisionSnapshot.Refresh(board.Cells.Keys,cluster.localToWorldMatrix,CoreCenter);
-                var path=ProjectileSimulation.Trace(muzzle,direction,(Right-Left)*.75f,
+                var path=Definition(loadedType).FiresBeam ? BeamPath(muzzle,direction)   // a beam goes straight, through spheres and drones
+                    : ProjectileSimulation.Trace(muzzle,direction,(Right-Left)*.75f,
                     PlayBounds,collisionSnapshot.Centers,Radius*2,aimPoints,FieldFor(loadedType),DroneBlockers(Radius));
                 aim.positionCount = path.Count;
                 for (int i = 0; i < path.Count; i++) aim.SetPosition(i, new Vector3(path[i].x, path[i].y, -2));
@@ -376,6 +380,7 @@ namespace EcoSphere
             FinishRingTurn();
             ready = false; shots++; SpendShot();
             shotRicochets = 0; shotHasElementCallout = false; struckThisShot.Clear();
+            if (Definition(loadedType).FiresBeam) { StartCoroutine(FireBeam()); StartCoroutine(ReleaseArms()); return; }   // the Plasma Beam stays in the cannon
             if (levelAudio) levelAudio.Shoot();
             projectile = loaded; loaded = null;
             projectile.transform.SetParent(transform, true);

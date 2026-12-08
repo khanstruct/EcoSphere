@@ -76,7 +76,23 @@ namespace EcoSphere
             return defenseGrid.hitSound;
         }
 
-        // How far a beam from `origin` goes before a drone stops it (beams: the Laser, later the Plasma Beam).
+        // Every drone a beam of half-width `halfWidth` passes through is knocked aside out of its path, to the hit sound (the Plasma
+        // Beam; it doesn't stop the beam).
+        void KnockDronesFromBeam(Vector2 origin, Vector2 direction, float distance, float halfWidth)
+        {
+            var reached = new List<ShotBlocker>();
+            foreach (var drone in drones)
+            {
+                reached.Clear(); drone.AddBlockers(reached, halfWidth);
+                bool inPath = false;
+                foreach (var blocker in reached) inPath |= blocker.Sweep(origin, direction, distance, out _);
+                if (!inPath) continue;
+                drone.KnockAside(origin, direction, halfWidth + Radius * .25f); DroneHits++;
+                if (levelAudio) levelAudio.PlayEffect(defenseGrid.hitSound);
+            }
+        }
+
+        // How far a beam from `origin` goes before a drone stops it (the Laser; the Plasma Beam knocks drones aside instead).
         float BeamBlockers(Vector2 origin, Vector2 direction, float distance)
         {
             var blockers = DroneBlockers(0);

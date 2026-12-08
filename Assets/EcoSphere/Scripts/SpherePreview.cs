@@ -29,7 +29,7 @@ namespace EcoSphere
         internal static int Created { get; private set; }
         internal Vector3? StagePosition => stage ? stage.transform.position : (Vector3?)null;
         GameObject stage;
-        Transform globe, badge;
+        Transform globe, badge, twin;
         SphereShape shape;
         float elapsed;
         RenderTexture target;
@@ -94,6 +94,13 @@ namespace EcoSphere
             float iconWidth = definition ? definition.IconWidth(GlobeScale, 1.05f) : 1.05f;
             if (icon) symbol.transform.localScale = Vector3.one * iconWidth / icon.bounds.size.x;
             if (definition && definition.flatBadge) BodyRenderer.enabled = false;
+            if (definition && definition.twinBadge && icon)   // a second copy over the first, turning the other way
+            {
+                var second = new GameObject("Sphere twin icon"); second.layer = layer;
+                second.transform.SetParent(stage.transform, false); second.transform.localPosition = new Vector3(0, 0, -.86f);
+                second.AddComponent<SpriteRenderer>().sprite = icon; second.GetComponent<SpriteRenderer>().sortingOrder = 1;
+                second.transform.localScale = symbol.transform.localScale; twin = second.transform;
+            }
             var cameraObject = new GameObject("Sphere preview camera");
             cameraObject.transform.SetParent(stage.transform, false); cameraObject.transform.localPosition = new Vector3(0,0,-4);
             PreviewCamera = cameraObject.AddComponent<Camera>(); PreviewCamera.orthographic = true; PreviewCamera.orthographicSize = 1;
@@ -118,6 +125,7 @@ namespace EcoSphere
             elapsed += Time.deltaTime;
             globe.localRotation = SphereShapes.Orientation(shape, elapsed, rotationSpeed, initialRotation);
             if (badge && definition) badge.localRotation = definition.BadgeRotation(elapsed);   // badgeSpin: the icon turns in place
+            if (twin && definition) twin.localRotation = definition.TwinBadgeRotation(elapsed);
         }
         void OnEnable(){if(stage)stage.SetActive(true);}
         void OnDisable(){if(stage)stage.SetActive(false);}

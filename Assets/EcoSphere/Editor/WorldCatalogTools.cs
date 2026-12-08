@@ -76,6 +76,7 @@ namespace EcoSphere.Editor
             BombTools.Validate();
             PrismaticTools.Validate();
             MorphTools.Validate();
+            PlasmaBeamTools.Validate();
             NaturalIntroTools.Validate();
             OutlinedTextTools.Validate();
             PlayAreaTools.Validate();
