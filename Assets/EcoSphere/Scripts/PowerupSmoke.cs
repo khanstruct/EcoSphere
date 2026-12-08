@@ -21,9 +21,10 @@ namespace EcoSphere
             foreach(var frame in powerupFrames)Expect(frame.transform.position.x<gun.position.x && frame.sprite==catalog.emptySlot,"slots sit left of the cannon, empty (red) when setup assigned nothing");
             CaptureGameplay("Powerup-empty.png");
             while(!ready || projectile || armBusy)yield return null;
-            // A Fire match cuts loose a Water and two infested Waters hanging from it, well away from where the shot lands (so its
-            // attachment knocks no alien off): the Xenosphere breakaway awards the Laser.
-            SetTestBoard("Power-up test",(0,-1,SphereIds.Fire,false),(1,-1,SphereIds.Fire,false),(-1,-1,SphereIds.Water,false),(-2,-1,SphereIds.Water,true),(-2,0,SphereIds.Water,true),(1,0,SphereIds.Water,false),(0,1,SphereIds.Ice,false));
+            // A Fire match cuts loose an Ice and two infested Ices hanging from it, well away from where the shot lands (so its
+            // attachment knocks no alien off): the Xenosphere breakaway awards the Laser. (Ice awards nothing itself; Water would
+            // award its Mirror Shot.)
+            SetTestBoard("Power-up test",(0,-1,SphereIds.Fire,false),(1,-1,SphereIds.Fire,false),(-1,-1,SphereIds.Ice,false),(-2,-1,SphereIds.Ice,true),(-2,0,SphereIds.Ice,true),(1,0,SphereIds.Water,false),(0,1,SphereIds.Ice,false));
             yield return RealShot(SphereIds.Fire,new Vector2Int(1,-1));
             while(!ready)yield return null;
             Expect(PowerupsAwarded==1 && profile.PowerupCount("laser")==1,"the alien breakaway stores a Laser (awarded "+PowerupsAwarded+")");
@@ -411,6 +412,112 @@ namespace EcoSphere
             Debug.Log($"ECOSPHERE_ARC: {shown} pictures in 1.2 s across {sprites.Count} frames; struck from {LastArcHit} -> {lone.Length} lone Fires");
         }
 
+        // Real clicks and real shots: setup put two Mirror Shots and a Plasma Beam in the slots. (Chaos, Smog, Ice Age and Bloom are held
+        // still; Depletion is switched on with a known count.)
+        // 1. Clicking a Mirror Shot loads it beside the cannon's ammo, displacing nothing: the ammo shows as two smaller copies side by
+        //    side, and the Mirror Shot is spent from storage. Its own (now empty) slot takes it back, leaving the ammo single.
+        // 2. Loaded again, a chamber swap still swaps the ammo, and the new ammo shows copied.
+        // 3. Choosing the Plasma Beam sends the Mirror Shot back to its slot and loads the beam as usual; choosing the other Mirror
+        //    Shot then sends the beam back, its displaced ammo returning to the cannon, copied.
+        // 4. Fired at a ring of Fire, two full-size Waters leave the cannon touching, across the aim; one lands, then the other lands
+        //    beside it. One shot is spent.
+        internal IEnumerator CheckMirrorShot()
+        {
+            void Expect(bool value,string message){if(!value)throw new Exception("Mirror Shot: "+message);}
+            const int F=SphereIds.Fire,A=SphereIds.Water;
+            chaos=null;smog=null;iceAge=null;bloom=null;
+            var catalog=PowerupCatalog.Current;var mirror=catalog.Get("mirror-shot");var profile=GameServices.Profile;
+            int first=Array.IndexOf(slotPowerups,"mirror-shot"),second=Array.LastIndexOf(slotPowerups,"mirror-shot"),beam=Array.IndexOf(slotPowerups,"plasma-beam");
+            Expect(first>=0 && second>first && beam>=0,"setup's two Mirror Shots and Plasma Beam are in the slots");
+            Expect(mirror.category==PowerupCategory.Ammo && mirror.CopiesAmmo,"the Mirror Shot is Ammo that copies the cannon's ammo");
+            var held=powerupSpheres[first].GetComponent<SpriteRenderer>();
+            Expect(held && held.sprite==mirror.icon && powerupFrames[first].sprite==catalog.fullSlot,"its slot shows its icon in the green frame");
+            Expect(held.bounds.size.x<=powerupFrames[first].bounds.size.x,"the icon fits its frame");
+            while(!ready || projectile || armBusy)yield return null;
+            SetTestBoard("Mirror Shot test",(1,0,F,false),(0,1,F,false),(-1,1,F,false),(-1,0,F,false),(0,-1,F,false),(1,-1,F,false));
+            int stored=profile.PowerupCount("mirror-shot"),beamsStored=profile.PowerupCount("plasma-beam");
+            void ExpectCopied(string when)
+            {
+                Expect(CannonCopies.Count==2 && loaded,"the cannon shows two copies "+when);
+                var left=CannonCopies[0].transform;var right=CannonCopies[1].transform;
+                Expect(left.parent==loaded.transform && right.parent==loaded.transform,"the copies ride with the loaded sphere "+when);
+                foreach(var copy in CannonCopies)Expect(copy.name.EndsWith(Definition(loadedType).displayName),"both are copies of the loaded "+Definition(loadedType).displayName+" "+when);
+                Expect(Mathf.Approximately(left.localScale.x,mirror.cannonCopyScale) && Mathf.Abs(Vector3.Distance(left.localPosition,right.localPosition)-Radius*2*mirror.cannonCopyScale)<1e-4f,
+                    "smaller, side by side and touching "+when);
+                foreach(Transform part in loaded.transform)Expect(part==left || part==right || !part.gameObject.activeSelf,"the loaded sphere itself is hidden behind its copies "+when);
+            }
+            void ExpectSingle(GameObject sphere,string when)
+            {
+                Expect(sphere.GetComponent<SphereAppearance>().surface.gameObject.activeSelf,"the sphere shows single "+when);
+                foreach(Transform part in sphere.transform)Expect(!part.name.StartsWith("Copied") || !part.gameObject.activeSelf,"no copies remain "+when);
+            }
+
+            // 1. Loaded beside the ammo, then back to its slot.
+            int ammo=loadedType;var ammoSphere=loaded;var chambers=new List<int>(ChamberTypes);var line=new List<int>(ammoRing.Line);
+            yield return ClickWorld(powerupFrames[first].transform.position);
+            Expect(PowerupLoaded && LoadedPowerupSlot==first && slotPowerups[first]==null && powerupFrames[first].sprite==catalog.emptySlot && profile.PowerupCount("mirror-shot")==stored-1,
+                "clicking its slot loads the Mirror Shot and spends it from storage");
+            Expect(loadedType==ammo && loaded==ammoSphere && System.Linq.Enumerable.SequenceEqual(ChamberTypes,chambers) && System.Linq.Enumerable.SequenceEqual(ammoRing.Line,line),
+                "it displaces nothing: the ammo stays in the cannon and the chambers don't move");
+            yield return null;ExpectCopied("once it is loaded");
+            CaptureGameplay("MirrorShot-loaded.png");
+            yield return ClickWorld(powerupFrames[first].transform.position);
+            Expect(!PowerupLoaded && slotPowerups[first]=="mirror-shot" && powerupSpheres[first] && profile.PowerupCount("mirror-shot")==stored && loadedType==ammo && loaded==ammoSphere,
+                "its empty slot takes it back into storage, leaving the ammo");
+            yield return null;
+            Expect(CannonCopies.Count==0,"back in its slot, the cannon shows its one sphere");ExpectSingle(loaded,"once it is back");
+
+            // 2. Loaded again, the chamber swaps the ammo it copies.
+            yield return ClickWorld(powerupFrames[first].transform.position);
+            Expect(ChamberCount>0,"the level has a chamber to swap with");
+            int incoming=ChamberTypes[0];var swappedOut=loaded;
+            yield return ClickWorld(chamberFrames[0].transform.position);
+            yield return new WaitForSeconds(chamberStyle.turnDuration+.1f);
+            Expect(PowerupLoaded && LoadedPowerupSlot==first && loadedType==incoming && loaded!=swappedOut,"a chamber swap swaps the ammo, the Mirror Shot staying loaded");
+            ExpectCopied("after a chamber swap");ExpectSingle(swappedOut,"in the chamber it was swapped into");
+
+            // 3. Another power-up chosen replaces it; it replaces another power-up.
+            ammo=loadedType;ammoSphere=loaded;
+            yield return ClickWorld(powerupFrames[beam].transform.position);
+            yield return new WaitForSeconds(chamberStyle.turnDuration+.1f);
+            Expect(loadedType==SphereIds.PlasmaBeam && LoadedPowerupSlot==beam && profile.PowerupCount("plasma-beam")==beamsStored-1,"choosing the Plasma Beam loads it");
+            Expect(slotPowerups[first]=="mirror-shot" && profile.PowerupCount("mirror-shot")==stored,"the Mirror Shot goes back to its slot and storage");
+            Expect(ChamberTypes[0]==ammo && CannonCopies.Count==0,"the beam displaced the ammo into the first chamber as usual, and shows single");
+            yield return ClickWorld(powerupFrames[second].transform.position);
+            yield return new WaitForSeconds(chamberStyle.turnDuration+.1f);
+            Expect(LoadedPowerupSlot==second && slotPowerups[second]==null && profile.PowerupCount("mirror-shot")==stored-1,"choosing the second Mirror Shot loads it");
+            Expect(slotPowerups[beam]=="plasma-beam" && powerupSpheres[beam] && profile.PowerupCount("plasma-beam")==beamsStored,"the Plasma Beam goes back to its slot and storage");
+            Expect(loadedType==ammo && loaded==ammoSphere,"the ammo the beam displaced returns to the cannon ("+Definition(loadedType).displayName+")");
+            ExpectCopied("after replacing the Plasma Beam");
+            CaptureGameplay("MirrorShot-replaced-beam.png");
+
+            // 4. The shot.
+            var previousDepletion=depletion;depletion=CatalogDepletion();ShotsLeft=20;
+            var before=new Dictionary<Vector2Int,int>(board.Cells);int formations=FormationsFired,followers=FormationFollowers,shotsBefore=shots;
+            yield return AimRealShotAt(A,()=>cluster.TransformPoint(BoardRules.Position(new Vector2Int(0,-1))));
+            yield return null;ExpectCopied("for the shot");
+            yield return ClickToFire();
+            Expect(FormationsFired==formations+1 && Formation.Count==2,"firing sends out two copies");
+            var one=Formation[0].transform;var other=Formation[1].transform;
+            Expect(Mathf.Approximately(one.localScale.x,1) && Mathf.Approximately(other.localScale.x,1),"at full size once fired");
+            Vector2 apart=other.position-one.position;
+            Expect(Mathf.Abs(apart.magnitude-Radius*2)<1e-3f && Mathf.Abs(Vector2.Dot(apart.normalized,direction.normalized))<1e-3f,"conjoined: touching, side by side across the aim");
+            Expect(!PowerupLoaded && slotPowerups[second]==null && profile.PowerupCount("mirror-shot")==stored-1,"the Mirror Shot is spent");
+            Expect(shots==shotsBefore+1 && ShotsLeft==19,"the pair is one shot on a limited-ammo world (left "+ShotsLeft+")");
+            yield return new WaitForSeconds(.08f);
+            CaptureGameplay("MirrorShot-flight.png");
+            while(!ready && !complete && !failed)yield return null;
+            Expect(FormationFollowers==followers+1,"the second copy flew on once the first resolved");
+            var added=new List<Vector2Int>();
+            foreach(var cell in board.Cells)if(!before.ContainsKey(cell.Key)){Expect(cell.Value==A,"only Waters were added");added.Add(cell.Key);}
+            Expect(added.Count==2,"both Waters attach ("+added.Count+")");
+            Expect(Array.IndexOf(BoardRules.Directions,added[1]-added[0])>=0,"the two Waters land side by side ("+added[0]+", "+added[1]+")");
+            Expect(ShotsLeft==19 && ready && !failed && CannonCopies.Count==0,"still one shot spent; the next shot is single and the turn goes on");
+            CaptureGameplay("MirrorShot-landed.png");
+            depletion=previousDepletion;
+            Debug.Log($"ECOSPHERE_MIRROR: pair landed at {added[0]} and {added[1]}");
+        }
+
         // Real clicks and shots: setup put two Prismatic Shots in the first slots. (Chaos, Smog, Ice Age and Bloom are held still.)
         // 1. Fired up between a Fire pair below the core, it matches them; only the two Fires score and give elements, at a three-match's rate.
         // 2. Fired between a lone Fire and a lone Water, it matches nothing and stays as a wild card, and it is never offered as ammo.
@@ -710,6 +817,26 @@ namespace EcoSphere
             CapturePrep(prep,"ArcBeam-setup.png");
             yield return Begin(prep);
             yield return FindAnyObjectByType<EcoSpherePrototype>().CheckArcBeam();
+            yield return BackToSystem();
+
+            // 2e. Choose two Mirror Shots and a Plasma Beam in setup; in the level a Mirror Shot loads beside the ammo and copies it.
+            profile.Active.powerups.Clear();
+            for(int i=0;i<2;i++)Expect(profile.GrantPowerup(PowerupCatalog.Current.Get("mirror-shot")),"storage takes a Mirror Shot");
+            Expect(profile.GrantPowerup(PowerupCatalog.Current.Get("plasma-beam")),"storage takes a Plasma Beam");
+            yield return OpenSetup(2);prep=FindAnyObjectByType<LevelPrepView>();
+            yield return Click(prep,prep.ViewToggle.transform,"View Powerups");
+            int mirrorTile=-1,beamTile=-1;
+            for(int i=0;i<prep.PowerupTileIds.Count;i++){if(prep.PowerupTileIds[i]=="mirror-shot")mirrorTile=i;if(prep.PowerupTileIds[i]=="plasma-beam")beamTile=i;}
+            Expect(mirrorTile>=0 && beamTile>=0,"the list shows the stored Mirror Shots and Plasma Beam");
+            yield return ClickTab(prep,"Ammo");
+            Expect(prep.PowerupTiles[mirrorTile].gameObject.activeInHierarchy && prep.PowerupTiles[beamTile].gameObject.activeInHierarchy,"the Ammo tab lists both");
+            yield return Click(prep,prep.PowerupTiles[mirrorTile].transform,"Mirror Shot tile");
+            yield return Click(prep,prep.PowerupTiles[mirrorTile].transform,"Mirror Shot tile");
+            yield return Click(prep,prep.PowerupTiles[beamTile].transform,"Plasma Beam tile");
+            Expect(prep.AssignedPowerups[0]=="mirror-shot" && prep.AssignedPowerups[1]=="mirror-shot" && prep.AssignedPowerups[2]=="plasma-beam","both Mirror Shots and the Plasma Beam go in the slots");
+            CapturePrep(prep,"MirrorShot-setup.png");
+            yield return Begin(prep);
+            yield return FindAnyObjectByType<EcoSpherePrototype>().CheckMirrorShot();
             yield return BackToSystem();
 
             // 2c. Choose two Prismatic Shots in setup; in the level they match as any type or stay as wild cards.

@@ -369,6 +369,7 @@ namespace EcoSphere
             UpdateDefenseGrid();
             UpdateStarfall();
             UpdateVisualizer();
+            SyncCannonCopies();   // e.g. the Mirror Shot: the cannon's ammo shown as two copies
         }
 
 
@@ -379,6 +380,7 @@ namespace EcoSphere
         {
             if (tutorialPaused || !ready || !loaded || armBusy) return;
             FinishRingTurn();
+            int copies = ShotCopies; RestoreCannonCopies();   // e.g. the Mirror Shot: two conjoined copies, still one shot
             ready = false; shots++; SpendShot(); ClearLoadedPowerup();
             shotRicochets = 0; shotHasElementCallout = false; struckThisShot.Clear();
             if (Definition(loadedType).FiresBeam) { StartCoroutine(FireBeam()); StartCoroutine(ReleaseArms()); return; }   // the Plasma Beam stays in the cannon
@@ -386,6 +388,7 @@ namespace EcoSphere
             projectile = loaded; loaded = null;
             projectile.transform.SetParent(transform, true);
             projectileDirection = direction.normalized;
+            LaunchFormation(copies);
             status.text = "SHOT IN FLIGHT";
             StartCoroutine(ReleaseArms());
         }
@@ -412,11 +415,12 @@ namespace EcoSphere
             {
                 Vector2 origin=projectile.transform.position;
                 var contact=ProjectileSimulation.Sweep(origin,projectileDirection,remaining,bounds,collisionSnapshot.Centers,Radius*2,DroneBlockers(Radius));
+                contact=LeadFormation(contact,remaining,bounds);origin=projectile.transform.position;   // conjoined copies: the first to meet something leads
                 float nearest=contact.Distance;
                 bool hit=contact.Kind!=ShotContactKind.None,sphereHit=contact.Kind==ShotContactKind.Sphere,bottomHit=contact.Kind==ShotContactKind.Bottom;
                 Vector2 normal=contact.Normal;
                 Vector2Int hitCell=sphereHit ? collisionSnapshot.CellAt(contact.SphereIndex) : Vector2Int.zero;
-                projectile.transform.position += (Vector3)(projectileDirection * nearest);
+                MoveShot(projectileDirection * nearest);
                 remaining -= nearest;
                 if (!hit) break;
                 if (contact.Kind==ShotContactKind.Ceiling && TryAttachToCeiling()) return;   // Starfall: the shot sticks to the ceiling
@@ -428,7 +432,7 @@ namespace EcoSphere
                     // Ice Age: the shot shatters the snowball and flies on through its place (and through any snowball behind it).
                     ShatterSnowball(hitCell);
                     collisionSnapshot.Refresh(board.Cells.Keys,cluster.localToWorldMatrix,CoreCenter);
-                    projectile.transform.position += (Vector3)(projectileDirection * .0001f);
+                    MoveShot(projectileDirection * .0001f);
                     remaining = Mathf.Max(0, remaining - .0001f);
                     continue;
                 }
@@ -458,7 +462,7 @@ namespace EcoSphere
                 ricochets++;
                 shotRicochets++;
                 if (levelAudio) { if (bounceSound) levelAudio.PlayEffect(bounceSound); else levelAudio.Ricochet(); }
-                projectile.transform.position += (Vector3)(projectileDirection * .0001f);
+                MoveShot(projectileDirection * .0001f);
                 remaining = Mathf.Max(0, remaining - .0001f);
             }
         }
@@ -472,7 +476,7 @@ namespace EcoSphere
                 Vector2 contact = hit == Vector2Int.zero ? center : (Vector2)cluster.TransformPoint(BoardRules.Position(hit));
                 Vector2 n = (impact - contact).normalized;
                 projectileDirection = BoardRules.Reflect(incoming, n).normalized;
-                projectile.transform.position += (Vector3)(n * .003f);
+                MoveShot(n * .003f);
                 return;
             }
             Place(chosen);
@@ -658,7 +662,8 @@ namespace EcoSphere
 
         IEnumerator FinishTurn()
         {
-            if (failed) yield break;
+            if (failed) { DropFormation(); yield break; }
+            if (ContinueFormation()) yield break;   // a conjoined copy still to fly: the turn goes on when it resolves
             status.text = complete ? "PLANET FORMED" : "RESOLVING";
             yield return new WaitForSeconds(.85f);
             if (complete)
@@ -765,6 +770,7 @@ namespace EcoSphere
         void FailLevel(string message)
         {
             failed = true; ready = false; complete = false;
+            DropFormation();
             GameServices.Session.Phase=GamePhase.Failed;
             ReportComposition("failed",false);
             Elements.Clear(); Array.Clear(shown, 0, shown.Length);

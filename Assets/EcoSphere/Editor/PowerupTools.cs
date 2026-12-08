@@ -7,7 +7,8 @@ namespace EcoSphere.Editor
     // The power-up catalog (1 starting slot; Tools + Tools and Technology + Technology each unlock another, up to 3) and the ammo
     // power-ups: the Laser, awarded by the alien breakaway (Xenosphere), the Bomb (Volcano, Meteor), the Prismatic Shot (Rainbow,
     // Crystal), the Morph (Mud, Spirit), the Landmine (Swamp, Reptile), the Time Bomb (Oil, Coal) and the Plasma Beam
-    // (Technology, Robot), each awarded by its spheres' SphereDefinition.powerup. New assets are seeded once; later Inspector edits stay.
+    // (Technology, Robot), each awarded by its spheres' SphereDefinition.powerup; and the Ammo power-ups that copy the cannon's ammo
+    // instead of loading a sphere: the Mirror Shot (Glass, Water). New assets are seeded once; later Inspector edits stay.
     public static class PowerupTools
     {
         const string CatalogPath = "Assets/EcoSphere/Resources/PowerupCatalog.asset";
@@ -30,6 +31,12 @@ namespace EcoSphere.Editor
             ("plasma-beam", "Plasma Beam", SphereIds.PlasmaBeam, new[] { SphereIds.Technology, SphereIds.Robot }),
             ("arc-beam", "Arc Beam", SphereIds.ArcBeam, new[] { SphereIds.Lightning, SphereIds.Storm }),
         };
+        // Copying Ammo power-ups: id, name, the icon in its slot, the conjoined copies of the cannon's ammo its shot fires, and the
+        // spheres that award it (the catalog blueprint).
+        static readonly (string id, string name, string icon, int copies, int[] awardedBy)[] CopyingPowerups =
+        {
+            ("mirror-shot", "Mirror Shot", "Assets/EcoSphere/Art/Powerups/mirror-shot-gear-v1.png", 2, new[] { SphereIds.Glass, SphereIds.Water }),
+        };
 
         public static void Seed(InfestationModifierDefinition aliens)
         {
@@ -45,12 +52,24 @@ namespace EcoSphere.Editor
                     powerup.id = id; powerup.displayName = name; powerup.category = PowerupCategory.Ammo; powerup.ammo = SphereCatalog.Current.Get(sphere);
                     AssetDatabase.CreateAsset(powerup, Folder + id + ".asset");
                 }
-                if (!catalog.powerups.Contains(powerup)) { catalog.powerups.Add(powerup); EditorUtility.SetDirty(catalog); }
-                foreach (int source in awardedBy)
+                Register(catalog, powerup, awardedBy);
+            }
+            foreach (var (id, name, icon, copies, awardedBy) in CopyingPowerups)
+            {
+                AnomalyTools.ImportImage(icon);   // a 256 px transparent sprite
+                var powerup = AssetDatabase.LoadAssetAtPath<PowerupDefinition>(Folder + id + ".asset");
+                if (!powerup)
                 {
-                    var awarder = SphereCatalog.Current.Get(source);
-                    if (!awarder.powerup) { awarder.powerup = powerup; EditorUtility.SetDirty(awarder); }
+                    powerup = ScriptableObject.CreateInstance<PowerupDefinition>();
+                    powerup.id = id; powerup.displayName = name; powerup.shotCopies = copies;
+                    AssetDatabase.CreateAsset(powerup, Folder + id + ".asset");
                 }
+                if (!powerup.icon || powerup.category != PowerupCategory.Ammo)
+                {
+                    powerup.icon = AssetDatabase.LoadAssetAtPath<Sprite>(icon); powerup.category = PowerupCategory.Ammo;
+                    EditorUtility.SetDirty(powerup);
+                }
+                Register(catalog, powerup, awardedBy);
             }
             var laser = catalog.Get("laser");
             AnomalyTools.ImportImage(EmptySlot); AnomalyTools.ImportImage(FullSlot);   // 256px transparent sprites
@@ -82,6 +101,17 @@ namespace EcoSphere.Editor
             if (!audio.upgrade) { audio.upgrade = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/EcoSphere/Audio/Voice/upgrade.mp3"); EditorUtility.SetDirty(audio); }
             if (!audio.newRecipe) { audio.newRecipe = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/EcoSphere/Audio/Voice/new-recipe.mp3"); EditorUtility.SetDirty(audio); }
             AssetDatabase.SaveAssets();
+        }
+
+        // In the catalog, and awarded by these spheres (unless they already award another).
+        static void Register(PowerupCatalog catalog, PowerupDefinition powerup, int[] awardedBy)
+        {
+            if (!catalog.powerups.Contains(powerup)) { catalog.powerups.Add(powerup); EditorUtility.SetDirty(catalog); }
+            foreach (int source in awardedBy)
+            {
+                var awarder = SphereCatalog.Current.Get(source);
+                if (!awarder.powerup) { awarder.powerup = powerup; EditorUtility.SetDirty(awarder); }
+            }
         }
 
         public static void Validate()
@@ -138,6 +168,16 @@ namespace EcoSphere.Editor
                 Expect(powerup && powerup.category == PowerupCategory.Ammo && powerup.ammo && powerup.ammo.id == sphere, "the " + name + " power-up loads the " + name + " sphere");
                 foreach (int source in awardedBy) Expect(SphereCatalog.Current.Get(source).powerup == powerup, SphereCatalog.Current.Get(source).displayName + " awards the " + name);
             }
+            foreach (var (id, name, icon, copies, awardedBy) in CopyingPowerups)
+            {
+                var powerup = catalog.Get(id);
+                Expect(powerup && powerup.category == PowerupCategory.Ammo && powerup.CopiesAmmo && !powerup.ammo && powerup.shotCopies == copies,
+                    "the " + name + " is Ammo with no sphere of its own, firing " + copies + " conjoined copies of the cannon's ammo");
+                Expect(powerup.icon && AssetDatabase.GetAssetPath(powerup.icon) == icon && Mathf.Max(powerup.icon.texture.width, powerup.icon.texture.height) <= 256, "the " + name + " shows its 256 px icon");
+                Expect(powerup.cannonCopyScale * copies <= 1.1f, "the " + name + "'s copies fit side by side in the cannon");
+                foreach (int source in awardedBy) Expect(SphereCatalog.Current.Get(source).powerup == powerup, SphereCatalog.Current.Get(source).displayName + " awards the " + name);
+            }
+            foreach (var powerup in catalog.powerups) Expect(powerup.CopiesAmmo == (powerup.shotCopies > 1), powerup.displayName + ": only Ammo without a sphere of its own copies shots");
             var laser = catalog.Get("laser");
             var aliens = WorldCatalog.Current.Modifier("alien-infestation") as InfestationModifierDefinition;
             Expect(aliens && aliens.breakawayPowerup == laser && aliens.breakawayVoice && aliens.breakawayVoice.name == "xenosphere", "the alien breakaway (Xenosphere) awards the Laser");
