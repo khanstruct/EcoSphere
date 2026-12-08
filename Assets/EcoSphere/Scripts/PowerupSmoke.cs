@@ -443,7 +443,7 @@ namespace EcoSphere
             // 1. Nothing to undo yet.
             Expect(face.color==catalog.unavailableTint,"with no shot to undo, the watch is dimmed");
             yield return ClickWorld(powerupFrames[first].transform.position);
-            Expect(!PowerupPromptOpen && slotPowerups[first]=="time-warp","clicking it asks nothing");
+            Expect(!LevelPopupOpen && slotPowerups[first]=="time-warp","clicking it asks nothing");
 
             // 2. The shot to undo, then the Laser loaded.
             SetTestBoard("Time Warp test",(0,-1,F,false),(1,-1,F,false),(2,-2,I,false),(-1,0,A,false),(0,1,I,false),(-1,1,I,false));
@@ -468,29 +468,23 @@ namespace EcoSphere
             // 3. Asked, and cancelled.
             int shotsAfter=shots;
             yield return ClickWorld(powerupFrames[first].transform.position);
-            Expect(PowerupPromptOpen && ConfirmPopup.Message==warp.confirmPrompt && ConfirmPopup.CancelButton.gameObject.activeInHierarchy && ConfirmPopup.ContinueButton.gameObject.activeInHierarchy,
+            Expect(LevelPopupOpen && ConfirmPopup.Message==warp.confirmPrompt && ConfirmPopup.CancelButton.gameObject.activeInHierarchy && ConfirmPopup.ContinueButton.gameObject.activeInHierarchy,
                 "clicking it asks \""+warp.confirmPrompt+"\" with Cancel and Confirm");
             Expect(ConfirmPopup.ContinueButton.GetComponent<CelestialButton>().label.text=="Confirm" && ConfirmPopup.CancelButton.GetComponent<CelestialButton>().label.text=="Cancel","the buttons read Cancel and Confirm");
             Expect(levelAudio.Looping==warp.promptLoop && warp.promptLoop.name=="clock-ticking" && Time.timeScale==0,"the clock ticks while it asks, the game paused");
             yield return new WaitForSecondsRealtime(.2f);
-            // The prompt is an overlay: drawn through the gameplay camera for the render.
-            var dialog=ConfirmPopup.DialogCanvas;dialog.renderMode=RenderMode.ScreenSpaceCamera;dialog.worldCamera=view;dialog.planeDistance=1;
-            var target=new RenderTexture(900,1600,24);target.Create();SetPreviewTarget(target);ConfirmPopup.RefreshLayout(view);RenderPresentation();
-            var previous=RenderTexture.active;RenderTexture.active=target;
-            var pixels=new Texture2D(900,1600,TextureFormat.RGB24,false);pixels.ReadPixels(new Rect(0,0,900,1600),0,0);pixels.Apply();
-            System.IO.File.WriteAllBytes(System.IO.Path.Combine(Application.dataPath,"../Logs/TimeWarp-confirm.png"),pixels.EncodeToPNG());
-            RenderTexture.active=previous;SetPreviewTarget(null);target.Release();Destroy(target);Destroy(pixels);
-            dialog.renderMode=RenderMode.ScreenSpaceOverlay;dialog.worldCamera=null;ConfirmPopup.RefreshLayout();
+            ExpectCentredPopup(warp.confirmPrompt,"Cancel","Confirm","Time Warp");
+            CaptureGameplay("TimeWarp-confirm.png");
             yield return PointerTestInput.ClickUI(null,ConfirmPopup.CancelButton.transform,"Time Warp Cancel");
-            Expect(!PowerupPromptOpen && levelAudio.Looping==null && Time.timeScale>0,"Cancel closes it; the ticking stops and the game goes on");
+            Expect(!LevelPopupOpen && levelAudio.Looping==null && Time.timeScale>0,"Cancel closes it; the ticking stops and the game goes on");
             Expect(slotPowerups[first]=="time-warp" && shots==shotsAfter && loadedType==SphereIds.Laser && Rewinds==0,"nothing is undone or spent");
 
             // 4. Confirmed.
             var played=new List<AudioClip>();levelAudio.EffectPlayed+=played.Add;
             yield return ClickWorld(powerupFrames[first].transform.position);
-            Expect(PowerupPromptOpen,"asked again");
+            Expect(LevelPopupOpen,"asked again");
             yield return PointerTestInput.ClickUI(null,ConfirmPopup.ContinueButton.transform,"Time Warp Confirm");
-            Expect(!PowerupPromptOpen && levelAudio.Looping==null,"Confirm closes it and the ticking stops");
+            Expect(!LevelPopupOpen && levelAudio.Looping==null,"Confirm closes it and the ticking stops");
             yield return null;
             Expect(Rewinding && played.Contains(warp.useSound) && warp.useSound.name=="time-warp" && !ready,"the time-warp sound plays as time rewinds");
             // Through the rewind: the hands turn back, and late in it the fired sphere reappears and flies back toward the cannon.
@@ -538,14 +532,14 @@ namespace EcoSphere
             var other=powerupSpheres[second].GetComponent<SpriteRenderer>();
             Expect(other.color==catalog.unavailableTint && warp.cooldownShots==1,"right after a Time Warp the other is dimmed");
             yield return ClickWorld(powerupFrames[second].transform.position);
-            Expect(!PowerupPromptOpen && Rewinds==1,"clicking it asks nothing: no rewinding twice in a row");
+            Expect(!LevelPopupOpen && Rewinds==1,"clicking it asks nothing: no rewinding twice in a row");
             var beforeNext=new Dictionary<Vector2Int,int>(board.Cells);int shotsBeforeNext=shots;
             yield return RealShotAt(I,()=>cluster.TransformPoint(BoardRules.Position(new Vector2Int(0,1))));
             while(!ready)yield return null;
             yield return null;
             Expect(other.color==Color.white && board.Cells.Count==beforeNext.Count+1,"after the next shot it brightens");
             yield return ClickWorld(powerupFrames[second].transform.position);
-            Expect(PowerupPromptOpen,"and asks");
+            Expect(LevelPopupOpen,"and asks");
             yield return PointerTestInput.ClickUI(null,ConfirmPopup.ContinueButton.transform,"Time Warp Confirm");
             yield return null;
             while(Rewinding)yield return null;

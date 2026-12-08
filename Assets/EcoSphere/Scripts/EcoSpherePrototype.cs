@@ -342,7 +342,7 @@ namespace EcoSphere
             if (halo) halo.localScale = Vector3.one * (1.8f * VisualScale / coreHalo.bounds.size.x) * (1 + .035f * Mathf.Sin(Time.time * 2));
             if (Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame && !smoke)
                 GameServices.UI.Retry();
-            if (ready && !smoke && !PowerupPromptOpen) HandleShooterInput();
+            if (ready && !smoke && !LevelPopupOpen) HandleShooterInput();
             // Only show the guide once the cannon sphere has settled, not while the ring is turning.
             // No line at all when the level's targeting is None (Dark Matter).
             aim.enabled = ready && loaded && !touchCancelled && ringTurn == null && Targeting > TargetingLevel.None;
@@ -783,6 +783,7 @@ namespace EcoSphere
             if (levelAudio) levelAudio.AnnounceResult(false);
             aim.enabled = false;
             status.text = message;
+            StartCoroutine(ShowFailure());
         }
 
         TMP_Text Label(string name, Transform parent, Vector2 anchor, Vector2 position, Vector2 size, string text, int fontsize)

@@ -57,6 +57,10 @@ namespace EcoSphere
             while(!failed && !ready)yield return null;
             Expect(failed && !ready && ShotsLeft==0 && shotCounter.text=="0" && status.text==DepletedMessage,"running out of shots before the world is complete loses it");
             levelAudio.EffectPlayed-=Count;
+            // The failure notice: "Creation Failed", centred, Retry and Continue along the bottom; the game isn't paused.
+            for(float t=0;t<3 && !LevelPopupOpen;t+=Time.unscaledDeltaTime)yield return null;
+            ExpectCentredPopup(FailedTitle,RetryLabel,ContinueLabel,"Depletion");
+            Expect(Time.timeScale>0,"the failure notice doesn't pause the game");
             CaptureGameplay("Depletion-out.png");
             Debug.Log($"ECOSPHERE_DEPLETION: {StartingShots} shots to start; {ShotsGivenBack} given back by breakaways; out of shots ends the level");
 
@@ -93,7 +97,21 @@ namespace EcoSphere
             var game=FindAnyObjectByType<EcoSpherePrototype>();
             for(float t=0;t<1.5f;t+=Time.deltaTime)yield return null;
             yield return game.CheckDepletion();
-            Debug.Log("ECOSPHERE_DEPLETION_PASSED: Oil + Oil unlocks Depletion levels: a shot counter on the cannon, breakaways give shots back, running out loses");
+            // Retry (a real click) plays the level again; lost again, Continue goes back to the System screen.
+            yield return PointerTestInput.ClickUI(null,game.LevelPopupShown.CancelButton.transform,"Creation Failed: Retry");
+            EcoSpherePrototype again=null;
+            for(float t=0;t<10 && (!again || again==game);t+=Time.unscaledDeltaTime){yield return null;again=FindAnyObjectByType<EcoSpherePrototype>();}
+            if(!again || again==game || again.Failed)throw new Exception("Depletion: Retry must start the level again");
+            for(float t=0;t<1.5f;t+=Time.deltaTime)yield return null;
+            again.FailForTest();
+            for(float t=0;t<3 && !again.LevelPopupOpen;t+=Time.unscaledDeltaTime)yield return null;
+            yield return null;yield return null; // drawn once, as a player would see it before clicking
+            again.ExpectCentredPopup(EcoSpherePrototype.FailedTitle,EcoSpherePrototype.RetryLabel,EcoSpherePrototype.ContinueLabel,"Depletion retry");
+            yield return PointerTestInput.ClickUI(null,again.LevelPopupShown.ContinueButton.transform,"Creation Failed: Continue");
+            SystemView system=null;
+            for(float t=0;t<10 && !system;t+=Time.unscaledDeltaTime){yield return null;system=FindAnyObjectByType<SystemView>();}
+            if(!system || FindAnyObjectByType<EcoSpherePrototype>())throw new Exception("Depletion: Continue must return to the System screen");
+            Debug.Log("ECOSPHERE_DEPLETION_PASSED: Oil + Oil unlocks Depletion levels: a shot counter on the cannon, breakaways give shots back, running out loses; Creation Failed offers Retry and Continue");
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.Exit(0);
 #endif

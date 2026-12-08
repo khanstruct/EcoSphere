@@ -6,7 +6,8 @@ using UnityEngine.UI;
 namespace EcoSphere
 {
     // Reusable modal with an optional pointer and a hole for an explicitly allowed target. Show has one Continue button; Confirm asks
-    // a question with Cancel and Confirm (e.g. using the Time Warp power-up).
+    // a question with two (Cancel and Confirm for the Time Warp power-up; Retry and Continue when a level is lost). Centered puts the
+    // box in the middle of the screen. It pauses the game while open unless told not to.
     public sealed class TutorialPopup : MonoBehaviour, ICanvasRaycastFilter
     {
         Canvas canvas;
@@ -16,16 +17,19 @@ namespace EcoSphere
         Texture2D roundedTexture;
         Sprite roundedSprite;
         Action next,cancel;
+        bool paused;
         TMP_Text continueLabel;
 
         bool allowTarget;
         public bool IsOpen { get; private set; }
         public bool PreferLeft { get; set; }
+        public bool Centered { get; set; }
         public Button ContinueButton { get; private set; }
         public Button CancelButton { get; private set; }
         public string Message => text.text;
         public RectTransform Target => target;
         public Canvas DialogCanvas => canvas;
+        public RectTransform Box => box;
         RectTransform Panel(string name,Transform parent,Color color)
         {
             var image=new GameObject(name,typeof(RectTransform),typeof(Image)).GetComponent<Image>();
@@ -65,23 +69,26 @@ namespace EcoSphere
             cancelButton.SetActive(false);
             root.gameObject.SetActive(false);
         }
-        public void Show(string message,RectTransform target,Action next,bool allowTarget=false)
+        public void Show(string message,RectTransform target,Action next,bool allowTarget=false,bool pause=true)
         {
-            if(!IsOpen) GameServices.Pause.Acquire(this);
+            if(pause && !paused) GameServices.Pause.Acquire(this);
+            else if(!pause && paused) GameServices.Pause.Release(this);
+            paused=pause;
             this.target=target; this.next=next; this.allowTarget=allowTarget; cancel=null;
             continueLabel.text="Continue"; CancelButton.gameObject.SetActive(false);
             text.text=message; IsOpen=true; root.gameObject.SetActive(true);  RefreshLayout();
         }
-        // A question: Confirm calls confirm, Cancel calls cancel (either closes it).
-        public void Confirm(string message,Action confirm,Action cancel=null,string confirmLabel="Confirm")
+        // A question: the right button (confirmLabel) calls confirm, the left (cancelLabel) calls cancel; either closes it.
+        public void Confirm(string message,Action confirm,Action cancel=null,string confirmLabel="Confirm",string cancelLabel="Cancel",bool pause=true)
         {
-            Show(message,null,confirm);
-            this.cancel=cancel; continueLabel.text=confirmLabel; CancelButton.gameObject.SetActive(true); RefreshLayout();
+            Show(message,null,confirm,false,pause);
+            this.cancel=cancel; continueLabel.text=confirmLabel; CancelButton.GetComponent<CelestialButton>().label.text=cancelLabel;
+            CancelButton.gameObject.SetActive(true); RefreshLayout();
         }
         public void Close()
         {
             if(!IsOpen)return;
-            IsOpen=false; root.gameObject.SetActive(false); GameServices.Pause.Release(this);
+            IsOpen=false; root.gameObject.SetActive(false); if(paused) GameServices.Pause.Release(this); paused=false;
         }
         public bool IsRaycastLocationValid(Vector2 point,Camera eventCamera)
         {
@@ -104,7 +111,8 @@ namespace EcoSphere
             // Place the box opposite the target; collection panels use a lower overlay.
             float x=m.wide ? (end.x>0 ? -m.width*.22f : m.width*.22f) : 0;
             float y=end.y< -m.height*.25f ? -m.height*.5f+height*.5f+230 : -m.height*.5f+height*.5f+180;
-            if(PreferLeft)
+            if(Centered){ x=0; y=0; }
+            else if(PreferLeft)
             {
                 x=-Mathf.Max(0,(m.width-width)*.5f-24);
                 if(!m.wide)y=0;

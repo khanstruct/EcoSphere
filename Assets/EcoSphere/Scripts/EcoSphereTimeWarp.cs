@@ -35,13 +35,11 @@ namespace EcoSphere
         ShotSnapshot lastShot;
         int rewindsAllowedFromShot, rewindingSlot = -1;
         float dialHours, dialRewind = -1, dialRewindFrom;
-        TutorialPopup confirmPopup;
         // For the checks.
         internal int Rewinds { get; private set; }
         internal bool Rewinding => rewindingSlot >= 0;
         internal ShotRecording LastShotRecording => lastShot?.recording;
-        internal TutorialPopup ConfirmPopup => confirmPopup;
-        internal bool PowerupPromptOpen => confirmPopup && confirmPopup.IsOpen;
+        internal TutorialPopup ConfirmPopup => levelPopup;
 
         bool HoldsRewinder
         {
@@ -60,14 +58,9 @@ namespace EcoSphere
         {
             if (!EventAvailable(powerup)) return false;
             if (string.IsNullOrEmpty(powerup.confirmPrompt)) { UseEvent(slot, powerup); return true; }
-            if (!confirmPopup)
-            {
-                confirmPopup = new GameObject("Power-up confirmation").AddComponent<TutorialPopup>();
-                confirmPopup.Initialize(tutorialFrame, tutorialButtonPrefab, uiFont);
-            }
             // Its loop plays while it is asked; the click that closes it never reaches the cannon (tutorialResumeFrame).
             void Closed() { tutorialResumeFrame = Time.frameCount; if (levelAudio) levelAudio.Loop(null); }
-            confirmPopup.Confirm(powerup.confirmPrompt, () =>
+            LevelPopup.Confirm(powerup.confirmPrompt, () =>
             {
                 Closed();
                 if (CanUsePowerup && slotPowerups[slot] == powerup.id && EventAvailable(powerup)) UseEvent(slot, powerup);

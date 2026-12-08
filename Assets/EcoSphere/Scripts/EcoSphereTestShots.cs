@@ -45,14 +45,35 @@ namespace EcoSphere
             testPointer=view.WorldToScreenPoint(aimPoint());
             InputSystem.QueueStateEvent(mouse,new MouseState{position=testPointer});yield return null;yield return null;
         }
-        // Renders the gameplay view (900x1600) to Logs/<file> for visual review.
+        // Renders the gameplay view (900x1600) to Logs/<file> for visual review, with the level popup when it is open (an overlay,
+        // drawn through the gameplay camera for the render).
         internal void CaptureGameplay(string file)
         {
-            var target=new RenderTexture(900,1600,24);target.Create();SetPreviewTarget(target);RenderPresentation();
+            var dialog=LevelPopupOpen ? levelPopup.DialogCanvas : null;
+            if(dialog){dialog.renderMode=RenderMode.ScreenSpaceCamera;dialog.worldCamera=view;dialog.planeDistance=1;}
+            var target=new RenderTexture(900,1600,24);target.Create();SetPreviewTarget(target);
+            if(dialog)levelPopup.RefreshLayout(view);
+            RenderPresentation();
             var old=RenderTexture.active;RenderTexture.active=target;
             var pixels=new Texture2D(900,1600,TextureFormat.RGB24,false);pixels.ReadPixels(new Rect(0,0,900,1600),0,0);pixels.Apply();
             System.IO.File.WriteAllBytes(System.IO.Path.Combine(Application.dataPath,"../Logs/"+file),pixels.EncodeToPNG());
             RenderTexture.active=old;SetPreviewTarget(null);target.Release();Destroy(target);Destroy(pixels);
+            if(dialog){dialog.renderMode=RenderMode.ScreenSpaceOverlay;dialog.worldCamera=null;levelPopup.RefreshLayout();}
+        }
+        // The level is lost as a sphere reaching the edge would lose it.
+        internal void FailForTest()=>FailLevel("CREATION FAILED · NO REWARDS · R TO RESTART");
+        // The level popup is open in the middle of the screen with these buttons, Retry-style on the left.
+        internal void ExpectCentredPopup(string message,string left,string right,string label)
+        {
+            void Expect(bool value,string text){if(!value)throw new System.Exception(label+": "+text);}
+            var popup=levelPopup;
+            Expect(LevelPopupOpen && popup.Message==message,"the popup says \""+message+"\"");
+            Canvas.ForceUpdateCanvases();
+            Vector2 box=RectTransformUtility.WorldToScreenPoint(null,popup.Box.position);
+            Expect(Mathf.Abs(box.x-Screen.width*.5f)<2 && Mathf.Abs(box.y-Screen.height*.5f)<2,"it is centred on the screen ("+box+" on "+Screen.width+"x"+Screen.height+")");
+            Expect(popup.CancelButton.GetComponent<CelestialButton>().label.text==left && popup.ContinueButton.GetComponent<CelestialButton>().label.text==right,"its buttons read "+left+" and "+right);
+            Expect(popup.CancelButton.transform.position.x<popup.ContinueButton.transform.position.x && popup.CancelButton.transform.position.y<popup.Box.position.y,
+                left+" on the left, "+right+" on the right, along the bottom");
         }
         internal IEnumerator ClickToFire()
         {
