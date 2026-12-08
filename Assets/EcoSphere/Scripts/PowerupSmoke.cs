@@ -112,6 +112,57 @@ namespace EcoSphere
             Expect(ready && !failed,"the turn goes on after the blast");
         }
 
+        // Real clicks and shots: setup put a Landmine in the first slot. Fired below the core it waits there; a Water shot landing beside
+        // it sets it off: the landmine sound, its face flashing four times, then the Bomb's explosion, sound and rules.
+        internal IEnumerator CheckLandmine()
+        {
+            void Expect(bool value,string message){if(!value)throw new Exception("Landmine: "+message);}
+            const int L=SphereIds.Landmine,F=SphereIds.Fire,A=SphereIds.Water;
+            chaos=null;smog=null;iceAge=null;bloom=null;
+            var mine=Definition(L);var effect=mine.blast;
+            Expect(slotPowerups[0]=="landmine","setup's Landmine is in the first slot");
+            while(!ready || projectile || armBusy)yield return null;
+            SetTestBoard("Landmine test",(1,0,F,false),(0,1,F,false),(-1,1,F,false),(-1,0,F,false),(0,-1,A,false),(1,-1,A,false));
+            yield return ClickWorld(powerupFrames[0].transform.position);
+            Expect(loadedType==L && slotPowerups[0]==null,"clicking the slot loads the Landmine");
+            var lastBlast=LastBlastCell;int triggered=LandminesTriggered;
+            yield return RealShotAt(L,()=>cluster.TransformPoint(BoardRules.Position(new Vector2Int(1,-2))));
+            while(!ready && !failed)yield return null;
+            Vector2Int? placed=null;foreach(var cell in board.Cells)if(cell.Value==L)placed=cell.Key;
+            Expect(placed.HasValue && board.Cells.Count==7 && LandminesTriggered==triggered && LastBlastCell==lastBlast,"it attaches and waits, unexploded");
+            CaptureGameplay("Landmine-placed.png");
+
+            var played=new List<AudioClip>();levelAudio.EffectPlayed+=played.Add;
+            var before=new Dictionary<Vector2Int,int>(board.Cells);int scoreBefore=score;var totalsBefore=(double[])totals.Clone();int flashes=FuseFlashesShown;
+            yield return RealShotAt(A,()=>visuals[placed.Value].transform.position+Vector3.right*Radius*.4f*cluster.lossyScale.x);
+            Expect(LandminesTriggered==triggered+1 && played.Contains(mine.fuseSound) && !played.Contains(effect.sound),"a shot landing beside it sets it off: the landmine sound first");
+            SpriteRenderer lit=null;
+            for(float t=0;t<mine.fuseSound.length && !lit;t+=Time.deltaTime)
+            {
+                yield return null;
+                foreach(var flash in visuals[placed.Value].GetComponentsInChildren<SpriteRenderer>())if(flash.name=="Fuse flash" && flash.enabled)lit=flash;
+            }
+            Expect(lit && lit.sprite==mine.fuseFlash && Mathf.Abs(lit.bounds.size.x-visuals[placed.Value].GetComponent<SphereAppearance>().icon.GetComponent<SpriteRenderer>().bounds.size.x)<.001f,
+                "its gold face lights up over the badge");
+            CaptureGameplay("Landmine-flash.png");
+            while(LastBlastCell!=placed && !failed)yield return null;
+            Expect(FuseFlashesShown==flashes+mine.fuseFlashes,"the face flashed "+mine.fuseFlashes+" times before it exploded (got "+(FuseFlashesShown-flashes)+")");
+            Expect(played.IndexOf(effect.sound)>played.IndexOf(mine.fuseSound),"the explosion sound follows the landmine sound");
+            var touching=new HashSet<Vector2Int>{placed.Value};
+            foreach(var direction in BoardRules.Directions)if(board.Cells.ContainsKey(placed.Value+direction) || before.ContainsKey(placed.Value+direction) || LastBlasted.Contains(placed.Value+direction))touching.Add(placed.Value+direction);
+            touching.RemoveWhere(cell=>cell==Vector2Int.zero);
+            Expect(LastBlasted.SetEquals(touching),"it destroys itself and every sphere touching it, the shot included ("+string.Join(" ",LastBlasted)+")");
+            foreach(var cell in LastBlasted)Expect(!board.Cells.ContainsKey(cell),"blasted spheres leave the board");
+            Expect(score==scoreBefore,"blasted spheres give no points");
+            for(int i=0;i<totals.Length;i++)Expect(Math.Abs(totals[i]-totalsBefore[i])<1e-9,"blasted spheres give no elements ("+(ElementId)i+")");
+            yield return new WaitForSeconds(effect.Duration*.35f);
+            CaptureGameplay("Landmine-blast.png");
+            while(!ready && !complete && !failed)yield return null;
+            levelAudio.EffectPlayed-=played.Add;
+            Expect(ready && !failed,"the turn goes on after the blast");
+            foreach(int type in ElementTypes())Expect(type!=L,"the Landmine is never chosen as ammo");
+        }
+
         // Real clicks and shots: setup put two Prismatic Shots in the first slots. (Chaos, Smog, Ice Age and Bloom are held still.)
         // 1. Fired up between a Fire pair below the core, it matches them; only the two Fires score and give elements, at a three-match's rate.
         // 2. Fired between a lone Fire and a lone Water, it matches nothing and stays as a wild card, and it is never offered as ammo.
@@ -365,6 +416,17 @@ namespace EcoSphere
             CapturePrep(prep,"Bomb-setup.png");
             yield return Begin(prep);
             yield return FindAnyObjectByType<EcoSpherePrototype>().CheckBomb();
+            yield return BackToSystem();
+
+            // 2b'. Choose a Landmine in setup; in the level it waits until a shot lands beside it.
+            profile.Active.powerups.Clear();Expect(profile.GrantPowerup(PowerupCatalog.Current.Get("landmine")),"storage takes a Landmine");
+            yield return OpenSetup(2);prep=FindAnyObjectByType<LevelPrepView>();
+            yield return Click(prep,prep.ViewToggle.transform,"View Powerups");
+            Expect(prep.PowerupTileIds.Count==1 && prep.PowerupTileIds[0]=="landmine","the list shows the stored Landmine");
+            yield return Click(prep,prep.PowerupTiles[0].transform,"Landmine tile");
+            Expect(prep.AssignedPowerups[0]=="landmine","the Landmine goes in the first slot");
+            yield return Begin(prep);
+            yield return FindAnyObjectByType<EcoSpherePrototype>().CheckLandmine();
             yield return BackToSystem();
 
             // 2c. Choose two Prismatic Shots in setup; in the level they match as any type or stay as wild cards.

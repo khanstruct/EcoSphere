@@ -11,6 +11,8 @@ namespace EcoSphere.Editor
     public static class BombTools
     {
         const string Sheet = "Assets/EcoSphere/Art/Effects/explosion-sheet-v1.png", Sound = "Assets/EcoSphere/Audio/explosion.mp3";
+        // The Landmine's lit gold face, drawn over its badge as it is set off (the badge's framing, 256 px).
+        const string LandmineFlash = "Assets/EcoSphere/Art/Powerups/landmine-flash-v1.png";
         const string EffectFolder = "Assets/EcoSphere/Data/Effects/", EffectPath = EffectFolder + "explosion.asset";
         const int CellSize = 84, FrameCount = 9;
         // The first frame's fireball spans this share of a sphere's width; alpha above the threshold counts as fireball.
@@ -35,6 +37,12 @@ namespace EcoSphere.Editor
             effect.diameters = FirstFireballDiameters * CellSize / FirstFireballPixels();
             AssetDatabase.CreateAsset(effect, EffectPath); AssetDatabase.SaveAssets();
             return effect;
+        }
+
+        internal static Sprite FuseFlash()
+        {
+            AnomalyTools.ImportImage(LandmineFlash);   // a 256 px transparent sprite
+            return AssetDatabase.LoadAssetAtPath<Sprite>(LandmineFlash) ?? throw new Exception("Missing " + LandmineFlash);
         }
 
         // The width in pixels of the fireball in the sheet's first (top-left) frame, read from the file.
@@ -63,7 +71,19 @@ namespace EcoSphere.Editor
                 "the explosion plays its nine 84 px frames with the explosion sound");
             float fireball = effect.diameters * FirstFireballPixels() / CellSize;
             Expect(fireball > .75f && fireball < 1, "the first frame's fireball is a little smaller than a sphere (" + fireball.ToString("0.00") + " spheres)");
-            Debug.Log("ECOSPHERE_BOMB_DATA_PASSED: the Bomb sphere and its explosion");
+            Expect(bomb.blastTrigger == BlastTrigger.OnAttach && !bomb.fuseSound, "the Bomb goes off as it attaches, with no fuse");
+            var mine = SphereCatalog.Current.Get(SphereIds.Landmine);
+            Expect(mine.role == SphereRole.Bomb && mine.blastTrigger == BlastTrigger.WhenTouched && !mine.Matchable && !mine.selectable && mine.flatBadge &&
+                mine.icon && mine.icon.name == "landmine-ammo-v1" && mine.badgeSpin == 0, "the Landmine is an upright flat-badge bomb that waits to be touched");
+            Expect(mine.blast == effect && mine.blastRange == bomb.blastRange, "the Landmine explodes like the Bomb");
+            Expect(mine.fuseSound && mine.fuseSound.name == "landmine" && mine.fuseSound.length < 1.5f, "the Landmine's fuse is the landmine sound");
+            Expect(mine.fuseFlash && mine.fuseFlash.name == "landmine-flash-v1" && mine.fuseFlashes == 4 && mine.fuseFlash.texture.width <= 256 && mine.fuseFlash.texture.height <= 256 &&
+                mine.fuseFlash.rect.size == mine.icon.rect.size, "its gold face flashes four times, framed like its badge");
+            Expect(mine.resistsSmash, "a Brick shot sets it off instead of smashing it");
+            var powerup = PowerupCatalog.Current.Get("landmine");
+            Expect(powerup && powerup.category == PowerupCategory.Ammo && powerup.ammo == mine, "the Landmine is an Ammo power-up loading the Landmine sphere");
+            Expect(SphereCatalog.Current.Get(SphereIds.Swamp).powerup == powerup && SphereCatalog.Current.Get(SphereIds.Reptile).powerup == powerup, "Swamp and Reptile award the Landmine");
+            Debug.Log("ECOSPHERE_BOMB_DATA_PASSED: the Bomb and Landmine spheres and their explosion");
         }
     }
 }

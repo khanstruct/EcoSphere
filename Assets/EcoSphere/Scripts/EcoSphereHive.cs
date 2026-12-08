@@ -46,7 +46,11 @@ namespace EcoSphere
             if(hatch && hiveAlien)
             {
                 var alien=hiveAlien;hiveAlien=null;
-                if(TryChooseHiveTarget(out var target))yield return LeapOnto(alien,target);
+                if(TryChooseHiveTarget(out var target))
+                {
+                    yield return LeapOnto(alien,target);
+                    if(IsLandmine(target))yield return SetOffLandmines(new List<Vector2Int>{target});   // an alien landing on a landmine sets it off
+                }
                 else Escape(alien);   // nowhere to land
             }
             ShowHiveStage();

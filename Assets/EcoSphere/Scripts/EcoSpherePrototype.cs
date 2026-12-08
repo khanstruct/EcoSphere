@@ -517,6 +517,8 @@ namespace EcoSphere
             board.Cells.Add(chosen, loadedType); visuals.Add(chosen, projectile); projectile = null;
             if (IsBomb(loadedType)) { ResolveBlast(chosen); return; }   // a bomb explodes on attaching, before anything else it touches reacts
             if (IsMorph(loadedType) && !ResolveMorph(chosen)) return;   // a morph becomes what it touches, then plays on as that sphere
+            var mines = LandminesTouching(chosen);
+            if (mines.Count > 0) { ready = false; StartCoroutine(ResolveLandmines(mines)); return; }   // the shot sets off the landmines it touches
             if (IsLaser(loadedType))
             {
                 visuals[chosen].transform.localRotation = Quaternion.identity;
@@ -683,6 +685,12 @@ namespace EcoSphere
                 yield break;
             }
             yield return AdvanceHive();
+            if (BoardCleared)   // a landmine an alien set off cleared the board
+            {
+                complete = true;
+                yield return CompleteWorld();
+                yield break;
+            }
             if (OutOfShots) { FailLevel(DepletedMessage); yield break; }   // Depletion: no shots left and the level not complete
             LoadNext();
         }

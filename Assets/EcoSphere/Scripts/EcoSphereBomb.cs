@@ -4,13 +4,20 @@ using UnityEngine;
 
 namespace EcoSphere
 {
-    // Bomb-role power-up spheres. A bomb explodes the moment it attaches, destroying itself and every sphere within its blast range
+    // Bomb-role power-up spheres. Its BlastTrigger says when it goes off: a Bomb the moment it attaches, a Landmine once a later shot
+    // lands touching it or an alien lands on it (after its fuse: the fuse sound with its face flashing). Either way it destroys itself
+    // and every sphere within its blast range
     // (SphereDefinition.blastRange; never the core): infested spheres (their aliens knocked off), lasers and other power-up spheres
     // included. Blasted spheres are lost like broken or eroded ones (LoseSphere): no points, no elements, no voice. Whatever the
     // blast cuts off from the core then falls away as an ordinary breakaway. The explosion is the sphere's BlastEffect.
     public sealed partial class EcoSpherePrototype
     {
-        bool IsBomb(int type) => type >= 0 && Definition(type).role == SphereRole.Bomb;
+        bool IsBomb(int type) => type >= 0 && Definition(type).role == SphereRole.Bomb && Definition(type).blastTrigger == BlastTrigger.OnAttach;
+        bool IsLandmine(Vector2Int cell) => board.Cells.TryGetValue(cell, out int type) && type >= 0 &&
+            Definition(type).role == SphereRole.Bomb && Definition(type).blastTrigger == BlastTrigger.WhenTouched;
+        // For the checks: landmines set off so far and the fuse flashes shown.
+        internal int LandminesTriggered { get; private set; }
+        internal int FuseFlashesShown { get; private set; }
         // The last explosion, for the checks: where the bomb attached, the cells it destroyed and its animation.
         internal Vector2Int? LastBlastCell { get; private set; }
         internal readonly HashSet<Vector2Int> LastBlasted = new HashSet<Vector2Int>();
@@ -32,6 +39,77 @@ namespace EcoSphere
 
         // The shot that just attached at `cell` is a bomb: it explodes, then the turn goes on like any shot that made no match.
         void ResolveBlast(Vector2Int cell)
+        {
+            Detonate(cell);
+            StartCoroutine(FinishTurn());
+        }
+
+        // The landmines touching `cell` (where a shot just attached), which that shot sets off.
+        List<Vector2Int> LandminesTouching(Vector2Int cell)
+        {
+            var mines = new List<Vector2Int>();
+            foreach (var direction in BoardRules.Directions) if (IsLandmine(cell + direction)) mines.Add(cell + direction);
+            return mines;
+        }
+
+        // A shot landed touching landmines: they go off in place of the shot's own resolution (it's caught in their blast), then
+        // the turn goes on.
+        IEnumerator ResolveLandmines(List<Vector2Int> mines)
+        {
+            yield return SetOffLandmines(mines);
+            StartCoroutine(FinishTurn());
+        }
+
+        // Each landmine's fuse plays together, then each still on the board explodes, by the Bomb's rules.
+        IEnumerator SetOffLandmines(List<Vector2Int> mines)
+        {
+            LandminesTriggered += mines.Count;
+            float fuse = 0; var played = new HashSet<AudioClip>(); var flashes = new List<Coroutine>();
+            foreach (var mine in mines)
+            {
+                var definition = Definition(board.Cells[mine]);
+                if (!definition.fuseSound) continue;
+                if (played.Add(definition.fuseSound) && levelAudio) levelAudio.PlayEffect(definition.fuseSound);
+                fuse = Mathf.Max(fuse, definition.fuseSound.length);
+                flashes.Add(StartCoroutine(FlashFuse(visuals[mine], definition)));
+            }
+            if (fuse > 0) yield return new WaitForSeconds(fuse);
+            // The flashes end with the fuse; they leave before the blast so the mines dissolve as plain badges.
+            foreach (var flash in flashes) StopCoroutine(flash);
+            foreach (var mine in mines) if (visuals.TryGetValue(mine, out var sphere)) RemoveFuseFlash(sphere);
+            foreach (var mine in mines) if (IsLandmine(mine)) Detonate(mine);
+        }
+
+        // The fuse flash shows `fuseFlashes` times, evenly across the fuse sound, over the sphere's icon.
+        IEnumerator FlashFuse(GameObject sphere, SphereDefinition definition)
+        {
+            var icon = sphere ? sphere.GetComponent<SphereAppearance>().icon : null;
+            if (!icon || !definition.fuseFlash || definition.fuseFlashes <= 0) yield break;
+            var iconRenderer = icon.GetComponent<SpriteRenderer>();
+            var flash = new GameObject("Fuse flash").AddComponent<SpriteRenderer>();
+            flash.transform.SetParent(icon, false); flash.transform.localPosition = new Vector3(0, 0, -.001f);
+            flash.sprite = definition.fuseFlash; flash.sortingOrder = iconRenderer.sortingOrder + 1; flash.gameObject.layer = icon.gameObject.layer;
+            flash.transform.localScale = Vector3.one * iconRenderer.sprite.bounds.size.x / definition.fuseFlash.bounds.size.x;
+            float beat = definition.fuseSound.length / definition.fuseFlashes;
+            for (int i = 0; i < definition.fuseFlashes && flash; i++)
+            {
+                flash.enabled = true; FuseFlashesShown++;
+                yield return new WaitForSeconds(beat * .5f);
+                if (flash) flash.enabled = false;
+                yield return new WaitForSeconds(beat * .5f);
+            }
+            if (flash) Destroy(flash.gameObject);
+        }
+
+        // Detached first, so nothing gathering the sphere's renderers this frame (its dissolve) finds a flash about to be destroyed.
+        static void RemoveFuseFlash(GameObject sphere)
+        {
+            foreach (var flash in sphere.GetComponentsInChildren<SpriteRenderer>(true))
+                if (flash.name == "Fuse flash") { flash.transform.SetParent(null); Destroy(flash.gameObject); }
+        }
+
+        // The bomb at `cell` explodes by the Bomb's rules: everything in range but the core is lost, what that cuts off falls away.
+        void Detonate(Vector2Int cell)
         {
             var definition = Definition(board.Cells[cell]);
             Vector3 center = visuals[cell].transform.localPosition;
@@ -55,7 +133,6 @@ namespace EcoSphere
             AwardPowerups(resolutionSpherePoints);
             RefreshFreedGlows();
             complete = BoardCleared;
-            StartCoroutine(FinishTurn());
         }
 
         // Plays the explosion once on the board, in front of the spheres; the sound may run on after the last frame.

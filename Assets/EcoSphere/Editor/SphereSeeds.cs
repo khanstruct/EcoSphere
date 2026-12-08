@@ -255,6 +255,13 @@ namespace EcoSphere.Editor
                 description = "A powerup that explodes as soon as it attaches, destroying itself and every sphere touching it except the core. Nothing it destroys gives elements.",
                 contributions = new[] { C(ElementId.Fire,1) },
                 extra = d => { d.flatBadge = true; d.badgeScale = 256f / 230; d.blast = BombTools.Explosion(); } },   // the art's disc spans 230 of its 256 px
+            // A power-up sphere that waits on the board (role Bomb, trigger WhenTouched): a later shot landing beside it or an alien landing
+            // on it sets it off, its face flashing through the click, then it explodes like the Bomb.
+            new SphereSeed { id = SphereIds.Landmine, label = "Landmine", element = SphereDefinition.NoNamesake, color = new Color32(150,170,60,255), role = SphereRole.Bomb, category = SphereCategory.Technology,
+                description = "A powerup that waits where it lands. When another shot lands beside it or an alien lands on it, it explodes like a Bomb.",
+                contributions = new[] { C(ElementId.Fire,1) },
+                extra = d => { d.flatBadge = true; d.badgeScale = 256f / 228; d.blast = BombTools.Explosion(); d.blastTrigger = BlastTrigger.WhenTouched;   // the art's disc spans 228 of its 256 px
+                    d.fuseSound = Clip("landmine.mp3"); d.fuseFlash = BombTools.FuseFlash(); d.fuseFlashes = 4; d.resistsSmash = true; } },   // a Brick shot sets it off rather than smashing it
             // A power-up sphere that every sphere treats as its own type (role Wildcard). It only completes matches; it gives nothing itself.
             new SphereSeed { id = SphereIds.Prismatic, label = "Prismatic", displayName = "Prismatic Shot", element = SphereDefinition.NoNamesake, color = new Color32(200,140,255,255),
                 role = SphereRole.Wildcard, category = SphereCategory.Technology,

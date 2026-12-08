@@ -73,7 +73,22 @@ namespace EcoSphere
             levelAudio.EffectPlayed-=played.Add;
             Expect(hiveCycle.Current==HiveCycle.Stage.Closed && EggSprite()==hive.closedEgg && !hiveAlien && hits>0 && (!waiting || !waiting.transform.IsChildOf(coreSphere.transform)),
                 "hitting the core closes the egg and knocks the waiting alien off (with the alien hit)");
-            Debug.Log("ECOSPHERE_HIVE: closed, open (eyes blink), wide open, hatch onto a sphere; a core hit closes it and knocks the alien off");
+            // An alien landing on a Landmine sets it off. Two shots bring an alien out; a Fire match then leaves the Landmine the only
+            // sphere it can land on (the others are infested), and the hatch sets it off.
+            yield return ShootAway();yield return ShootAway();
+            Expect(hiveCycle.AlienWaiting && hiveAlien,"an alien waits again");
+            var mineCell=new Vector2Int(1,-1);var mineDefinition=Definition(SphereIds.Landmine);
+            SetTestBoard("Hive landmine",(1,-1,SphereIds.Landmine,false),(-1,0,SphereIds.Fire,false),(-2,0,SphereIds.Fire,false),(1,0,SphereIds.Water,true),(0,1,SphereIds.Water,true));
+            int triggered=LandminesTriggered;played.Clear();levelAudio.EffectPlayed+=played.Add;
+            yield return RealShot(SphereIds.Fire,new Vector2Int(-2,0));
+            while(!ready && !failed)yield return null;
+            levelAudio.EffectPlayed-=played.Add;
+            Expect(!board.Cells.ContainsKey(new Vector2Int(-1,0)) && !board.Cells.ContainsKey(new Vector2Int(-2,0)),"the Fire shot matched away, clear of the Landmine");
+            Expect(LandminesTriggered==triggered+1 && LastBlastCell==mineCell && !board.Cells.ContainsKey(mineCell),"the alien landing on the Landmine set it off");
+            Expect(played.Contains(mineDefinition.fuseSound) && played.IndexOf(mineDefinition.blast.sound)>played.IndexOf(mineDefinition.fuseSound),"the landmine sound plays, then the explosion");
+            Expect(!board.Cells.ContainsKey(new Vector2Int(1,0)) && board.Cells.ContainsKey(new Vector2Int(0,1)) && !aliens.ContainsKey(mineCell),
+                "the blast takes the infested Water beside it and the alien on it; the Water out of reach stays");
+            Debug.Log("ECOSPHERE_HIVE: closed, open (eyes blink), wide open, hatch onto a sphere; a core hit closes it and knocks the alien off; an alien landing on a Landmine sets it off");
         }
         Sprite EggSprite()=>hiveEgg.GetComponent<SpriteRenderer>().sprite;
     }

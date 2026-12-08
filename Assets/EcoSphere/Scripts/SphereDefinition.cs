@@ -8,7 +8,7 @@ namespace EcoSphere
     public static class SphereIds
     {
         public const int Core = -1, Ice = 0, Sunlight = 1, Laser = 2, Stone = 3, Fire = 4, Void = 5, Water = 6, Plant = 7, Life = 8, Mud = 9, Air = 10, Crystal = 11, Civilization = 12, Magic = 13, Technology = 14, Spirit = 15, Forest = 16, Fish = 17, Sand = 18, Bird = 19, Metal = 20, Wind = 21, Lava = 22, Mountain = 23, Obsidian = 24, Volcano = 25, Lightning = 26, Tools = 27, Moon = 28, Reptile = 29, Mammal = 30, Human = 31, Gravity = 32, Magnet = 33, Beast = 34, Livestock = 35, Storm = 36, Rainbow = 37,
-            Glass = 38, Blizzard = 39, Algae = 40, Oil = 41, Brick = 42, Flower = 43, Ocean = 44, Swamp = 45, Farm = 46, Industry = 47, LeyLines = 48, Glacier = 49, Firefly = 50, Portal = 51, Robot = 52, Plankton = 53, Insect = 54, Time = 55, Steam = 56, Meteor = 57, Island = 58, Cactus = 59, Fossil = 60, Starlight = 61, Constellation = 62, Coal = 63, Mining = 64, Navigation = 65, UFO = 66, Bomb = 67, Prismatic = 68, Morph = 69;
+            Glass = 38, Blizzard = 39, Algae = 40, Oil = 41, Brick = 42, Flower = 43, Ocean = 44, Swamp = 45, Farm = 46, Industry = 47, LeyLines = 48, Glacier = 49, Firefly = 50, Portal = 51, Robot = 52, Plankton = 53, Insect = 54, Time = 55, Steam = 56, Meteor = 57, Island = 58, Cactus = 59, Fossil = 60, Starlight = 61, Constellation = 62, Coal = 63, Mining = 64, Navigation = 65, UFO = 66, Bomb = 67, Prismatic = 68, Morph = 69, Landmine = 70;
     }
 
     // Append new IDs only: existing sphere assets and saves serialize these numeric values.
@@ -40,6 +40,9 @@ namespace EcoSphere
     // (the Prismatic Shot) counts as every type in matches (MatchesAnyType) but has no type of its own: it is never ammo and gives
     // nothing. A Morph shot becomes the type of the sphere it attaches to (TakesTargetType), then plays on as that sphere.
     public enum SphereRole { Element, Laser, Core, Bomb, Wildcard, Morph }
+    // What sets a Bomb-role sphere off (append only: definitions serialize these values). OnAttach: the moment it attaches (the
+    // Bomb). WhenTouched: it waits on the board until a later shot lands touching it or an alien lands on it (the Landmine).
+    public enum BlastTrigger { OnAttach, WhenTouched }
     // Append categories only: sphere definitions serialize these values. All is a UI filter, not a category.
     public enum SphereCategory { Basic = 0, Forces = 1, Weather = 2, Life = 3, Technology = 4, Beyond = 5 }
 
@@ -110,6 +113,12 @@ namespace EcoSphere
         [Tooltip("The explosion a Bomb-role sphere sets off the moment it attaches: its animation and sound.")] public BlastEffect blast;
         [Min(1), Tooltip("How far the blast reaches, in rings of cells around the bomb (1 = the six spheres touching it). The core is never destroyed.")]
         public int blastRange = 1;
+        [Tooltip("What sets it off: attaching (the Bomb), or a later shot or alien touching it (the Landmine).")] public BlastTrigger blastTrigger;
+        [Tooltip("Played as it is set off, before it explodes; the explosion follows when it ends (e.g. the Landmine's click). Empty: it explodes at once.")]
+        public AudioClip fuseSound;
+        [Tooltip("Drawn over the badge in flashes while the fuse sound plays (e.g. the Landmine's lit gold face); the same framing as the icon.")]
+        public Sprite fuseFlash;
+        [Min(0), Tooltip("How many times the fuse flash shows while the fuse sound plays.")] public int fuseFlashes = 4;
         [Header("Morph (role Morph)")]
         [Tooltip("Played when a Morph shot becomes the type of the sphere it attached to.")] public AudioClip morphSound;
         [Tooltip("Played when a Morph shot touches no sphere it can become (only the core or power-ups) and disappears.")] public AudioClip morphFailSound;
@@ -221,6 +230,8 @@ namespace EcoSphere
                 throw new InvalidOperationException(name + ": eroding spheres must be elements with an erode sound");
             if (color.a <= 0) throw new InvalidOperationException(name + ": the streak/visualizer color must be visible");
             if (role == SphereRole.Bomb && (!blast || blastRange < 1)) throw new InvalidOperationException(name + ": a bomb needs a blast effect and a range of at least 1");
+            if (role == SphereRole.Bomb && !Enum.IsDefined(typeof(BlastTrigger), blastTrigger)) throw new InvalidOperationException(name + ": invalid blast trigger");
+            if (fuseFlash && fuseFlashes > 0 && !fuseSound) throw new InvalidOperationException(name + ": a fuse flash needs a fuse sound to time it");
             if (blast) blast.Validate();
             if (TakesTargetType && (!morphSound || !morphFailSound)) throw new InvalidOperationException(name + ": a morph needs its morph and fail sounds");
             if (string.IsNullOrWhiteSpace(description) || description.Length > MaximumDescriptionLength)
