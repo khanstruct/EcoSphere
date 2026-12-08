@@ -8,7 +8,8 @@ namespace EcoSphere
     public enum PowerupCategory { Ammo = 0, Gear = 1, Events = 2 }
 
     // A power-up the player can hold and spend: clicking it loads its sphere into the cannon (e.g. the Laser), or, for an Ammo power-up
-    // without a sphere of its own (CopiesAmmo: the Mirror Shot), loads beside the cannon's ammo as more copies of it. An Event
+    // without a sphere of its own (RidesAmmo), rides on the cannon's ammo: as more copies of it (CopiesAmmo: the Mirror Shot) or
+    // growing roots where it lands (GrowsRoots: the Seed). An Event
     // happens when clicked (after confirmPrompt, if it has one): RewindsShot (Time Warp) undoes the last shot; one that Lasts stays
     // in its slot for activeTurns turns, counting down on its activeIcon, and while it lasts FreezesLevel (Stasis) holds the level still;
     // the others happen at once: RerollsAmmo draws new ammo for the cannon and chambers and RestoresShots gives shots on a level
@@ -25,8 +26,19 @@ namespace EcoSphere
         [Min(1), Tooltip("Conjoined copies of the loaded ammo the shot fires, side by side (the Mirror Shot: 2). On limited-ammo worlds they are one shot.")]
         public int shotCopies = 1;
         [Range(.2f, 1), Tooltip("Each copy's size in the cannon, so they fit side by side; they fire at full size.")] public float cannonCopyScale = .5f;
-        // Loads beside the cannon's ammo as more copies of it, instead of loading a sphere of its own.
-        public bool CopiesAmmo => category == PowerupCategory.Ammo && !ammo && shotCopies > 1;
+        [Header("Growing roots (an Ammo power-up without a sphere of its own: the Seed)")]
+        [Min(0), Tooltip("Spheres the shot's roots turn into its own type where it lands, growing toward the core (the Seed: 3). 0: none.")]
+        public int rootConversions;
+        [Range(0, 3), Tooltip("Steps away a sphere of the shot's type draws the roots toward it, off their way to the core.")] public int rootAttraction = 2;
+        [Min(.1f), Tooltip("Seconds the roots take for each sphere they cross or convert.")] public float rootSecondsPerStep = 1;
+        [Tooltip("Drawn over the cannon's seeded ammo and over each sphere the roots reach. 256 px at most.")] public Sprite rootsOverlay;
+        [Min(.1f), Tooltip("The roots overlay's width, in sphere diameters.")] public float rootsOverlayDiameters = 2;
+        [Tooltip("Looped while the roots grow, stopped the moment they stop.")] public AudioClip rootsLoop;
+        public bool GrowsRoots => rootConversions > 0;
+        // Rides on the cannon's ammo instead of loading a sphere of its own.
+        public bool RidesAmmo => category == PowerupCategory.Ammo && !ammo && (shotCopies > 1 || GrowsRoots);
+        // Loads beside the cannon's ammo as more copies of it.
+        public bool CopiesAmmo => RidesAmmo && shotCopies > 1;
         [Header("Using it (Events)")]
         [Tooltip("Asked with Cancel and Confirm before the Event happens (Time Warp: \"Activate Time Warp?\"). Empty: it happens at once.")]
         public string confirmPrompt;
@@ -76,8 +88,10 @@ namespace EcoSphere
         {
             if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(displayName) || !Enum.IsDefined(typeof(PowerupCategory), category))
                 throw new InvalidOperationException("Invalid power-up: " + name);
-            if (category == PowerupCategory.Ammo ? !ammo && !CopiesAmmo : !ammo && !icon)
-                throw new InvalidOperationException("Power-up " + id + (category == PowerupCategory.Ammo ? " needs an ammo sphere or shot copies" : " needs an icon or an ammo sphere"));
+            if (category == PowerupCategory.Ammo ? !ammo && !RidesAmmo : !ammo && !icon)
+                throw new InvalidOperationException("Power-up " + id + (category == PowerupCategory.Ammo ? " needs an ammo sphere, shot copies or roots" : " needs an icon or an ammo sphere"));
+            if (GrowsRoots && (!RidesAmmo || shotCopies != 1)) throw new InvalidOperationException("Only an Ammo power-up without a sphere of its own, firing one sphere, grows roots: " + id);
+            if (rootsOverlay && Mathf.Max(rootsOverlay.texture.width, rootsOverlay.texture.height) > 256) throw new InvalidOperationException("Power-up roots overlay exceeds 256 px: " + id);
             if (!ammo && !icon) throw new InvalidOperationException("Power-up " + id + " needs an icon (it has no sphere to show)");
             if (shotCopies != 1 && !CopiesAmmo) throw new InvalidOperationException("Only an Ammo power-up without a sphere of its own copies shots: " + id);
             if (icon && Mathf.Max(icon.texture.width, icon.texture.height) > 256) throw new InvalidOperationException("Power-up icon exceeds 256 px: " + id);

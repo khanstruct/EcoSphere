@@ -1051,6 +1051,20 @@ namespace EcoSphere
             yield return Begin(prep);
             yield return FindAnyObjectByType<EcoSpherePrototype>().CheckOrbit();
             yield return BackToSystem();
+
+            // 2j. Choose a Seed in setup, on a world with Smog and Ice Age; in the level its roots convert three spheres to the shot's type.
+            profile.Active.powerups.Clear();Expect(profile.GrantPowerup(PowerupCatalog.Current.Get("seed")),"storage takes a Seed");
+            stasisWorld.modifiers.Clear();stasisWorld.modifiers.AddRange(new[]{"smog","ice-age"});WorldModifierRules.Apply(stasisWorld,WorldCatalog.Current);
+            yield return OpenSetup(3);prep=FindAnyObjectByType<LevelPrepView>();
+            yield return Click(prep,prep.ViewToggle.transform,"View Powerups");
+            yield return ClickTab(prep,"Ammo");
+            Expect(prep.PowerupTileIds.Count==1 && prep.PowerupTileIds[0]=="seed" && prep.PowerupTiles[0].gameObject.activeInHierarchy,"the Ammo tab lists the stored Seed");
+            yield return Click(prep,prep.PowerupTiles[0].transform,"Seed tile");
+            Expect(prep.AssignedPowerups[0]=="seed","the Seed goes in the first slot");
+            CapturePrep(prep,"Seed-setup.png");
+            yield return Begin(prep);
+            yield return FindAnyObjectByType<EcoSpherePrototype>().CheckSeed();
+            yield return BackToSystem();
             stasisWorld.modifiers.Clear();stasisWorld.modifiers.AddRange(worldModifiers);WorldModifierRules.Apply(stasisWorld,WorldCatalog.Current);
 
             // 2c. Choose two Prismatic Shots in setup; in the level they match as any type or stay as wild cards.

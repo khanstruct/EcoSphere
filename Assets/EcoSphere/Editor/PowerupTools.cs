@@ -68,6 +68,14 @@ namespace EcoSphere.Editor
         static readonly Vector2 OrbitCentre = new Vector2(-.004f, 70 * OrbitScale / 256);   // the bodies are 70 px from the art's centre
         static readonly int[] OrbitAwardedBy = { SphereIds.Gravity, SphereIds.Moon };
 
+        // Seed: Ammo riding on the cannon's ammo, its roots converting up to three spheres to the shot's type, one a second.
+        const string SeedIcon = "Assets/EcoSphere/Art/Powerups/seed-event-v1.png";
+        const string SeedRoots = "Assets/EcoSphere/Art/Effects/sphere-roots-overlay-v1.png";
+        const string SeedLoop = "Assets/EcoSphere/Audio/seed-roots.mp3";
+        const int SeedConversions = 3, SeedAttraction = 2;
+        const float SeedSecondsPerStep = 1, SeedRootsDiameters = 2;   // the ring wraps the sphere's edge, its roots reaching about half a sphere out
+        static readonly int[] SeedAwardedBy = { SphereIds.Flower, SphereIds.Forest, SphereIds.Algae };
+
         static void SeedTimeWarp(PowerupCatalog catalog)
         {
             foreach (var part in new[] { "watch", "hour-hand", "minute-hand" }) AnomalyTools.ImportImage(TimeWarpArt + part + "-v1.png");   // 256 px transparent sprites
@@ -156,6 +164,29 @@ namespace EcoSphere.Editor
             Register(catalog, powerup, OrbitAwardedBy);
         }
 
+        static void SeedSeed(PowerupCatalog catalog)
+        {
+            AnomalyTools.ImportImage(SeedIcon); AnomalyTools.ImportImage(SeedRoots);   // 256 px transparent sprites
+            var powerup = AssetDatabase.LoadAssetAtPath<PowerupDefinition>(Folder + "seed.asset");
+            if (!powerup)
+            {
+                powerup = ScriptableObject.CreateInstance<PowerupDefinition>();
+                powerup.id = "seed"; powerup.displayName = "Seed"; powerup.category = PowerupCategory.Ammo;
+                powerup.rootConversions = SeedConversions; powerup.rootAttraction = SeedAttraction;
+                powerup.rootSecondsPerStep = SeedSecondsPerStep; powerup.rootsOverlayDiameters = SeedRootsDiameters;
+                AssetDatabase.CreateAsset(powerup, Folder + "seed.asset");
+            }
+            var loop = AssetDatabase.LoadAssetAtPath<AudioClip>(SeedLoop);   // added by hand; the roots grow silently until it is there
+            if (!powerup.icon || !powerup.rootsOverlay || powerup.rootsLoop != loop && loop)
+            {
+                powerup.icon = AssetDatabase.LoadAssetAtPath<Sprite>(SeedIcon);
+                powerup.rootsOverlay = AssetDatabase.LoadAssetAtPath<Sprite>(SeedRoots);
+                powerup.rootsLoop = loop;
+                EditorUtility.SetDirty(powerup);
+            }
+            Register(catalog, powerup, SeedAwardedBy);
+        }
+
         public static void Seed(InfestationModifierDefinition aliens)
         {
             System.IO.Directory.CreateDirectory(Folder);
@@ -193,6 +224,7 @@ namespace EcoSphere.Editor
             SeedStasis(catalog);
             SeedResupply(catalog);
             SeedOrbit(catalog);
+            SeedSeed(catalog);
             var laser = catalog.Get("laser");
             AnomalyTools.ImportImage(EmptySlot); AnomalyTools.ImportImage(FullSlot);   // 256px transparent sprites
             if (!catalog.emptySlot || !catalog.fullSlot)
@@ -331,6 +363,14 @@ namespace EcoSphere.Editor
             Expect(Mathf.Approximately(orbit.orbiterStartDegrees, OrbitStartDegrees) && Mathf.Approximately(orbit.orbiterDegreesPerRound, OrbitDegreesPerRound),
                 "the sun starts on top and the sun and moon swap places each round");
             foreach (int source in OrbitAwardedBy) Expect(SphereCatalog.Current.Get(source).powerup == orbit, SphereCatalog.Current.Get(source).displayName + " awards Orbit");
+            var seed = catalog.Get("seed");
+            Expect(seed && seed.category == PowerupCategory.Ammo && !seed.ammo && seed.RidesAmmo && seed.GrowsRoots && !seed.CopiesAmmo &&
+                seed.rootConversions == SeedConversions && seed.rootAttraction == SeedAttraction && Mathf.Approximately(seed.rootSecondsPerStep, SeedSecondsPerStep),
+                "the Seed is Ammo riding on the cannon's ammo, its roots converting " + SeedConversions + " spheres, one a second, drawn to its type " + SeedAttraction + " spheres away");
+            Expect(seed.icon && seed.icon.texture.name == "seed-event-v1" && seed.rootsOverlay && seed.rootsOverlay.texture.name == "sphere-roots-overlay-v1" &&
+                Mathf.Max(seed.rootsOverlay.texture.width, seed.rootsOverlay.texture.height) <= 256, "the Seed shows its seedling and wraps its sphere in the 256 px roots overlay");
+            Expect(seed.rootsLoop == AssetDatabase.LoadAssetAtPath<AudioClip>(SeedLoop), "the Seed's roots play seed-roots while they grow (once it is in Audio)");
+            foreach (int source in SeedAwardedBy) Expect(SphereCatalog.Current.Get(source).powerup == seed, SphereCatalog.Current.Get(source).displayName + " awards the Seed");
             var laser = catalog.Get("laser");
             var aliens = WorldCatalog.Current.Modifier("alien-infestation") as InfestationModifierDefinition;
             Expect(aliens && aliens.breakawayPowerup == laser && aliens.breakawayVoice && aliens.breakawayVoice.name == "xenosphere", "the alien breakaway (Xenosphere) awards the Laser");

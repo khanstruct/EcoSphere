@@ -371,6 +371,7 @@ namespace EcoSphere
             UpdateStarfall();
             UpdateVisualizer();
             SyncCannonCopies();   // e.g. the Mirror Shot: the cannon's ammo shown as two copies
+            SyncSeedRoots();   // the Seed: roots around the loaded sphere
             UpdatePowerupDials();   // e.g. the Time Warp's watch hands
             UpdateTurnsLeft();   // e.g. Stasis's turns left
         }
@@ -385,6 +386,7 @@ namespace EcoSphere
             FinishRingTurn();
             CaptureShot();   // Time Warp: the level as this shot leaves, to undo it
             int copies = ShotCopies; RestoreCannonCopies();   // e.g. the Mirror Shot: two conjoined copies, still one shot
+            SowSeed();   // the Seed: its roots leave with the shot
             ready = false; shots++; SpendShot(); ClearLoadedPowerup();
             shotRicochets = 0; shotHasElementCallout = false; struckThisShot.Clear();
             if (Definition(loadedType).FiresBeam) { StartCoroutine(FireBeam()); StartCoroutine(ReleaseArms()); return; }   // the Plasma Beam stays in the cannon
@@ -535,8 +537,9 @@ namespace EcoSphere
             board.Cells.Add(chosen, loadedType); visuals.Add(chosen, projectile); projectile = null;
             if (IsBomb(loadedType)) { ResolveBlast(chosen); return; }   // a bomb explodes on attaching, before anything else it touches reacts
             if (IsMorph(loadedType) && !ResolveMorph(chosen)) return;   // a morph becomes what it touches, then plays on as that sphere
+            var seed = TakeSeed(chosen);   // the Seed riding on this shot, if any: its roots grow before anything matches
             var mines = LandminesTouching(chosen);
-            if (mines.Count > 0) { ready = false; StartCoroutine(ResolveLandmines(mines)); return; }   // the shot sets off the landmines it touches
+            if (mines.Count > 0) { DropRoots(); ready = false; StartCoroutine(ResolveLandmines(mines)); return; }   // the shot sets off the landmines it touches
             if (visuals[chosen].TryGetComponent<TurnCountdown>(out var countdown)) countdown.placedTurn = shots;   // this turn doesn't count
             if (IsLaser(loadedType))
             {
@@ -549,7 +552,15 @@ namespace EcoSphere
             StrikeAdjacentDeflectors(chosen, loadedType);   // crystals beside the landing cell crack (or break) too
             StrikeHiveIfAdjacent(chosen);   // beside the core: the hive egg closes and loses a waiting alien
             // Even a would-be match loses immediately if its attached position touches an obstacle.
-            if (CheckGameOver()) return;
+            if (CheckGameOver()) { DropRoots(); return; }
+            if (seed && GrowRoots(seed, chosen, cleansedInfestation, clearedSmog)) return;
+            DropRoots();
+            ResolveAttached(chosen, cleansedInfestation, clearedSmog);
+        }
+
+        // The attached shot's matches, breakaways, smog, audio and awards, then the end of the turn.
+        void ResolveAttached(Vector2Int chosen, HashSet<Vector2Int> cleansedInfestation, bool clearedSmog)
+        {
             resolutionSpherePoints.Clear();
             var matches = board.MatchFrom(chosen,cleansedInfestation);
             lastMatch = matches.Count; matchedCount += matches.Count;

@@ -25,7 +25,7 @@ namespace EcoSphere
         void RerollAmmo()
         {
             FinishRingTurn(); RestoreCannonCopies();
-            bool cannon = !PowerupLoaded || LoadedCopier;   // a copier's cannon holds plain ammo
+            bool cannon = !PowerupLoaded || LoadedRider;   // a rider's (Mirror Shot, Seed) cannon holds plain ammo
             var order = new System.Collections.Generic.List<GameObject> { loaded };
             if (cannon && TryDrawAmmo(out int type)) { if (loaded) Destroy(loaded); order[0] = null; loadedType = type; }
             foreach (int i in ammoRing.ReplaceWhere(t => Definition(t).AmmoEligible, TryDrawAmmo))

@@ -10,8 +10,8 @@ namespace EcoSphere
     // moves into the first ammo chamber, every chamber moving one place back, so it is the next shot. Power-ups never enter the
     // chambers: choosing another while one is loaded returns the loaded one to its slot (and storage), and the chamber won't swap it.
     // Clicking an empty slot while one is loaded puts it back there (and in storage), and the ammo it displaced returns to the cannon.
-    // A power-up that copies the ammo (PowerupDefinition.CopiesAmmo: the Mirror Shot) displaces nothing and lets the chamber swap the
-    // ammo it copies (EcoSphereShotCopies). Unused assignments simply stay in storage. Power-ups earned during the level (the top voiced
+    // A power-up that rides on the ammo (PowerupDefinition.RidesAmmo: the Mirror Shot copying it, EcoSphereShotCopies; the Seed growing
+    // roots from it, EcoSphereSeed) displaces nothing and lets the chamber swap the ammo it rides on. Unused assignments simply stay in storage. Power-ups earned during the level (the top voiced
     // sphere's SphereDefinition.powerup, or the infestation's on the alien breakaway voice) go to storage, not the slots.
     public sealed partial class EcoSpherePrototype
     {
@@ -116,13 +116,13 @@ namespace EcoSphere
             if (powerup.category == PowerupCategory.Events) return TryUseEvent(slot, powerup);   // it happens, rather than loading (EcoSphereTimeWarp)
             if (!GameServices.Profile.SpendPowerup(powerup.id)) return false;
             FinishRingTurn();   // like firing: snap a ring still sliding into place
-            // A loaded copier goes back to its slot, leaving the ammo it copied; a copier chosen sends a loaded power-up back the way
+            // A loaded rider goes back to its slot, leaving the ammo it rode on; a rider chosen sends a loaded power-up back the way
             // an empty slot would, the ammo it displaced returning to the cannon. Either way the cannon then holds plain ammo.
-            if (LoadedCopier) ReturnLoadedPowerup(loadedPowerupSlot);
-            else if (PowerupLoaded && powerup.CopiesAmmo) PutBackPowerup(loadedPowerupSlot);
-            if (powerup.CopiesAmmo)
+            if (LoadedRider) ReturnLoadedPowerup(loadedPowerupSlot);
+            else if (PowerupLoaded && powerup.RidesAmmo) PutBackPowerup(loadedPowerupSlot);
+            if (powerup.RidesAmmo)
             {
-                slotPowerups[slot] = null; loadedPowerup = powerup.id; loadedPowerupSlot = slot; RefreshPowerupSlots();   // the ammo stays, shown copied
+                slotPowerups[slot] = null; loadedPowerup = powerup.id; loadedPowerupSlot = slot; RefreshPowerupSlots();   // the ammo stays, shown copied or rooted
                 if (levelAudio) levelAudio.AmmoSwap();
                 return true;
             }
@@ -180,11 +180,11 @@ namespace EcoSphere
         // An empty slot clicked with a power-up loaded: the power-up goes back into that slot, and the ammo it displaced (the front of
         // the line, AmmoRing.TakeFront) returns to the cannon, every chamber's sphere moving one place forward and the one waiting
         // behind the last chamber coming into sight.
-        // A copier displaced nothing: it simply goes back, leaving the ammo it copied.
+        // A rider displaced nothing: it simply goes back, leaving the ammo it rode on.
         bool PutBackPowerup(int slot)
         {
             FinishRingTurn();
-            if (LoadedCopier) { ReturnLoadedPowerup(slot); if (levelAudio) levelAudio.AmmoSwap(); return true; }
+            if (LoadedRider) { ReturnLoadedPowerup(slot); if (levelAudio) levelAudio.AmmoSwap(); return true; }
             if (!ammoRing.TakeFront(out int ammo)) return false;
             ReturnLoadedPowerup(slot);
             loadedType = ammo;

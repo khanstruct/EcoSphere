@@ -12,7 +12,9 @@ namespace EcoSphere
     {
         // For the checks: the copies drawn in the cannon.
         internal IReadOnlyList<GameObject> CannonCopies => cannonCopies;
-        PowerupDefinition LoadedCopier => PowerupLoaded && powerupCatalog.Get(loadedPowerup) is PowerupDefinition powerup && powerup.CopiesAmmo ? powerup : null;
+        PowerupDefinition LoadedCopier => LoadedRider is PowerupDefinition powerup && powerup.CopiesAmmo ? powerup : null;
+        // The loaded power-up when it rides on the cannon's ammo (a copier, or the Seed) rather than replacing it.
+        PowerupDefinition LoadedRider => PowerupLoaded && powerupCatalog.Get(loadedPowerup) is PowerupDefinition powerup && powerup.RidesAmmo ? powerup : null;
         // How many conjoined copies of the loaded ammo the shot fires.
         internal int ShotCopies => LoadedCopier ? LoadedCopier.shotCopies : 1;
 
