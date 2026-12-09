@@ -14,7 +14,7 @@ PlanetVisualTools.Configure creates/validates shared assets. PlanetVisualTools.S
 
 ## Terrains
 
-Each world has a terrain: a heightmap (and optionally its own rock texture) that gives its oceans, coasts and mountains their shapes. `PlanetVisualStyle.terrains` lists them. New worlds pick one by `weight` from their own seed (`PlanetVisualStyle.TerrainFor`, called by `WorldGeneration`) and save its id in `terrainStyleId`. Gameplay, Results and System all draw that terrain, and existing saves keep theirs. A weight of 0 retires a terrain for new worlds only.
+Each world has a terrain: a heightmap (and optionally its own rock texture) that gives its oceans, coasts and mountains their shapes. `PlanetVisualStyle.terrains` lists them. New worlds pick one by `weight` from their own seed (`PlanetVisualStyle.TerrainFor`, called by `WorldGeneration`) and save its id in `terrainStyleId`. Gameplay, Results and System all draw that terrain, and existing saves keep theirs. A weight of 0 retires a terrain for new worlds only. The current terrains are barren (v1, v3), continental, archipelago, basins, hemispheric, rifted and supercontinent at weight 1, and earth at 0.5, so an Earth-like map turns up about half as often as each of the others.
 
 Sea level, beaches, foliage, the snow line and city lights are all measured against each terrain's own elevation spread, so the same stats give the same amount of ocean and land on any terrain, in different places.
 
