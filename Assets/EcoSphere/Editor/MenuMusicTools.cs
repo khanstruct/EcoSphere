@@ -7,14 +7,24 @@ namespace EcoSphere.Editor
 {
     public static class MenuMusicTools
     {
-        public static void Configure()
+        public const string MenuTrack = "Assets/EcoSphere/Audio/system-background.mp3", TitleTrack = "Assets/EcoSphere/Audio/ecosphere-title.mp3";
+        // Each menu scene and the track its music entry plays; scenes sharing a track keep it playing between them.
+        static readonly (string scene, string track)[] Scenes =
         {
-            var clip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/EcoSphere/Audio/system-background.mp3");
-            if (!clip) throw new Exception("Missing system-background music");
+            (TitleTools.ScenePath, TitleTrack), (GalaxyTools.ScenePath, MenuTrack), (SystemSceneTools.ScenePath, MenuTrack), (LevelPrepTools.ScenePath, MenuTrack),
+        };
+        public static string TrackFor(string scenePath) { foreach (var entry in Scenes) if (entry.scene == scenePath) return entry.track; return MenuTrack; }
+
+        // Gives the open scene its music entry, playing the track listed for it.
+        public static void Configure() => Configure(TrackFor(EditorSceneManager.GetActiveScene().path));
+        public static void Configure(string track)
+        {
+            var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(track);
+            if (!clip) throw new Exception("Missing menu music " + track);
             foreach (var source in UnityEngine.Object.FindObjectsByType<AudioSource>(FindObjectsSortMode.None))
                 if (source.clip == clip) UnityEngine.Object.DestroyImmediate(source);
             var music = UnityEngine.Object.FindAnyObjectByType<MenuMusic>();
-            if (!music) music = new GameObject("System and Prep Music").AddComponent<MenuMusic>();
+            if (!music) music = new GameObject("Menu Music").AddComponent<MenuMusic>();
             music.clip = clip;
             music.volume = .18f;
             EditorUtility.SetDirty(music);
@@ -23,10 +33,10 @@ namespace EcoSphere.Editor
         [MenuItem("EcoSphere/Setup Continuous Menu Music")]
         public static void Setup()
         {
-            foreach (string path in new[] { SystemSceneTools.ScenePath, LevelPrepTools.ScenePath })
+            foreach (var (path, track) in Scenes)
             {
                 var scene = EditorSceneManager.OpenScene(path);
-                Configure();
+                Configure(track);
                 EditorSceneManager.MarkSceneDirty(scene);
                 EditorSceneManager.SaveScene(scene);
             }
@@ -34,9 +44,11 @@ namespace EcoSphere.Editor
             Debug.Log("ECOSPHERE_CONTINUOUS_MUSIC_CONFIGURED");
         }
 
+        // -menuMusicSmoke: starts on the Title.
         public static void Smoke()
         {
-            EditorSceneManager.OpenScene(SystemSceneTools.ScenePath);
+            Setup();
+            EditorSceneManager.OpenScene(TitleTools.ScenePath);
             EditorApplication.isPlaying = true;
         }
     }

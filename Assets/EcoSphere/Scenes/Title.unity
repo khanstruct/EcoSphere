@@ -148,7 +148,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e5dbdba913059a14591d561f18c350da, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EcoSphere.MenuMusic
-  clip: {fileID: 8300000, guid: eacfb1699afc7bd4eb39542108d2d679, type: 3}
+  clip: {fileID: 8300000, guid: ae72256703ee34843a83bbb8a9ba5ce1, type: 3}
   volume: 0.18
 --- !u!4 &867618504
 Transform:

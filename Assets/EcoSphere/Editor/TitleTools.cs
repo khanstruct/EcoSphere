@@ -77,7 +77,7 @@ namespace EcoSphere.Editor
             var view = camera.GetComponent<Camera>();
             view.orthographic = true; view.orthographicSize = 8; view.nearClipPlane = .1f; view.farClipPlane = 60;
             view.clearFlags = CameraClearFlags.SolidColor; view.backgroundColor = new Color(.018f, .028f, .065f);
-            MenuMusicTools.Configure();
+            MenuMusicTools.Configure(MenuMusicTools.TitleTrack);
             var canvas = new GameObject("Title Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             canvas.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
             var scaler = canvas.GetComponent<CanvasScaler>();

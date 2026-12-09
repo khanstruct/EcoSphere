@@ -15,9 +15,22 @@ namespace EcoSphere
         {
             DontDestroyOnLoad(gameObject);
             yield return new WaitForSecondsRealtime(.5f);
-            FindAnyObjectByType<SystemView>().DismissIntroductionForSmoke(); yield return null;
+            // The Title loops its own track; Play (through the button's pointer click) switches to the menu track in the Galaxy.
             var music=FindAnyObjectByType<MenuMusic>();
-            if(!music || !music.Source.isPlaying || !music.Source.loop)throw new System.Exception("Menu music not looping");
+            if(!music || !music.Source.isPlaying || !music.Source.loop || music.Source.clip.name!="ecosphere-title")throw new System.Exception("Title music not looping ecosphere-title");
+            var title=music;
+            var play=FindAnyObjectByType<TitleView>().PlayButton.gameObject;
+            UnityEngine.EventSystems.ExecuteEvents.Execute(play,new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current){button=UnityEngine.EventSystems.PointerEventData.InputButton.Left},UnityEngine.EventSystems.ExecuteEvents.pointerClickHandler);
+            yield return new WaitForSecondsRealtime(.6f);
+            music=FindAnyObjectByType<MenuMusic>();
+            if(SceneManager.GetActiveScene().name!=SceneNavigation.GalaxyScene || title || FindObjectsByType<MenuMusic>(FindObjectsSortMode.None).Length!=1 || !music.Source.isPlaying || music.Source.clip.name!="system-background")
+                throw new System.Exception("Play did not switch the title music to the menu track in the Galaxy");
+            var galaxyMusic=music;
+            SceneManager.LoadScene(SceneNavigation.SystemScene);
+            yield return new WaitForSecondsRealtime(.5f);
+            FindAnyObjectByType<SystemView>().DismissIntroductionForSmoke(); yield return null;
+            music=FindAnyObjectByType<MenuMusic>();
+            if(music!=galaxyMusic || !music.Source.isPlaying || !music.Source.loop)throw new System.Exception("Menu music did not continue from the Galaxy into System");
             var originalSource=music.Source;
             music.Source.timeSamples=Mathf.Min(music.Source.clip.samples/2,music.Source.clip.frequency*3);
             int before=music.Source.timeSamples;
@@ -38,7 +51,7 @@ namespace EcoSphere
             yield return new WaitForSeconds(.4f);
             music=FindAnyObjectByType<MenuMusic>();
             if(!music || !music.Source.isPlaying)throw new System.Exception("Direct prep entry did not start music");
-            Debug.Log("ECOSPHERE_MENU_MUSIC_PASSED: same source and playback position across System/Prep/Back, no duplicates, gameplay cleanup, direct prep entry.");
+            Debug.Log("ECOSPHERE_MENU_MUSIC_PASSED: title track loops and Play switches to the menu track; same source and playback position across System/Prep/Back, no duplicates, gameplay cleanup, direct prep entry.");
             #if UNITY_EDITOR
             UnityEditor.EditorApplication.Exit(0);
             #endif

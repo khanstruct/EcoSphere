@@ -4,7 +4,7 @@ The game opens on the Title scene (`Assets/EcoSphere/Scenes/Title.unity`). `Buil
 
 ## Layout
 
-`TitleView` builds the whole screen at runtime from `Resources/TitleSettings` (`TitleSettings`). The scene holds only the camera, the menu music, the canvas with `TitleView`, and the EventSystem.
+`TitleView` builds the whole screen at runtime from `Resources/TitleSettings` (`TitleSettings`). The scene holds only the camera, the music, the canvas with `TitleView`, and the EventSystem. The title loops its own track, `Audio/ecosphere-title.mp3`. Play switches it to the menu track (see MenuMusic.md).
 
 - **Backdrop.** The camera draws a world-space backdrop under the overlay canvas, built the same way as a level's:
   - the shared `SpaceBackground`, with the starfield and twinkling stars;
