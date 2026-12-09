@@ -98,7 +98,10 @@ Shader "EcoSphere/Planet Aurora"
                 float3 east=float3(1,0,0);
                 float3 light=Oval(n,axis,east,0)+_South*Oval(n,-axis,-east,.37);
                 float layer=lerp(1,.45,_Layer);
-                return half4(light*_Intensity*layer,1);
+                // Additive glow: alpha follows the light so preview render targets (premultiplied, see UI/Planet Preview) show it
+                // as a glow over space. An alpha of 1 here made the whole shell an opaque black halo in Results/System previews.
+                float3 glow=light*_Intensity*layer;
+                return half4(glow,saturate(max(glow.r,max(glow.g,glow.b))));
             }
             ENDHLSL
         }

@@ -36,7 +36,7 @@ Fire and Ice combine their signed heating/cooling effects; Ice is stronger than 
 
 ## Planned elements
 
-The catalog includes all 50 elements from the curated matrix, retaining the existing numeric IDs and appending new identities. This creates no extra spheres, artwork, ammo types, starting unlocks or recipes. Core and Laser remain special spheres, with no elemental planet profiles. Several small-scale discoveries (including fauna, Sound and Gravity) intentionally have no globe effect. Future terminal discoveries can receive new profiles or contribute no effect while still participating in the total.
+The catalog includes all 50 elements from the curated matrix, retaining the existing numeric IDs and appending new identities. This creates no extra spheres, artwork, ammo types, starting unlocks or recipes. Core and Laser remain special spheres, with no elemental planet profiles. Sound intentionally has no globe effect; most other elements now carry small secondary effects (see Secondary effects). Future terminal discoveries can receive new profiles or contribute no effect while still participating in the total.
 
 Air, Steam, Smoke, Dust and Poison have atmospheric defaults ready for their eventual spheres. Life and vegetation, soil/sediment, weather, civilization, minerals and exotic elements have independent editable weights. These are design defaults, not a physics simulation. Cloud rendering, lightning animation and cities remain future work. Procedural foliage and Plant water/atmosphere effects are now rendered.
 
@@ -50,7 +50,7 @@ PlanetStatChecks validates catalog coverage, stable IDs, temperature balance, de
 
 Atmosphere extent: minimum 0.02, baseline 0.05, maximum 0.12 of globe radius. Ice contributes -0.5 expansion, Fire +0.2, and Water +0.85, weighted by whole-planet contribution with existing buildup/dominance. This replaces preset-width blending. Other elements may add positive or negative expansion weights. The resulting bounded width is saved in completed-world snapshots.
 
-Freezing response tuning: temperature still comes from whole-planet contributions, but visible frozen coverage now maps from freezingStartsAt (-0.02) to fullyFrozenAt (-0.45), both editable in the catalog. Established 49% Ice / 51% Void can therefore form a fully frozen world, while low cold influence retains polar frost. Heat contributors still oppose cold through the shared temperature; percentages, point buildup and recipes are unchanged. The response thresholds are copied into completed-world snapshots, shared with the shader, and reused by frozen/liquid-water and biome calculations. Older snapshots default to their previous linear 0..-1 response. Render checks cover 10%, 30% and 49% Ice with Void.
+Freezing response tuning: temperature still comes from whole-planet contributions, but visible frozen coverage now maps from freezingStartsAt (-0.02) to fullyFrozenAt (-0.45), both editable in the catalog. 49% Ice forms a fully frozen world, while low cold influence (about 5% Ice) retains polar frost. Heat contributors still oppose cold through the shared temperature; percentages, point buildup and recipes are unchanged. The response thresholds are copied into completed-world snapshots, shared with the shader, and reused by frozen/liquid-water and biome calculations. Older snapshots default to their previous linear 0..-1 response. Data checks cover 5%, 20% and 49% Ice diluted by Sound (no planet effect).
 
 Low-score climate correction: temperature no longer uses each element's separate 250-point visual buildup. It uses the whole planet's total for a common climate buildup (temperaturePointsForFullInfluence, default 100), then applies whole-planet percentages and the existing dominance bonus. Other stats retain their original per-element buildup. This avoids a 110-Ice/100-Void world remaining only partly frozen just because Ice alone has fewer than 250 points. Low-score regression renders include 110/100 and 98/102 Ice/Void; both reach full freezing. DEV completion logs record actual Ice/Fire/Sunlight points, temperature, frozen coverage and freezing threshold for diagnosing live-game mismatches.
 
@@ -87,7 +87,7 @@ The same driver runs on the live globe and on completed-world previews (Results 
 CloudTools.Configure installs the rendering assets and seeds only those three cloud profile effects. CloudTools.Smoke with -cloudSmoke checks independent stats and snapshot serialization, live clear/wispy/dense/dark renders, drift on a stationary globe, pause, and completed-preview shell creation. It also checks lightning: none in calm clouds or clear sky; repeated flashes in a storm, each landing on cloud; a facing flash brightening the render (`Logs/Cloud-lightning.png` and `Cloud-lightning-dark.png`); holding while paused; and a real Lightning + Air composition flashing.
 
 ## Per-stat visual response
-Element profiles still accumulate percentage-based, point-buildup-weighted contributions. PlanetStatCatalog.responses then maps the combined raw contribution into visual strength, independently for every PlanetStat. contributionForFullEffect and negativeContributionForFullEffect are editable per-stat saturation thresholds; zero stays zero and opposing signed effects combine before this mapping. Initial full-effect inputs: CloudCover .45; BiologicalCoverage and AtmosphereDensity .3; CloudThickness .35; AtmosphereExpansion .6; other visual channels .45. Temperature retains full input 1 and its existing Fahrenheit/freezing calibration. At mature scores, 50% Air + 50% Water yields raw coverage .475, now full coverage. The cloud shader also closes remaining mask gaps at full coverage to allow a genuinely overcast globe. Water area, relief, soil, sediment, moisture, vegetation source strength, geology, cloud darkness and future global channels use the same response pipeline. Vegetation suitability and other environmental interactions still apply afterward. These are visual settings only: score, elemental percentages and recipe eligibility are unchanged. Completed PlanetStats snapshots store resolved output, so changing responses does not reevaluate old worlds.
+Element profiles still accumulate percentage-based, point-buildup-weighted contributions. PlanetStatCatalog.responses then maps the combined raw contribution into visual strength, independently for every PlanetStat. contributionForFullEffect and negativeContributionForFullEffect are editable per-stat saturation thresholds; zero stays zero and opposing signed effects combine before this mapping. Initial full-effect inputs: Temperature .6; SurfaceWater and CloudThickness .35; CloudCover .45; BiologicalCoverage and AtmosphereDensity .3; AtmosphereExpansion .6; other visual channels .45. Temperature and SurfaceWater saturate early so many small secondary effects add up (see Secondary effects); the Fahrenheit and freezing calibrations apply to the responded temperature. At mature scores, 50% Air + 50% Water yields raw coverage .475, now full coverage. The cloud shader also closes remaining mask gaps at full coverage to allow a genuinely overcast globe. Water area, relief, soil, sediment, moisture, vegetation source strength, geology, cloud darkness and future global channels use the same response pipeline. Vegetation suitability and other environmental interactions still apply afterward. These are visual settings only: score, elemental percentages and recipe eligibility are unchanged. Completed PlanetStats snapshots store resolved output, so changing responses does not reevaluate old worlds.
 
 PlanetResponseTools.Configure seeds only the response settings. Validate checks every stat's endpoints, mixed-composition saturation, early point buildup, independent cloud darkness and snapshot stability. Existing PlanetStatChecks cover temperature and environmental distinctions.
 
@@ -215,9 +215,61 @@ Previews show their moons fully grown at once. A preview with moons zooms its ca
 - real compositions: one Moon sphere of four gives 1 moon, 30% Moon gives 2, and a Moon world gives 3;
 - previews show all their moons inside a zoomed-out frame, and a moonless preview keeps its framing (`Logs/Planet-moons-preview.png`).
 
+## Ice fronts
+
+The planet shader turns one freezing amount (0 to 1, from temperature between `freezingStartsAt` and `fullyFrozenAt`) into three fronts. Each is tunable on the planet material:
+
+- **Polar caps (`_IceCaps`):** they grow from the poles to a fixed edge (x = 0.8, the sine of the latitude, about 53°) and reach it at freezing 0.3. Caps never extend past that edge.
+- **Snow line (`_IceSnowline`):** it starts on the peaks together with the caps (0.03) and descends into the lowlands until the land is white at 0.8. Higher latitudes snow a little sooner.
+- **Sea ice (`_IceSeas`):** seas outside the caps freeze last and more slowly, from 0.45 to 1. Cold high-latitude and shallow coastal water freezes first, and deep equatorial seas last.
+
+Stable 3D noise breaks every front into irregular fingers. At full freezing all three are complete, so a fully frozen world is white from pole to equator. Only the drawing changed. `IceCoverage`, liquid/frozen water and the vegetation and city-light masks still use the same freezing amount.
+
+`PlanetVarietyTools.Smoke` with `-iceStripSmoke` renders a land-and-sea world through the Results preview at freezing 0, .08, .18, .3, .45, .6, .75, .9 and 1, for two terrain seeds: `Logs/planet-ice-strip.png`.
+
+## Secondary effects
+
+Most elements also carry small secondary effects, so ordinary six-sphere loadouts make varied planets without the player choosing spheres to shape them. You don't need Fire or Sunlight for a warm world, or Water for seas. `PlanetStatCatalog.SeedSecondaryEffects` is the one authored list (stat effects and atmosphere colors), and its tints sit at the end of `SeedColorTraits`. `PopulateDefaults` and `PlanetVarietyTools.Configure` both apply them. No sphere's element outputs change.
+
+- **Size:** a secondary weight is mostly ±.05 to .3. Spheres themed on a stat go to .35–.5 (Glacier cold, Island/Plankton/Fish/Navigation water). The main sources stay at ±.8 to 1: Sunlight, Fire and Ice for heat, Water and Ocean for water.
+- **Heat:** Void, Mountain, Spirit, Constellation, Glacier, Crystal and Portal cool. Cactus, Industry, Reptile, Sand, Coal, Island and Swamp warm. Most others nudge by ±.05.
+- **Water:** Island, Plankton, Fish and Navigation add some water. Steam, Storm, Mud, Life, Plant, Forest, Oil, Meteor and Moon (tides) add a little. Fire and Lava take a little away.
+- **Land:** Wind, Glass, Cactus, Island, Fossil and Time add sand. Farm, Livestock and Insect add soil. Meteor, Mining, Glacier and Fossil roughen the terrain, while Sand, Time and Gravity smooth it.
+- **Extras:** Metal, Lightning, Spirit, Ley Lines, Navigation, Starlight and others add faint aurora. Glass, Crystal, Steam, Firefly, Portal and Magic add faint rainbows. Gravity (+.4), Meteor, Constellation and Time add moons. Farm, Brick, Industry, Robot, Mining, Navigation, UFO and Tools add city lights.
+- **Colors:** turquoise lagoons (Island), teal plankton water, icy glacier water, red-clay (Brick), basalt (Lava, Volcano), rust (Mining) and bone (Fossil) land, and wheat (Farm), sage (Cactus), autumn (Time), teal (Ley Lines) and violet (Portal) vegetation. UFO lights are green. There are faint atmosphere colors for Void, Sand, Lightning, Ocean, Storm, Industry, Magic, Starlight and others.
+
+Kept out on purpose:
+- Lightning adds no clouds, so lightning alone never storms. The Lightning sphere's Air unit supplies them.
+- Void adds no moons. It is common filler, and a moon should need Moon or Gravity.
+- Magic leaves water untinted.
+
+Together with the Temperature (.6) and SurfaceWater (.35) responses, 4,000 random six-sphere loadouts give:
+
+| | Before | Now |
+|---|---|---|
+| Most common type (temperate, dry) | 53% | 25% |
+| Fully frozen | 0.1% | 4% |
+| Hot (over 110 F) | 1% | 7% |
+| Visible liquid water | 21% | 43% |
+| Oceans | 3.8% | 9% |
+| Aurora | 8% | 17% |
+| Rainbow | 7% | 20% |
+| Moons | 8% | 14% |
+
+Surface water now spreads about evenly from dry to oceans, instead of 56% of worlds being dry. The trade-off is that deliberate climates are stronger. A half-Fire world reaches about 186 F and a half-Sunlight world about 218 F, and one Ice sphere among four freezes about 60% of the globe.
+
+`PlanetVarietyTools.Configure` seeds the effects, tints and the two responses without touching other tuning, then runs `PlanetVarietyTools.Validate`. Validate samples random six-sphere loadouts from the sphere catalog through the gameplay `ElementLedger` (shared `PlanetVariety` helper) and checks:
+- no planet type passes 35%;
+- at least eight types are common;
+- frozen, hot, ocean and liquid-water worlds occur;
+- aurora, rainbows, moons and tints show up often;
+- main sources still lead their stat.
+
+`ConfigureAndCheckAll` also runs the stat, response, color, foliage, cloud, city-light, rainbow, moon, aurora and refactor checks. `PlanetVarietyTools.Smoke` with `-planetVarietySmoke [-varietyTag name]` sends 16 random loadouts through the ledger, the live planet's sea level, completion (the first one through `GameServices.Progress.Complete`) and `SpherePreview.ConfigurePlanet`, the Results/System preview. It writes a 4×4 grid to `Logs/planet-variety-<tag>.png` (`-varietyRaw` also saves each cell).
+
 ## Aurora
 
-The Magnet element raises the appended `Aurora` stat, which `PlanetAurora` renders as glowing polar rings on the live planet and on completed-world previews. See Spheres.md, Magnet sphere.
+The Magnet element raises the appended `Aurora` stat, which `PlanetAurora` renders as glowing polar rings on the live planet and on completed-world previews. See Spheres.md, Magnet sphere. Several other elements add a faint aurora (see Secondary effects). The aurora shell blends additively and writes alpha equal to its glow, so previews (premultiplied render targets) show a soft glow over space. An alpha of 1 used to draw the whole shell as an opaque dark halo around completed worlds.
 
 ## Rainbows
 

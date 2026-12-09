@@ -12,6 +12,9 @@ Shader "EcoSphere/Barren Planet"
         _Temperature ("Temperature (cold to hot)",Range(-1,1))=0
         _FreezeStart ("Freezing onset",Range(-1,0))=0
         _FullyFrozen ("Fully frozen temperature",Range(-1,0))=-1
+        _IceCaps ("Polar caps: x farthest edge (|latitude sine|), y freezing amount at which they reach it",Vector)=(0.8,0.3,0,0)
+        _IceSnowline ("Land snow line: x freezing amount where it leaves the peaks, y where it reaches the shore",Vector)=(0.03,0.8,0,0)
+        _IceSeas ("Sea ice beyond the caps: x freezing amount where it starts, y where every sea is frozen",Vector)=(0.45,1,0,0)
         _GeologicalActivity ("Geological activity",Range(0,1))=0
         _Magma ("Magma (glowing fissures)",Range(0,1))=0
         _Sediment ("Sediment",Range(0,1))=0
@@ -61,6 +64,7 @@ Shader "EcoSphere/Barren Planet"
                 float _FireHeat;
                 float _Temperature, _GeologicalActivity, _Magma;
                 float _FreezeStart, _FullyFrozen;
+                float4 _IceCaps, _IceSnowline, _IceSeas;
                 float _Sediment, _Soil, _Moisture;
                 half4 _SandColor;
                 float4 _SandReach;
@@ -162,19 +166,26 @@ Shader "EcoSphere/Barren Planet"
                 foliageColor=lerp(foliageColor,_VegetationTint.rgb*lerp(.45,1,canopy),saturate(_VegetationTint.a));
                 rock=lerp(rock,foliageColor,foliage*.94);
                 half3 albedo = lerp(rock, ocean, water);
-                // Seam-free, planet-fixed variation breaks up the cap into terrain-following fingers.
+                // Freezing advances on three fronts from one amount (effectiveIce, 0..1), each tunable on the material:
+                // 1. polar caps grow to a fixed latitude (_IceCaps.x) and never past it;
+                // 2. at the same time a snow line leaves the peaks and descends into the lowlands (_IceSnowline);
+                // 3. seas beyond the caps freeze last and more slowly, cold high-latitude shallows first (_IceSeas).
+                // Every front completes at full freezing, so a fully frozen world is white from pole to equator.
                 half effectiveIce=saturate((_FreezeStart-_Temperature)/max(.001,_FreezeStart-_FullyFrozen));
+                half frozenAtAll=smoothstep(0,.025,effectiveIce);
+                half latitude=abs(planetDirection.y);
+                // Seam-free, planet-fixed variation breaks the fronts into irregular fingers.
                 half breakup = (IceNoise(planetDirection*11) - .5)*.20
                     + (IceNoise(planetDirection*31+7.3) - .5)*.09;
-                half highland = smoothstep(.12,.65,elevation-max(_SeaLevel,0));
-                half freezeBias = highland*.48 - (1-highland)*.12
-                    - water*(.08+depth*.04) + breakup;
-                // Water and valleys resist freezing; high ridges freeze farther toward the equator.
-                // Bias diminishes continuously so full influence can still freeze the entire globe.
-                half edgeVariation = freezeBias * (1-effectiveIce*.85);
-                half capEdge = 1.015 - effectiveIce*1.11;
-                half ice = smoothstep(capEdge-.012,capEdge+.012,abs(planetDirection.y)+edgeVariation)
-                    * smoothstep(0,.025,effectiveIce);
+                half capEdge = lerp(1.02,_IceCaps.x,smoothstep(0,max(.001,_IceCaps.y),effectiveIce));
+                half cap = smoothstep(capEdge-.015,capEdge+.015,latitude+breakup*.4);
+                half snowProgress = saturate((effectiveIce-_IceSnowline.x)/max(.001,_IceSnowline.y-_IceSnowline.x));
+                half snowLine = lerp(1.05,-.3,snowProgress);
+                half landSnow = smoothstep(snowLine-.03,snowLine+.03,altitude+latitude*.2+breakup);
+                half seaProgress = saturate((effectiveIce-_IceSeas.x)/max(.001,_IceSeas.y-_IceSeas.x));
+                half seaLine = lerp(1.2,-.25,seaProgress);
+                half seaIceFront = smoothstep(seaLine-.02,seaLine+.02,latitude*.7+(1-depth)*.3+breakup);
+                half ice = max(cap,landSnow*(1-water)+seaIceFront*water)*frozenAtAll;
                 half3 snow = half3(.88,.93,.98) * lerp(.92,1,elevation);
                 half3 seaIce = half3(.62,.81,.91);
                 albedo = lerp(albedo,lerp(snow,seaIce,water),ice);

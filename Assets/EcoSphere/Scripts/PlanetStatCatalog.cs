@@ -88,7 +88,9 @@ namespace EcoSphere
             var result=new List<PlanetStatResponse>();
             foreach(PlanetStat stat in Enum.GetValues(typeof(PlanetStat)))
             {
-                float full=stat==PlanetStat.Temperature ? 1 : stat==PlanetStat.CloudCover ? .45f :
+                // Temperature and SurfaceWater saturate early so many small secondary nudges (SeedSecondaryEffects) add up to
+                // real climate and water variety in ordinary mixed loadouts; a dominant main element saturates either way.
+                float full=stat==PlanetStat.Temperature ? .6f : stat==PlanetStat.SurfaceWater ? .35f : stat==PlanetStat.CloudCover ? .45f :
                     stat==PlanetStat.BiologicalCoverage ? .3f : stat==PlanetStat.AtmosphereDensity ? .3f : stat==PlanetStat.CloudThickness ? .35f :
                     stat==PlanetStat.AtmosphereExpansion ? .6f : .45f;
                 result.Add(new PlanetStatResponse{stat=stat,contributionForFullEffect=full,negativeContributionForFullEffect=full});
@@ -152,6 +154,31 @@ namespace EcoSphere
             // City lights default to the warm color on the planet material; these shift it.
             Tint(ElementId.Technology,PlanetColorTrait.CityLights,new Color(.8f,.9f,1f),.5f);
             Tint(ElementId.Magic,PlanetColorTrait.CityLights,new Color(.85f,.6f,1f),.8f);
+            // Secondary tints (see SeedSecondaryEffects): faint hues from elements whose main effect lies elsewhere.
+            Tint(ElementId.Lava,PlanetColorTrait.Land,new Color(.18f,.13f,.12f),.25f);           // basalt
+            Tint(ElementId.Volcano,PlanetColorTrait.Land,new Color(.2f,.17f,.16f),.3f);
+            Tint(ElementId.Magnet,PlanetColorTrait.Land,new Color(.45f,.42f,.5f),.15f);          // iron gray
+            Tint(ElementId.Meteor,PlanetColorTrait.Land,new Color(.25f,.22f,.2f),.2f);           // charred
+            Tint(ElementId.Fossil,PlanetColorTrait.Land,new Color(.85f,.8f,.68f),.2f);           // bone
+            Tint(ElementId.Brick,PlanetColorTrait.Land,new Color(.7f,.35f,.22f),.35f);           // red clay
+            Tint(ElementId.Industry,PlanetColorTrait.Land,new Color(.4f,.38f,.36f),.15f);
+            Tint(ElementId.Industry,PlanetColorTrait.Water,new Color(.3f,.3f,.26f),.3f);         // murky
+            Tint(ElementId.Mining,PlanetColorTrait.Land,new Color(.55f,.35f,.25f),.25f);         // rust
+            Tint(ElementId.Mining,PlanetColorTrait.Water,new Color(.45f,.3f,.2f),.15f);
+            Tint(ElementId.LeyLines,PlanetColorTrait.Land,new Color(.4f,.55f,.6f),.2f);
+            Tint(ElementId.LeyLines,PlanetColorTrait.Vegetation,new Color(.25f,.75f,.7f),.3f);
+            Tint(ElementId.Portal,PlanetColorTrait.Land,new Color(.45f,.25f,.55f),.2f);
+            Tint(ElementId.Portal,PlanetColorTrait.Vegetation,new Color(.7f,.3f,.65f),.2f);
+            Tint(ElementId.Fish,PlanetColorTrait.Water,new Color(.1f,.35f,.55f),.15f);           // deep blue
+            Tint(ElementId.Plankton,PlanetColorTrait.Water,new Color(.1f,.5f,.5f),.35f);         // teal
+            Tint(ElementId.Glacier,PlanetColorTrait.Water,new Color(.55f,.85f,.9f),.3f);         // icy cyan
+            Tint(ElementId.Island,PlanetColorTrait.Water,new Color(.15f,.75f,.75f),.4f);         // turquoise lagoon
+            Tint(ElementId.Firefly,PlanetColorTrait.Vegetation,new Color(.55f,.7f,.2f),.25f);
+            Tint(ElementId.Cactus,PlanetColorTrait.Vegetation,new Color(.45f,.58f,.35f),.35f);   // sage
+            Tint(ElementId.Spirit,PlanetColorTrait.Vegetation,new Color(.6f,.78f,.75f),.3f);
+            Tint(ElementId.Farm,PlanetColorTrait.Vegetation,new Color(.72f,.65f,.3f),.35f);      // wheat
+            Tint(ElementId.Time,PlanetColorTrait.Vegetation,new Color(.75f,.5f,.25f),.35f);      // autumn
+            Tint(ElementId.UFO,PlanetColorTrait.CityLights,new Color(.55f,1f,.55f),.6f);
             NotifyChanged();
         }
         // City lights: Civilization (population sprawl) spreads them; Technology, City and Energy brighten them.
@@ -193,6 +220,96 @@ namespace EcoSphere
             SetEffect(ElementId.Forest,PlanetStat.AtmosphereExpansion,.18f);
             var forest=elements.Find(x=>x.element==ElementId.Forest);
             forest.atmosphereColor=new Color(.5f,.82f,.78f,1);forest.atmosphereStrength=.12f;
+            NotifyChanged();
+        }
+        // Secondary effects: minor nudges so ordinary mixed loadouts vary in climate, water, sky and color without the player
+        // bringing the main element for each (Fire/Sunlight for heat, Water for oceans). Each stays well below the stat's main
+        // source (heat Sunlight 1 / Fire .8 / Ice -1, water Water/Ocean 1). The one authored list: PopulateDefaults and
+        // PlanetVarietyTools.Configure apply it; their tints live in SeedColorTraits. Docs: Planet-stats.md, Secondary effects.
+        public void SeedSecondaryEffects()
+        {
+            const PlanetStat Heat=PlanetStat.Temperature, Water=PlanetStat.SurfaceWater, Moist=PlanetStat.Moisture, Relief=PlanetStat.TerrainRuggedness,
+                Sand=PlanetStat.Sediment, Soil=PlanetStat.Soil, Life=PlanetStat.BiologicalCoverage, Clouds=PlanetStat.CloudCover, DarkClouds=PlanetStat.CloudDarkness,
+                Aurora=PlanetStat.Aurora, Rainbow=PlanetStat.Rainbow, Moons=PlanetStat.Moons, Air=PlanetStat.AtmosphereExpansion, Cities=PlanetStat.Civilization,
+                Lights=PlanetStat.CityLightIntensity;
+            SeedEffects(ElementId.Fire,(Moist,-.2f),(Water,-.1f));
+            SeedEffects(ElementId.Sunlight,(Moist,-.1f),(Sand,.1f));
+            SeedEffects(ElementId.Ice,(Rainbow,.05f));
+            SeedEffects(ElementId.Water,(Heat,-.05f),(Life,.1f));
+            SeedEffects(ElementId.Stone,(Heat,-.05f),(Sand,.1f));
+            SeedEffects(ElementId.Void,(Heat,-.15f),(Air,-.3f),(Moons,0));   // no moons: Void is common filler, and a moon should need Moon or Gravity
+            SeedEffects(ElementId.Air,(Heat,-.05f),(Moist,.1f));
+            SeedEffects(ElementId.Sand,(Heat,.15f),(Moist,-.2f),(Relief,-.15f));
+            SeedEffects(ElementId.Life,(Water,.1f),(Moist,.1f));
+            SeedEffects(ElementId.Steam,(Water,.2f),(Rainbow,.1f));
+            SeedEffects(ElementId.Wind,(Heat,-.1f),(Sand,.2f),(Clouds,.25f));
+            SeedEffects(ElementId.Lightning,(Heat,.1f),(Aurora,.25f),(Clouds,0));   // clouds come from Air: lightning alone never storms
+            SeedEffects(ElementId.Lava,(Water,-.15f),(DarkClouds,.3f));
+            SeedEffects(ElementId.Metal,(Heat,-.05f),(Aurora,.3f));
+            SeedEffects(ElementId.Crystal,(Heat,-.1f),(Rainbow,.15f));
+            SeedEffects(ElementId.Glass,(Heat,.05f),(Sand,.25f),(Rainbow,.2f));
+            SeedEffects(ElementId.Coal,(Heat,.15f),(DarkClouds,.2f));
+            SeedEffects(ElementId.Oil,(Heat,.1f),(Water,.1f));
+            SeedEffects(ElementId.Gravity,(Relief,-.1f),(Moons,.4f),(Air,.3f));
+            SeedEffects(ElementId.Moon,(Water,.1f));   // tides
+            SeedEffects(ElementId.Magnet,(Heat,-.05f));
+            SeedEffects(ElementId.Plant,(Water,.1f),(Moist,.15f));
+            SeedEffects(ElementId.Flower,(Moist,.1f),(Soil,.15f),(Rainbow,.05f));
+            SeedEffects(ElementId.Forest,(Heat,-.05f),(Water,.1f));
+            SeedEffects(ElementId.Insect,(Heat,.1f),(Soil,.15f),(Life,.2f));
+            SeedEffects(ElementId.Firefly,(Heat,.05f),(Moist,.15f),(Life,.15f),(Rainbow,.1f));
+            SeedEffects(ElementId.Fish,(Heat,-.05f),(Water,.35f),(Moist,.2f));
+            SeedEffects(ElementId.Bird,(Heat,-.05f),(Clouds,.15f),(Life,.15f));
+            SeedEffects(ElementId.Reptile,(Heat,.2f),(Sand,.15f),(Life,.15f));
+            SeedEffects(ElementId.Mammal,(Heat,-.1f),(Soil,.1f),(Life,.2f));
+            SeedEffects(ElementId.Beast,(Heat,-.05f),(Life,.15f));
+            SeedEffects(ElementId.Livestock,(Heat,.05f),(Soil,.2f),(Life,.15f));
+            SeedEffects(ElementId.Human,(Heat,.05f),(Soil,.1f));
+            SeedEffects(ElementId.Plankton,(Heat,-.05f),(Water,.4f),(Moist,.25f),(Clouds,.15f));
+            SeedEffects(ElementId.Cactus,(Heat,.25f),(Moist,-.25f),(Sand,.35f),(Life,.3f));
+            SeedEffects(ElementId.Spirit,(Heat,-.15f),(Aurora,.3f),(Rainbow,.1f),(Clouds,.15f));
+            SeedEffects(ElementId.Ocean,(Heat,-.1f),(Sand,.1f),(Clouds,.25f));
+            SeedEffects(ElementId.Swamp,(Heat,.15f),(Clouds,.15f));
+            SeedEffects(ElementId.Mud,(Water,.15f),(Moist,.3f));
+            SeedEffects(ElementId.Mountain,(Heat,-.2f),(Clouds,.1f));
+            SeedEffects(ElementId.Glacier,(Heat,-.5f),(Water,.35f),(Relief,.3f));
+            SeedEffects(ElementId.Island,(Heat,.15f),(Water,.5f),(Sand,.3f),(Life,.15f));
+            SeedEffects(ElementId.Meteor,(Heat,.1f),(Water,.15f),(Relief,.35f),(Moons,.15f),(Aurora,.1f));
+            SeedEffects(ElementId.Fossil,(Heat,.05f),(Sand,.25f),(Relief,.2f));
+            SeedEffects(ElementId.Storm,(Heat,-.1f),(Water,.2f),(Rainbow,.05f));
+            SeedEffects(ElementId.Civilization,(Heat,.05f),(Soil,.1f));
+            SeedEffects(ElementId.Technology,(Heat,.1f),(Aurora,.1f));
+            SeedEffects(ElementId.Farm,(Moist,.1f),(Soil,.5f),(Life,.3f),(Cities,.3f));
+            SeedEffects(ElementId.Brick,(Heat,.1f),(Soil,.2f),(Cities,.3f));
+            SeedEffects(ElementId.Industry,(Heat,.3f),(Cities,.5f),(Lights,.4f),(Clouds,.15f),(DarkClouds,.4f));
+            SeedEffects(ElementId.Tools,(Heat,.05f),(Cities,.25f));
+            SeedEffects(ElementId.Robot,(Heat,.05f),(Cities,.35f),(Lights,.5f),(Aurora,.1f));
+            SeedEffects(ElementId.Mining,(Relief,.3f),(Sand,.15f),(Cities,.2f),(Aurora,.15f));
+            SeedEffects(ElementId.Navigation,(Water,.35f),(Cities,.3f),(Aurora,.25f));
+            SeedEffects(ElementId.UFO,(Aurora,.2f),(Cities,.2f),(Lights,.3f));
+            SeedEffects(ElementId.Magic,(Rainbow,.1f),(Aurora,.15f));
+            SeedEffects(ElementId.Rainbow,(Moist,.2f),(Clouds,.1f));
+            SeedEffects(ElementId.LeyLines,(Aurora,.3f),(Rainbow,.1f),(Life,.15f));
+            SeedEffects(ElementId.Portal,(Heat,-.1f),(Aurora,.2f),(Rainbow,.15f));
+            SeedEffects(ElementId.Time,(Relief,-.15f),(Sand,.25f),(Moons,.1f));
+            SeedEffects(ElementId.Starlight,(Heat,.05f),(Aurora,.25f),(Rainbow,.1f));
+            SeedEffects(ElementId.Constellation,(Heat,-.15f),(Aurora,.2f),(Moons,.15f));
+            Atmosphere(ElementId.Void,new Color(.25f,.2f,.45f,1),.06f);
+            Atmosphere(ElementId.Sand,new Color(.85f,.72f,.52f,1),.08f);
+            Atmosphere(ElementId.Lightning,new Color(.65f,.75f,1,1),.08f);
+            Atmosphere(ElementId.Spirit,new Color(.7f,.95f,.95f,1),.1f);
+            Atmosphere(ElementId.Ocean,new Color(.4f,.6f,1,1),.1f);
+            Atmosphere(ElementId.Volcano,new Color(.55f,.45f,.38f,1),.12f);
+            Atmosphere(ElementId.Glacier,new Color(.85f,.95f,1,1),.1f);
+            Atmosphere(ElementId.Storm,new Color(.45f,.5f,.6f,1),.1f);
+            Atmosphere(ElementId.Industry,new Color(.55f,.5f,.42f,1),.15f);
+            Atmosphere(ElementId.UFO,new Color(.6f,1,.65f,1),.06f);
+            Atmosphere(ElementId.Magic,new Color(.7f,.5f,1,1),.08f);
+            Atmosphere(ElementId.LeyLines,new Color(.5f,.9f,.85f,1),.08f);
+            Atmosphere(ElementId.Portal,new Color(.75f,.45f,1,1),.1f);
+            Atmosphere(ElementId.Time,new Color(1,.82f,.55f,1),.06f);
+            Atmosphere(ElementId.Starlight,new Color(.8f,.8f,1,1),.08f);
+            Atmosphere(ElementId.Constellation,new Color(.35f,.4f,.75f,1),.08f);
             NotifyChanged();
         }
         // Sets authored effects on one element's profile (creating it if needed); other effects on that profile stay.
@@ -273,6 +390,7 @@ namespace EcoSphere
             SeedColorTraits();
             SeedCityLights();
             SeedForest();
+            SeedSecondaryEffects();
             EnsureProfiles();
             NotifyChanged();
         }
@@ -284,7 +402,9 @@ namespace EcoSphere
         }
         void Atmosphere(ElementId element,Color color,float strength)
         {
-            var profile=elements.Find(x=>x.element==element);profile.atmosphereColor=color;profile.atmosphereStrength=strength;
+            var profile=elements.Find(x=>x.element==element);
+            if(profile==null){profile=new ElementPlanetProfile{element=element};elements.Add(profile);}
+            profile.atmosphereColor=color;profile.atmosphereStrength=strength;
         }
     }
 }
