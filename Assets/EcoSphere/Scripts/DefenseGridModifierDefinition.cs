@@ -44,6 +44,10 @@ namespace EcoSphere
         [Header("Hits")]
         [Min(0),Tooltip("How far a hit nudges the drone, away from the impact.")] public float nudgeDistance=.16f;
         [Min(.01f)] public float nudgeSeconds=.12f;
+        [Header("Knocked aside by a beam (the Plasma Beam)")]
+        [Min(0),Tooltip("How much farther than just clear of the beam the drone is knocked, as a multiple of the sphere's diameter.")] public float knockExtra=.75f;
+        [Min(.05f),Tooltip("Seconds the drone slides aside, spinning as it goes.")] public float knockSeconds=.5f;
+        [Min(1),Tooltip("Full turns it spins as it is knocked aside (fewer than a patrol spin's, and silent).")] public int knockTurns=1;
         [Header("Eclipse")]
         public Color eclipseGlow=new Color(1,.12f,.08f,.95f);
         [Min(.1f),Tooltip("The glow's width as a fraction of the drone's width.")] public float eclipseGlowSize=.55f;
@@ -59,7 +63,7 @@ namespace EcoSphere
             base.Validate();
             if(drones<1 || !droneSprite || !moveSound || !hitSound || !spinSound || hitCircles.Count==0 || lowestY>=highestY || pauseSeconds.x<0 || pauseSeconds.y<pauseSeconds.x ||
                moveDistance.x<=0 || moveDistance.y<moveDistance.x || moveSpeed.x<=0 || moveSpeed.y<moveSpeed.x || spinTurns.x<1 || spinTurns.y<spinTurns.x ||
-               spinSeconds.x<=0 || spinSeconds.y<spinSeconds.x || spinSeconds.y>=1)
+               spinSeconds.x<=0 || spinSeconds.y<spinSeconds.x || spinSeconds.y>=1 || knockTurns<1 || knockTurns>=spinTurns.x)
                 throw new InvalidOperationException("Invalid Defense Grid configuration: "+name);
         }
     }

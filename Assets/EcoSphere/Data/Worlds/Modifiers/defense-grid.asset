@@ -48,6 +48,9 @@ MonoBehaviour:
   spinSeconds: {x: 0.45, y: 0.85}
   nudgeDistance: 0.16
   nudgeSeconds: 0.12
+  knockExtra: 0.75
+  knockSeconds: 0.5
+  knockTurns: 1
   eclipseGlow: {r: 1, g: 0.12, b: 0.08, a: 0.95}
   eclipseGlowSize: 0.55
   moveSound: {fileID: 8300000, guid: 05d8c8dbb3a4d1844b38f40c4b3807e1, type: 3}

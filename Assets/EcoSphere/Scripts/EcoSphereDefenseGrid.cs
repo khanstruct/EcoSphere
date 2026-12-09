@@ -87,7 +87,7 @@ namespace EcoSphere
                 bool inPath = false;
                 foreach (var blocker in reached) inPath |= blocker.Sweep(origin, direction, distance, out _);
                 if (!inPath) continue;
-                drone.KnockAside(origin, direction, halfWidth + Radius * .25f); DroneHits++;
+                drone.KnockAside(origin, direction, halfWidth + Radius * .25f, defenseGrid.knockExtra * Radius * 2); DroneHits++;
                 if (levelAudio) levelAudio.PlayEffect(defenseGrid.hitSound);
             }
         }

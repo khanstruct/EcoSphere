@@ -87,11 +87,12 @@ namespace EcoSphere
             for(float t=0;t<3 && drone.Moves==moves;t+=Time.deltaTime)yield return null;
             Expect(drone.Moves>moves,"after the hit the drone carries on");
 
-            // 7. A Plasma Beam fired straight at the held drone passes on through: the drone is knocked aside out of its path, to the hit sound.
+            // 7. A Plasma Beam fired straight at the held drone passes on through: the drone is knocked well aside out of its path, to the hit
+            //    sound, spinning silently (fewer turns than a patrol spin) as it slides, and ends upright.
             drone.Held=true;while(drone.Spinning)yield return null;
             yield return new WaitForSeconds(defenseGrid.nudgeSeconds);
             drone.transform.position=new Vector3(0,defenseGrid.lowestY+.8f,drone.transform.position.z);
-            Vector2 inPath=drone.Position;int heard=hitSounds;hits=DroneHits;
+            Vector2 inPath=drone.Position;int heard=hitSounds,spinsBefore=spinSounds,knocks=drone.Knocks;hits=DroneHits;
             yield return AimRealShotAt(SphereIds.PlasmaBeam,()=>drone.Position);
             yield return null;
             Expect(aim.positionCount==2 && Vector2.Distance(aimPoints[1],aimPoints[0])>Vector2.Distance(aimPoints[0],inPath)+drone.BodyRadius,"the beam's aim guide runs on through the drone");
@@ -99,10 +100,15 @@ namespace EcoSphere
             Vector2 start=LastBeamStart,heading=(LastBeamEnd-LastBeamStart).normalized;
             Expect(DroneHits==hits+1 && hitSounds==heard+1,"the beam hits the drone once, to the hit sound");
             Expect(Vector2.Distance(LastBeamStart,LastBeamEnd)>Vector2.Distance(LastBeamStart,inPath)+drone.BodyRadius,"the drone doesn't stop the beam");
-            yield return new WaitForSeconds(defenseGrid.nudgeSeconds+.05f);
+            Expect(drone.Knocks==knocks+1 && drone.KnockSpinning && defenseGrid.knockTurns<defenseGrid.spinTurns.x,"it spins as it is knocked aside, fewer turns than a patrol spin");
+            float knockTurned=0;
+            for(float t=0;t<defenseGrid.knockSeconds*.5f;t+=Time.deltaTime){yield return null;knockTurned=Mathf.Max(knockTurned,Mathf.Abs(drone.SpinAngle));}
+            CaptureGameplay("Defense-grid-plasma-knock.png");
+            yield return new WaitForSeconds(defenseGrid.knockSeconds*.5f+.1f);
+            Expect(knockTurned>90 && !drone.Spinning && Mathf.Approximately(drone.SpinAngle,0) && spinSounds==spinsBefore,"the spin is silent and ends upright (turned "+knockTurned.ToString("0")+"°)");
             float clear=Mathf.Abs(heading.x*(drone.Position-start).y-heading.y*(drone.Position-start).x);
-            float halfBeam=Definition(SphereIds.PlasmaBeam).beamWidth*Radius;
-            Expect(clear>=drone.BodyRadius+halfBeam-.01f,"the drone is knocked to the side, out of the beam's path ("+clear.ToString("0.00")+" from it)");
+            float halfBeam=Definition(SphereIds.PlasmaBeam).beamWidth*Radius,knocked=Vector2.Distance(inPath,drone.Position);
+            Expect(clear>=drone.BodyRadius+halfBeam+defenseGrid.knockExtra*Radius*2-.01f,"the drone is knocked well to the side of the beam's path ("+clear.ToString("0.00")+" from it, moved "+knocked.ToString("0.00")+")");
             CaptureGameplay("Defense-grid-plasma.png");
             while(!ready && !complete && !failed)yield return null;
             drone.Held=false;
