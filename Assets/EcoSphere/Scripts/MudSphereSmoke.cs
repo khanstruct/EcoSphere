@@ -22,7 +22,7 @@ namespace EcoSphere
         }
         internal IEnumerator CheckMudTint()
         {
-            enabled=false;gameplayCanvas.enabled=false;
+            enabled=false;gameplayCanvas.enabled=false;UseCheckTerrain();
             var surface=planet.GetComponent<PlanetSurface>();surface.rotationSpeed=0;
             var input=new double[ElementComposition.Capacity];input[(int)ElementId.Mud]=500;input[(int)ElementId.Void]=500;
             surface.ApplyComposition(input);yield return new WaitForSeconds(3.6f);

@@ -45,6 +45,43 @@ namespace EcoSphere
             testPointer=view.WorldToScreenPoint(aimPoint());
             InputSystem.QueueStateEvent(mouse,new MouseState{position=testPointer});yield return null;yield return null;
         }
+        // Appearance checks measure land, lowlands and coasts, so they run on one known terrain (the catalog's default) rather than
+        // whichever terrain the test world rolled from its seed; the terrain smoke covers every terrain.
+        internal void UseCheckTerrain()
+        {
+            var style=PlanetVisualStyle.Current;var id=WorldCatalog.Current.defaultTerrainStyleId;
+            var terrain=style ? style.Terrain(id,null) : null;
+            if(!terrain)throw new System.Exception("Appearance checks need the default terrain '"+id+"' in PlanetVisualStyle");
+            receivingPlanetMaterial=terrain;var instance=new Material(terrain);materials.Add(instance);
+            planet.GetComponent<PlanetSurface>().SetTerrain(instance);
+        }
+        // Appearance checks need land and sea both in view. How far Water floods is catalog tuning (its SurfaceWater response, and
+        // the little water other elements add), so a check's mix gets the Water points that give this ocean share instead of a
+        // fixed amount. A comparison can also hold another stat at a level (a small civilization, a modest plant cover) through
+        // its element's points, since responses saturate; the holds and the ocean are solved together. The search runs the same
+        // evaluation the planet uses, in the planet's climate.
+        internal const float CheckOceanShare=.45f;
+        // A vegetation cover well short of saturation, for checks that compare growth.
+        internal const float CheckModestVegetation=.3f;
+        internal void SetCheckWater(double[] input,params (ElementId element,Func<PlanetStats,float> measure,float target)[] holds)
+        {
+            var catalog=PlanetStatCatalog.Current;var stats=new PlanetStats();var climate=planet.GetComponent<PlanetSurface>().Climate;
+            void Solve(ElementId element,Func<PlanetStats,float> measure,float target,bool held)
+            {
+                int index=(int)element;double low=0,high;
+                float Level(double points){input[index]=points;PlanetStatCalculator.Evaluate(input,catalog,stats,climate);return measure(stats);}
+                // A held stat the rest of the mix already reaches isn't driven by its element at all, so the comparison would be empty.
+                if(Level(0)>=target){if(held)throw new Exception("The mix reaches "+target+" without any "+element+"; it cannot hold that level");input[index]=0;return;}
+                for(high=100;Level(high)<target;high*=2)if(high>1e6)throw new Exception("No "+element+" amount reaches "+target);
+                for(int i=0;i<40;i++){double middle=(low+high)*.5;if(Level(middle)<target)low=middle;else high=middle;}
+                input[index]=high;
+            }
+            for(int round=0;round<(holds.Length>0 ? 4 : 1);round++)
+            {
+                foreach(var hold in holds)Solve(hold.element,hold.measure,hold.target,true);
+                Solve(ElementId.Water,s=>s.SurfaceWater,CheckOceanShare,false);
+            }
+        }
         // Square close-up on the receiving planet for appearance checks: the disc fills the same share of the frame whatever
         // size the catalog gives it (the planet's radius over the half-height is 1/1.12, as the checks' pixel circles expect).
         // The planet sits behind the cluster and the top wall, so the close-up draws only the planet (and its atmosphere,

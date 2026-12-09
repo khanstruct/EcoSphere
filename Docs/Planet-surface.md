@@ -14,6 +14,14 @@ PlanetVisualTools.Configure creates/validates shared assets. PlanetVisualTools.S
 
 In gameplay the planet hangs from the top wall behind the sphere cluster, with its southern half showing across the top of the play area. `WorldCatalog`'s receiving-planet fields set its drop below the wall, its radius and its depth (see [Responsive-layout](Responsive-layout.md)). The appearance checks (planet, foliage, colour, city light, mud) frame it through `EcoSpherePrototype.FramePlanetCloseup`. That close-up sizes its square view from the planet's own scale, so their pixel samples don't depend on how large the catalog makes the planet. It also draws only the planet, on its own layer, since the cluster and the top wall sit in front of it; `EndPlanetCloseup` restores the layers and refits the gameplay camera.
 
+**Appearance check setup.** These checks measure land, lowlands, coasts and settlements, so they share two helpers instead of hand-picked mixes:
+- **`UseCheckTerrain`** swaps the planet onto the catalog's default terrain (`PlanetSurface.SetTerrain` re-reads its elevation spread), because the test world otherwise rolls a terrain from its seed. The terrain smoke covers every terrain.
+- **`SetCheckWater`** gives each mix the Water points that flood 45% of the surface (`CheckOceanShare`), found through the same stat evaluation the planet uses. A comparison can also hold another stat at a level through its element's points, since responses saturate early:
+  - a small civilization (0.15) for the city-light 'settled' case;
+  - a modest vegetation cover (`CheckModestVegetation`, 0.3) for Forest against Plant and for temperate foliage;
+  - a little sediment (0.1) for beaches.
+  If the rest of a mix already reaches a held level without that element, the helper throws instead of comparing two identical planets. Comparisons fill with Sound, which has no planet effects; Stone and Life now add sediment and growth of their own.
+
 ## Terrains
 
 Each world has a terrain: a heightmap (and optionally its own rock texture) that gives its oceans, coasts and mountains their shapes. `PlanetVisualStyle.terrains` lists them. New worlds pick one by `weight` from their own seed (`PlanetVisualStyle.TerrainFor`, called by `WorldGeneration`) and save its id in `terrainStyleId`. Gameplay, Results and System all draw that terrain, and existing saves keep theirs. A weight of 0 retires a terrain for new worlds only. The current terrains are barren (v1, v3), continental, archipelago, basins, hemispheric, rifted and supercontinent at weight 1, and earth at 0.5, so an Earth-like map turns up about half as often as each of the others.

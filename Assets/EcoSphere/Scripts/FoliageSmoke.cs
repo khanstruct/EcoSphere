@@ -9,7 +9,7 @@ namespace EcoSphere
     {
         internal IEnumerator FoliageSmokeRun()
         {
-            enabled=false;gameplayCanvas.enabled=false;
+            enabled=false;gameplayCanvas.enabled=false;UseCheckTerrain();
             var surface=planet.GetComponent<PlanetSurface>();surface.rotationSpeed=0;
             var renderer=planet.GetComponent<Renderer>();
             var target=new RenderTexture(512,512,24);target.Create();view.targetTexture=target;
@@ -26,13 +26,25 @@ namespace EcoSphere
             {
                 int result=0;for(int y=40;y<472;y++)for(int x=40;x<472;x++)if((x-256)*(x-256)+(y-256)*(y-256)<210*210 && Green(image.GetPixel(x,y)))result++;return result;
             }
-            int bare=0,temperate=0,dense=0;
+            // Temperate holds a modest vegetation cover with the ocean share (more saturates and every bit of land goes green, hiding
+            // both the elevation preference and growth with contribution). Dense doubles its Plant; hot and cold add their extreme
+            // to the same mix.
+            int bare=0,temperate=0,dense=0;double plantPoints=0,waterPoints=0;
             foreach(string name in new[]{"bare","temperate","dense","hot","cold"})
             {
                 Array.Clear(input,0,input.Length);
-                input[(int)ElementId.Water]=300;
-                if(name=="bare"){input[(int)ElementId.Stone]=300;input[(int)ElementId.Void]=600;}
-                else {input[(int)ElementId.Plant]=name=="dense"?1200:600;input[(int)ElementId.Life]=300;}
+                if(name=="bare"){input[(int)ElementId.Stone]=300;input[(int)ElementId.Void]=600;SetCheckWater(input);}
+                else
+                {
+                    // Stone, not Life, fills the mix: Life alone already grows more than a modest cover.
+                    input[(int)ElementId.Stone]=300;
+                    if(name=="temperate")
+                    {
+                        SetCheckWater(input,(ElementId.Plant,stats=>stats.VegetationPotential,CheckModestVegetation));
+                        plantPoints=input[(int)ElementId.Plant];waterPoints=input[(int)ElementId.Water];
+                    }
+                    else {input[(int)ElementId.Plant]=name=="dense"?plantPoints*2:plantPoints;input[(int)ElementId.Water]=waterPoints;}
+                }
                 if(name=="hot")input[(int)ElementId.Sunlight]=3000;
                 if(name=="cold")input[(int)ElementId.Ice]=3000;
                 surface.ApplyComposition(input);yield return new WaitForSeconds(3.6f);
@@ -50,6 +62,7 @@ namespace EcoSphere
             if(temperate<bare+1000 || dense<=temperate)throw new Exception($"Foliage must grow in clusters with contribution: bare={bare}, temperate={temperate}, dense={dense}");
             // Water tint changes only its color; compare the same submerged terrain with tint toggled.
             Array.Clear(input,0,input.Length);input[(int)ElementId.Plant]=600;input[(int)ElementId.Life]=300;input[(int)ElementId.Water]=300;
+            // Plenty of sea for the tint to show on, at Plant's established half share.
             surface.ApplyComposition(input);yield return new WaitForSeconds(3.6f);
             var block=new MaterialPropertyBlock();renderer.GetPropertyBlock(block);
             var tintColor=block.GetColor("_WaterTint");float tint=tintColor.a;

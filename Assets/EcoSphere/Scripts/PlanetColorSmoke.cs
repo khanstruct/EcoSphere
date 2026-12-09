@@ -9,10 +9,11 @@ namespace EcoSphere
     {
         // Renders the live planet with element mixes that tint land, vegetation and water through the shared color traits,
         // measuring each change against an untinted baseline, then checks a completed-world preview keeps the tints.
+        const float BeachSediment=.1f;
         internal IEnumerator PlanetColorSmokeRun()
         {
             void Expect(bool value,string message){if(!value)throw new Exception("Planet color smoke: "+message);}
-            enabled=false;gameplayCanvas.enabled=false;
+            enabled=false;gameplayCanvas.enabled=false;UseCheckTerrain();
             var surface=planet.GetComponent<PlanetSurface>();surface.rotationSpeed=0;
             var target=new RenderTexture(512,512,24);target.Create();view.targetTexture=target;
             var input=new double[Enum.GetValues(typeof(ElementId)).Length];
@@ -47,7 +48,7 @@ namespace EcoSphere
                 Array.Clear(input,0,input.Length);
                 input[(int)ElementId.Water]=300;input[(int)ElementId.Plant]=600;input[(int)ElementId.Life]=300;input[(int)ElementId.Stone]=300;
                 foreach(var part in extra)input[(int)part.element]=part.points;
-                surface.ApplyComposition(input);yield return new WaitForSeconds(3.6f);
+                SetCheckWater(input);surface.ApplyComposition(input);yield return new WaitForSeconds(3.6f);
                 var withTint=Capture(name);
                 var block=new MaterialPropertyBlock();renderer.GetPropertyBlock(block);
                 foreach(PlanetColorTrait trait in Enum.GetValues(typeof(PlanetColorTrait)))block.SetColor("_"+trait+"Tint",Color.clear);
@@ -88,11 +89,19 @@ namespace EcoSphere
                 }
                 return count;
             }
-            int[] grown=new int[2];
+            // Plant is held at a modest vegetation cover (a larger share saturates either and both cover all the land); Forest then
+            // takes exactly Plant's points and the same water, so only the element differs.
+            int[] grown=new int[2];double greenPoints=0,waterPoints=0;
             for(int i=0;i<2;i++)
             {
                 Array.Clear(input,0,input.Length);
-                input[(int)ElementId.Water]=300;input[(int)ElementId.Stone]=300;input[(int)ElementId.Life]=300;input[i==0?(int)ElementId.Plant:(int)ElementId.Forest]=200;   // minority share: a majority saturates either
+                input[(int)ElementId.Stone]=600;   // no Life: alone it grows more than a modest cover
+                if(i==0)
+                {
+                    SetCheckWater(input,(ElementId.Plant,stats=>stats.VegetationPotential,CheckModestVegetation));
+                    greenPoints=input[(int)ElementId.Plant];waterPoints=input[(int)ElementId.Water];
+                }
+                else {input[(int)ElementId.Forest]=greenPoints;input[(int)ElementId.Water]=waterPoints;}
                 surface.ApplyComposition(input);yield return new WaitForSeconds(3.6f);
                 var world=Capture(i==0?"compare-plant":"compare-forest");grown[i]=Foliage(world);Destroy(world);
             }
@@ -104,7 +113,11 @@ namespace EcoSphere
             for(int i=0;i<2;i++)
             {
                 Array.Clear(input,0,input.Length);
-                input[(int)ElementId.Water]=350;input[(int)ElementId.Stone]=600;input[(int)ElementId.Sand]=i==0?150:1400;
+                // Sound is the neutral filler: Stone adds sediment of its own, which would make beaches without any Sand.
+                input[(int)ElementId.Sound]=600;
+                // Beaches are a little sediment (a fixed small Sand amount already spreads well inland); inland is abundant Sand.
+                if(i==0)SetCheckWater(input,(ElementId.Sand,stats=>stats[PlanetStat.Sediment],BeachSediment));
+                else {input[(int)ElementId.Sand]=1400;SetCheckWater(input);}
                 surface.ApplyComposition(input);yield return new WaitForSeconds(3.6f);
                 var withSand=Capture(i==0?"sand-beaches":"sand-inland");
                 var noSand=new MaterialPropertyBlock();renderer.GetPropertyBlock(noSand);noSand.SetFloat("_Sediment",0);renderer.SetPropertyBlock(noSand);

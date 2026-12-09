@@ -49,6 +49,13 @@ namespace EcoSphere
             aurora=PlanetAurora.Create(transform);
             rainbows=PlanetRainbows.Create(transform,clouds);
         }
+        // Swaps the globe onto another terrain material: its elevation spread (sea level, foliage and snow bands) is re-read and
+        // the next composition re-evaluates against it.
+        public void SetTerrain(Material material)
+        {
+            surface.sharedMaterial=material;terrainBounds=TerrainBounds(material);elevationCdf=null;
+            previousComposition=Array.Empty<double>();appliedCatalog=null;
+        }
         public static float Coverage(IReadOnlyList<double> elements,float fullInfluence=250,float dominanceBonus=.25f)
             =>PlanetStatCalculator.Influence(elements,ElementId.Water,fullInfluence,dominanceBonus);
         public static float Influence(IReadOnlyList<double> elements,ElementId element,float fullInfluence=250,float dominanceBonus=.25f)

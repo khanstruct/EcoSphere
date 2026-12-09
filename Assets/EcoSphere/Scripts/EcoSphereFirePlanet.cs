@@ -7,6 +7,7 @@ namespace EcoSphere
     {
         IEnumerator PlanetStatsSmokeRun()
         {
+            UseCheckTerrain();
             yield return new WaitForSeconds(.2f);
             var surface=planet.GetComponent<PlanetSurface>();
             if(!receivingPlanetMaterial || surface.Stats.Temperature!=0)throw new Exception("Planet must start neutral");

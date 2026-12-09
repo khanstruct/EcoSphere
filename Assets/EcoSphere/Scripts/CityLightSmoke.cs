@@ -8,12 +8,13 @@ namespace EcoSphere
     public sealed partial class EcoSpherePrototype
     {
         // Renders the live planet with and without its city lights (same frame state) so the difference is only the lights.
+        const float SmallCivilization=.15f;
         internal IEnumerator CityLightSmokeRun()
         {
             // -cityLightLooks renders every case for tuning and logs failed checks instead of stopping.
             bool looksOnly=LaunchFlags.Has("-cityLightLooks");
             void Expect(bool value,string message){if(value)return;if(looksOnly)Debug.LogWarning("CITY_LIGHT_CHECK_FAILED "+message);else throw new Exception("City light smoke: "+message);}
-            enabled=false;gameplayCanvas.enabled=false;
+            enabled=false;gameplayCanvas.enabled=false;UseCheckTerrain();
             var surface=planet.GetComponent<PlanetSurface>();surface.rotationSpeed=0;
             var renderer=planet.GetComponent<Renderer>();
             Light sun=null;foreach(var candidate in FindObjectsByType<Light>(FindObjectsInactive.Exclude))if(candidate.type==LightType.Directional){sun=candidate;break;}
@@ -48,12 +49,14 @@ namespace EcoSphere
                 }
                 return (lit,night,day,lit>0?hue/lit:Color.clear,lit>0?litSum/lit:0);
             }
+            // A stat a case holds at a level (solved with the ocean share), when its points alone would saturate.
+            var hold=Array.Empty<(ElementId element,Func<PlanetStats,float> measure,float target)>();
             IEnumerator Compose(params (ElementId element,double points)[] extra)
             {
                 Array.Clear(input,0,input.Length);
                 input[(int)ElementId.Water]=400;input[(int)ElementId.Stone]=400;input[(int)ElementId.Plant]=200;
                 foreach(var part in extra)input[(int)part.element]=part.points;
-                surface.ApplyComposition(input);yield return new WaitForSeconds(3.6f);
+                SetCheckWater(input,hold);surface.ApplyComposition(input);yield return new WaitForSeconds(3.6f);
             }
             (int lit,float night,float day,Color hue,float meanLit) result=default;
             IEnumerator Case(string name,Quaternion lighting,params (ElementId element,double points)[] extra)
@@ -67,7 +70,11 @@ namespace EcoSphere
             yield return Case("wild",sideLight);
             Expect(result.lit==0,"a world without civilization must show no lights");
             // Civilization alone is population sprawl: lights spread but stay dim; Technology brightens the same sprawl.
-            yield return Case("settled",sideLight,(ElementId.Civilization,200));var settled=result;
+            // A small civilization: settlements reveal region by region from 0.72 - 0.9 x civilization, so 0.15 lights only part
+            // of the land and leaves room for more civilization to spread.
+            hold=new (ElementId,Func<PlanetStats,float>,float)[]{(ElementId.Civilization,s=>s[PlanetStat.Civilization],SmallCivilization)};
+            yield return Case("settled",sideLight);var settled=result;
+            hold=Array.Empty<(ElementId,Func<PlanetStats,float>,float)>();
             Expect(settled.lit>20,"a small civilization must show a few settlements");
             yield return Case("sprawl",sideLight,(ElementId.Civilization,900));var sprawl=result;
             Expect(sprawl.lit>settled.lit*1.5f,"more civilization must spread the lights further");
