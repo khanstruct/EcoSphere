@@ -45,17 +45,39 @@ namespace EcoSphere
             testPointer=view.WorldToScreenPoint(aimPoint());
             InputSystem.QueueStateEvent(mouse,new MouseState{position=testPointer});yield return null;yield return null;
         }
+        // Square close-up on the receiving planet for appearance checks: the disc fills the same share of the frame whatever
+        // size the catalog gives it (the planet's radius over the half-height is 1/1.12, as the checks' pixel circles expect).
+        // The planet sits behind the cluster and the top wall, so the close-up draws only the planet (and its atmosphere,
+        // clouds and moons) on its own layer; EndPlanetCloseup puts everything back.
+        const int PlanetCloseupLayer=28;
+        readonly Dictionary<GameObject,int> closeupLayers=new Dictionary<GameObject,int>();
+        internal void FramePlanetCloseup()
+        {
+            foreach(var part in planet.GetComponentsInChildren<Transform>(true))
+            {
+                if(!closeupLayers.ContainsKey(part.gameObject))closeupLayers.Add(part.gameObject,part.gameObject.layer);
+                part.gameObject.layer=PlanetCloseupLayer;
+            }
+            view.cullingMask=1<<PlanetCloseupLayer;
+            view.transform.position=new Vector3(planet.position.x,planet.position.y,-25);view.orthographicSize=planet.lossyScale.x*.5f*1.12f;view.aspect=1;
+        }
+        internal void EndPlanetCloseup()
+        {
+            foreach(var pair in closeupLayers)if(pair.Key)pair.Key.layer=pair.Value;
+            closeupLayers.Clear();
+            view.targetTexture=null;previousViewport=Vector2.zero;FitPresentation();
+        }
         // Renders the gameplay view (900x1600) to Logs/<file> for visual review, with the level popup when it is open (an overlay,
         // drawn through the gameplay camera for the render).
-        internal void CaptureGameplay(string file)
+        internal void CaptureGameplay(string file,int width=900,int height=1600)
         {
             var dialog=LevelPopupOpen ? levelPopup.DialogCanvas : null;
             if(dialog){dialog.renderMode=RenderMode.ScreenSpaceCamera;dialog.worldCamera=view;dialog.planeDistance=1;}
-            var target=new RenderTexture(900,1600,24);target.Create();SetPreviewTarget(target);
+            var target=new RenderTexture(width,height,24);target.Create();SetPreviewTarget(target);
             if(dialog)levelPopup.RefreshLayout(view);
             RenderPresentation();
             var old=RenderTexture.active;RenderTexture.active=target;
-            var pixels=new Texture2D(900,1600,TextureFormat.RGB24,false);pixels.ReadPixels(new Rect(0,0,900,1600),0,0);pixels.Apply();
+            var pixels=new Texture2D(width,height,TextureFormat.RGB24,false);pixels.ReadPixels(new Rect(0,0,width,height),0,0);pixels.Apply();
             System.IO.File.WriteAllBytes(System.IO.Path.Combine(Application.dataPath,"../Logs/"+file),pixels.EncodeToPNG());
             RenderTexture.active=old;SetPreviewTarget(null);target.Release();Destroy(target);Destroy(pixels);
             if(dialog){dialog.renderMode=RenderMode.ScreenSpaceOverlay;dialog.worldCamera=null;levelPopup.RefreshLayout();}

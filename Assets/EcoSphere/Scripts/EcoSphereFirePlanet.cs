@@ -45,7 +45,7 @@ namespace EcoSphere
                     case "minor-fire":totals[(int)ElementId.Fire]=600;totals[(int)ElementId.Stone]=1800;totals[(int)ElementId.Void]=300;break;
                 }
                 UpdateComposition();yield return new WaitForSeconds(3.5f);
-                view.transform.position=new Vector3(planet.position.x,planet.position.y,-25);view.orthographicSize=5.6f;view.aspect=1;
+                FramePlanetCloseup();
                 var block=new MaterialPropertyBlock();planet.GetComponent<Renderer>().GetPropertyBlock(block);
                 if(Mathf.Abs(block.GetFloat("_Temperature")-surface.Stats.Temperature)>.001f || Mathf.Abs(block.GetFloat("_GeologicalActivity")-surface.Stats.Geology)>.001f || Mathf.Abs(block.GetFloat("_Magma")-surface.Stats.Magma)>.001f)
                     throw new Exception("Shared planet stats did not reach shader: "+sample);
@@ -81,7 +81,7 @@ namespace EcoSphere
             fire.effects[0]=new PlanetStatEffect(PlanetStat.Temperature,0);
             if(restored.planetStats.Temperature!=storedTemp)throw new Exception("Saved snapshot changed with catalog");
             fire.effects[0]=old;
-            view.targetTexture=null;target.Release();Destroy(target);
+            EndPlanetCloseup();target.Release();Destroy(target);
             Debug.Log("ECOSPHERE_PLANET_SMOKE_PASSED: shared stats, whole-planet percentages, heat/geology distinction, cold water, minority lava, saved snapshots, rotation/pause");
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.Exit(0);

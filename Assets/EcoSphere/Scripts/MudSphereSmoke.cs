@@ -28,7 +28,7 @@ namespace EcoSphere
             surface.ApplyComposition(input);yield return new WaitForSeconds(3.6f);
             var renderer=planet.GetComponent<Renderer>();var block=new MaterialPropertyBlock();renderer.GetPropertyBlock(block);
             var target=new RenderTexture(512,512,24);target.Create();view.targetTexture=target;
-            view.transform.position=new Vector3(planet.position.x,planet.position.y,-25);view.orthographicSize=5.6f;view.aspect=1;
+            FramePlanetCloseup();
             Texture2D Capture(string name)
             {
                 view.Render();var previous=RenderTexture.active;RenderTexture.active=target;
@@ -40,7 +40,7 @@ namespace EcoSphere
             for(int y=70;y<442;y++)for(int x=70;x<442;x++)if((x-256)*(x-256)+(y-256)*(y-256)<180*180)
             {var a=tinted.GetPixel(x,y);var b=gray.GetPixel(x,y);warmth+=(a.r-a.b)-(b.r-b.b);count++;}
             block.SetFloat("_Soil",soil);renderer.SetPropertyBlock(block);
-            Destroy(tinted);Destroy(gray);view.targetTexture=null;target.Release();Destroy(target);
+            Destroy(tinted);Destroy(gray);EndPlanetCloseup();target.Release();Destroy(target);
             if(warmth/count<.03)throw new Exception("Mud tint must visibly warm the rocky ground: "+warmth/count);
             Debug.Log("ECOSPHERE_MUD_TINT_PASSED warmth delta="+warmth/count);
         }

@@ -89,6 +89,15 @@ namespace EcoSphere
         [Min(1)] public float levelSunRadius=7.5f;
         [Tooltip("How far the full corona visibly extends beyond the disc, as a fraction of the disc radius. Used to shorten the corona so it just reaches the cannon base.")]
         [Range(.1f,2)] public float levelSunCoronaReach=.85f;
+        [Header("Receiving planet in gameplay levels (hanging from the top wall, behind the cluster)")]
+        [Tooltip("How far below the top wall the planet's center sits, in world units. 0 puts the equator on the wall, so the southern hemisphere hangs into the top of the play area. The camera always fits the whole playfield, so this holds on every screen shape.")]
+        public float levelPlanetCenterBelowTopWall=0;
+        [Tooltip("Planet radius in world units (the playfield is 9.3 wide).")]
+        [Range(1,6)] public float levelPlanetRadius=5;
+        [Tooltip("Depth of the planet's nearest point, so the globe never pokes through what is in front: behind the cluster (z 0), the ricochet walls and their smoke (z 1.1); its far side must stay in front of the level sun (z 15).")]
+        [Range(1.5f,3)] public float levelPlanetFrontDepth=2;
+        // One rule for the gameplay planet's place, read by the scene and its layout checks.
+        public Vector3 LevelPlanetCenter=>new Vector3(0,GameplayGeometry.Top-levelPlanetCenterBelowTopWall,levelPlanetFrontDepth+levelPlanetRadius);
         // One rule for every scene: a type's own material, else the shared animated sun material.
         public Material SunMaterial(SunTypeDefinition sun)=>sun!=null && sun.material ? sun.material : animatedSunMaterial;
         public SunTypeDefinition Sun(string id)=>sunTypes.Find(sun=>sun.id==id);

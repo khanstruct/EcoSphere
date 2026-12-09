@@ -192,9 +192,11 @@ namespace EcoSphere
             cluster = new GameObject("Rotating hex cluster").transform; cluster.position = center;
             coreSphere = MakeSphere("Black hole core", -1, cluster, Vector3.zero);
             halo = SpritePart("Pulsing core halo", coreHalo, cluster, new Vector3(0, 0, .6f), 1.8f * VisualScale, -1).transform;
-            // Keep the receiving world's existing framing; its surface rotates independently.
+            // The receiving world hangs from the top wall behind the cluster, placed by the catalog; its surface rotates independently.
             var globe = GameObject.CreatePrimitive(PrimitiveType.Sphere); globe.name = "Receiving planet";
-            globe.transform.position = new Vector3(0, 11.5f, 3); globe.transform.localScale = Vector3.one * 10;
+            var worldCatalog = WorldCatalog.Current;
+            globe.transform.position = worldCatalog.LevelPlanetCenter;
+            globe.transform.localScale = Vector3.one * worldCatalog.levelPlanetRadius * 2;
             Destroy(globe.GetComponent<Collider>()); planet = globe.transform;
             var planetStyle=PlanetVisualStyle.Current;
             if(planetStyle)receivingPlanetMaterial=planetStyle.Terrain(preparedWorld.terrainStyleId,receivingPlanetMaterial);

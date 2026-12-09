@@ -23,7 +23,7 @@ namespace EcoSphere
             var input=new double[Enum.GetValues(typeof(ElementId)).Length];
             Texture2D Capture(string name)
             {
-                view.transform.position=new Vector3(planet.position.x,planet.position.y,-25);view.orthographicSize=5.6f;view.aspect=1;
+                FramePlanetCloseup();
                 view.Render();var previous=RenderTexture.active;RenderTexture.active=target;
                 var capture=new Texture2D(512,512,TextureFormat.RGB24,false);capture.ReadPixels(new Rect(0,0,512,512),0,0);capture.Apply();RenderTexture.active=previous;
                 if(name!=null)File.WriteAllBytes(Path.Combine(Application.dataPath,"../Logs/city-lights-"+name+".png"),capture.EncodeToPNG());return capture;
@@ -135,7 +135,7 @@ namespace EcoSphere
             var pixels=new Texture2D(256,256,TextureFormat.RGBA32,false);var previous=RenderTexture.active;RenderTexture.active=preview.PreviewCamera.targetTexture;
             pixels.ReadPixels(new Rect(0,0,256,256),0,0);pixels.Apply();RenderTexture.active=previous;
             File.WriteAllBytes(Path.Combine(Application.dataPath,"../Logs/city-lights-saved-preview.png"),pixels.EncodeToPNG());
-            Destroy(pixels);Destroy(ui);sun.transform.rotation=gameLight;view.targetTexture=null;target.Release();Destroy(target);
+            Destroy(pixels);Destroy(ui);sun.transform.rotation=gameLight;EndPlanetCloseup();target.Release();Destroy(target);
             Debug.Log("ECOSPHERE_CITY_LIGHT_SMOKE_PASSED: none without civilization, coverage grows, night-side strength with a lit-side floor, warm default, Technology brightness, Magic violet, cloud obscuring, local twinkle, game lighting, saved preview");
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.Exit(0);

@@ -16,7 +16,7 @@ namespace EcoSphere
             var input=new double[Enum.GetValues(typeof(ElementId)).Length];
             Texture2D Capture(string name)
             {
-                view.transform.position=new Vector3(planet.position.x,planet.position.y,-25);view.orthographicSize=5.6f;view.aspect=1;
+                FramePlanetCloseup();
                 view.Render();var previous=RenderTexture.active;RenderTexture.active=target;
                 var capture=new Texture2D(512,512,TextureFormat.RGB24,false);capture.ReadPixels(new Rect(0,0,512,512),0,0);capture.Apply();RenderTexture.active=previous;
                 File.WriteAllBytes(Path.Combine(Application.dataPath,"../Logs/foliage-"+name+".png"),capture.EncodeToPNG());return capture;
@@ -71,7 +71,7 @@ namespace EcoSphere
             yield return null;preview.PreviewCamera.Render();
             var previewBlock=new MaterialPropertyBlock();preview.BodyRenderer.GetPropertyBlock(previewBlock);
             if(previewBlock.GetFloat("_Vegetation")!=copy.planetStats.VegetationPotential || Mathf.Abs(previewBlock.GetColor("_WaterTint").a-copy.planetStats.AppliedTint(PlanetColorTrait.Water).a)>.0001f || previewBlock.GetVector("_TerrainBounds")!=PlanetSurface.TerrainBounds(receivingPlanetMaterial))throw new Exception("Saved preview lost foliage/tint/terrain parameters");
-            Destroy(ui);view.targetTexture=null;target.Release();Destroy(target);
+            Destroy(ui);EndPlanetCloseup();target.Release();Destroy(target);
             Debug.Log($"ECOSPHERE_FOLIAGE_SMOKE_PASSED clustered growth, mid-height preference, hot/cold reduction, ocean mask, subtle water tint delta={delta/count}, saved preview stats");
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.Exit(0);

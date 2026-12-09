@@ -18,7 +18,7 @@ namespace EcoSphere
             var input=new double[Enum.GetValues(typeof(ElementId)).Length];
             Texture2D Capture(string name)
             {
-                view.transform.position=new Vector3(planet.position.x,planet.position.y,-25);view.orthographicSize=5.6f;view.aspect=1;
+                FramePlanetCloseup();
                 view.Render();var previous=RenderTexture.active;RenderTexture.active=target;
                 var capture=new Texture2D(512,512,TextureFormat.RGB24,false);capture.ReadPixels(new Rect(0,0,512,512),0,0);capture.Apply();RenderTexture.active=previous;
                 if(name!=null)File.WriteAllBytes(Path.Combine(Application.dataPath,"../Logs/planet-color-"+name+".png"),capture.EncodeToPNG());return capture;
@@ -144,7 +144,7 @@ namespace EcoSphere
             var previewPixels=new Texture2D(256,256,TextureFormat.RGBA32,false);var previous=RenderTexture.active;RenderTexture.active=preview.PreviewCamera.targetTexture;
             previewPixels.ReadPixels(new Rect(0,0,256,256),0,0);previewPixels.Apply();RenderTexture.active=previous;
             File.WriteAllBytes(Path.Combine(Application.dataPath,"../Logs/planet-color-saved-preview.png"),previewPixels.EncodeToPNG());
-            Destroy(previewPixels);Destroy(ui);view.targetTexture=null;target.Release();Destroy(target);
+            Destroy(previewPixels);Destroy(ui);EndPlanetCloseup();target.Release();Destroy(target);
             Debug.Log($"ECOSPHERE_PLANET_COLOR_SMOKE_PASSED: Crystal pink land, Magic violet vegetation with water untouched, Mud brown water, Coal dark land, saved snapshot and preview tints");
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.Exit(0);

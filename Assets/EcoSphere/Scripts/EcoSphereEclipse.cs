@@ -37,7 +37,6 @@ namespace EcoSphere
             // (in front) shows its corona. Everything behind it is still hidden by the shade's depth write.
             eclipseShade.sortingOrder = LevelSunSortingOrder - 1;
             eclipseShade.enabled = false;
-            if (planet) planetDepth = planet.position.z;
         }
 
         // Blind while the shot about to be fired (or still resolving) is the cycle's blind one; the screen returns when the
@@ -62,18 +61,10 @@ namespace EcoSphere
                 var position = levelSun.transform.position; position.z = LevelSunZ;
                 levelSun.transform.position = position;
             }
-            // The planet stays visible, in front of the shade, and darkens with the same night look as the Results view
-            // (planet shaders only, so the ammo and cannon keep their light).
-            if (planet)
-            {
-                var position = planet.position; position.z = amount > .001f ? EclipsedPlanetDepth : planetDepth;
-                planet.position = position;
-            }
+            // The planet sits behind the cluster (WorldCatalog.levelPlanetDepth), so the shade covers it with the cluster; it
+            // also takes the Results view's night look (planet shaders only, so the ammo and cannon keep their light).
             PlanetDayNight.ApplyToPlanetOnly(amount);
         }
-        // In front of the shade even at the planet's back (it is 10 units across); the orthographic view keeps its size.
-        const float EclipsedPlanetDepth = -8;
-        float planetDepth;
         void OnEclipseDestroyed() { if (eclipse) PlanetDayNight.ApplyToPlanetOnly(0); }
     }
 }

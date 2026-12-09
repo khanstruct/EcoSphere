@@ -26,14 +26,14 @@ namespace EcoSphere
             Expect(darkenings==1,"the eclipse sound plays as the screen fades to darkness");
             Expect(shots==1 && EclipseBlind && EclipseDarkness>=1 && eclipseShade.enabled && eclipseShadeMaterial.GetFloat("_Darkness")>=eclipse.darkness-.001f,"after the first shot resolves, the next shot is blind");
             Expect(levelSun && Mathf.Approximately(levelSun.sharedMaterial.GetFloat("_Eclipse"),1) && levelSun.transform.position.z<EclipseShadeDepth && eclipseShade.sortingOrder<levelSun.sortingOrder,"the sun's disc goes black, with the sun in front of the shade so its corona shows");
-            Expect(planet.position.z<EclipseShadeDepth-4 && nightDim()>0,"the planet stays in front of the shade, darkened to the night look");
+            Expect(planet.position.z-planet.lossyScale.z*.5f>EclipseShadeDepth && nightDim()>0,"the planet stays behind the shade with the cluster, darkened to the night look");
             Expect(loaded && loaded.activeInHierarchy && aim.enabled && loaded.transform.position.z<EclipseShadeDepth,"the cannon, loaded sphere and aim line stay visible");
             CaptureGameplay("Eclipse-blind.png");
             Expect(levelSun.transform.position.z<EclipseShadeDepth,"the sun stays in front of the shade through a layout refit");
             yield return Shoot();
             Expect(darkenings==1,"no eclipse sound as the light returns");
             levelAudio.EffectPlayed-=Count;
-            Expect(shots==2 && !EclipseBlind && EclipseDarkness==0 && !eclipseShade.enabled && nightDim()==0 && Mathf.Approximately(planet.position.z,planetDepth),
+            Expect(shots==2 && !EclipseBlind && EclipseDarkness==0 && !eclipseShade.enabled && nightDim()==0,
                 "once the blind shot resolves, the next shot is in daylight again");
             yield return Shoot();
             Expect(shots==3 && EclipseBlind && eclipseShade.enabled,"every other shot is blind");

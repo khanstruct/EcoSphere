@@ -19,6 +19,13 @@ Gameplay fits a 9.3 × 14.87 world rectangle (`GameplayGeometry.PlayfieldWidth` 
 - **Tuning:** reach, drift, waver and alpha are all style fields.
 - **Phones:** where the walls sit at the screen edge, the smoke spills off-screen and only the line shows.
 
+**Receiving planet.** The world's planet hangs from the top wall behind the cluster, so its southern half shows across the top of the play area. Its place comes from `WorldCatalog` (*Receiving planet in gameplay levels*), not from the screen:
+- `levelPlanetCenterBelowTopWall` sets how far below the top wall (`GameplayGeometry.Top`, 6.5) its center sits. The default 0 puts the equator on the wall, and the northern half sits behind the title band.
+- `levelPlanetRadius` sets its size (default 5, a little wider than the 9.3-wide playfield).
+- `levelPlanetFrontDepth` sets the depth of its nearest point (default 2), so the globe stays behind the cluster (z 0) and the walls and their smoke (z 1.1), while its far side stays in front of the level sun (z 15).
+
+`WorldCatalog.LevelPlanetCenter` turns these into the one world position the scene and its checks use. The camera always shows the whole rectangle, so the planet lands in the same place on every screen shape. `-gameplayPlanetSmoke` (launched through `DysonSmokeTools.Smoke`, DEV mode) enters a level through System and Setup and renders `Logs/GameplayPlanet-phone.png` (900×1600), `-tall.png` (1080×2400) and `-wide.png` (1920×1080). On each it checks that the planet's lower edge is on screen inside the play area under the top wall, that the planet is centered over the play area, and that it spans at least 70% of the play area's width. It also checks that the lower edge sits in the top half of the play area, and that the planet is between the cluster and the level sun in depth.
+
 The camera maps the rectangle's center to world (0, `FieldCenterY`). The single camera shows only decorative space outside the rectangle. Pointer projection uses this camera, and shots can start only from presses inside the fitted rectangle.
 
 Input: `InputModes.TouchPrimary` (phones and tablets; checks can override it) is the one place layout and tutorial text ask whether touch is the main input. On touch screens there is no hint line. With a mouse in portrait, the "Mouse to aim · Click to fire…" hint gets its own band between the rectangle and the meters. In landscape, the title, status and instructions move left and the meters move right.

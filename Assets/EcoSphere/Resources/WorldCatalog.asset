@@ -298,6 +298,9 @@ MonoBehaviour:
   levelSunTopBelowCannon: 3.2
   levelSunRadius: 7.5
   levelSunCoronaReach: 0.85
+  levelPlanetCenterBelowTopWall: 0
+  levelPlanetRadius: 5
+  levelPlanetFrontDepth: 2
   minimumProceduralSpheres: 4
   maximumProceduralSpheres: 6
   proceduralRules:
