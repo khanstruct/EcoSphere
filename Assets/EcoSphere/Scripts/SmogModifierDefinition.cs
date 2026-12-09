@@ -24,6 +24,10 @@ namespace EcoSphere
         [Min(.05f)] public float burstSeconds=.35f;
         [Min(.05f),Tooltip("Seconds for spreading smog to thicken over a sphere.")] public float spreadSeconds=.6f;
         [Tooltip("Played as smog spreads to a neighboring sphere.")] public AudioClip spreadSound;
+        [Header("Revealed (Illuminate)")]
+        [Min(1),Tooltip("While a covered sphere is revealed its clouds move behind it, grown by this much so they billow out around the sphere.")] public float revealedScale=1.3f;
+        [Range(0,1),Tooltip("While revealed the sphere shows through a haze: its colours drawn this far toward the smog's, with the dense smog over it at this share of its opacity.")] public float revealedDensity=.35f;
+        [Min(.05f),Tooltip("Seconds for the smog to move behind its sphere, or back in front.")] public float revealSeconds=.4f;
 
         public override void Validate()
         {

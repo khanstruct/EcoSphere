@@ -23,6 +23,14 @@ namespace EcoSphere
             foreach(var cell in board.Smogged)CoverWithSmog(cell,false);
         }
         void CoverWithSmog(Vector2Int cell,bool thicken)=>smogCovers[cell]=SmogCover.Create(visuals[cell].transform,smog,Radius,view,SmogOrder,thicken);
+        // Every frame: while a lasting Event reveals smog (Illuminate) each covered sphere shows, its smog drawn behind it.
+        internal bool SmogRevealed=>LastingWith(powerup=>powerup.revealsSmog);
+        void SyncSmogLight()
+        {
+            if(smogCovers.Count==0)return;
+            bool lit=SmogRevealed;
+            foreach(var cover in smogCovers.Values)if(cover)cover.Lit=lit;
+        }
 
         // A shot settling beside covered spheres clears them; true when it cleared any (then the smog doesn't spread this shot).
         bool ClearAdjacentSmog(Vector2Int attached)

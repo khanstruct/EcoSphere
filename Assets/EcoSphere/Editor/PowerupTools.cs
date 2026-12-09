@@ -85,6 +85,14 @@ namespace EcoSphere.Editor
         static readonly string[] WormholeUnsuited = { "starfall" };
         static readonly int[] WormholeAwardedBy = { SphereIds.Portal };
 
+        // Illuminate: an Event lasting three rounds that lights the level: the targeting line back, no eclipse, spheres under smog shown.
+        const string IlluminateArt = "Assets/EcoSphere/Art/Powerups/illuminate-";
+        const int IlluminateRounds = 3;
+        static readonly Vector2 IlluminateTurnsCenter = new Vector2(0, -.31f);   // the middle of the bulb's metal base
+        const float IlluminateTurnsSize = 9;   // small enough to sit on the base
+        static readonly Color IlluminateTurnsColor = new Color32(46, 52, 64, 255);   // the base's darkest seams
+        static readonly int[] IlluminateAwardedBy = { SphereIds.Firefly, SphereIds.Starlight };
+
         static void SeedTimeWarp(PowerupCatalog catalog)
         {
             foreach (var part in new[] { "watch", "hour-hand", "minute-hand" }) AnomalyTools.ImportImage(TimeWarpArt + part + "-v1.png");   // 256 px transparent sprites
@@ -219,6 +227,29 @@ namespace EcoSphere.Editor
             Register(catalog, powerup, WormholeAwardedBy);
         }
 
+        static void SeedIlluminate(PowerupCatalog catalog)
+        {
+            foreach (var part in new[] { "off", "on" }) AnomalyTools.ImportImage(IlluminateArt + part + "-v1.png");   // 256 px transparent sprites
+            var powerup = AssetDatabase.LoadAssetAtPath<PowerupDefinition>(Folder + "illuminate.asset");
+            if (!powerup)
+            {
+                powerup = ScriptableObject.CreateInstance<PowerupDefinition>();
+                powerup.id = "illuminate"; powerup.displayName = "Illuminate"; powerup.category = PowerupCategory.Events;
+                powerup.activeTurns = IlluminateRounds; powerup.turnsCenter = IlluminateTurnsCenter; powerup.turnsColor = IlluminateTurnsColor;
+                powerup.turnsSize = IlluminateTurnsSize; powerup.restoresTargeting = powerup.holdsOffEclipse = powerup.revealsSmog = true;
+                AssetDatabase.CreateAsset(powerup, Folder + "illuminate.asset");
+            }
+            if (!powerup.icon || !powerup.activeIcon || !powerup.useSound || !powerup.endSound)
+            {
+                powerup.icon = AssetDatabase.LoadAssetAtPath<Sprite>(IlluminateArt + "off-v1.png");
+                powerup.activeIcon = AssetDatabase.LoadAssetAtPath<Sprite>(IlluminateArt + "on-v1.png");
+                powerup.useSound = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/EcoSphere/Audio/illuminate.mp3");
+                powerup.endSound = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/EcoSphere/Audio/deluminate.mp3");
+                EditorUtility.SetDirty(powerup);
+            }
+            Register(catalog, powerup, IlluminateAwardedBy);
+        }
+
         public static void Seed(InfestationModifierDefinition aliens)
         {
             System.IO.Directory.CreateDirectory(Folder);
@@ -258,6 +289,7 @@ namespace EcoSphere.Editor
             SeedOrbit(catalog);
             SeedSeed(catalog);
             SeedWormhole(catalog);
+            SeedIlluminate(catalog);
             var laser = catalog.Get("laser");
             AnomalyTools.ImportImage(EmptySlot); AnomalyTools.ImportImage(FullSlot);   // 256px transparent sprites
             if (!catalog.emptySlot || !catalog.fullSlot)
@@ -413,6 +445,15 @@ namespace EcoSphere.Editor
                 Mathf.Max(wormhole.portal.texture.width, wormhole.portal.texture.height) <= 256, "the Wormhole shows its icon and draws its portals from the 256 px wormhole-circular-v2");
             var starfallWorld = AssetDatabase.LoadAssetAtPath<WorldModifierDefinition>("Assets/EcoSphere/Data/Worlds/Modifiers/starfall.asset");
             Expect(starfallWorld && !wormhole.SuitsWorld(new[] { starfallWorld }) && wormhole.SuitsWorld(new WorldModifierDefinition[0]), "the Wormhole doesn't work on Starfall worlds");
+            var illuminate = catalog.Get("illuminate");
+            Expect(illuminate && illuminate.category == PowerupCategory.Events && illuminate.activeTurns == IlluminateRounds && illuminate.restoresTargeting &&
+                illuminate.holdsOffEclipse && illuminate.revealsSmog && !illuminate.freezesLevel && !illuminate.OpensPortals && string.IsNullOrEmpty(illuminate.confirmPrompt),
+                "Illuminate is an Event that lights the level for " + IlluminateRounds + " rounds when clicked: the targeting line back, no eclipse, spheres under smog shown");
+            Expect(illuminate.useSound && illuminate.useSound.name == "illuminate" && illuminate.endSound && illuminate.endSound.name == "deluminate",
+                "Illuminate plays illuminate as it starts and deluminate as it ends");
+            Expect(illuminate.icon && illuminate.icon.texture.name == "illuminate-off-v1" && illuminate.activeIcon && illuminate.activeIcon.texture.name == "illuminate-on-v1",
+                "Illuminate shows the bulb off, then lit while it lasts");
+            foreach (int source in IlluminateAwardedBy) Expect(SphereCatalog.Current.Get(source).powerup == illuminate, SphereCatalog.Current.Get(source).displayName + " awards Illuminate");
             foreach (int source in WormholeAwardedBy) Expect(SphereCatalog.Current.Get(source).powerup == wormhole, SphereCatalog.Current.Get(source).displayName + " awards the Wormhole");
             var laser = catalog.Get("laser");
             var aliens = WorldCatalog.Current.Modifier("alien-infestation") as InfestationModifierDefinition;

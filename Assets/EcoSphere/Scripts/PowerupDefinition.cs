@@ -14,7 +14,8 @@ namespace EcoSphere
     // in its slot for activeTurns turns, counting down on its activeIcon, and while it lasts FreezesLevel (Stasis) holds the level still;
     // the others happen at once: RerollsAmmo draws new ammo for the cannon and chambers and RestoresShots gives shots on a level
     // with limited shots (Resupply), and PassesRound moves the level on a round without a shot (Orbit). While one that OpensPortals
-    // lasts (the Wormhole) two linked portals stand in the play area. An icon may carry watch hands (Time Warp) or a body orbiting
+    // lasts (the Wormhole) two linked portals stand in the play area; one that lights the level (Illuminate) lifts the world's
+    // targeting penalty (RestoresTargeting), keeps the eclipse light (HoldsOffEclipse) and shows spheres under smog (RevealsSmog). An icon may carry watch hands (Time Warp) or a body orbiting
     // it (Orbit), both turning a step each round. A power-up doesn't work on a world with any of its unsuitedModifiers.
     [CreateAssetMenu(menuName = "EcoSphere/Powerup")]
     public sealed class PowerupDefinition : ScriptableObject
@@ -99,7 +100,13 @@ namespace EcoSphere
         [Min(0), Tooltip("The upper portal's depth below the play area's top, in sphere diameters.")] public float upperPortalDrop = .7f;
         [Tooltip("Played as a shot passes through a portal.")] public AudioClip passSound;
         public bool OpensPortals => portal;
-        public bool HasEventEffect => rewindsShot || freezesLevel || rerollsAmmo || restoresShots > 0 || passesRound || OpensPortals;
+        [Header("Lighting the level while it lasts (a lasting Event: Illuminate)")]
+        [Tooltip("The world's targeting penalty (Dark Matter) is lifted: the targeting line is back to normal. It is never raised past normal.")]
+        public bool restoresTargeting;
+        [Tooltip("The eclipse never darkens the screen (its cycle still counts on underneath).")] public bool holdsOffEclipse;
+        [Tooltip("Spheres under smog show; the smog stays, drawn behind them.")] public bool revealsSmog;
+        public bool LightsLevel => restoresTargeting || holdsOffEclipse || revealsSmog;
+        public bool HasEventEffect => rewindsShot || freezesLevel || rerollsAmmo || restoresShots > 0 || passesRound || OpensPortals || LightsLevel;
         [Header("A body orbiting its icon (Orbit)")]
         [Tooltip("Drawn behind the icon, turning about orbiterCenter a step each round (the sun and moon behind Orbit's planet). 256 px at most.")]
         public Sprite orbiter;
@@ -126,6 +133,7 @@ namespace EcoSphere
             if (orbiter && Mathf.Max(orbiter.texture.width, orbiter.texture.height) > 256) throw new InvalidOperationException("Power-up orbiting body exceeds 256 px: " + id);
             if (freezesLevel && !Lasts) throw new InvalidOperationException("Power-up " + id + " freezes the level for no turns");
             if (OpensPortals && (!Lasts || category != PowerupCategory.Events)) throw new InvalidOperationException("Only a lasting Event opens portals: " + id);
+            if (LightsLevel && (!Lasts || category != PowerupCategory.Events)) throw new InvalidOperationException("Only a lasting Event lights the level: " + id);
             if (portal && Mathf.Max(portal.texture.width, portal.texture.height) > 256) throw new InvalidOperationException("Power-up portal exceeds 256 px: " + id);
             if (activeIcon && Mathf.Max(activeIcon.texture.width, activeIcon.texture.height) > 256) throw new InvalidOperationException("Power-up active icon exceeds 256 px: " + id);
             if (HasDial && !icon) throw new InvalidOperationException("Power-up " + id + " needs an icon for its watch hands");

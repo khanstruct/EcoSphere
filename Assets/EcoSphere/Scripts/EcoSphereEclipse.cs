@@ -42,12 +42,14 @@ namespace EcoSphere
 
         // Blind while the shot about to be fired (or still resolving) is the cycle's blind one; the screen returns when the
         // next shot loads, i.e. once the blind shot has resolved. A finished level always shows. Shots fired while the level is
-        // frozen don't move the cycle on; an Orbit's round does.
+        // frozen don't move the cycle on; an Orbit's round does. While a lasting Event holds off the eclipse (Illuminate) the cycle
+        // counts on but the screen never darkens.
+        internal bool EclipseHeldOff => LastingWith(powerup => powerup.holdsOffEclipse);
         void UpdateEclipse()
         {
             if (!eclipse) return;
             if (ready && !LevelFrozen) eclipseBlindTurn = eclipse.IsBlind(LevelRounds);   // Stasis: it stays as it is
-            bool dark = eclipseBlindTurn && !complete && !failed;
+            bool dark = eclipseBlindTurn && !complete && !failed && !EclipseHeldOff;
             if (dark && !eclipseDark && levelAudio) levelAudio.PlayEffect(eclipse.darkenSound);
             eclipseDark = dark;
             EclipseDarkness = Mathf.MoveTowards(EclipseDarkness, dark ? 1 : 0, Time.deltaTime / eclipse.fadeSeconds);

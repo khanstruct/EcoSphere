@@ -1078,6 +1078,20 @@ namespace EcoSphere
             yield return FindAnyObjectByType<EcoSpherePrototype>().CheckWormholeUnsuited();
             yield return BackToSystem();
 
+            // 2m. Choose Illuminate in setup, on a world with Dark Matter, an Eclipse and Smog; in the level it lights the level for 3 rounds.
+            profile.Active.powerups.Clear();Expect(profile.GrantPowerup(PowerupCatalog.Current.Get("illuminate")),"storage takes an Illuminate");
+            stasisWorld.modifiers.Clear();stasisWorld.modifiers.AddRange(new[]{"dark-matter","eclipse","smog"});WorldModifierRules.Apply(stasisWorld,WorldCatalog.Current);
+            yield return OpenSetup(3);prep=FindAnyObjectByType<LevelPrepView>();
+            yield return Click(prep,prep.ViewToggle.transform,"View Powerups");
+            yield return ClickTab(prep,"Events");
+            Expect(prep.PowerupTileIds.Count==1 && prep.PowerupTileIds[0]=="illuminate" && prep.PowerupTiles[0].gameObject.activeInHierarchy,"the Events tab lists the stored Illuminate");
+            yield return Click(prep,prep.PowerupTiles[0].transform,"Illuminate tile");
+            Expect(prep.AssignedPowerups[0]=="illuminate","Illuminate goes in the first slot");
+            CapturePrep(prep,"Illuminate-setup.png");
+            yield return Begin(prep);
+            yield return FindAnyObjectByType<EcoSpherePrototype>().CheckIlluminate();
+            yield return BackToSystem();
+
             // 2j. Choose a Seed in setup, on a world with Smog and Ice Age; in the level its roots convert three spheres to the shot's type.
             profile.Active.powerups.Clear();Expect(profile.GrantPowerup(PowerupCatalog.Current.Get("seed")),"storage takes a Seed");
             stasisWorld.modifiers.Clear();stasisWorld.modifiers.AddRange(new[]{"smog","ice-age"});WorldModifierRules.Apply(stasisWorld,WorldCatalog.Current);

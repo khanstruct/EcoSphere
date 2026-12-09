@@ -107,7 +107,7 @@ namespace EcoSphere
             ApplyDefenseGrid();
             ApplyBloom();
             ApplyDepletion();   // after the chambers: the shot counter sits on the cannon
-            Targeting = TargetingLevel.For(preparedWorld);   // Dark Matter hides the targeting line
+            worldTargeting = TargetingLevel.For(preparedWorld);   // Dark Matter hides the targeting line
             LoadNext();
             // A level holding a natural sphere first shows it (EcoSphereNaturalIntro); its tutorial follows.
             Action openingTutorial = null;
@@ -383,14 +383,17 @@ namespace EcoSphere
             SyncCannonCopies();   // e.g. the Mirror Shot: the cannon's ammo shown as two copies
             SyncSeedRoots();   // the Seed: roots around the loaded sphere
             SyncPortals();   // the Wormhole: its portals open, spinning, while it lasts
+            SyncSmogLight();   // Illuminate: spheres under smog show while it lasts
             UpdatePowerupDials();   // e.g. the Time Warp's watch hands
             UpdateTurnsLeft();   // e.g. Stasis's turns left
         }
 
 
         readonly Gradient aimSolid = new Gradient();
-        // The level's targeting (TargetingLevel): 0 no line, 1 the normal line.
-        internal int Targeting { get; private set; } = TargetingLevel.Normal;
+        // The level's targeting (TargetingLevel): 0 no line, 1 the normal line. A lasting Event that restoresTargeting (Illuminate)
+        // lifts the world's penalty (Dark Matter) while it lasts, without raising it past normal.
+        int worldTargeting = TargetingLevel.Normal;
+        internal int Targeting => LastingWith(powerup => powerup.restoresTargeting) ? Mathf.Max(worldTargeting, TargetingLevel.Normal) : worldTargeting;
         void Fire()
         {
             if (tutorialPaused || !ready || !loaded || armBusy) return;
