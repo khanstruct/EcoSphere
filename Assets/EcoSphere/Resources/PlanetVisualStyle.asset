@@ -72,3 +72,10 @@ MonoBehaviour:
   terrains:
   - id: barren-v1
     material: {fileID: 2100000, guid: 250cc250237f59b43b95df23022711df, type: 2}
+    weight: 1
+  - id: barren-v3
+    material: {fileID: 2100000, guid: c51d086a120ee9e42bbba26abe807df5, type: 2}
+    weight: 1
+  - id: continental-v1
+    material: {fileID: 2100000, guid: 62178bbfeb763fc419007e62f3d6b7d1, type: 2}
+    weight: 1

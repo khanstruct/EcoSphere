@@ -8,6 +8,16 @@ Temperature controls polar snow/ice and heat/scorching. Freezing advances on thr
 
 Resources/PlanetVisualStyle.asset holds rendering materials only. PlanetAtmosphere is a transparent front-facing shell with a barely visible face tint, stronger rim and soft outer fade. Element profiles control atmosphere color/strength/width; Fire, Ice and Water keep their established colors. UIPlanetPreview corrects camera alpha compositing so Results/System previews preserve the same relative atmosphere profile. Preview textures remain 256 x 256.
 
-Completed worlds save their full stats, sea level and rotation for the frame-free results globe and System previews. Legacy appearances remain supported. Procedural foliage now favors temperate, middle-elevation land in stable clusters, with soft peak/valley falloff. Plant also supplies a very faint green water tint and faint blue-green atmosphere. Additional terrain texture variants, cloud layers, lightning and cities remain future rendering work.
+Completed worlds save their full stats, sea level and rotation for the frame-free results globe and System previews. Legacy appearances remain supported. Procedural foliage now favors temperate, middle-elevation land in stable clusters, with soft peak/valley falloff. Plant also supplies a very faint green water tint and faint blue-green atmosphere. Lightning remains future rendering work.
 
 PlanetVisualTools.Configure creates/validates shared assets. PlanetVisualTools.Smoke with -planetSmoke renders neutral, water, ice, balanced Fire/Ice, hot desert, rocky volcano and minority-Fire cases. Previews are written to the validation project's Logs/planet-stats-*.png.
+
+## Terrains
+
+Each world has a terrain: a heightmap (and optionally its own rock texture) that gives its oceans, coasts and mountains their shapes. `PlanetVisualStyle.terrains` lists them. New worlds pick one by `weight` from their own seed (`PlanetVisualStyle.TerrainFor`, called by `WorldGeneration`) and save its id in `terrainStyleId`. Gameplay, Results and System all draw that terrain, and existing saves keep theirs. A weight of 0 retires a terrain for new worlds only.
+
+Sea level, beaches, foliage, the snow line and city lights are all measured against each terrain's own elevation spread, so the same stats give the same amount of ocean and land on any terrain, in different places.
+
+To add one, drop `<kind>-heightmap-<version>.png` into `Art/Planets` (256 x 128, equirectangular, grayscale, seamless left to right, calm at the poles). Add `<kind>-surface-<version>.png` beside it for its own rock. Then run `PlanetTerrainTools.Configure`. It creates `<kind>-planet-<version>.mat` as a copy of the default terrain's material (`barren-planet-v1.mat`, the template) and registers style `<kind>-<version>` at weight 1. Material tuning belongs on the template; Configure copies it to every terrain and Validate fails if one drifts. Validate also checks size, wrap and linear import, the weighted pick, and real generation using every terrain.
+
+`PlanetTerrainTools.Smoke` with `-terrainSmoke` renders every terrain through the Results preview in five climates (dry, temperate, wet, cold, frozen): `Logs/planet-terrains.png`.

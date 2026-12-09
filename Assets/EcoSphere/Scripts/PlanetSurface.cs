@@ -70,6 +70,8 @@ namespace EcoSphere
             TargetSeaLevel=LevelForCoverage(WaterCoverage);compositionDriven=true;
         }
         float LevelForCoverage(float coverage)=>LevelForCoverage(elevationCdf,coverage);
+        // The sea level that floods this share of a terrain material's surface area (as completion saves it for that terrain).
+        public static float SeaLevelFor(Material material,float coverage)=>LevelForCoverage(ElevationDistribution(material),coverage);
         public static Vector4 TerrainBounds(Material material)
         {
             var distribution=ElevationDistribution(material);

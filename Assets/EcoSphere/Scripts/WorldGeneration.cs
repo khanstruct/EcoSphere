@@ -6,6 +6,12 @@ namespace EcoSphere
 {
     public static class WorldGeneration
     {
+        // Each world's terrain (heightmap) is picked from the planet style's terrains by its own seed; see PlanetVisualStyle.TerrainFor.
+        static string TerrainFor(int worldSeed, WorldCatalog catalog)
+        {
+            var style = PlanetVisualStyle.Current;
+            return style ? style.TerrainFor(worldSeed, catalog.defaultTerrainStyleId) : catalog.defaultTerrainStyleId;
+        }
         // Stable integer mixing; independent of platform-specific string hashing and Unity's global RNG.
         static int Seed(int universe, int system)
         {
@@ -158,7 +164,8 @@ namespace EcoSphere
                 rules.requiredSpheres = random.Next(minimum, Mathf.Clamp(ProfileService.OwnedSphereCount(save), minimum, maximum) + 1);
                 rules.clustering=Mathf.Lerp(catalog.minimumClustering,catalog.maximumClustering,(float)random.NextDouble());
                 var world = new WorldRecord { id = number + ":" + slot, seed = random.Next(), rules = rules,
-                    displayName = GenerateName(random, catalog, names), gameplayScene = catalog.proceduralGameplayScene, terrainStyleId=catalog.defaultTerrainStyleId };
+                    displayName = GenerateName(random, catalog, names), gameplayScene = catalog.proceduralGameplayScene };
+                world.terrainStyleId = TerrainFor(world.seed, catalog);
                 foreach (var modifier in catalog.proceduralModifiers)
                     // The roll is always taken so locked or placeholder modifiers never shift the rest of generation; only modifiers
                     // with gameplay whose anomaly is unlocked (IsAvailableTo) apply.
@@ -203,7 +210,8 @@ namespace EcoSphere
             void Place(PredefinedWorld definition, int slot)
             {
                 var world = new WorldRecord { id = number + ":" + slot, predefinedId = definition.id, displayName = definition.displayName,
-                    gameplayScene = definition.gameplayScene, seed = random.Next(), rules = definition.rules.Copy(), terrainStyleId=catalog.defaultTerrainStyleId };
+                    gameplayScene = definition.gameplayScene, seed = random.Next(), rules = definition.rules.Copy() };
+                world.terrainStyleId = TerrainFor(world.seed, catalog);
                 foreach (var modifier in definition.modifiers) world.modifiers.Add(modifier.id);
                 foreach(var natural in definition.naturalSpheres)world.naturalSpheres.Add(natural.Copy());
                 slots[slot] = world; placed.Add(definition.id); names.Add(world.displayName);

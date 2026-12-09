@@ -16,6 +16,8 @@ namespace EcoSphere
     {
         public string id;
         public Material material;
+        [Min(0),Tooltip("Relative chance that a newly generated world uses this terrain. 0 keeps it for existing saves only.")]
+        public float weight=1;
     }
     // Rendering assets only. Element-to-planet mappings live in PlanetStatCatalog.
     [CreateAssetMenu(menuName="EcoSphere/Planet Visual Style")]
@@ -83,6 +85,22 @@ namespace EcoSphere
         public Material Terrain(string id,Material fallback)
         {
             foreach(var terrain in terrains)if(terrain.id==id)return terrain.material;
+            return fallback;
+        }
+        // The terrain a new world gets, chosen by weight from its own seed (so it never shifts the rest of generation) and saved
+        // in its record. Adding terrains changes only worlds generated afterward. Fallback when no terrain has weight.
+        public string TerrainFor(int seed,string fallback)
+        {
+            float total=0;foreach(var terrain in terrains)if(terrain.material)total+=Mathf.Max(0,terrain.weight);
+            if(total<=0)return fallback;
+            uint hash=unchecked((uint)seed*2654435761u);hash^=hash>>16;hash*=2246822519u;hash^=hash>>13;
+            float pick=(hash/(float)uint.MaxValue)*total;
+            foreach(var terrain in terrains)
+            {
+                if(!terrain.material || terrain.weight<=0)continue;
+                pick-=terrain.weight;if(pick<0)return terrain.id;
+            }
+            for(int i=terrains.Count-1;i>=0;i--)if(terrains[i].material && terrains[i].weight>0)return terrains[i].id;
             return fallback;
         }
     }

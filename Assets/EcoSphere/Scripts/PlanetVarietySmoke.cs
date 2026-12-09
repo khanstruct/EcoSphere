@@ -146,4 +146,58 @@ namespace EcoSphere
 #endif
         }
     }
+
+    // Run with PlanetTerrainTools.Smoke and -terrainSmoke. Each terrain style (one row) through the Results preview with the same
+    // climates (columns), each with the sea level completion would save for that terrain: Logs/planet-terrains.png.
+    public sealed class TerrainSmoke : MonoBehaviour
+    {
+        [RuntimeInitializeOnLoadMethod]
+        static void Launch(){if(LaunchFlags.Has("-terrainSmoke"))new GameObject("Terrain checks").AddComponent<TerrainSmoke>();}
+        static void Expect(bool value,string message){if(!value)throw new Exception("Planet terrains: "+message);}
+        const int Cell=256;
+        static PlanetStats Climate((ElementId element,double amount)[] parts,float freezing)
+        {
+            var totals=new double[ElementComposition.Capacity];foreach(var part in parts)totals[(int)part.element]+=part.amount;
+            var stats=PlanetStatCalculator.Evaluate(totals);
+            if(freezing>0)stats[PlanetStat.Temperature]=stats.freezingStartsAt+freezing*(stats.fullyFrozenAt-stats.freezingStartsAt);
+            return stats;
+        }
+        IEnumerator Start()
+        {
+            yield return null;yield return null;
+            var game=FindAnyObjectByType<EcoSpherePrototype>();if(game)game.enabled=false;
+            foreach(var canvas in FindObjectsByType<Canvas>(FindObjectsSortMode.None))canvas.enabled=false;
+            var fallback=FindAnyObjectByType<PlanetSurface>().GetComponent<Renderer>().sharedMaterial;
+            var temperate=new[]{(ElementId.Water,140d),(ElementId.Stone,460d),(ElementId.Life,200d),(ElementId.Sound,200d)};
+            var climates=new[]{
+                Climate(new[]{(ElementId.Stone,600d),(ElementId.Sand,250d),(ElementId.Sound,150d)},0),
+                Climate(temperate,0),
+                Climate(new[]{(ElementId.Water,300d),(ElementId.Plant,250d),(ElementId.Stone,250d),(ElementId.Sound,200d)},0),
+                Climate(temperate,.3f),
+                Climate(temperate,.7f)};
+            var style=PlanetVisualStyle.Current;var terrains=style.terrains;
+            var grid=new Texture2D(climates.Length*Cell,terrains.Count*Cell,TextureFormat.RGBA32,false);var log=new List<string>();
+            for(int row=0;row<terrains.Count;row++)
+            {
+                var terrain=terrains[row];var levels=new List<string>();
+                for(int column=0;column<climates.Length;column++)
+                {
+                    var stats=climates[column];
+                    var world=new CompletedWorld{terrainStyleId=terrain.id,terrainSeed=17,seaLevel=PlanetSurface.SeaLevelFor(terrain.material,stats.SurfaceWater)};
+                    world.SetStats(stats);levels.Add(world.seaLevel.ToString("0.00"));
+                    var ui=new GameObject("Terrain preview",typeof(RectTransform),typeof(UnityEngine.UI.RawImage));var preview=ui.AddComponent<SpherePreview>();
+                    preview.ConfigurePlanet(world,fallback,0);
+                    Expect(preview.surfaceMaterial==terrain.material,terrain.id+": the preview must draw the world's own terrain");
+                    yield return null;yield return null;preview.PreviewCamera.Render();
+                    Destroy(PlanetVariety.Blit(preview,grid,column*Cell,(terrains.Count-1-row)*Cell,Cell));Destroy(ui);
+                }
+                log.Add(terrain.id+" sea levels "+string.Join(" / ",levels));
+            }
+            grid.Apply();File.WriteAllBytes(Path.Combine(Application.dataPath,"../Logs/planet-terrains.png"),grid.EncodeToPNG());Destroy(grid);
+            Debug.Log("ECOSPHERE_TERRAIN_SMOKE_PASSED: "+string.Join("; ",log));
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.Exit(0);
+#endif
+        }
+    }
 }
