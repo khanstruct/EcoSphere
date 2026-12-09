@@ -46,10 +46,11 @@ namespace EcoSphere.Editor
             var bands = structure.bands;
             bands.albedo = AssetDatabase.LoadAssetAtPath<Texture2D>(Albedo); bands.emissionMask = AssetDatabase.LoadAssetAtPath<Texture2D>(Mask);
             bands.glowStrength = 2.4f; bands.shader = Shader.Find("EcoSphere/Sun Band"); bands.uiShader = Shader.Find("EcoSphere/UI/Sun Band");
-            // Three belts at different tilts and speeds, one turning the other way.
-            bands.orbits.Add(new SunBandOrbit { radius = 1.3f, elevation = 30, tilt = 18, width = .18f, speed = .018f });
-            bands.orbits.Add(new SunBandOrbit { radius = 1.45f, elevation = 40, tilt = -34, width = .16f, speed = -.024f });
-            bands.orbits.Add(new SunBandOrbit { radius = 1.6f, elevation = 22, tilt = 68, width = .15f, speed = .012f });
+            // Three belts at different tilts and speeds, one turning the other way; each also tumbles slowly about its own diameter
+            // (its own axis, pace and starting point) so the rings sweep around the star without moving in lockstep.
+            bands.orbits.Add(new SunBandOrbit { radius = 1.3f, elevation = 30, tilt = 18, width = .18f, speed = .018f, tumbleSpeed = 6, tumbleAxis = 90, tumblePhase = 0 });
+            bands.orbits.Add(new SunBandOrbit { radius = 1.45f, elevation = 40, tilt = -34, width = .16f, speed = -.024f, tumbleSpeed = -4.5f, tumbleAxis = 35, tumblePhase = 120 });
+            bands.orbits.Add(new SunBandOrbit { radius = 1.6f, elevation = 22, tilt = 68, width = .15f, speed = .012f, tumbleSpeed = 7.5f, tumbleAxis = 140, tumblePhase = 240 });
             catalog.sunStructures.Add(structure);
             AddOften(catalog, structure);
             EditorUtility.SetDirty(catalog); AssetDatabase.SaveAssets();

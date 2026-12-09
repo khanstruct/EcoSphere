@@ -275,16 +275,25 @@ MonoBehaviour:
         tilt: 18
         width: 0.18
         speed: 0.018
+        tumbleSpeed: 6
+        tumbleAxis: 90
+        tumblePhase: 0
       - radius: 1.45
         elevation: 40
         tilt: -34
         width: 0.16
         speed: -0.024
+        tumbleSpeed: -4.5
+        tumbleAxis: 35
+        tumblePhase: 120
       - radius: 1.6
         elevation: 22
         tilt: 68
         width: 0.15
         speed: 0.012
+        tumbleSpeed: 7.5
+        tumbleAxis: 140
+        tumblePhase: 240
   animatedSunMaterial: {fileID: 2100000, guid: 42be39d41d56e51438e635123d579663, type: 2}
   levelSunTopBelowCannon: 3.2
   levelSunRadius: 7.5

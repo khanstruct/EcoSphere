@@ -4,7 +4,8 @@ using UnityEngine.UI;
 
 namespace EcoSphere
 {
-    // One band half on a canvas: the shared SunBandGeometry strip, scaled to the sun rect's disc radius.
+    // One band half on a canvas: the shared SunBandGeometry strip, scaled to the sun rect's disc radius. A tumbling orbit
+    // rebuilds its strip every frame.
     public sealed class SunBandGraphic : MaskableGraphic
     {
         SunBandStyle style; SunBandOrbit orbit; bool isFront;
@@ -20,12 +21,14 @@ namespace EcoSphere
             SetAllDirty();
         }
 
+        void Update() { if (orbit != null && orbit.tumbleSpeed != 0) SetVerticesDirty(); }
+
         protected override void OnPopulateMesh(VertexHelper vh)
         {
             vh.Clear();
             if (style == null || orbit == null) return;
             positions.Clear(); uvs.Clear(); triangles.Clear();
-            SunBandGeometry.Build(orbit, isFront, style.segments, style.TextureAspect, positions, uvs, triangles);
+            SunBandGeometry.Build(orbit, isFront, style.segments, style.TextureAspect, Time.time, positions, uvs, triangles);
             var r = rectTransform.rect; float scale = r.width * .5f * SunBandStyle.DiscFraction; Vector2 centre = r.center;
             for (int i = 0; i < positions.Count; i++)
                 vh.AddVert(new Vector3(centre.x + positions[i].x * scale, centre.y + positions[i].y * scale), color, uvs[i]);

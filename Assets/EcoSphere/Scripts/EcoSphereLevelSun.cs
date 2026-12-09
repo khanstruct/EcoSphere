@@ -67,18 +67,13 @@ namespace EcoSphere
                 var material = style.CreateMaterial(orbit, sun, structure.id + " band (level)"); materials.Add(material);
                 foreach (bool front in new[] { false, true })
                 {
-                    var positions = new List<Vector3>(); var uvs = new List<Vector2>(); var triangles = new List<int>();
-                    SunBandGeometry.Build(orbit, front, style.segments, style.TextureAspect, positions, uvs, triangles);
-                    // Scaled toward the disc around this very large sun, so the belts hug it instead of sweeping across the screen.
-                    for (int i = 0; i < positions.Count; i++) positions[i] *= disc * style.levelRadiusScale;
-                    float shade = front ? 1 : style.backShade; var colors = new List<Color>();
-                    foreach (var _ in positions) colors.Add(new Color(shade, shade, shade, 1));
                     var mesh = new Mesh { name = structure.id + (front ? " band front" : " band back") };
-                    mesh.SetVertices(positions); mesh.SetUVs(0, uvs); mesh.SetColors(colors); mesh.SetTriangles(triangles, 0); mesh.RecalculateBounds();
-                    generatedMeshes.Add(mesh);
+                    mesh.MarkDynamic(); generatedMeshes.Add(mesh);
                     var go = new GameObject(mesh.name, typeof(MeshFilter), typeof(MeshRenderer));
                     go.transform.SetParent(levelSun.transform, false);
                     go.GetComponent<MeshFilter>().sharedMesh = mesh;
+                    // Scaled toward the disc around this very large sun, so the belts hug it instead of sweeping across the screen.
+                    go.AddComponent<SunBandMesh>().Configure(style, orbit, front, mesh, disc * style.levelRadiusScale);
                     var renderer = go.GetComponent<MeshRenderer>(); renderer.sharedMaterial = material;
                     renderer.sortingOrder = LevelSunSortingOrder + (front ? 1 : -1);
                     renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; renderer.receiveShadows = false;

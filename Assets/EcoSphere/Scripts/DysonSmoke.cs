@@ -13,7 +13,8 @@ namespace EcoSphere
 
     // Run with DysonSmoke via -dysonSmoke (DEV mode). System 2 becomes a Dyson Sphere around a red star: the System screen's sun
     // shows three bands (back halves behind it, front halves in front) glowing in the star's corona color, the info popup
-    // describes the Dyson Sphere, and its level has the bands around the level sun and the Dyson yield rules.
+    // describes the Dyson Sphere, and its level has the bands around the level sun and the Dyson yield rules. The rings tumble:
+    // each screen captures a second frame a few seconds later, and the band geometry must have turned in between.
     public sealed class DysonSmoke : MonoBehaviour
     {
         [RuntimeInitializeOnLoadMethod]
@@ -34,6 +35,12 @@ namespace EcoSphere
             foreach (var graphic in bands.Back) Expect(graphic.transform.parent.GetSiblingIndex() == sun.transform.GetSiblingIndex() - 1, "the back halves sit just behind the sun");
             foreach (var graphic in bands.Front) Expect(graphic.transform.IsChildOf(sun.transform) && graphic.material.GetColor("_GlowColor") == red.appearance.coronaColor, "the front halves sit in front, lit in the star's color");
             Capture(Camera.main, "Dyson-system.png");
+            Expect(dyson.bands.orbits.TrueForAll(orbit => orbit.tumbleSpeed != 0), "every ring tumbles");
+            var before = Outline(bands.Front[0]);
+            for (float t = 0; t < TumbleWait; t += Time.deltaTime) yield return null;
+            Canvas.ForceUpdateCanvases();
+            Expect(Moved(before, Outline(bands.Front[0])), "the System screen's rings turn around the star");
+            Capture(Camera.main, "Dyson-system-later.png");
 
             var popup = SunInfoPopup.Open(red, dyson); yield return null;
             Expect(popup.Structure == dyson && popup.Flavor == dyson.info.flavor, "the info popup describes the Dyson Sphere");
@@ -52,10 +59,30 @@ namespace EcoSphere
             Expect(game.Elements.YieldScale(ElementId.Civilization) > 1 && game.Elements.YieldScale(ElementId.Sunlight) < 1 && game.Elements.YieldScale(ElementId.Fire) == 1,
                 "the level applies the Dyson yield rules");
             game.CaptureGameplay("Dyson-level.png");
-            Debug.Log("ECOSPHERE_DYSON_PASSED: System screen sun with three star-lit bands (behind and in front), Dyson info popup, level sun bands and yield rules");
+            var ring = game.LevelSunBands[1].GetComponent<SunBandMesh>(); var start = ring.Mesh.vertices;
+            for (float t = 0; t < TumbleWait; t += Time.deltaTime) yield return null;
+            Expect(Moved(start, ring.Mesh.vertices), "the level sun's rings turn around it");
+            game.CaptureGameplay("Dyson-level-later.png");
+            Debug.Log("ECOSPHERE_DYSON_PASSED: System screen sun with three star-lit tumbling bands (behind and in front), Dyson info popup, level sun bands and yield rules");
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.Exit(0);
 #endif
+        }
+
+        const float TumbleWait = 4;
+        static Vector3[] Outline(SunBandGraphic graphic)
+        {
+            var helper = new UnityEngine.UI.VertexHelper(); var mesh = new Mesh();
+            // The graphic's own mesh build, the same path the canvas uses.
+            typeof(UnityEngine.UI.Graphic).GetMethod("OnPopulateMesh", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic,
+                null, new[] { typeof(UnityEngine.UI.VertexHelper) }, null).Invoke(graphic, new object[] { helper });
+            helper.FillMesh(mesh); var vertices = mesh.vertices; Destroy(mesh); helper.Dispose(); return vertices;
+        }
+        static bool Moved(Vector3[] a, Vector3[] b)
+        {
+            if (a.Length != b.Length || a.Length == 0) return a.Length != b.Length;
+            float most = 0; for (int i = 0; i < a.Length; i++) most = Mathf.Max(most, (a[i] - b[i]).magnitude);
+            Debug.Log("Dyson ring moved up to " + most); return most > 1e-3f;
         }
 
         static void Capture(Camera camera, string file)

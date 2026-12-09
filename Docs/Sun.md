@@ -80,7 +80,8 @@ A Dyson Sphere is a **structure** around a star (`SunStructureDefinition`, liste
 - **Popup:** the sun info popup shows "Dyson Sphere, around a <star>" with its flavour, trait and modifier rules.
 
 **Look** (`SunBandStyle`):
-- **Bands:** three belts at different tilts, sizes and speeds, one turning the other way. Each orbit is a flat ellipse strip (`SunBandGeometry`): its back half draws behind the star and its front half in front.
+- **Bands:** three belts at different tilts, sizes and speeds, one turning the other way. Each orbit is a ring placed in 3D and projected flat (`SunBandGeometry`): the half that lies away from the viewer draws behind the star and the near half in front. The band is a short wall standing on the ring, so an edge-on ring still shows its height.
+- **Tumble:** each ring also turns slowly about one of its own diameters, like a coin spinning on a table, so it sweeps around the star. Per orbit (`SunBandOrbit`): `tumbleSpeed` (degrees per second; negative turns the other way, 0 holds still), `tumbleAxis` (which diameter, in degrees around the ring from its left-right line) and `tumblePhase` (where it starts). The three Dyson rings use 6, -4.5 and 7.5 degrees per second, on different axes and phases, so they never move in lockstep. `elevation` and `tilt` are the starting orientation. Tumbling halves rebuild every frame: `SunBandGraphic` on the UI, `SunBandMesh` on the level sun.
 - **Textures:** `Art/Suns/dyson-band-albedo-v1.png` tiles along each belt and scrolls to turn it. The lights in `dyson-band-emission-mask-v1.png` glow in the star's corona colour.
 - **UI (System screen, Galaxy map):** `SunBands` and `SunBandGraphic`, drawn with `EcoSphere/UI/Sun Band`.
 - **Level sun:** meshes drawn with `EcoSphere/Sun Band`. The orbits are scaled by `levelRadiusScale` so they hug that very large sun.
@@ -88,4 +89,4 @@ A Dyson Sphere is a **structure** around a star (`SunStructureDefinition`, liste
 
 **Checks:**
 - **`DysonTools.Validate`:** about 20% of systems over 300, around many star colours, never all three paths, never a Never modifier, none before the anomaly, and the ledger's yield scale.
-- **`DysonSmokeTools.Smoke -dysonSmoke`:** System 2 as a Dyson Sphere around a red star. It checks three bands, back halves behind and front halves in front, lit in the star's corona colour; the popup; and a level with its sun bands and yield rules. Renders: `Logs/Dyson-system.png`, `Logs/Dyson-level.png`.
+- **`DysonSmokeTools.Smoke -dysonSmoke`:** System 2 as a Dyson Sphere around a red star. It checks three bands, back halves behind and front halves in front, lit in the star's corona colour; the popup; and a level with its sun bands and yield rules. It also checks that the rings tumble: the band geometry on both screens moves over 4 seconds. Renders: `Logs/Dyson-system.png`, `Logs/Dyson-level.png`, and `-later` versions of each 4 seconds on.
