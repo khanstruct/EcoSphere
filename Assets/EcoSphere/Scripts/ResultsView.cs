@@ -141,8 +141,10 @@ namespace EcoSphere
             ContinueButton.interactable = result.discoveries.Count == 0 && !HasPendingAnomalies;
             Settled = result.discoveries.Count == 0 && !HasPendingAnomalies;
             BuildDiscovery();
+            BuildPowerupBin();
             UIInput.EnsureEventSystem();
             Reflow();
+            if(Settled)StartPowerupBin();   // otherwise once the discoveries settle (FinishDiscoveries)
             ShowDevCompositionReport();
             if(recipeMode)StartCoroutine(RevealNextDiscovery());
             else if(result.discoveries.Count == 0 && HasPendingAnomalies)FinishDiscoveries();   // anomalies only: no sphere flow to wait for
@@ -295,6 +297,7 @@ namespace EcoSphere
                     settledNames[i].fontSize = Mathf.Min(25,spacing*.16f);
                 }
             }
+            LayoutPowerupBin(m);
             if(recipeMode) { LayoutRecipeReveal(m); return; }
             if (modal)
             {

@@ -21,7 +21,10 @@ namespace EcoSphere
         // The power-up id assigned to each slot for this level (null = empty or already used).
         string[] slotPowerups = new string[0];
         readonly List<string> shownPowerups = new List<string>();
-        internal int PowerupsAwarded { get; private set; }
+        // Every power-up this level awarded, in order, stored or lost (storage full); handed to Results on completion.
+        readonly List<PowerupAward> powerupAwards = new List<PowerupAward>();
+        internal IReadOnlyList<PowerupAward> PowerupAwards => powerupAwards;
+        internal int PowerupsAwarded => powerupAwards.FindAll(award => award.stored).Count;
         internal IReadOnlyList<SpriteRenderer> PowerupFrames => powerupFrames;
         internal IReadOnlyList<GameObject> PowerupSpheres => powerupSpheres;
         internal IReadOnlyList<string> SlotPowerups => slotPowerups;
@@ -220,10 +223,11 @@ namespace EcoSphere
             if (top >= 0) GrantPowerup(Definition(top).powerup);
         }
 
-        // Into storage; lost when storage is full.
+        // Into storage; lost when storage is full. Either way it is recorded for Results.
         void GrantPowerup(PowerupDefinition powerup)
         {
-            if (powerup && GameServices.Profile.GrantPowerup(powerup)) PowerupsAwarded++;
+            if (!powerup) return;
+            powerupAwards.Add(new PowerupAward(powerup, GameServices.Profile.GrantPowerup(powerup)));
         }
 
     }

@@ -274,6 +274,7 @@ namespace EcoSphere
             int type = loadedType; var line = new List<int>(ammoRing.Line);
             string powerup = loadedPowerup; int powerupSlot = loadedPowerupSlot;
             var slots = (string[])slotPowerups.Clone(); var held = new List<string>(GameServices.Profile.Powerups);
+            int awards = powerupAwards.Count;   // a power-up the shot earned is taken back, from storage and from Results' list
             return () =>
             {
                 FinishRingTurn(); RestoreCannonCopies();
@@ -282,6 +283,7 @@ namespace EcoSphere
                 chamberSpheres.Clear();
                 ammoRing.Restore(line); loadedType = type; loadedPowerup = powerup; loadedPowerupSlot = powerupSlot;
                 slotPowerups = (string[])slots.Clone(); GameServices.Profile.RestorePowerups(held); RefreshPowerupSlots();
+                powerupAwards.RemoveRange(awards, powerupAwards.Count - awards);
                 loaded = MakeSphere("Loaded " + Definition(type).displayName, type, gun, LoadedLocal);
                 for (int i = 0; i < ammoRing.ChamberCount && i < ammoRing.Chambers.Count; i++)
                 {

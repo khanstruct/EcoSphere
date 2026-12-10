@@ -34,6 +34,8 @@ namespace EcoSphere
         public readonly List<DiscoveryRecord> discoveryDetails = new List<DiscoveryRecord>();
         public readonly List<string> anomalies = new List<string>();   // pair unlock ids (anomalies and upgrades) discovered now
         public IReadOnlyList<string> DisplayedAnomalies => revisiting ? (IReadOnlyList<string>)world.anomalyDiscoveries : anomalies;
+        // The power-ups the level awarded, in order, each stored or lost (storage full). Shown only on a fresh completion.
+        public readonly List<PowerupAward> powerupAwards = new List<PowerupAward>();
     }
 
 }

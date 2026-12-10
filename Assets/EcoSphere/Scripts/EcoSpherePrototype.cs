@@ -771,9 +771,10 @@ namespace EcoSphere
             var appearance = planet.GetComponent<PlanetSurface>();
             UpdateComposition();
             ReportComposition("completed",true);
-            GameServices.Progress.Complete(GameServices.Session.SystemNumber, GameServices.Session.PlanetIndex,
+            var outcome = GameServices.Progress.Complete(GameServices.Session.SystemNumber, GameServices.Session.PlanetIndex,
                 appearance ? appearance.TargetSeaLevel : -.02f, planet.eulerAngles.y, releasedNaturalSpheres, selectedElementTotals, composition.Ranked,
                 displayedElements.Count, levelScore.Bonus);
+            if (!outcome.revisiting) outcome.powerupAwards.AddRange(powerupAwards);   // Results drops each into its bin
             GameServices.Session.Phase=GamePhase.Rating;
             var rating=new GameObject("Level star rating").AddComponent<StarRatingPresentation>();
             yield return rating.Present(preparedWorld.EarnedStars,WorldCatalog.Current.ratingStar,tutorialButtonPrefab,uiFont);

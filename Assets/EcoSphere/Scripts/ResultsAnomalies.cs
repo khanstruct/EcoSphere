@@ -34,6 +34,7 @@ namespace EcoSphere
             if (HasPendingAnomalies) { ShowNextAnomaly(); return; }
             Settled = true; ContinueButton.interactable = true;
             ShowDiscoveryTutorial();
+            StartPowerupBin();
         }
 
         void ShowNextAnomaly()

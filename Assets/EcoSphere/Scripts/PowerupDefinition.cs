@@ -24,6 +24,8 @@ namespace EcoSphere
         public PowerupCategory category = PowerupCategory.Ammo;
         [Tooltip("The sphere this power-up loads into the cannon when used (Ammo power-ups).")] public SphereDefinition ammo;
         [Tooltip("Shown in setup and in its level slot for power-ups without an ammo sphere. 256 px at most.")] public Sprite icon;
+        // A flat picture of it: its icon, or its ammo sphere's (Results' power-up bin).
+        public Sprite Picture => icon ? icon : ammo ? ammo.icon : null;
         [Tooltip("World modifier ids it can't work with: on such a world its slot is dimmed and it can't be used (the Wormhole: starfall).")]
         public List<string> unsuitedModifiers = new List<string>();
         public bool SuitsWorld(IEnumerable<WorldModifierDefinition> modifiers)

@@ -12,7 +12,7 @@ namespace EcoSphere
     {
         internal void CompleteForResultsSmoke()
         {
-            if (!LaunchFlags.Has("-resultsSmoke")) throw new InvalidOperationException();
+            if (!LaunchFlags.Has("-resultsSmoke") && !LaunchFlags.Has("-powerupBinSmoke")) throw new InvalidOperationException();
             if(tutorialPaused) ContinueTutorial();
             RemoveCells(new HashSet<Vector2Int>(board.Cells.Keys), ElementScoring.Breakaway, true);
             complete = true; ready = false;
