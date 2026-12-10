@@ -61,8 +61,10 @@ namespace EcoSphere
         [Min(0), Tooltip("Gap between the safe area's bottom and the buttons.")] public float bottomMargin = 50;
 
         // The user authorized the title globe's surface map above the 256 px rule: it fills most of the screen.
-        // GameArtImportRules imports it at this size; every other title image stays within 256 px.
+        // GameArtImportRules imports it at this size; every other title image stays within 256 px, except the logo.
         public const int PlanetSurfaceMaxSize = 1024;
+        // The user authorized the logo above the 256 px rule: it is drawn about 620 layout units wide, so 256 px looks blurry.
+        public const int LogoMaxSize = 1024;
 
         static TitleSettings current;
         public static TitleSettings Current
@@ -84,9 +86,10 @@ namespace EcoSphere
             foreach (var entry in bottomButtons)
                 Expect(entry != null && !string.IsNullOrWhiteSpace(entry.id) && ids.Add(entry.id) && !string.IsNullOrWhiteSpace(entry.label) && entry.icon,
                     "bottom buttons need unique ids, labels and icons");
-            // Runtime art stays within 256 px (the starfield and the globe's surface keep their authorized exceptions).
+            // Runtime art stays within 256 px (the starfield, the globe's surface and the logo keep their authorized exceptions).
             Expect(Mathf.Max(planetSurface.width, planetSurface.height) <= PlanetSurfaceMaxSize, planetSurface.name + " exceeds " + PlanetSurfaceMaxSize + " px");
-            var art = new List<Texture>(); art.Add(logo.texture); art.Add(profileFrame.texture);
+            Expect(Mathf.Max(logo.texture.width, logo.texture.height) <= LogoMaxSize, logo.texture.name + " exceeds " + LogoMaxSize + " px");
+            var art = new List<Texture>(); art.Add(profileFrame.texture);
             if (twinkleStar) art.Add(twinkleStar.texture);
             foreach (var entry in bottomButtons) { art.Add(entry.icon.texture); if (entry.frame) art.Add(entry.frame.texture); }
             foreach (var texture in art) Expect(Mathf.Max(texture.width, texture.height) <= 256, texture.name + " exceeds 256 px");

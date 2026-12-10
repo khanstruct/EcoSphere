@@ -31,6 +31,7 @@ The game opens on the Title scene (`Assets/EcoSphere/Scenes/Title.unity`). `Buil
 - `power-button-v1.png` and `profile-frame-v1.png` are generated gold hammered-metal art, 256 px, made to match `settings-icon.png`.
 - All other title art stays within 256 px (`TitleSettings.Validate`). The starfield keeps its existing exception.
 - The globe's surface map is an authorized exception at 1024 px (`TitleSettings.PlanetSurfaceMaxSize`), because it fills most of the screen. `GameArtImportRules.Exceptions` imports it at that size. It repeats across and is clamped at the poles.
+- The logo (`ecosphere-logo-*`) is an authorized exception at up to 1024 px (`TitleSettings.LogoMaxSize`), because it is drawn about 620 layout units wide and looks blurry at 256 px. `GameArtImportRules.Exceptions` imports it at that limit. The logo is `ecosphere-logo-1024.png`, 1024 x 512.
 
 ## Checks
 

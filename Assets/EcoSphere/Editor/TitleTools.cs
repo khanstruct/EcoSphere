@@ -17,7 +17,7 @@ namespace EcoSphere.Editor
         public const string ScenePath = "Assets/EcoSphere/Scenes/Title.unity";
         const string SettingsPath = "Assets/EcoSphere/Resources/TitleSettings.asset";
         const string UI = "Assets/EcoSphere/Art/UI/";
-        const string LogoPath = UI + "ecosphere-logo-v1.png", SurfacePath = UI + "solendri-surface.png", ProfilePath = UI + "profile-frame-v1.png";
+        const string LogoPath = UI + "ecosphere-logo-1024.png", SurfacePath = UI + "solendri-surface.png", ProfilePath = UI + "profile-frame-v1.png";
         const string PowerPath = UI + "power-button-v1.png", HomeWorldPath = UI + "homeworld-button-v1.png", SettingsIconPath = UI + "settings-icon.png";
         const string StarfieldPath = "Assets/EcoSphere/Art/Backgrounds/starfield-v2.png", TwinklePath = "Assets/EcoSphere/Art/Backgrounds/twinkle-star-v1.png";
 
@@ -56,7 +56,7 @@ namespace EcoSphere.Editor
                 var importer = (TextureImporter)AssetImporter.GetAtPath(path);
                 if (importer == null) throw new Exception("Missing title art: " + path);
                 importer.textureType = TextureImporterType.Sprite; importer.spriteImportMode = SpriteImportMode.Single;
-                importer.alphaIsTransparency = true; importer.mipmapEnabled = false; importer.maxTextureSize = 256;
+                importer.alphaIsTransparency = true; importer.mipmapEnabled = false; importer.maxTextureSize = GameArtImportRules.MaxSize(path);
                 importer.textureCompression = TextureImporterCompression.Uncompressed; importer.SaveAndReimport();
             }
             // The globe's surface wraps around it once: repeating across, clamped at the poles. Its size is an authorized exception.

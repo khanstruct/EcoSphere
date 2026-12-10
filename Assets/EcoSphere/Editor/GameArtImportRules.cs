@@ -9,7 +9,7 @@ namespace EcoSphere.Editor
         static readonly string[] TiledBothAxes = { "/city-lights-" };
         static bool IsTiledBothAxes(string path) { foreach (var marker in TiledBothAxes) if (path.Contains(marker)) return true; return false; }
         // Images the user authorized above 256 px, with their largest import size. (Full-screen starfields keep their own size.)
-        static readonly (string marker, int size)[] Exceptions = { ("/UI/solendri-surface", TitleSettings.PlanetSurfaceMaxSize) };
+        static readonly (string marker, int size)[] Exceptions = { ("/UI/solendri-surface", TitleSettings.PlanetSurfaceMaxSize), ("/UI/ecosphere-logo-", TitleSettings.LogoMaxSize) };
         public static int MaxSize(string path)
         {
             foreach (var (marker, size) in Exceptions) if (path.Contains(marker)) return size;
