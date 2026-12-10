@@ -61,6 +61,8 @@ namespace EcoSphere.Editor
                 Expect(height.wrapModeU==TextureWrapMode.Repeat && height.wrapModeV==TextureWrapMode.Clamp,terrain.id+" heightmap must wrap around and clamp at the poles");
                 var importer=(TextureImporter)AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(height));
                 Expect(importer && !importer.sRGBTexture,terrain.id+" heightmap must be linear");
+                ExpectSeamless(height,terrain.id+" heightmap");
+                if(material.GetTexture("_BaseMap") is Texture2D rock)ExpectSeamless(rock,terrain.id+" rock");
                 // Everything but the terrain's own textures must match the template, so tuning stays in one place.
                 var shader=template.shader;
                 for(int i=0;i<shader.GetPropertyCount();i++)
@@ -107,6 +109,27 @@ namespace EcoSphere.Editor
                 }
             foreach(var terrain in style.terrains)if(terrain.weight>0)Expect(used.Contains(terrain.id),terrain.id+" never appears in 30 generated systems");
             Debug.Log("ECOSPHERE_PLANET_TERRAINS_PASSED: "+style.terrains.Count+" terrains match the template; picks "+string.Join(", ",summary));
+        }
+        // The map wraps once around the globe, so its right edge must flow into its left: the step across that edge may be no
+        // steeper than 95% of the map's own column-to-column steps, or the shader's slope lighting draws a pole-to-pole seam.
+        // (Read from the source file, away from the calm polar rows.)
+        const float SeamPercentile=.95f;
+        static void ExpectSeamless(Texture texture,string name)
+        {
+            var image=new Texture2D(2,2);
+            try
+            {
+                if(!image.LoadImage(File.ReadAllBytes(AssetDatabase.GetAssetPath(texture))))throw new Exception("Planet terrains: cannot read "+name);
+                int w=image.width,h=image.height;var pixels=image.GetPixels32();var steps=new float[w];
+                for(int x=0;x<w;x++)
+                {
+                    float sum=0;for(int y=h/8;y<h-h/8;y++){var a=pixels[y*w+x];var b=pixels[y*w+(x+1)%w];sum+=Mathf.Abs(a.r+a.g+a.b-b.r-b.g-b.b)/3f;}
+                    steps[x]=sum;
+                }
+                float wrap=steps[w-1];var sorted=(float[])steps.Clone();Array.Sort(sorted);float limit=sorted[(int)(w*SeamPercentile)];
+                if(wrap>limit)throw new Exception("Planet terrains: "+name+" has a seam where it wraps (its edge step is steeper than "+SeamPercentile.ToString("P0")+" of its columns); blend its left and right edges");
+            }
+            finally{UnityEngine.Object.DestroyImmediate(image);}
         }
         // -terrainSmoke: every terrain through the Results preview at several climates (Logs/planet-terrains.png).
         public static void Smoke(){Configure();EditorSceneManager.OpenScene(TestLevelTools.ScenePath);EditorApplication.isPlaying=true;}
