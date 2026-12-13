@@ -152,15 +152,16 @@ namespace EcoSphere
 
         // After spheres were destroyed without reward: what that cut off falls away as an ordinary breakaway (points, elements, voice,
         // power-up), and the shot otherwise counts as one with no match.
-        void ResolveAfterLoss(bool asShot, bool clearedSmog)
+        // `matched`: spheres this shot already matched (the Arc Beam matches before its arcs); their points stay in the resolution.
+        void ResolveAfterLoss(bool asShot, bool clearedSmog, int matched = 0)
         {
-            resolutionSpherePoints.Clear();
-            lastMatch = 0;
+            if (matched == 0) resolutionSpherePoints.Clear();
+            lastMatch = matched;
             var released = FallingAfterBreak(); lastRelease = released.Count;
-            RecordResolution(0, lastRelease, shotRicochets);
+            RecordResolution(matched, lastRelease, shotRicochets);
             BreakAway(released, resolutionSpherePoints);
-            if (asShot) SpreadSmog(false, clearedSmog);   // a blast that clears smog keeps it from spreading, as a cleared cloud does
-            if (levelAudio) { levelAudio.Resolve(0, lastRelease); shotHasElementCallout = levelAudio.AnnounceResolution(resolutionSpherePoints); }
+            if (asShot) SpreadSmog(matched > 0, clearedSmog);   // a blast that clears smog keeps it from spreading, as a cleared cloud does
+            if (levelAudio) { levelAudio.Resolve(matched, lastRelease); shotHasElementCallout = levelAudio.AnnounceResolution(resolutionSpherePoints); }
             AwardPowerups(resolutionSpherePoints);
             RefreshFreedGlows();
             complete = BoardCleared;

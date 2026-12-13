@@ -110,6 +110,10 @@ namespace EcoSphere
             "The first world that rolls it gets one and no other world in that system does; a system whose authored world already " +
             "holds one (Genesis Beta's Stone) gets no rolled one (see NaturalOccurrence).")]
         public float naturalOccurrenceChance=.1f;
+        [Min(0),Tooltip("After a system holding a natural sphere (authored or rolled, the tutorial's included), this many following systems " +
+            "roll none, so natural spheres stay spread out (2: none in that system or the next two; after that the chance applies again). " +
+            "Two full systems in between keep at least eight levels between natural spheres.")]
+        public int naturalOccurrenceRestSystems=2;
         [Tooltip("How a level holding a natural sphere opens: the sphere large in the middle of the screen under a title, then it settles into its cell.")]
         public NaturalElementIntro naturalElementIntro=new NaturalElementIntro();
         [Tooltip("Starting group shapes for procedural clusters. Each world's clustering value tilts these sizes and merge chances.")]

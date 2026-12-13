@@ -59,19 +59,30 @@ namespace EcoSphere
                 var candidates=new List<int>();foreach(var sphere in catalog.spheres)if(sphere.OccursNaturally)candidates.Add(sphere.id);
                 Expect(candidates.Count>=3,"the pick check needs several candidates (Spirit, Metal and the temporary Bird)");
                 var picks=new Dictionary<int,int>();
-                var profile=new PlayerProfile{universeSeed=99};int systemsWithOne=0,outerRing=0;const int Systems=200;
+                var profile=new PlayerProfile{universeSeed=99};int systemsWithOne=0,outerRing=0,lastHolding=-1000;const int Systems=200;
+                int rest=worlds.naturalOccurrenceRestSystems;
                 for(int number=1;number<=Systems;number++)
                 {
-                    var found=Rolled(Generate(profile,number));
+                    var generated=Generate(profile,number);var found=Rolled(generated);
                     Expect(found.Count<=1,"system "+number+" has "+found.Count+" natural spheres");
+                    // After a system holding one (the tutorial's Stone included), the next `rest` systems roll none.
+                    if(found.Count>0)Expect(number-lastHolding>rest,"system "+number+" rolled a natural sphere only "+(number-lastHolding)+" system(s) after the last");
+                    if(NaturalOccurrence.Holds(generated))lastHolding=number;
                     if(found.Count==0)continue;
                     systemsWithOne++;var cell=found[0].natural.cell;if(NaturalOccurrence.Ring(cell)==found[0].world.rules.clusterRings)outerRing++;
                     Expect(NaturalOccurrence.IsAllowedCell(cell,found[0].world.rules.clusterRings) && NaturalOccurrence.Ring(cell)>=2,"a natural sphere touches the core or leaves the cluster ("+cell+")");
                     Expect(candidates.Contains(found[0].natural.sphereId),"picked a sphere that doesn't occur naturally");
-                    picks.TryGetValue(found[0].natural.sphereId,out int count);picks[found[0].natural.sphereId]=count+1;
                 }
+                // The pick, sampled on its own (chance 1, fresh profiles, so the rest systems don't thin it): every unowned
+                // candidate comes up, rare weights included.
+                worlds.naturalOccurrenceChance=1;
+                for(int seed=1;seed<=400;seed++)
+                    foreach(var found in Rolled(Generate(new PlayerProfile{universeSeed=seed},3)))
+                    {picks.TryGetValue(found.natural.sphereId,out int count);picks[found.natural.sphereId]=count+1;}
+                worlds.naturalOccurrenceChance=authoredChance;
                 int procedural=Generate(new PlayerProfile{universeSeed=1234},3).worlds.FindAll(w=>w.IsProcedural).Count;
-                double expected=Systems*(1-Math.Pow(1-authoredChance,procedural));
+                double perSystem=1-Math.Pow(1-authoredChance,procedural);
+                double expected=Systems*perSystem/(1+rest*perSystem);   // each one is followed by `rest` systems that can't roll
                 Expect(Math.Abs(systemsWithOne-expected)<expected*.5+5,"systems with a natural sphere: "+systemsWithOne+", expected about "+expected.ToString("0"));
                 Expect(outerRing>0,"natural spheres may sit on the outer ring too");
                 foreach(int id in candidates)Expect(picks.ContainsKey(id),"the pick must draw from every unowned candidate (never picked "+catalog.Get(id).displayName+")");

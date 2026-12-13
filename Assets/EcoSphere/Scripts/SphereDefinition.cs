@@ -41,7 +41,7 @@ namespace EcoSphere
     // (the Prismatic Shot) counts as every type in matches (MatchesAnyType) but has no type of its own: it is never ammo and gives
     // nothing. A Morph shot becomes the type of the sphere it attaches to (TakesTargetType), then plays on as that sphere. A Beam
     // (the Plasma Beam) never leaves the cannon: firing it sends a straight beam across the play area instead (FiresBeam). An Arc
-    // (the Arc Beam) never attaches: the sphere it hits sends arcs to every isolated sphere of that type, destroying them (StrikesIsolated).
+    // (the Arc Beam) settles as the type it was heading at, matches only that type, is destroyed, then arcs strike every isolated sphere of that type (StrikesIsolated).
     public enum SphereRole { Element, Laser, Core, Bomb, Wildcard, Morph, Beam, Arc }
     // What sets a Bomb-role sphere off (append only: definitions serialize these values). OnAttach: the moment it attaches (the
     // Bomb). WhenTouched: it waits on the board until a later shot lands touching it or an alien lands on it (the Landmine).

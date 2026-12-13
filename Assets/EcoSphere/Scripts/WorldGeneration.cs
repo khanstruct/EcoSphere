@@ -203,7 +203,7 @@ namespace EcoSphere
             }
             foreach (var world in slots) if (world.IsProcedural) WorldModifierRules.Apply(world, catalog);   // e.g. Starfall drops Alien Hive
             // At most one naturally occurring sphere in the whole system, after modifiers so it never shifts them.
-            NaturalOccurrence.Roll(system, slots, save, SphereCatalog.Current, catalog.naturalOccurrenceChance);
+            NaturalOccurrence.Roll(system, slots, save, SphereCatalog.Current, catalog.naturalOccurrenceChance, catalog.naturalOccurrenceRestSystems);
             system.worlds.AddRange(slots);
             return system;
 

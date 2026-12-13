@@ -8,7 +8,8 @@ namespace EcoSphere
     // WorldCatalog.naturalOccurrenceChance to hold one; the first that rolls it gets a sphere the player doesn't own yet
     // (weighted by SphereDefinition.naturalWeight) and the rest of the system gets none. The sphere joins that world's
     // natural placements, so the board, the release check and the Natural discovery are the same ones authored natural
-    // spheres (Genesis Beta's Stone) use.
+    // spheres (Genesis Beta's Stone) use. After a system holding one, the next WorldCatalog.naturalOccurrenceRestSystems systems
+    // roll none (Resting), so a natural sphere is followed by at least that many systems without one.
     public static class NaturalOccurrence
     {
         // Its own stream from the system seed, so adding or tuning this never reshuffles names, rules or boards.
@@ -23,10 +24,11 @@ namespace EcoSphere
         public static bool TouchesCore(Vector2Int cell) => Ring(cell) < InnermostRing;
 
         // Returns the world that received a natural sphere, or null.
-        public static WorldRecord Roll(SystemRecord system, IReadOnlyList<WorldRecord> worlds, PlayerProfile profile, SphereCatalog catalog, float chance)
+        public static WorldRecord Roll(SystemRecord system, IReadOnlyList<WorldRecord> worlds, PlayerProfile profile, SphereCatalog catalog, float chance, int restSystems = 0)
         {
             // One per system, authored placements included: a system already holding one (Genesis Beta's Stone) gets no other.
             foreach (var world in worlds) if (world != null && world.naturalSpheres.Count > 0) return null;
+            if (Resting(profile, system.number, restSystems)) return null;
             var random = new System.Random(system.seed ^ StreamSalt);
             foreach (var world in worlds)
             {
@@ -38,6 +40,19 @@ namespace EcoSphere
                 return world;
             }
             return null;
+        }
+
+        // Whether any of the `restSystems` systems before `number` on the player's path holds a natural sphere.
+        public static bool Resting(PlayerProfile profile, int number, int restSystems)
+        {
+            foreach (var earlier in profile.systems)
+                if (earlier != null && earlier.number < number && earlier.number >= number - restSystems && Holds(earlier)) return true;
+            return false;
+        }
+        public static bool Holds(SystemRecord system)
+        {
+            foreach (var world in system.worlds) if (world != null && world.naturalSpheres.Count > 0) return true;
+            return false;
         }
 
         static SphereDefinition PickUnowned(System.Random random, PlayerProfile profile, SphereCatalog catalog)

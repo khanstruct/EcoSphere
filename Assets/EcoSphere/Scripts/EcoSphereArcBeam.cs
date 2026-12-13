@@ -4,16 +4,23 @@ using UnityEngine;
 
 namespace EcoSphere
 {
-    // Arc-role power-up spheres (SphereDefinition.StrikesIsolated: the Arc Beam). The shot never attaches or matches: the moment it hits
-    // a sphere it is destroyed, and erratic arcs leap from that sphere to every isolated sphere of its type (ArcRules), nearest first,
-    // each to the arc sound. Each struck sphere is lost when its arc ends, without reward (LoseWithoutReward, as blasts and beams);
-    // what that cuts off falls away as an ordinary breakaway. Hitting a sphere with no type to give, or one with no isolated kin, the
-    // shot fizzles with one spark. The electricity sounds once as it hits, then once for each sphere struck.
+    // Arc-role power-up spheres (SphereDefinition.StrikesIsolated: the Arc Beam). When the shot hits, it settles into the cell beside
+    // it and takes the type of the one touching sphere it was heading at most directly (MorphRules, as the Morph chooses): unlike the
+    // Prismatic Shot it matches only that type. Its match resolves as for any shot of that type (points and elements included), and
+    // then the shot is destroyed whether or not it matched. Erratic arcs then leap from where it was to every isolated sphere of that
+    // type (ArcRules), nearest first, each to the arc sound; each struck sphere is lost when its arc ends, without reward
+    // (LoseWithoutReward, as blasts and beams). What the match and the arcs cut off falls away as one ordinary breakaway. With no
+    // type to take (only the core or power-ups touching) or no isolated kin, the shot fizzles with one spark. The electricity sounds
+    // once as it hits, then once for each sphere struck.
     public sealed partial class EcoSpherePrototype
     {
         bool StrikesIsolated(int type) => type >= 0 && Definition(type).StrikesIsolated;
         // For the checks: the last Arc shot's hit sphere and the spheres it destroyed, arcs drawn and sounds played, and the arcs showing.
         internal Vector2Int? LastArcHit { get; private set; }
+        // The type the last Arc shot took (-1: none), where it settled, and how many spheres its match removed (itself included).
+        internal int LastArcType { get; private set; } = -1;
+        internal Vector2Int? LastArcLanding { get; private set; }
+        internal int LastArcMatch { get; private set; }
         internal readonly HashSet<Vector2Int> LastArced = new HashSet<Vector2Int>();
         internal int ArcShots { get; private set; }
         internal int ArcsDrawn { get; private set; }
@@ -30,19 +37,46 @@ namespace EcoSphere
         {
             var definition = Definition(loadedType);
             status.text = definition.displayName.ToUpperInvariant();
-            var shot = projectile; projectile = null; if (shot) Destroy(shot);   // the shot is spent on impact
             ArcShots++; LastArcHit = hit; LastArced.Clear(); arcClearedSmog = false;
+            LastArcType = -1; LastArcLanding = null; LastArcMatch = 0;
+            resolutionSpherePoints.Clear(); lastMatch = 0;
+            Vector2 heading = cluster.InverseTransformDirection(projectileDirection);
             Vector2 source = cluster.TransformPoint(BoardRules.Position(hit));
-            var targets = new List<Vector2Int>(ArcRules.Targets(board, hit));
+            int type;
+            bool settles = TryChooseAttachCell(hit, out var landing);   // from the shot's position, before it leaves the flight
+            var shot = projectile; projectile = null;
+            if (settles && MorphRules.Choose(board, landing, heading, out _, out type))
+            {
+                // It settles as that type and matches as any shot of it would, then is destroyed once the match has resolved.
+                shot.transform.SetParent(cluster, false); shot.transform.localPosition = BoardRules.Position(landing);
+                board.Cells.Add(landing, type); visuals.Add(landing, shot);
+                LastArcType = type; LastArcLanding = landing;
+                var matches = board.MatchFrom(landing);
+                if (matches.Count > 0)
+                {
+                    lastMatch = LastArcMatch = matches.Count; matchedCount += matches.Count;
+                    RemoveCells(matches, ElementScoring.MatchRate(matches.Count), matchOrigin: landing, voicePoints: resolutionSpherePoints);
+                }
+                if (visuals.TryGetValue(landing, out var still) && still == shot) { visuals.Remove(landing); board.Cells.Remove(landing); Destroy(shot); }
+                // Arcs leap from the sphere it hit, or from where the shot was once its match took that sphere too.
+                impact = cluster.TransformPoint(BoardRules.Position(landing));
+                if (!board.Cells.ContainsKey(hit)) source = impact;
+            }
+            else
+            {
+                if (shot) Destroy(shot);   // nowhere to settle, or nothing touching with a type: spent on impact
+                if (ArcRules.TargetType(board, hit, out type)) LastArcType = type;
+            }
+            var targets = new List<Vector2Int>(type >= 0 ? ArcRules.Isolated(board, type) : new HashSet<Vector2Int>());
             targets.Sort((a, b) => Distance(a).CompareTo(Distance(b)));
             float Distance(Vector2Int cell) => ((Vector2)cluster.TransformPoint(BoardRules.Position(cell)) - source).sqrMagnitude;
             PlayArcSound(definition);   // the hit
-            if (targets.Count == 0)
+            if (targets.Count == 0 && lastMatch == 0)
             {
                 ArcFizzles++;
                 yield return Arc(definition, impact, source);
             }
-            else
+            else if (targets.Count > 0)
             {
                 yield return new WaitForSeconds(definition.arcStagger);   // the first strike's sound follows the hit's
                 var strikes = new List<Coroutine>();
@@ -54,7 +88,7 @@ namespace EcoSphere
                 }
                 foreach (var strike in strikes) yield return strike;
             }
-            ResolveAfterLoss(true, arcClearedSmog);
+            ResolveAfterLoss(true, arcClearedSmog, lastMatch);
             StartCoroutine(FinishTurn());
         }
 

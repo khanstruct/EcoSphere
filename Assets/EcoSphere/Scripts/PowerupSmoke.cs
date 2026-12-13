@@ -322,9 +322,10 @@ namespace EcoSphere
 
         // Real clicks and real shots: setup put an Arc Beam in the first slot. Its badge flickers through its three pictures at random
         // angles, silently, in the slot and in the cannon; loading it crackles once. Fired at a Fire pair below the core, the shot
-        // is destroyed on impact and blue-and-white arcs leap from the pair to each lone Fire, each to the electricity sound; the lone
-        // Fires go for nothing, the pair stays, and the Ice that hung from a lone Fire falls away and scores. A second Arc Beam at the
-        // pair, with no lone Fire left, fizzles.
+        // settles as Fire (the type it was heading at) and matches the pair, scoring as Fire, while the Water it may also touch stays
+        // (it takes one type only); then it is gone, and blue-and-white arcs leap from where it was to each remaining lone Fire, each
+        // to the electricity sound. The lone Fires go for nothing, and the Ice that hung from one falls away and scores. A second Arc
+        // Beam at the bare core, with no type to take, fizzles.
         internal IEnumerator CheckArcBeam()
         {
             void Expect(bool value,string message){if(!value)throw new Exception("Arc Beam: "+message);}
@@ -370,46 +371,53 @@ namespace EcoSphere
             played.Clear();
             yield return ClickToFire();
             while(ArcShots==shots)yield return null;
-            Expect(!projectile && board.Cells.Count==before.Count,"the shot is destroyed on impact; it never attaches");
             Expect(LastArcHit.HasValue && Array.IndexOf(pair,LastArcHit.Value)>=0,"it hit the Fire pair ("+LastArcHit+")");
-            Vector2 source=cluster.TransformPoint(BoardRules.Position(LastArcHit.Value));
-            while(LiveArcs.Count<lone.Length && board.Cells.ContainsKey(lone[0]) && board.Cells.ContainsKey(lone[1]))yield return null;
-            if(LiveArcs.Count>=lone.Length)
+            Expect(LastArcType==F && LastArcLanding.HasValue && LastArcMatch>=3,"it settles as Fire and matches the Fire pair (type "+LastArcType+", match "+LastArcMatch+")");
+            foreach(var cell in pair)Expect(!board.Cells.ContainsKey(cell),"the matched Fire at "+cell+" is gone");
+            Expect(!projectile && !board.Cells.ContainsValue(X) && !board.Cells.ContainsKey(LastArcLanding.Value),"the shot is destroyed once its match has resolved");
+            Vector2 source=cluster.TransformPoint(BoardRules.Position(LastArcLanding.Value));   // its match took the Fire it hit, so the arcs leap from where it was
+            var struckLone=new List<Vector2Int>();foreach(var cell in lone)if(board.Cells.ContainsKey(cell))struckLone.Add(cell);
+            int matchedLone=lone.Length-struckLone.Count;
+            while(LiveArcs.Count<struckLone.Count && struckLone.TrueForAll(cell=>board.Cells.ContainsKey(cell)))yield return null;
+            if(struckLone.Count>0 && LiveArcs.Count>=struckLone.Count)
             {
                 sawArcs=true;
                 foreach(var line in LiveArcs)
                 {
-                    Expect(Vector2.Distance(line.GetPosition(0),source)<.01f,"each arc leaps from the sphere it hit");
+                    Expect(Vector2.Distance(line.GetPosition(0),source)<.01f,"each arc leaps from where the shot was");
                     Expect(line.startColor.b>line.startColor.r && line.startColor.b>line.startColor.g,"the arcs glow blue");
                 }
                 var cores=new List<LineRenderer>();foreach(var renderer in GetComponentsInChildren<LineRenderer>())if(renderer.name=="Arc core")cores.Add(renderer);
-                Expect(cores.Count>=lone.Length && cores.TrueForAll(core=>core.startColor.r>.85f && core.startColor.g>.85f && core.startColor.b>.85f),"with white cores");
+                Expect(cores.Count>=struckLone.Count && cores.TrueForAll(core=>core.startColor.r>.85f && core.startColor.g>.85f && core.startColor.b>.85f),"with white cores");
                 CaptureGameplay("ArcBeam-strike.png");
             }
             Expect(sawArcs,"an arc leaps to each lone Fire, their arcs crackling together");
             while(!ready && !complete && !failed)yield return null;
-            Expect(Electricity()==1+lone.Length,"the electricity sounds once for the hit and once for each struck sphere ("+Electricity()+" for "+lone.Length+" struck)");
-            Expect(LastArced.SetEquals(lone),"exactly the lone Fires are struck ("+string.Join(",",LastArced)+")");
-            foreach(var cell in lone)Expect(!board.Cells.ContainsKey(cell),"the lone Fire at "+cell+" is destroyed");
-            foreach(var cell in pair)Expect(board.Cells.TryGetValue(cell,out int type) && type==F,"the Fire pair at "+cell+" is spared");
-            foreach(var cell in before.Keys)if(before[cell]==A)Expect(board.Cells.ContainsKey(cell),"the Water at "+cell+" stays");
+            Expect(Electricity()==1+struckLone.Count,"the electricity sounds once for the hit and once for each struck sphere ("+Electricity()+" for "+struckLone.Count+" struck)");
+            Expect(LastArced.SetEquals(struckLone),"exactly the remaining lone Fires are struck ("+string.Join(",",LastArced)+")");
+            Expect(LastArcMatch==3+matchedLone,"the match is the pair, the shot and any lone Fire it also touched ("+LastArcMatch+")");
+            foreach(var cell in lone)Expect(!board.Cells.ContainsKey(cell),"the lone Fire at "+cell+" is gone");
+            foreach(var cell in before.Keys)if(before[cell]==A)Expect(board.Cells.ContainsKey(cell),"the Water at "+cell+" stays: the shot matches only Fire");
             Expect(!board.Cells.ContainsKey(hanging),"the Ice hanging from a lone Fire falls away");
             var expected=(double[])totalsBefore.Clone();
+            for(int i=0;i<LastArcMatch;i++)Definition(F).AddContributions(expected,ElementScoring.MatchRate(LastArcMatch));   // the shot counts as Fire
             Definition(SphereIds.Ice).AddContributions(expected,ElementScoring.Breakaway);
-            Expect(score==scoreBefore+ElementScoring.Breakaway,"struck spheres give no points; the breakaway scores as usual (score "+score+")");
-            for(int i=0;i<totals.Length;i++)Expect(Math.Abs(totals[i]-expected[i])<1e-6,"struck spheres give no elements; the breakaway's do ("+(ElementId)i+")");
+            Expect(score==scoreBefore+LastArcMatch*ElementScoring.MatchRate(LastArcMatch)+ElementScoring.Breakaway,"the match scores as Fire, struck spheres give nothing, the breakaway scores as usual (score "+score+")");
+            for(int i=0;i<totals.Length;i++)Expect(Math.Abs(totals[i]-expected[i])<1e-6,"the match gives Fire's elements, struck spheres none, the breakaway its own ("+(ElementId)i+")");
             Expect(ready && !failed && loadedType!=X,"the Arc Beam is spent and the turn goes on");
 
-            // With no lone Fire left, the pair has no one to strike: the shot fizzles to a single spark.
+            var matchStruck=(match:LastArcMatch,struck:LastArced.Count);
+            // Hitting the bare core, with nothing touching to take a type from: the shot fizzles to a single spark.
+            SetTestBoard("Arc Beam fizzle",(0,1,A,false),(-1,1,A,false));
             int fizzles=ArcFizzles;int count=board.Cells.Count;
-            yield return AimRealShotAt(X,()=>cluster.TransformPoint(BoardRules.Position(pair[0])));
+            yield return AimRealShotAt(X,()=>cluster.TransformPoint(Vector3.zero));
             played.Clear();
             yield return ClickToFire();
             while(!ready && !complete && !failed)yield return null;
             Expect(Electricity()==1,"a fizzle sounds once, for the hit");
-            Expect(ArcFizzles==fizzles+1 && LastArced.Count==0 && board.Cells.Count==count,"an Arc Beam with nothing isolated to strike fizzles, destroying nothing");
+            Expect(ArcFizzles==fizzles+1 && LastArcType==-1 && LastArced.Count==0 && board.Cells.Count==count,"an Arc Beam with no type to take fizzles, destroying nothing");
             levelAudio.EffectPlayed-=played.Add;
-            Debug.Log($"ECOSPHERE_ARC: {shown} pictures in 1.2 s across {sprites.Count} frames; struck from {LastArcHit} -> {lone.Length} lone Fires");
+            Debug.Log($"ECOSPHERE_ARC: {shown} pictures in 1.2 s across {sprites.Count} frames; settled as Fire and matched {matchStruck.match}, then struck {matchStruck.struck} lone Fires");
         }
 
         // Real clicks and real shots: setup put two Time Warps and a Laser in the slots. (Chaos, Smog, Ice Age and Bloom are held
@@ -1192,15 +1200,16 @@ namespace EcoSphere
                     "Mud + Spirit is a new recipe for owned Life and fills its second circle");
             }
             finally{settings.devModeEnabled=previousDev;}
+            settings.devModeEnabled=false;   // before Results draws the circles: DEV shows every circle filled
             SceneManager.LoadScene("Results");yield return new WaitForSecondsRealtime(.6f);
             results=FindAnyObjectByType<ResultsView>();
             deadline=Time.realtimeSinceStartup+40;
             while(results.RevealPhase!=DiscoveryRevealPhase.Ready && Time.realtimeSinceStartup<deadline)yield return null;
-            settings.devModeEnabled=false;
             try
             {
                 Expect(GameObject.Find("Discovery title").GetComponent<TMPro.TMP_Text>().text=="New Recipe Found" && results.RevealCircles.gameObject.activeSelf &&
-                    results.RevealCircles.GoldCircles.Count==RecipeProgress.GoldCircles(life) && results.RevealCircles.FilledGold==2,"Results shows New Recipe Found with Life's circles filling to 2");
+                    results.RevealCircles.GoldCircles.Count==RecipeProgress.GoldCircles(life) && results.RevealCircles.FilledGold==2,"Results shows New Recipe Found with Life's circles filling to 2 (title '"+GameObject.Find("Discovery title").GetComponent<TMPro.TMP_Text>().text+
+                    "', circles shown "+results.RevealCircles.gameObject.activeSelf+", "+results.RevealCircles.GoldCircles.Count+" of "+RecipeProgress.GoldCircles(life)+", filled "+results.RevealCircles.FilledGold+")");
                 Expect(results.RevealCircles.Flares>=1,"the newly filled circle flares");
                 Expect(results.LastAnnouncement==GameAudioSettings.Current.newRecipe && results.LastAnnouncement.name=="new-recipe","New Recipe Found announces with the new-recipe voice");
             }

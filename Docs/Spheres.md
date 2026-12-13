@@ -504,6 +504,8 @@ The planet smoke (`-planetMoonSmoke`) checks the aurora:
 
 A system holds at most one naturally occurring sphere, authored or rolled. A system whose predefined world already holds one gets no rolled one, so Genesis Beta's Stone is System 1's only natural sphere. Otherwise, when a system is created, `NaturalOccurrence.Roll` goes through its procedural worlds in slot order and gives each one `WorldCatalog.naturalOccurrenceChance` (10%) to hold one. The first world that rolls it gets one, and the rest of that system is not checked. That world then gets one sphere the player doesn't own yet, picked from the spheres with a `SphereDefinition.naturalWeight` above 0. The weight is relative, so a sphere with weight 2 is picked twice as often as one with weight 1. Spirit and Metal each have weight 1. If the player owns every candidate, nothing is placed. Predefined worlds keep only their authored placements.
 
+Natural spheres are also spread out across systems. After a system that holds one, authored or rolled (the tutorial System 1's Stone included), the next `WorldCatalog.naturalOccurrenceRestSystems` systems (2) roll none (`NaturalOccurrence.Resting`, which reads the earlier systems on the player's path). So a natural sphere in one system means none there or in the next two; from the system after that, the chance applies again. Two whole systems (four to six levels each) always lie between two natural spheres, so at least eight levels; `NaturalIntroTools` checks that the rest systems times the fewest levels per system reach eight. `NaturalIntroTools.Validate` generates twelve systems for twenty seeds at chance 1 and checks one natural sphere, then two rest systems, repeating, with Systems 2 and 3 resting after the tutorial.
+
 The roll uses its own random stream from the system seed, so tuning the chance or the weights never changes world names, rules or boards.
 
 A natural sphere never touches the core. `NaturalOccurrence.IsAllowedCell` allows ring 2 out to the cluster edge, because the player never has that sphere as ammo, can't match it, and has to be able to break it away. Any other cell, the outer ring included, is allowed: the sphere can never be matched, so it always has to be broken away. The same rule applies to authored placements: gameplay refuses a placement that breaks it, and `GameplayGeometryChecks` validates the authored worlds against it.
@@ -525,8 +527,8 @@ The title, size and timings are `WorldCatalog.naturalElementIntro`. Automated ga
 
 The natural-occurrence smoke (`SphereIntroTools.Smoke -naturalSmoke`) checks these cases on throwaway profiles:
 - at chance 1, only the first procedural world gets one;
-- over 200 systems, never more than one per system, never touching the core, some on the outer ring, and roughly the expected number of systems with one;
-- the pick draws from every unowned candidate and skips owned ones;
+- over 200 systems, never more than one per system, none in the rest systems after one (the tutorial's Stone included), never touching the core, some on the outer ring, and roughly the expected number of systems with one (allowing for the rest systems);
+- the pick, sampled at chance 1 over 400 fresh profiles, draws from every unowned candidate, and owned ones are skipped;
 - nothing is placed when every candidate is owned, at chance 0, or in DEV;
 - rolls are deterministic and don't reshuffle the rest of generation.
 

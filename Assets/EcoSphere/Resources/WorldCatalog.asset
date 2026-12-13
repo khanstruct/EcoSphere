@@ -316,6 +316,7 @@ MonoBehaviour:
   minimumClustering: 0.1
   maximumClustering: 0.9
   naturalOccurrenceChance: 0.1
+  naturalOccurrenceRestSystems: 2
   naturalElementIntro:
     title: Natural Element
     scale: 5

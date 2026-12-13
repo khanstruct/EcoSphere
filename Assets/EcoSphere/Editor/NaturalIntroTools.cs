@@ -21,7 +21,10 @@ namespace EcoSphere.Editor
             var catalog = WorldCatalog.Current; var intro = catalog.naturalElementIntro;
             Expect(GameAudioSettings.Current.naturalElement && GameAudioSettings.Current.naturalElement.name == "natural-element", "levels holding a natural sphere open with the natural-element voice");
             Expect(intro != null && intro.title == "Natural Element" && intro.scale > 1 && intro.holdSeconds >= .5f && intro.settleSeconds > 0 && intro.titleOutline > 0, "the intro shows the sphere large under an outlined \"Natural Element\" for about a second");
-            // One natural sphere per system: the system holding Genesis Beta's Stone gets no rolled one, even at chance 1.
+            // One natural sphere per system: the system holding Genesis Beta's Stone gets no rolled one, even at chance 1. After a system
+            // holding one, the next naturalOccurrenceRestSystems systems roll none (Systems 2 and 3 rest after the tutorial's Stone).
+            int rest = catalog.naturalOccurrenceRestSystems;
+            Expect(rest * catalog.minimumPlanetsPerSystem >= 8, "at least eight levels lie between natural spheres (" + rest + " rest systems of " + catalog.minimumPlanetsPerSystem + "+ levels)");
             float chance = catalog.naturalOccurrenceChance;
             var settings = Resources.Load<DevelopmentSettings>("DevelopmentSettings"); bool dev = settings.devModeEnabled;
             try
@@ -30,18 +33,23 @@ namespace EcoSphere.Editor
                 for (int seed = 1; seed <= 20; seed++)
                 {
                     var profile = new PlayerProfile { universeSeed = seed };
-                    for (int number = 1; number <= 6; number++)
+                    int lastHolding = 0;
+                    for (int number = 1; number <= 12; number++)
                     {
-                        int count = 0;
-                        foreach (var world in WorldGeneration.GetOrCreate(profile, catalog, number).worlds) count += world.naturalSpheres.Count;
-                        Expect(count == 1, $"system {number} (seed {seed}) holds {count} natural spheres at chance 1");
+                        int count = 0, authored = 0;
+                        foreach (var world in WorldGeneration.GetOrCreate(profile, catalog, number).worlds)
+                        { count += world.naturalSpheres.Count; if (!world.IsProcedural) authored += world.naturalSpheres.Count; }
+                        bool resting = lastHolding > 0 && number - lastHolding <= rest;
+                        Expect(count <= 1 && count == (resting ? authored : 1), $"system {number} (seed {seed}) holds {count} natural spheres at chance 1 ({(resting ? "resting" : "rolling")})");
+                        if (count > 0) lastHolding = number;
                     }
+                    Expect(NaturalOccurrence.Resting(profile, 2, rest) && NaturalOccurrence.Resting(profile, 1 + rest, rest) && !NaturalOccurrence.Resting(profile, 2, 0), "the systems right after the tutorial rest");
                     var beta = WorldGeneration.GetOrCreate(profile, catalog, 1).worlds.Find(world => world.predefinedId == "genesis-beta");
                     Expect(beta != null && beta.naturalSpheres.Count == 1 && beta.naturalSpheres[0].sphereId == SphereIds.Stone, "Genesis Beta's Stone is System 1's only natural sphere");
                 }
             }
             finally { catalog.naturalOccurrenceChance = chance; settings.devModeEnabled = dev; }
-            Debug.Log("ECOSPHERE_NATURAL_INTRO_DATA_PASSED: one natural sphere per system (Genesis Beta's Stone is System 1's only one); levels holding one open with \"" + intro.title + "\" and the natural-element voice");
+            Debug.Log("ECOSPHERE_NATURAL_INTRO_DATA_PASSED: one natural sphere per system (Genesis Beta's Stone is System 1's only one), then " + rest + " system(s) without; levels holding one open with \"" + intro.title + "\" and the natural-element voice");
         }
     }
 }
