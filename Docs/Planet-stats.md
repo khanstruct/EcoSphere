@@ -36,7 +36,7 @@ Fire and Ice combine their signed heating/cooling effects; Ice is stronger than 
 
 ## Planned elements
 
-The catalog includes all 50 elements from the curated matrix, retaining the existing numeric IDs and appending new identities. This creates no extra spheres, artwork, ammo types, starting unlocks or recipes. Core and Laser remain special spheres, with no elemental planet profiles. Sound intentionally has no globe effect; most other elements now carry small secondary effects (see Secondary effects). Future terminal discoveries can receive new profiles or contribute no effect while still participating in the total.
+The catalog includes all 50 elements from the curated matrix, retaining the existing numeric IDs and appending new identities. This creates no extra spheres, artwork, ammo types, starting unlocks or recipes. Core remains a special sphere, with no elemental planet profile. The Laser is a power-up sphere like the Bomb, with no element of its own: its old element slot is retired (`ElementId.RetiredLaser`), keeping later element IDs stable. Sound intentionally has no globe effect; most other elements now carry small secondary effects (see Secondary effects). Future terminal discoveries can receive new profiles or contribute no effect while still participating in the total.
 
 Air, Steam, Smoke, Dust and Poison have atmospheric defaults ready for their eventual spheres. Life and vegetation, soil/sediment, weather, civilization, minerals and exotic elements have independent editable weights. These are design defaults, not a physics simulation. Cloud rendering, lightning animation and cities remain future work. Procedural foliage and Plant water/atmosphere effects are now rendered.
 

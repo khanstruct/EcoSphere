@@ -14,7 +14,8 @@ namespace EcoSphere
     // Append new IDs only: existing sphere assets and saves serialize these numeric values.
     // To drop an element, retire it with [Obsolete] instead of deleting it, so later IDs keep their numbers.
     // Retired elements are hidden from inspector dropdowns, get no planet profile and are rejected by sphere/recipe validation.
-    public enum ElementId { Ice, Sunlight, Stone, Fire, Void, Water, Laser, Core,
+    public enum ElementId { Ice, Sunlight, Stone, Fire, Void, Water,
+        [Obsolete("Retired: the Laser is a power-up sphere with no element, like the Bomb. The slot keeps later element IDs stable.")] RetiredLaser, Core,
         Air, Soil, Sand, Life, Steam, Cloud, Rain, Snow, Wind, Lightning, Lava, Smoke,
         Ash, Dust, Poison, Clay, Salt, Metal, Crystal, Glass, Coal, Oil, Wood, Gravity,
         Plant, Algae, Moss, Fungus, Flower,

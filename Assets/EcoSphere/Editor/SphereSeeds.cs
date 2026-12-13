@@ -45,7 +45,8 @@ namespace EcoSphere.Editor
                 contributions = new[] { C(ElementId.Water,1), C(ElementId.Ice,2) }, unallocated = 1 },
             new SphereSeed { id = SphereIds.Sunlight, label = "Sunlight", element = ElementId.Sunlight, color = new Color32(255,194,40,255), voice = "heliosphere",
                 contributions = new[] { C(ElementId.Fire,1), C(ElementId.Sunlight,2) }, unallocated = 1 },
-            new SphereSeed { id = SphereIds.Laser, label = "Laser", element = ElementId.Laser, color = new Color32(255,0,0,255), role = SphereRole.Laser },
+            new SphereSeed { id = SphereIds.Laser, label = "Laser", element = SphereDefinition.NoNamesake, color = new Color32(255,0,0,255), role = SphereRole.Laser,
+                category = SphereCategory.Technology, contributions = new[] { C(ElementId.Fire,1) } },   // like the other power-up spheres: no element of its own
             new SphereSeed { id = SphereIds.Stone, label = "Stone", element = ElementId.Stone, color = new Color32(208,211,216,255), voice = "lithosphere",
                 contributions = new[] { C(ElementId.Stone,3) }, unallocated = 1 },
             new SphereSeed { id = SphereIds.Fire, label = "Fire", element = ElementId.Fire, color = new Color32(255,86,24,255), starter = true, voice = "pyrosphere",

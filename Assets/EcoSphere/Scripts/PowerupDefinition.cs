@@ -21,7 +21,11 @@ namespace EcoSphere
     public sealed class PowerupDefinition : ScriptableObject
     {
         public string id, displayName;
+        [TextArea, Tooltip("What it does, for the player. A power-up that loads a sphere uses that sphere's description and leaves this empty.")]
+        public string description;
         public PowerupCategory category = PowerupCategory.Ammo;
+        // The player-facing description: its own, or its ammo sphere's (one authoritative place for that text).
+        public string Description => ammo ? ammo.description : description;
         [Tooltip("The sphere this power-up loads into the cannon when used (Ammo power-ups).")] public SphereDefinition ammo;
         [Tooltip("Shown in setup and in its level slot for power-ups without an ammo sphere. 256 px at most.")] public Sprite icon;
         // A flat picture of it: its icon, or its ammo sphere's (Results' power-up bin).
@@ -120,6 +124,9 @@ namespace EcoSphere
         {
             if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(displayName) || !Enum.IsDefined(typeof(PowerupCategory), category))
                 throw new InvalidOperationException("Invalid power-up: " + name);
+            if (ammo && !string.IsNullOrWhiteSpace(description)) throw new InvalidOperationException("Power-up " + id + " loads a sphere: its description is the sphere's, so leave its own empty");
+            if (string.IsNullOrWhiteSpace(Description) || Description.Length > SphereDefinition.MaximumDescriptionLength)
+                throw new InvalidOperationException("Power-up " + id + ": a description of 1 to " + SphereDefinition.MaximumDescriptionLength + " characters is required");
             if (category == PowerupCategory.Ammo ? !ammo && !RidesAmmo : !ammo && !icon)
                 throw new InvalidOperationException("Power-up " + id + (category == PowerupCategory.Ammo ? " needs an ammo sphere, shot copies or roots" : " needs an icon or an ammo sphere"));
             if (GrowsRoots && (!RidesAmmo || shotCopies != 1)) throw new InvalidOperationException("Only an Ammo power-up without a sphere of its own, firing one sphere, grows roots: " + id);

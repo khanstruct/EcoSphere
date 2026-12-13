@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EcoSphere.PowerupDefinition
   id: illuminate
   displayName: Illuminate
+  description: "Lights the level for three rounds: lifts Dark Matter's targeting penalty, holds off the eclipse and reveals spheres under smog."
   category: 2
   ammo: {fileID: 0}
   icon: {fileID: 21300000, guid: cca82f35988f846448bb8a6be49f2d04, type: 3}

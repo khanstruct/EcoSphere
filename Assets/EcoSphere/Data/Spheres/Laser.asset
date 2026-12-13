@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Laser
   m_EditorClassIdentifier: Assembly-CSharp::EcoSphere.SphereDefinition
   id: 2
-  namesakeElement: 6
+  namesakeElement: -1
   displayName: Laser
   description: A powerup that attaches without matching, counts down three turns, then fires a beam that clears everything in its path.
   category: 4
@@ -65,7 +65,7 @@ MonoBehaviour:
   selectable: 0
   unlit: 0
   contributions:
-  - element: 6
+  - element: 3
     amount: 1
   unallocatedWeight: 0
   deflectedHits: 0

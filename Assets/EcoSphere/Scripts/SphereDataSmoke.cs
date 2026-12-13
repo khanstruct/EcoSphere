@@ -90,7 +90,7 @@ namespace EcoSphere
                 visuals[cell] = MakeSphere("Unselected natural powerup",SphereIds.Laser,cluster,BoardRules.Position(cell));
                 RemoveCells(new HashSet<Vector2Int> { cell },50,true);
                 UpdateVisualizer();
-                Expect(displayedElements.Count==channelsBefore && !displayedElements.Contains(ElementId.Laser) && !composition.IsLeading(ElementId.Laser),"collecting an unselected sphere added a channel or leader");
+                Expect(displayedElements.Count==channelsBefore && !Definition(SphereIds.Laser).HasNamesake,"collecting an unselected power-up sphere added a channel");
                 var result = GameServices.Progress.Complete(9, 0, -.02f, 0,null, new double[] { 0, 0, 0, 620, 620, 0, 0, 0 });
                 Expect(result.discoveries.Contains(SphereIds.Sunlight), "Fire + Void must unlock the solar sphere after inclusion");
                 Expect(GameServices.Progress.IsSphereAvailable(SphereIds.Sunlight), "recipe discovery did not enter the collection");

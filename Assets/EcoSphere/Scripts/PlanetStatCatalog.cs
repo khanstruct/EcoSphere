@@ -191,7 +191,7 @@ namespace EcoSphere
             // Retired elements have no profile: drop any left over from before they were retired.
             elements.RemoveAll(x=>ElementIds.IsRetired(x.element));
             foreach(ElementId element in Enum.GetValues(typeof(ElementId)))
-                if(element!=ElementId.Core && element!=ElementId.Laser && !ElementIds.IsRetired(element) && !elements.Exists(x=>x.element==element))
+                if(element!=ElementId.Core && !ElementIds.IsRetired(element) && !elements.Exists(x=>x.element==element))
                     elements.Add(new ElementPlanetProfile{element=element});
             // An appended PlanetStat (e.g. Magma) gets its default response curve, like a new element gets its profile.
             responses??=new List<PlanetStatResponse>();

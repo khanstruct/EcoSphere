@@ -19,11 +19,11 @@ namespace EcoSphere.Editor
             Expect(catalog.fullyFrozenAt<catalog.freezingStartsAt && catalog.freezingStartsAt<=0 && catalog.fullyFrozenAt>=-1,"ordered freezing response thresholds");
             Expect(catalog.minimumAtmosphereWidth>=.01f && catalog.minimumAtmosphereWidth<=catalog.baseAtmosphereWidth && catalog.baseAtmosphereWidth<=catalog.maximumAtmosphereWidth && catalog.maximumAtmosphereWidth<=.12f,"ordered atmosphere bounds");
             int active=0;foreach(ElementId element in Enum.GetValues(typeof(ElementId)))if(!ElementIds.IsRetired(element))active++;
-            Expect(catalog.elements.Count==active-2 && !catalog.elements.Exists(x=>ElementIds.IsRetired(x.element)),"one planet profile per active element, excluding Core and Laser; none for retired elements");
+            Expect(catalog.elements.Count==active-1 && !catalog.elements.Exists(x=>ElementIds.IsRetired(x.element)),"one planet profile per active element, excluding Core; none for retired elements");
             foreach(var profile in catalog.elements)
             {
                 Expect(unique.Add(profile.element),"duplicate element profile");
-                Expect(profile.element!=ElementId.Core && profile.element!=ElementId.Laser,"special spheres must not be elemental profiles");
+                Expect(profile.element!=ElementId.Core,"the core must not be an elemental profile");
                 foreach(var effect in profile.effects)Expect(Enum.IsDefined(typeof(PlanetStat),effect.stat) && !float.IsNaN(effect.amount) && Mathf.Abs(effect.amount)<=1,"invalid stat effect");
             }
             Expect((int)ElementId.Ice==0 && (int)ElementId.Fire==3 && (int)ElementId.Core==7 && SphereCatalog.Current.Get(SphereIds.Water).id==6,"existing IDs/artwork must remain unchanged");
