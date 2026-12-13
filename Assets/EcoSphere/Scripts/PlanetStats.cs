@@ -24,11 +24,18 @@ namespace EcoSphere
         // Light reaching the planet. Supplied by the Sunlight element; with water it makes rainbows (RainbowPotential).
         Sunlight,
         // Rainbows added directly (for a future Rainbow element), on top of Sunlight with water.
-        Rainbow }
+        Rainbow,
+        // Brief glints scattered over exposed land (the terrain shader's _Sparkle). Supplied by the Diamond element.
+        Sparkle,
+        // A planetary ring (PlanetRing), fading in as it grows. Supplied by the Dust element; tinted by the Ring color trait.
+        Ring,
+        // Makes an existing ring more visible (it draws none by itself). Supplied by the Gravity element.
+        RingVisibility }
 
     // Colors that elements tint, blended by weighted contribution. Append only: snapshots store this order.
     // Each maps to the planet shader property "_<Trait>Tint" (rgb = blended color, a = amount).
-    public enum PlanetColorTrait { Water, Vegetation, Land, CityLights }
+    // Ring tints the planetary ring (PlanetRing) rather than the terrain.
+    public enum PlanetColorTrait { Water, Vegetation, Land, CityLights, Ring }
 
     [Serializable]
     public sealed class PlanetStats
@@ -116,6 +123,9 @@ namespace EcoSphere
         public float Magma => this[PlanetStat.Magma];
         public float Moons => this[PlanetStat.Moons];
         public float Aurora => this[PlanetStat.Aurora];
+        public float Sparkle => this[PlanetStat.Sparkle];
+        public float Ring => this[PlanetStat.Ring];
+        public float RingVisibility => this[PlanetStat.RingVisibility];
         // Rainbows: mostly the Rainbow stat (the Rainbow element), plus a subtle share (rainbowFromLightAndWater) of light and
         // water together, Sunlight times the stronger of liquid surface water and moisture. Drives PlanetRainbows.
         public float RainbowPotential => Mathf.Clamp01(this[PlanetStat.Sunlight]*Mathf.Max(LiquidWater,this[PlanetStat.Moisture])*rainbowFromLightAndWater+this[PlanetStat.Rainbow]);
@@ -157,6 +167,7 @@ namespace EcoSphere
             properties.SetFloat("_Soil",this[PlanetStat.Soil]);
             properties.SetFloat("_Moisture",this[PlanetStat.Moisture]);
             properties.SetFloat("_Vegetation",VegetationPotential);
+            properties.SetFloat("_Sparkle",Sparkle);
             properties.SetFloat("_Civilization",this[PlanetStat.Civilization]);properties.SetFloat("_CityLightIntensity",this[PlanetStat.CityLightIntensity]);
             for(int i=0;i<ColorTraitProperties.Length;i++)properties.SetColor(ColorTraitProperties[i],AppliedTint((PlanetColorTrait)i));
             // Legacy names are also set for existing tooling; shader logic uses shared temperature.

@@ -29,7 +29,7 @@ namespace EcoSphere.Editor
             foreach (var other in catalog.spheres) if (other && other != arc) Expect(!other.FlickersBadge && other.role != SphereRole.Arc, other.displayName + " neither flickers nor arcs");
             var powerup = PowerupCatalog.Current.Get("arc-beam");
             Expect(powerup && powerup.category == PowerupCategory.Ammo && powerup.ammo == arc, "the Arc Beam is an Ammo power-up loading the Arc Beam sphere");
-            Expect(catalog.Get(SphereIds.Lightning).powerup == powerup && catalog.Get(SphereIds.Storm).powerup == powerup, "Lightning and Storm award the Arc Beam");
+            Expect(catalog.Get(SphereIds.Lightning).powerup == powerup && catalog.Get(SphereIds.Storm).powerup == powerup && catalog.Get(SphereIds.Spark).powerup == powerup, "Lightning, Storm and Spark award the Arc Beam");
             CheckRules(Expect);
             Debug.Log("ECOSPHERE_ARC_DATA_PASSED: the Arc Beam sphere, its power-up and the isolation rule");
         }

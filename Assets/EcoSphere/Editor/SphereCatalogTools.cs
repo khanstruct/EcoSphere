@@ -145,6 +145,37 @@ namespace EcoSphere.Editor
             SeedRecipe(catalog,ElementId.Portal,ElementId.Meteor,SphereIds.UFO);
             SeedRecipe(catalog,ElementId.Wind,ElementId.Stone,SphereIds.Sand);
             SeedRecipe(catalog,ElementId.Sunlight,ElementId.Stone,SphereIds.Sand);   // restored: sun-baked stone
+            // Spark: struck from Metal and Stone. Spark + Spark gathers into Lightning (Spark's sphere leads with Spark), and it
+            // stands in for Lightning in three of Lightning's pairings: Oil catches Fire, Mud wakes into Life, Metal turns Magnet.
+            SeedRecipe(catalog,ElementId.Metal,ElementId.Stone,SphereIds.Spark);
+            SeedRecipe(catalog,ElementId.Spark,ElementId.Spark,SphereIds.Lightning);
+            SeedRecipe(catalog,ElementId.Spark,ElementId.Oil,SphereIds.Fire);
+            SeedRecipe(catalog,ElementId.Spark,ElementId.Mud,SphereIds.Life);
+            SeedRecipe(catalog,ElementId.Spark,ElementId.Metal,SphereIds.Magnet);
+            // Plasma: Fire past its limit (Fire + Lightning, Fire + Fire, Sunlight + Sunlight). It gathers back into Sunlight (Plasma +
+            // Plasma, Plasma + Void) and discharges as Lightning in Air.
+            SeedRecipe(catalog,ElementId.Fire,ElementId.Lightning,SphereIds.Plasma);
+            SeedRecipe(catalog,ElementId.Fire,ElementId.Fire,SphereIds.Plasma);
+            SeedRecipe(catalog,ElementId.Sunlight,ElementId.Sunlight,SphereIds.Plasma);
+            SeedRecipe(catalog,ElementId.Plasma,ElementId.Plasma,SphereIds.Sunlight);
+            SeedRecipe(catalog,ElementId.Plasma,ElementId.Void,SphereIds.Sunlight);
+            SeedRecipe(catalog,ElementId.Plasma,ElementId.Air,SphereIds.Lightning);
+            // Diamond: Coal pressed by Gravity, or Ice set by Magic. It cuts into Crystal (Magic), splits Sunlight into a Rainbow and
+            // tips Metal into Tools.
+            SeedRecipe(catalog,ElementId.Coal,ElementId.Gravity,SphereIds.Diamond);
+            SeedRecipe(catalog,ElementId.Ice,ElementId.Magic,SphereIds.Diamond);
+            SeedRecipe(catalog,ElementId.Diamond,ElementId.Magic,SphereIds.Crystal);
+            SeedRecipe(catalog,ElementId.Diamond,ElementId.Sunlight,SphereIds.Rainbow);
+            SeedRecipe(catalog,ElementId.Diamond,ElementId.Metal,SphereIds.Tools);
+            // Dust: Stone or Sand worn by Air. It settles back into Stone, wets into Mud, drifts into Sand under Sunlight or in the
+            // Ocean; Sand wets into Mud too.
+            SeedRecipe(catalog,ElementId.Stone,ElementId.Air,SphereIds.Dust);
+            SeedRecipe(catalog,ElementId.Sand,ElementId.Air,SphereIds.Dust);
+            SeedRecipe(catalog,ElementId.Dust,ElementId.Water,SphereIds.Mud);
+            SeedRecipe(catalog,ElementId.Dust,ElementId.Ocean,SphereIds.Sand);
+            SeedRecipe(catalog,ElementId.Dust,ElementId.Dust,SphereIds.Stone);
+            SeedRecipe(catalog,ElementId.Dust,ElementId.Sunlight,SphereIds.Sand);
+            SeedRecipe(catalog,ElementId.Sand,ElementId.Water,SphereIds.Mud);
             // Stand-in visualizer colors are only for elements without a sphere; drop any whose element has gained one.
             catalog.InvalidateIndexes();catalog.elementColors.RemoveAll(entry=>catalog.ElementAppearance(entry.element));
             // Bursts when lost without points: sand crumbles in its own color, crystal shatters in purple.
@@ -185,6 +216,7 @@ namespace EcoSphere.Editor
             {SphereIds.Rainbow,("Spheres/Rainbow/rainbow-surface-v1.png","Spheres/Rainbow/rainbow-icon-v2.png")},   // the v2 icon
             {SphereIds.Lava,("Spheres/Lava/lava-surface-v1.png","Spheres/Lava/lava-icon-v2.png")},   // the v2 icon
             {SphereIds.Metal,("Spheres/Metal/metal-surface-v2.png","Spheres/Metal/metal-icon-v1.png")},   // the v2 surface
+            {SphereIds.Spark,("Spheres/Spark/spark-surface-v1.png","Spheres/Spark/spark-icon-v2.png")},   // surface: Lightning's, lightened 30% toward white
             // Power-up spheres keep their art with the other power-ups'.
             {SphereIds.Laser,("Powerups/laser-surface-v1.png","Powerups/laser-icon-v3.png")},
             {SphereIds.Bomb,("Spheres/Fire/fire-surface-v1.png","Powerups/bomb-ammo-v1.png")},   // a flat badge: the surface stays hidden
@@ -285,6 +317,14 @@ namespace EcoSphere.Editor
         }
         // Re-applies the authored namesake and contributions to an existing sphere asset (seeding only fills new ones).
         // Re-applies a sphere's seeded extras (glow, shape, behaviour) to an existing asset, e.g. after a glow is added to its seed.
+        // A sphere's voice moved to another clip (Lightning to electrosphere): re-apply its seed's voice over the stored one.
+        public static void ReapplyVoice(int id)
+        {
+            var sphere=SphereCatalog.Current.Get(id);string voice=SphereSeeds.Get(id).voice;
+            sphere.resourceVoice=AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/EcoSphere/Audio/Voice/"+voice+".mp3");
+            if(!sphere.resourceVoice)throw new Exception(sphere.name+": voice "+voice+" missing from Audio/Voice");
+            EditorUtility.SetDirty(sphere);AssetDatabase.SaveAssets();
+        }
         public static void ReapplyExtras(int id)
         {
             var sphere=SphereCatalog.Current.Get(id);
@@ -552,11 +592,54 @@ namespace EcoSphere.Editor
             var lightning=catalog.Get(SphereIds.Lightning);
             Expect(lightning.namesakeElement==ElementId.Lightning && lightning.color==(Color)new Color32(176,200,255,255) && lightning.category==SphereCategory.Weather && lightning.AmmoEligible && !lightning.availableAtStart &&
                 lightning.surface && lightning.surface.name=="lightning-surface-v1" && lightning.icon && lightning.icon.texture.name=="lightning-icon-v1" && lightning.glowStrength>0 &&
-                lightning.ContributionSummary()=="Lightning 50% · Air 25%" && lightning.unallocatedWeight==1 && lightning.resourceVoice && lightning.resourceVoice.name=="atmosphere",
-                "Lightning identity: blue-white, Weather, 2 Lightning / 1 Air / 1 Null, atmosphere");
+                lightning.ContributionSummary()=="Lightning 50% · Air 25%" && lightning.unallocatedWeight==1 && lightning.resourceVoice && lightning.resourceVoice.name=="electrosphere",
+                "Lightning identity: blue-white, Weather, 2 Lightning / 1 Air / 1 Null, electrosphere");
             Expect(catalog.recipeBook.TryCombine(ElementId.Fire,ElementId.Air,out var lightningFromAir) && lightningFromAir==lightning &&
                 catalog.recipeBook.TryCombine(ElementId.Fire,ElementId.Wind,out var lightningFromWind) && lightningFromWind==lightning,"Air + Fire and Wind + Fire must unlock Lightning");
             Expect(catalog.ElementAppearance(ElementId.Lightning)==lightning && !catalog.elementColors.Exists(entry=>entry.element==ElementId.Lightning),"Lightning's sphere must supply its element color");
+            // Spark: a lighter Lightning, sharing its electrosphere voice and its Arc Beam award (PowerupTools checks the award).
+            var spark=catalog.Get(SphereIds.Spark);
+            Expect(spark.namesakeElement==ElementId.Spark && spark.color==(Color)new Color32(214,226,255,255) && spark.category==SphereCategory.Weather && spark.AmmoEligible && !spark.availableAtStart &&
+                spark.surface && spark.surface.name=="spark-surface-v1" && spark.icon && spark.icon.texture.name=="spark-icon-v2" && spark.glowStrength>0 && spark.glowStrength<lightning.glowStrength &&
+                spark.ContributionSummary()=="Spark 50% · Lightning 25%" && spark.unallocatedWeight==1 && spark.resourceVoice==lightning.resourceVoice &&
+                catalog.ElementAppearance(ElementId.Spark)==spark,"Spark identity: lighter blue-white, Weather, 2 Spark / 1 Lightning / 1 Null, electrosphere ("+spark.ContributionSummary()+")");
+            // Plasma: pink-violet, Forces, 2 Plasma / 1 Fire / 1 Null, pyrosphere (shared with Fire); it awards the Plasma Beam (PowerupTools checks the award).
+            var plasma=catalog.Get(SphereIds.Plasma);
+            Expect(plasma.namesakeElement==ElementId.Plasma && plasma.color==(Color)new Color32(186,72,230,255) && plasma.category==SphereCategory.Forces && plasma.AmmoEligible && !plasma.availableAtStart &&
+                plasma.surface && plasma.surface.name=="plasma-surface-v1" && plasma.icon && plasma.icon.texture.name=="plasma-icon-v1" &&
+                plasma.ContributionSummary()=="Plasma 50% · Fire 25%" && plasma.unallocatedWeight==1 && plasma.resourceVoice && plasma.resourceVoice.name=="pyrosphere" &&
+                catalog.ElementAppearance(ElementId.Plasma)==plasma,"Plasma identity: pink-violet, Forces, 2 Plasma / 1 Fire / 1 Null, pyrosphere ("+plasma.ContributionSummary()+")");
+            foreach (var (first, second, output) in new[] { (ElementId.Fire, ElementId.Lightning, SphereIds.Plasma), (ElementId.Fire, ElementId.Fire, SphereIds.Plasma),
+                (ElementId.Sunlight, ElementId.Sunlight, SphereIds.Plasma), (ElementId.Plasma, ElementId.Plasma, SphereIds.Sunlight), (ElementId.Plasma, ElementId.Void, SphereIds.Sunlight),
+                (ElementId.Plasma, ElementId.Air, SphereIds.Lightning) })
+                Expect(catalog.recipeBook.TryCombine(second, first, out var made) && made.id == output, first + " + " + second + " must unlock " + catalog.Get(output).displayName);
+            // Diamond: white, Basic, 2 Diamond / 2 Null, lithosphere; its element sparkles on land (PlanetStatChecks).
+            var diamond=catalog.Get(SphereIds.Diamond);
+            Expect(diamond.namesakeElement==ElementId.Diamond && diamond.color==(Color)new Color32(242,246,252,255) && diamond.category==SphereCategory.Basic && diamond.AmmoEligible && !diamond.availableAtStart &&
+                diamond.surface && diamond.surface.name=="diamond-surface-v1" && diamond.icon && diamond.icon.texture.name=="diamond-icon-v1" &&
+                diamond.ContributionSummary()=="Diamond 50%" && diamond.unallocatedWeight==2 && diamond.resourceVoice && diamond.resourceVoice.name=="lithosphere" &&
+                catalog.ElementAppearance(ElementId.Diamond)==diamond,"Diamond identity: white, Basic, 2 Diamond / 2 Null, lithosphere ("+diamond.ContributionSummary()+")");
+            foreach (var (first, second, output) in new[] { (ElementId.Coal, ElementId.Gravity, SphereIds.Diamond), (ElementId.Ice, ElementId.Magic, SphereIds.Diamond),
+                (ElementId.Diamond, ElementId.Magic, SphereIds.Crystal), (ElementId.Diamond, ElementId.Sunlight, SphereIds.Rainbow), (ElementId.Diamond, ElementId.Metal, SphereIds.Tools) })
+                Expect(catalog.recipeBook.TryCombine(second, first, out var made) && made.id == output, first + " + " + second + " must unlock " + catalog.Get(output).displayName);
+            // Dust: pale purple-gray, Weather, 2 Dust / 1 Air / 1 Null, atmosphere; its shot crumbles against other types with the dust
+            // sound; its element draws the planet ring (PlanetRingTools).
+            var dust=catalog.Get(SphereIds.Dust);
+            Expect(dust.namesakeElement==ElementId.Dust && dust.color==(Color)new Color32(196,184,206,255) && dust.category==SphereCategory.Weather && dust.AmmoEligible && !dust.availableAtStart &&
+                dust.surface && dust.surface.name=="dust-surface-v1" && dust.icon && dust.icon.texture.name=="dust-icon-v1" &&
+                dust.ContributionSummary()=="Dust 50% · Air 25%" && dust.unallocatedWeight==1 && dust.resourceVoice && dust.resourceVoice.name=="atmosphere" &&
+                catalog.ElementAppearance(ElementId.Dust)==dust,"Dust identity: pale purple-gray, Weather, 2 Dust / 1 Air / 1 Null, atmosphere ("+dust.ContributionSummary()+")");
+            Expect(dust.crumblesOnOtherContact && dust.crumbleSound && dust.crumbleSound.name=="dust" && dust.lostBurst!=SphereBurst.None,"Dust shots must crumble against other types with the dust sound and a burst");
+            foreach (var sphere in catalog.spheres) Expect(!sphere || !sphere.crumblesOnOtherContact || sphere==dust, sphere?.displayName + " must not crumble: only Dust's shot does");
+            foreach (var (first, second, output) in new[] { (ElementId.Stone, ElementId.Air, SphereIds.Dust), (ElementId.Sand, ElementId.Air, SphereIds.Dust),
+                (ElementId.Dust, ElementId.Water, SphereIds.Mud), (ElementId.Dust, ElementId.Ocean, SphereIds.Sand), (ElementId.Dust, ElementId.Dust, SphereIds.Stone),
+                (ElementId.Dust, ElementId.Sunlight, SphereIds.Sand), (ElementId.Sand, ElementId.Water, SphereIds.Mud) })
+                Expect(catalog.recipeBook.TryCombine(second, first, out var made) && made.id == output, first + " + " + second + " must unlock " + catalog.Get(output).displayName);
+            Color.RGBToHSV(lightning.color,out float lightningHue,out _,out float lightningValue);Color.RGBToHSV(spark.color,out float sparkHue,out _,out float sparkValue);
+            Expect(Mathf.Abs(sparkHue-lightningHue)<.03f && spark.color.r>lightning.color.r && spark.color.g>lightning.color.g && sparkValue>=lightningValue,"Spark must be Lightning's hue, a little lighter");
+            foreach (var (first, second, output) in new[] { (ElementId.Metal, ElementId.Stone, SphereIds.Spark), (ElementId.Spark, ElementId.Spark, SphereIds.Lightning),
+                (ElementId.Spark, ElementId.Oil, SphereIds.Fire), (ElementId.Spark, ElementId.Mud, SphereIds.Life), (ElementId.Spark, ElementId.Metal, SphereIds.Magnet) })
+                Expect(catalog.recipeBook.TryCombine(second, first, out var made) && made.id == output, first + " + " + second + " must unlock " + catalog.Get(output).displayName);
             var tools=catalog.Get(SphereIds.Tools);
             Expect(tools.namesakeElement==ElementId.Tools && tools.color==(Color)new Color32(170,175,184,255) && tools.category==SphereCategory.Technology && tools.AmmoEligible && !tools.availableAtStart &&
                 tools.surface && tools.surface.name=="tools-surface-v1" && tools.icon && tools.icon.texture.name=="tools-icon-v1" &&

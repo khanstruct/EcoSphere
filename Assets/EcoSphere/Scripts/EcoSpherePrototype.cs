@@ -449,6 +449,7 @@ namespace EcoSphere
                 if (contact.Kind==ShotContactKind.Ceiling && TryAttachToCeiling()) return;   // Starfall: the shot sticks to the ceiling
                 AudioClip bounceSound=null;
                 if (contact.Kind==ShotContactKind.Blocker) bounceSound=StrikeBlocker(contact.SphereIndex,projectile.transform.position);   // Defense Grid: bounces off, nudging the drone
+                if (sphereHit && CrumblesAgainst(hitCell)) { CrumbleShot(); return; }   // Dust: falls apart against anything but its own type
                 if (sphereHit && SmashesOnHit(hitCell)) { Smash(hitCell); Place(hitCell); return; }   // Brick: smashes the sphere and takes its cell
                 if (sphereHit && IsSnowball(hitCell))
                 {

@@ -10,15 +10,15 @@ Each definition has a stable integer ID, explicit namesake element, category, di
 | --- | --- | --- | --- |
 | Core | -1 | Core: 1 | Structural, never collected or selected |
 | Ice | 0 | Water: 1, Ice: 2, Null: 1 | Element; Void + Stone recipe |
-| Sunlight | 1 | Fire: 1, Sunlight: 2, Null: 1 | Element |
+| Sunlight | 1 | Fire: 1, Sunlight: 2, Null: 1 | Element; Fire + Void, Plasma + Plasma or Plasma + Void recipes |
 | Laser | 2 | Laser: 1 | Powerup; does not match or enter ordinary ammo |
-| Stone | 3 | Stone: 3, Null: 1 | Element |
-| Fire | 4 | Fire: 3, Null: 1 | Starting element |
+| Stone | 3 | Stone: 3, Null: 1 | Element; also Dust + Dust |
+| Fire | 4 | Fire: 3, Null: 1 | Starting element; Spark + Oil recipe |
 | Void | 5 | Void: 2, Null: 2 | Starting element, unlit surface |
 | Water | 6 | Water: 3, Null: 1 | Element; DEV available, unlocked by Ice + Fire |
 | Plant Life | 7 | Life: 1, Plant: 2, Null: 1 | Element; DEV available, normal locked |
-| Life | 8 | Life: 3, Null: 1 | Element; DEV available, Mud + Lightning or Mud + Spirit recipes |
-| Mud | 9 | Water: 1, Stone: 1, Mud: 2 | Element; DEV available, Stone + Water recipe |
+| Life | 8 | Life: 3, Null: 1 | Element; DEV available, Mud + Lightning, Mud + Spirit or Spark + Mud recipes |
+| Mud | 9 | Water: 1, Stone: 1, Mud: 2 | Element; DEV available, Stone + Water, Sand + Water or Dust + Water recipes |
 | Air | 10 | Air: 3, Null: 1 | Element; DEV available, Fire + Sunlight recipe |
 | Crystal | 11 | Stone: 1, Magic: 1, Crystal: 2 | Element; faceted crystal shape, DEV available, Stone + Magic recipe |
 | Civilization | 12 | Civilization: 2, Human: 1, Null: 1 | Element; sandstone #E8B772, technology category, politosphere voice, DEV available, Brick + Human or Farm + Brick recipes |
@@ -27,7 +27,7 @@ Each definition has a stable integer ID, explicit namesake element, category, di
 | Spirit | 15 | Magic: 1, Spirit: 2, Void: 1 | Element; mint #A8E6C2, Beyond category, ectosphere voice, DEV available, no recipe; occurs naturally (at most one natural sphere per system) |
 | Forest | 16 | Forest: 2, Plant: 1, Water: 1 | Element; forest green #1F6B2A, Life category, florasphere voice, DEV available, Plant + Plant recipe |
 | Fish | 17 | Fish: 2, Life: 1, Water: 1 | Element; orange #F76B0D, Life category, biosphere voice, Water's surface with the v2 fish icon, DEV available, Plankton + Plankton or Plankton + Life recipes |
-| Sand | 18 | Sunlight: 1, Sand: 2, Null: 1 | Element; pale yellow #FADE9B, Basic category, lithosphere voice, erodes on a miss (sandfall), DEV available, Wind + Stone or Sunlight + Stone recipes |
+| Sand | 18 | Sunlight: 1, Sand: 2, Null: 1 | Element; pale yellow #FADE9B, Basic category, lithosphere voice, erodes on a miss (sandfall), DEV available, Wind + Stone, Sunlight + Stone, Dust + Ocean or Dust + Sunlight recipes |
 | Bird | 19 | Bird: 2, Life: 1, Air: 1 | Element; sky blue #78BEF5, Life category, biosphere voice, feather surface with the v2 bird icon, DEV available, Life + Air or Life + Wind recipes |
 | Metal | 20 | Metal: 2, Null: 2 | Element; dark gray #5A6170, Basic category, ferrosphere voice, DEV available, Lava + Stone recipe; occurs naturally |
 | Wind | 21 | Wind: 2, Air: 1, Null: 1 | Element; pale lavender-white #DCD6F5, Weather category, atmosphere voice, DEV available, Air + Air or Sunlight + Air recipes |
@@ -35,14 +35,14 @@ Each definition has a stable integer ID, explicit namesake element, category, di
 | Mountain | 23 | Mountain: 2, Stone: 1, Null: 1 | Element; pale purple #A893D6, Basic category, lithosphere voice, Stone's surface tinted pale purple, DEV available, Stone + Stone recipe |
 | Obsidian | 24 | Stone: 2, Void: 2 | Element; near-black #231C2E, Basic category, lithosphere voice, purple glow, no namesake element, DEV available, Lava + Water recipe |
 | Volcano | 25 | Volcano: 1, Mountain: 1, Lava: 2 | Element; amber-orange #F59628, Basic category, lithosphere voice, orange glow, DEV available, Mountain + Lava recipe |
-| Lightning | 26 | Lightning: 2, Air: 1, Null: 1 | Element; blue-white #B0C8FF, Weather category, atmosphere voice, blue glow, DEV available, Air + Fire or Wind + Fire recipes |
+| Lightning | 26 | Lightning: 2, Air: 1, Null: 1 | Element; blue-white #B0C8FF, Weather category, electrosphere voice, blue glow, DEV available, Air + Fire, Wind + Fire, Spark + Spark or Plasma + Air recipes |
 | Tools | 27 | Tools: 2, Civilization: 1, Metal: 1 | Element; light gray #AAAFB8, Technology category, technosphere voice, DEV available, Human + Metal recipe |
 | Moon | 28 | Moon: 3, Gravity: 1 | Element; pale yellow #E6E08A, Forces category, stellarsphere voice, stays when freed with a strong, wide pale blue freed glow (strength 1, width 2.5), DEV available, Mountain + Void recipe |
 | Reptile | 29 | Reptile: 2, Life: 1, Null: 1 | Element; olive green #8DB83A, Life category, biosphere voice, DEV available, Fish + Stone or Fish + Mud recipes |
 | Mammal | 30 | Mammal: 2, Life: 1, Null: 1 | Element; red-brown #A55A2A, Life category, biosphere voice, DEV available, Reptile + Life recipe |
 | Human | 31 | Human: 2, Life: 1, Mammal: 1 | Element; warm peach #F7C4A5, Life category, politosphere voice, DEV available, Mammal + Fire recipe |
 | Gravity | 32 | Gravity: 3, Void: 1 | Element; violet #7B3FE4, Forces category, stellarsphere voice, pulls shots (stronger in groups), DEV available, Moon + Void recipe |
-| Magnet | 33 | Magnet: 2, Metal: 1, Null: 1 | Element; cobalt #3A4FD0, Forces category, magnetosphere voice, pushes shots without Metal (stronger in groups), aurora, DEV available, Metal + Lightning recipe |
+| Magnet | 33 | Magnet: 2, Metal: 1, Null: 1 | Element; cobalt #3A4FD0, Forces category, magnetosphere voice, pushes shots without Metal (stronger in groups), aurora, DEV available, Metal + Lightning, Navigation + Metal or Spark + Metal recipes |
 | Beast | 34 | Beast: 2, Life: 1, Mammal: 1 | Element; warm gray #7E7A78, Life category, biosphere voice, DEV available, Mammal + Forest recipe |
 | Livestock | 35 | Livestock: 2, Mammal: 1, Null: 1 | Element; cream white #F4EFE4, Life category, biosphere voice, DEV available, Mammal + Human or Beast + Human recipes |
 | Storm | 36 | Storm: 2, Wind: 1, Water: 1 | Element; gray #707682, Weather category, atmosphere voice, DEV available, Wind + Water or Wind + Lightning recipes |
@@ -76,6 +76,10 @@ Each definition has a stable integer ID, explicit namesake element, category, di
 | Mining | 64 | Mining: 2, Stone: 1, Metal: 1 | Element; #9A6B3F, Technology, ferrosphere, Metal's surface; Human + Tools |
 | Navigation | 65 | Navigation: 2, Human: 1, Water: 1 | Element; #3C8D93, Technology, stellarsphere, Ocean's surface; Water + Magnet or Human + Constellation |
 | UFO | 66 | UFO: 2, Civilization: 1, Void: 1 | Element; #6BFF8E, Beyond, stellarsphere, Void's surface with a bright green glow; Meteor + Civilization or Portal + Meteor; occurs naturally (weight 0.13) |
+| Spark | 74 | Spark: 2, Lightning: 1, Null: 1 | Element; #D6E2FF, Weather, electrosphere, a lightened copy of Lightning's surface with a faint blue glow; Metal + Stone; awards the Arc Beam |
+| Plasma | 75 | Plasma: 2, Fire: 1, Null: 1 | Element; #BA48E6, Forces, pyrosphere; Fire + Lightning, Fire + Fire or Sunlight + Sunlight; awards the Plasma Beam |
+| Diamond | 76 | Diamond: 2, Null: 2 | Element; white #F2F6FC, Basic, lithosphere; Coal + Gravity or Ice + Magic; sparkles on land |
+| Dust | 77 | Dust: 2, Air: 1, Null: 1 | Element; pale purple-gray #C4B8CE, Weather, atmosphere; Stone + Air or Sand + Air; its shot crumbles against anything but Dust; draws the planet ring |
 
 Fire and Void contribute only their namesake elements. Ice contributes Water plus Ice; Sunlight contributes Fire plus Sunlight. All six playable elemental spheres now use four total units including Null. Water now has its own registered sphere definition and matching surface/icon. Its assigned blue is #1464E1, darker than Ice, and its voice is hydrosphere. Laser now contributes its own resource when consumed, while retaining zero total score for the consumed powerup. Core has the same attribute schema but its structural role prevents collection. Its existing halo serves as its artwork icon, while the board keeps its special halo presentation.
 
@@ -136,7 +140,7 @@ Plant Life is registered as sphere ID 7 with medium green #3EA04A, the 256 x 128
 
 ## Life sphere
 
-Life uses the pink-white cellular surface and cell icon in Art/Spheres/Life, pale pink #F6B7CD, and the biosphere voice. It is the canonical namesake for ElementId.Life, so Life recipe ingredients and element callouts use this artwork and voice rather than borrowing Plant's. Its 3 Life / 1 Null split yields 9 Life from a 12-point match and 37.5 Life from a 50-point breakaway. The existing Life planet profile supplies biological coverage and soil tint. DEV mode exposes it through the shared catalog rules; ordinary starting availability is false. Its creation recipes are Mud + Lightning (a spark in the primordial mud) and Mud + Spirit; Water + Mud was retired.
+Life uses the pink-white cellular surface and cell icon in Art/Spheres/Life, pale pink #F6B7CD, and the biosphere voice. It is the canonical namesake for ElementId.Life, so Life recipe ingredients and element callouts use this artwork and voice rather than borrowing Plant's. Its 3 Life / 1 Null split yields 9 Life from a 12-point match and 37.5 Life from a 50-point breakaway. The existing Life planet profile supplies biological coverage and soil tint. DEV mode exposes it through the shared catalog rules; ordinary starting availability is false. Its creation recipes are Mud + Lightning (a spark in the primordial mud), Spark + Mud and Mud + Spirit; Water + Mud was retired.
 
 ## Mud sphere
 
@@ -335,11 +339,67 @@ Fire (#FF5618), Lava (#CC2A14) and Fish (#F76B0D) already cover red through oran
 Its planet profile, seeded with `SeedEffects`: Magma 1 (the glowing fissures), GeologicalActivity 1, Temperature 0.25 (slight), CloudCover 0.25 and CloudDarkness 0.5 (a few ash-darkened clouds), Pollution 0.2, SurfaceWater -0.4 (new land) and TerrainRuggedness 0.8. Its Mountain and Lava units add their own profiles on top, so a Volcano world is hot, active and high. `SphereIntroSmoke 25` covers it.
 ## Lightning sphere
 
-Lightning (ID 26, the existing `ElementId.Lightning`) uses `lightning-{surface,icon}-v1.png`, the atmosphere voice and the Weather category. Its color is blue-white #B0C8FF, bluer than Void's and Wind's near-whites and paler than Bird's sky blue. It has a mild blue glow (strength 0.3). It contributes 2 Lightning, 1 Air and 1 Null. Air + Fire or Wind + Fire unlocks it.
+Lightning (ID 26, the existing `ElementId.Lightning`) uses `lightning-{surface,icon}-v1.png`, the electrosphere voice (shared with Spark; it was atmosphere until Spark arrived, re-applied by `SphereCatalogTools.ReapplyVoice`) and the Weather category. Its color is blue-white #B0C8FF, bluer than Void's and Wind's near-whites and paler than Bird's sky blue. It has a mild blue glow (strength 0.3). It contributes 2 Lightning, 1 Air and 1 Null. Air + Fire, Wind + Fire, Spark + Spark or Plasma + Air unlocks it. It awards the Arc Beam, with Storm and Spark.
 
 Its element's planet profile was already in place: ElectricalActivity 1 and WeatherActivity 0.5. `PlanetStats.CloudLightning` (cloud cover × weather activity × electrical activity) measures lightning inside actual storm clouds. The Air unit supplies cloud cover, so a Lightning world has the clouds the lightning lives in. `SphereIntroSmoke 26` covers it.
 
+## Spark sphere
+
+Spark (ID 74) adds the appended `ElementId.Spark`. It is a lesser Lightning: a crackle of static struck from metal and stone.
+
+- **Look:** pale blue-white #D6E2FF, Lightning's hue a little lighter (Lightning is #B0C8FF), with a fainter blue glow (0.2 against Lightning's 0.3). Its icon is `Spark/spark-icon-v2.png` and its surface `Spark/spark-surface-v1.png`, a copy of Lightning's surface lightened 30% toward white (256×128), both through `ArtOverrides`.
+- **Category and voice:** Weather, and the electrosphere voice, which Lightning now shares.
+- **Contribution:** 2 Spark, 1 Lightning and 1 Null, so Spark leads its own sphere (the self-match rule for Spark + Spark).
+- **Made by:** Metal + Stone.
+- **Feeds:** Spark + Spark → Lightning, Spark + Oil → Fire, Spark + Mud → Life, Spark + Metal → Magnet. The last three stand in for Lightning's own pairings (Lightning has Mud + Lightning and Metal + Lightning).
+- **Power-up:** its voiced large matches and breakaways award the Arc Beam, like Lightning and Storm (`PowerupTools.AmmoPowerups`).
+- **Planet profile:** Lightning's, scaled to 0.35 (`PlanetStatCatalog.ScaledProfiles`): ElectricalActivity .35, WeatherActivity .175, the same small heat and aurora nudges and the same atmosphere color at 0.35 of the strength. Like Lightning it adds no clouds, so it only storms inside clouds that other elements bring. `PlanetStatChecks` checks the echo and that a Spark storm is well under a Lightning one.
+- **Reachability:** Metal occurs naturally and Stone is found in Genesis Beta, so Spark comes in the first round of `ProgressionTools`. Spark + Spark then makes Lightning reachable a round earlier than before.
+
+Checks: the sphere catalog checks its identity (color, glow, art, contribution, voice shared with Lightning) and its five recipes. `SphereIntroSmoke 74` plays it in a real level and then, outside DEV, discovers each recipe that makes it or uses its element through completed worlds' element totals.
+
 Its world shows lightning flashes inside the clouds (see Planet-stats.md, clouds).
+## Plasma sphere
+
+Plasma (ID 75) adds the appended `ElementId.Plasma`: fire driven past its limit into a glowing, charged gas.
+
+- **Look:** pink-violet #BA48E6, between Gravity's blue-violet and Crystal's lighter orchid. Its art is the default `plasma-{surface,icon}-v1.png`.
+- **Category and voice:** Forces, and the pyrosphere voice, which it shares with Fire.
+- **Contribution:** 2 Plasma, 1 Fire and 1 Null, so Plasma leads its own sphere (the self-match rule for Plasma + Plasma).
+- **Made by:** Fire + Lightning, Fire + Fire (Fire's sphere gives 3 Fire) or Sunlight + Sunlight (Sunlight's gives 2 Sunlight). Fire + Fire puts it in the first round of `ProgressionTools`.
+- **Feeds:** Plasma + Plasma → Sunlight, Plasma + Void → Sunlight, Plasma + Air → Lightning.
+- **Power-up:** its voiced large matches and breakaways award the Plasma Beam, which Technology and Robot no longer award.
+- **Planet profile:** Temperature .15 (slight warming, on top of its Fire unit) and Aurora .15 (a faint aurora), seeded with the secondary effects (`SeedSecondaryEffects`). `PlanetStatChecks` checks both stay small.
+
+Checks: the sphere catalog checks its identity and its six recipes; `PlasmaBeamTools.Validate` checks that Plasma alone awards the Plasma Beam. `SphereIntroSmoke 75` plays it in a real level and discovers all six recipes through completed worlds.
+
+## Diamond sphere
+
+Diamond (ID 76) adds the appended `ElementId.Diamond`: carbon crushed into flawless crystal.
+
+- **Look:** white #F2F6FC, with its default `diamond-{surface,icon}-v1.png` art.
+- **Category and voice:** Basic, and the lithosphere voice.
+- **Contribution:** 2 Diamond and 2 Null.
+- **Made by:** Coal + Gravity or Ice + Magic.
+- **Feeds:** Diamond + Magic → Crystal, Diamond + Sunlight → Rainbow, Diamond + Metal → Tools. Diamond + Metal gives a shorter way to Tools, so `ProgressionTools` now reaches every sphere in 10 rounds instead of 12.
+- **Planet:** its element raises the appended `Sparkle` stat (profile: Sparkle 1), which scatters small, brief glints over exposed land. See Planet-stats.md, Sparkles.
+
+Checks: the sphere catalog checks its identity and its five recipes, `PlanetStatChecks` checks that only Diamond sparkles, and `SphereIntroSmoke 76` plays it in a real level and discovers all five recipes through completed worlds.
+
+## Dust sphere
+
+Dust (ID 77) is the sphere for the existing `ElementId.Dust`: fine grit worn from stone and lifted by the wind.
+
+- **Look:** pale purple-gray #C4B8CE, with its default `dust-{surface,icon}-v1.png` art.
+- **Category and voice:** Weather, and the atmosphere voice.
+- **Contribution:** 2 Dust, 1 Air and 1 Null.
+- **Made by:** Stone + Air or Sand + Air.
+- **Feeds:** Dust + Water → Mud, Dust + Ocean → Sand, Dust + Dust → Stone, Dust + Sunlight → Sand. Sand + Water → Mud was added alongside.
+- **Shot:** a crumbling shot (`SphereDefinition.crumblesOnOtherContact`, the shared rule in `EcoSphereCrumble.cs`). When a Dust shot touches a sphere of another type (the core, a snowball or an infested sphere included) and the cell it would settle into touches no Dust, it falls apart in flight. It bursts into its lost-sphere particles (Crumble), plays its `crumbleSound` (`Audio/dust.mp3`), and the turn goes on like a missed shot (it counts as lost, and erosion follows as after any miss). As long as it settles touching Dust (a wildcard counts) it stays, even when it struck or also touches other spheres, so it can only build on Dust already on the board. Walls still bounce it.
+- **Planet:** its element draws the planetary ring (the `Ring` stat; Gravity makes it more visible), adds a little cloud cover (.15) and greys the clouds (`CloudDarkness` .3), on top of its existing sediment and haze. See Planet-stats.md, Planetary ring.
+
+Checks: the sphere catalog checks its identity, the crumbling rule (only Dust has it) and its seven recipes. `SphereIntroTools.Smoke -sphereIntroSmoke 77` plays it in a real level and discovers its six Dust recipes through completed worlds. `SphereIntroTools.Smoke -dustSmoke` fires real pointer Dust shots: they crumble against Fire, Stone, Crystal and the core with the dust sound and a burst, leaving the board unchanged; a shot that strikes Fire but settles beside Dust stays; and they settle and match against Dust. Renders: `Logs/Dust-crumble.png`, `Logs/Dust-beside-dust.png`.
+
 ## Tools sphere
 
 Tools (ID 27) adds the appended `ElementId.Tools` and uses `tools-{surface,icon}-v1.png` (a leather-brown surface with a crossed hammer and wrench), the technosphere voice and the Technology category. It contributes 2 Tools, 1 Civilization and 1 Metal, with no Null. Human + Metal unlocks it. Human has no sphere yet, so outside DEV, Tools stays locked until Human exists.

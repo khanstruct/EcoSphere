@@ -8,7 +8,7 @@ namespace EcoSphere
     public static class SphereIds
     {
         public const int Core = -1, Ice = 0, Sunlight = 1, Laser = 2, Stone = 3, Fire = 4, Void = 5, Water = 6, Plant = 7, Life = 8, Mud = 9, Air = 10, Crystal = 11, Civilization = 12, Magic = 13, Technology = 14, Spirit = 15, Forest = 16, Fish = 17, Sand = 18, Bird = 19, Metal = 20, Wind = 21, Lava = 22, Mountain = 23, Obsidian = 24, Volcano = 25, Lightning = 26, Tools = 27, Moon = 28, Reptile = 29, Mammal = 30, Human = 31, Gravity = 32, Magnet = 33, Beast = 34, Livestock = 35, Storm = 36, Rainbow = 37,
-            Glass = 38, Blizzard = 39, Algae = 40, Oil = 41, Brick = 42, Flower = 43, Ocean = 44, Swamp = 45, Farm = 46, Industry = 47, LeyLines = 48, Glacier = 49, Firefly = 50, Portal = 51, Robot = 52, Plankton = 53, Insect = 54, Time = 55, Steam = 56, Meteor = 57, Island = 58, Cactus = 59, Fossil = 60, Starlight = 61, Constellation = 62, Coal = 63, Mining = 64, Navigation = 65, UFO = 66, Bomb = 67, Prismatic = 68, Morph = 69, Landmine = 70, TimeBomb = 71, PlasmaBeam = 72, ArcBeam = 73;
+            Glass = 38, Blizzard = 39, Algae = 40, Oil = 41, Brick = 42, Flower = 43, Ocean = 44, Swamp = 45, Farm = 46, Industry = 47, LeyLines = 48, Glacier = 49, Firefly = 50, Portal = 51, Robot = 52, Plankton = 53, Insect = 54, Time = 55, Steam = 56, Meteor = 57, Island = 58, Cactus = 59, Fossil = 60, Starlight = 61, Constellation = 62, Coal = 63, Mining = 64, Navigation = 65, UFO = 66, Bomb = 67, Prismatic = 68, Morph = 69, Landmine = 70, TimeBomb = 71, PlasmaBeam = 72, ArcBeam = 73, Spark = 74, Plasma = 75, Diamond = 76, Dust = 77;
     }
 
     // Append new IDs only: existing sphere assets and saves serialize these numeric values.
@@ -22,7 +22,7 @@ namespace EcoSphere
         [Obsolete("Retired: unused (Forest covers it). The slot keeps later element IDs stable.")] RetiredTree,
         Bacteria, Insect, Fish, Bird, Reptile,
         Mammal, Human, Ocean, Swamp, Energy, Magic, Technology, Sound, City, Mud, Civilization, Spirit, Forest, Mountain, Volcano, Tools, Moon, Magnet, Beast, Livestock, Storm, Rainbow,
-        Brick, Farm, Industry, LeyLines, Glacier, Firefly, Portal, Robot, Plankton, Time, Meteor, Island, Cactus, Fossil, Starlight, Constellation, Mining, Navigation, UFO }
+        Brick, Farm, Industry, LeyLines, Glacier, Firefly, Portal, Robot, Plankton, Time, Meteor, Island, Cactus, Fossil, Starlight, Constellation, Mining, Navigation, UFO, Spark, Plasma, Diamond }
     public static class ElementIds
     {
         static readonly HashSet<ElementId> retired = Retired();
@@ -182,6 +182,12 @@ namespace EcoSphere
         [Tooltip("Never smashed by a smashing shot (e.g. Brick, Metal); the shot attaches beside it as usual.")] public bool resistsSmash;
         [Tooltip("Played when this sphere is smashed, in place of the smashing shot's sound (e.g. Crystal and Glass shatter, Sand slips away).")]
         public AudioClip smashedSound;
+        [Header("Crumbling shot")]
+        [Tooltip("A shot of this sphere that touches any sphere of another type (the core included) crumbles away before attaching (e.g. Dust): " +
+            "it bursts into its lost-sphere particles (Crumble if it has none), plays its crumble sound, and the turn goes on like a missed shot. " +
+            "It attaches only beside its own type (a wildcard counts).")]
+        public bool crumblesOnOtherContact;
+        [Tooltip("Played when this sphere's shot crumbles away.")] public AudioClip crumbleSound;
         [Header("Erosion")]
         [Tooltip("After a shot that makes no match, the eroding sphere farthest from the core disappears (no points or elements). " +
             "Hazarded spheres (e.g. infested) don't count. Anything it was holding falls away as a normal breakaway.")]
@@ -279,6 +285,7 @@ namespace EcoSphere
                 if (badgeFrameSeconds.x <= 0 || badgeFrameSeconds.y < badgeFrameSeconds.x) throw new InvalidOperationException(name + ": invalid badge frame timing");
             }
             if (TakesTargetType && (!morphSound || !morphFailSound)) throw new InvalidOperationException(name + ": a morph needs its morph and fail sounds");
+            if (crumblesOnOtherContact && !crumbleSound) throw new InvalidOperationException(name + ": a crumbling shot needs its crumble sound");
             if (string.IsNullOrWhiteSpace(description) || description.Length > MaximumDescriptionLength)
                 throw new InvalidOperationException(name + ": a description of 1 to " + MaximumDescriptionLength + " characters is required");
         }

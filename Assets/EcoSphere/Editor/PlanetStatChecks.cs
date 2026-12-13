@@ -92,6 +92,25 @@ namespace EcoSphere.Editor
             var wet=Stats((ElementId.Swamp,1000));Expect(wet.WetlandPotential>0 && wet.DesertPotential==0 && wet.VegetationPotential>0,"wetlands differ from deserts");
             var weather=Stats((ElementId.Cloud,500),(ElementId.Wind,500),(ElementId.Lightning,500));
             Expect(weather.CloudLightning>0 && Stats((ElementId.Lightning,1000)).CloudLightning==0,"lightning inside actual storm clouds");
+            // Diamond alone sparkles: one Diamond sphere among four (its 2 of 4 units on a quarter of a 2000-point world) shows glints.
+            foreach(var profile in catalog.elements)Expect(profile.element==ElementId.Diamond || !profile.effects.Exists(e=>e.stat==PlanetStat.Sparkle),profile.element+" must not sparkle (Diamond's effect)");
+            Expect(Stats((ElementId.Diamond,250),(ElementId.Void,1750)).Sparkle>.15f && Stats((ElementId.Void,2000)).Sparkle==0,"a Diamond sphere in a world must sparkle");
+            // Plasma warms the world slightly and adds a faint aurora: both well under the main sources (Sunlight's heat, Magnet's aurora).
+            var plasma=catalog.elements.Find(x=>x.element==ElementId.Plasma);
+            Expect(plasma!=null && plasma.effects.Exists(e=>e.stat==PlanetStat.Temperature && e.amount>0 && e.amount<=.2f) && plasma.effects.Exists(e=>e.stat==PlanetStat.Aurora && e.amount>0 && e.amount<=.2f),
+                "Plasma must slightly warm the world and add a little aurora");
+            Expect(Stats((ElementId.Plasma,500),(ElementId.Void,500)).Temperature>Stats((ElementId.Void,1000)).Temperature && Stats((ElementId.Plasma,500),(ElementId.Void,500))[PlanetStat.Aurora]>0,
+                "a Plasma world is warmer and has an aurora");
+            // Echoing profiles (Spark: Lightning's, scaled down) carry every effect, tint and atmosphere of their source, scaled.
+            foreach(var (element,echoes,scale) in PlanetStatCatalog.ScaledProfiles)
+            {
+                var echo=catalog.elements.Find(x=>x.element==element);var source=catalog.elements.Find(x=>x.element==echoes);
+                Expect(echo!=null && source!=null && scale>0 && scale<=.5f && echo.effects.Count==source.effects.Count && echo.colors.Count==source.colors.Count &&
+                    source.effects.TrueForAll(e=>echo.effects.Exists(x=>x.stat==e.stat && Mathf.Approximately(x.amount,e.amount*scale))) &&
+                    Mathf.Approximately(echo.atmosphereStrength,source.atmosphereStrength*scale) && echo.atmosphereColor==source.atmosphereColor,element+" must echo "+echoes+"'s planet profile at "+scale);
+                var echoWeather=Stats((ElementId.Cloud,500),(ElementId.Wind,500),(element,500));var sourceWeather=Stats((ElementId.Cloud,500),(ElementId.Wind,500),(echoes,500));
+                Expect(echoWeather.CloudLightning>0 && echoWeather.CloudLightning<sourceWeather.CloudLightning*.6f,element+" storms like "+echoes+", significantly less ("+echoWeather.CloudLightning+" vs "+sourceWeather.CloudLightning+")");
+            }
             Expect(Stats((ElementId.City,1000))[PlanetStat.Civilization]==1 && Stats((ElementId.Fish,1000))[PlanetStat.Civilization]==0,"optional globe effects");
             var json=JsonUtility.ToJson(minority);var copy=JsonUtility.FromJson<PlanetStats>(json);
             Expect(copy.Temperature==minority.Temperature && copy.Geology==minority.Geology && copy.Magma==minority.Magma && copy.Ruggedness==minority.Ruggedness,"snapshot serialization");

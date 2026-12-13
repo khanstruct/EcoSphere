@@ -25,6 +25,8 @@ namespace EcoSphere
         PlanetMoons moons;
         PlanetAurora aurora;
         internal PlanetAurora Aurora => aurora;
+        PlanetRing ring;
+        internal PlanetRing Ring => ring;
         PlanetRainbows rainbows;
         internal PlanetRainbows Rainbows => rainbows;
         // Places seeded features (rainbows) the same way the world's previews do; the world's seed.
@@ -47,6 +49,7 @@ namespace EcoSphere
             clouds=PlanetClouds.Create(transform);
             moons=PlanetMoons.Create(transform);
             aurora=PlanetAurora.Create(transform);
+            ring=PlanetRing.Create(transform);
             rainbows=PlanetRainbows.Create(transform,clouds);
         }
         // Swaps the globe onto another terrain material: its elevation spread (sea level, foliage and snow bands) is re-read and
@@ -137,6 +140,7 @@ namespace EcoSphere
             if(clouds)clouds.SetAppearance(shownStats);
             if(moons)moons.SetAppearance(shownStats);
             if(aurora)aurora.SetAppearance(shownStats);
+            if(ring)ring.SetAppearance(shownStats,FeatureSeed);
             if(rainbows)rainbows.SetAppearance(shownStats,FeatureSeed);
         }
     }

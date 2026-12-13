@@ -7,7 +7,8 @@ namespace EcoSphere
     //   circle once found (PlayerProfile.foundRecipes); a natural discovery gives the sphere but fills none.
     // - Red: filled once every recipe and pair unlock (anomaly, upgrade) that uses the sphere's own element as an ingredient
     //   is found, so it has nothing left to give. Spheres with no element of their own (boosters) start with it filled.
-    // - Storage: a player can store one power-up per owned sphere whose gold circles are all filled (Fire and Void: 2 to start).
+    // - Storage: a player can store one power-up per owned sphere whose gold circles are all filled (1 to start: Void; Fire's
+    //   Spark + Oil circle starts empty).
     // DEV owns everything, so every circle is filled there.
     public static class RecipeProgress
     {

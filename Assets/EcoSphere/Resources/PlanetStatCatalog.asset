@@ -41,7 +41,10 @@ MonoBehaviour:
       amount: -0.2
     - stat: 2
       amount: -0.1
-    colors: []
+    colors:
+    - trait: 4
+      color: {r: 1, g: 0.42, b: 0.36, a: 1}
+      strength: 0.7
     atmosphereColor: {r: 1, g: 0.25, b: 0.035, a: 1}
     atmosphereStrength: 0.12
   - element: 0
@@ -56,7 +59,10 @@ MonoBehaviour:
       amount: -0.5
     - stat: 25
       amount: 0.05
-    colors: []
+    colors:
+    - trait: 4
+      color: {r: 0.82, g: 0.92, b: 1, a: 1}
+      strength: 0.6
     atmosphereColor: {r: 0.88, g: 0.95, b: 1, a: 1}
     atmosphereStrength: 0.18
   - element: 5
@@ -101,7 +107,10 @@ MonoBehaviour:
       amount: 0.1
     - stat: 24
       amount: 1
-    colors: []
+    colors:
+    - trait: 4
+      color: {r: 1, g: 0.64, b: 0.3, a: 1}
+      strength: 0.7
     atmosphereColor: {r: 1, g: 1, b: 1, a: 1}
     atmosphereStrength: 0
   - element: 4
@@ -301,7 +310,16 @@ MonoBehaviour:
       amount: 0.8
     - stat: 14
       amount: 0.3
-    colors: []
+    - stat: 27
+      amount: 1
+    - stat: 9
+      amount: 0.15
+    - stat: 19
+      amount: 0.3
+    colors:
+    - trait: 4
+      color: {r: 0.88, g: 0.82, b: 0.94, a: 1}
+      strength: 0.5
     atmosphereColor: {r: 0.78, g: 0.64, b: 0.45, a: 1}
     atmosphereStrength: 0.2
   - element: 22
@@ -437,6 +455,8 @@ MonoBehaviour:
       amount: 0.4
     - stat: 17
       amount: 0.3
+    - stat: 28
+      amount: 1
     colors: []
     atmosphereColor: {r: 1, g: 1, b: 1, a: 1}
     atmosphereStrength: 0
@@ -1159,6 +1179,38 @@ MonoBehaviour:
       strength: 0.6
     atmosphereColor: {r: 0.6, g: 1, b: 0.65, a: 1}
     atmosphereStrength: 0.06
+  - element: 84
+    effects:
+    - stat: 12
+      amount: 0.35
+    - stat: 11
+      amount: 0.175
+    - stat: 0
+      amount: 0.035
+    - stat: 23
+      amount: 0.0875
+    colors: []
+    atmosphereColor: {r: 0.65, g: 0.75, b: 1, a: 1}
+    atmosphereStrength: 0.027999999
+  - element: 85
+    effects:
+    - stat: 0
+      amount: 0.15
+    - stat: 23
+      amount: 0.15
+    colors:
+    - trait: 4
+      color: {r: 1, g: 0.36, b: 0.4, a: 1}
+      strength: 0.7
+    atmosphereColor: {r: 1, g: 1, b: 1, a: 1}
+    atmosphereStrength: 0
+  - element: 86
+    effects:
+    - stat: 26
+      amount: 1
+    colors: []
+    atmosphereColor: {r: 1, g: 1, b: 1, a: 1}
+    atmosphereStrength: 0
   responses:
   - stat: 0
     contributionForFullEffect: 0.6
@@ -1238,6 +1290,15 @@ MonoBehaviour:
   - stat: 25
     contributionForFullEffect: 0.45
     negativeContributionForFullEffect: 0.45
+  - stat: 26
+    contributionForFullEffect: 0.45
+    negativeContributionForFullEffect: 0.45
+  - stat: 27
+    contributionForFullEffect: 0.45
+    negativeContributionForFullEffect: 0.45
+  - stat: 28
+    contributionForFullEffect: 0.45
+    negativeContributionForFullEffect: 0.45
   colorResponses:
   - trait: 0
     contributionForFullEffect: 0.3
@@ -1249,5 +1310,8 @@ MonoBehaviour:
     contributionForFullEffect: 0.3
     maximumAmount: 0.85
   - trait: 3
+    contributionForFullEffect: 0.3
+    maximumAmount: 0.85
+  - trait: 4
     contributionForFullEffect: 0.3
     maximumAmount: 0.85

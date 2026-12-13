@@ -73,6 +73,21 @@ namespace EcoSphere
         [Range(0,80),Tooltip("Rainbows stay within this latitude (degrees), away from the poles.")] public float rainbowMaxLatitude=45;
         [Range(0,30),Tooltip("The least space between two rainbows, in degrees.")] public float rainbowGapDegrees=8;
         [Range(0,2),Tooltip("Rainbow brightness at full intensity.")] public float rainbowBrightness=.4f;
+        [Header("Ring (driven by the Ring stat, tinted by the Ring color trait)")]
+        [Tooltip("Transparent ring material (EcoSphere/Planet Ring) wearing the grayscale ring texture; tinted per planet.")]
+        public Material ringMaterial;
+        [Min(1),Tooltip("The ring texture's width, in globe diameters (the drawn band sits between ringInnerFraction and ringOuterFraction of it).")]
+        public float ringSize=3f;
+        [Range(0,1),Tooltip("Where the drawn band starts and ends, as a share of the texture's half-width (measured from the art by PlanetRingTools).")]
+        public float ringInnerFraction=.386f,ringOuterFraction=.673f;
+        [Min(.01f),Tooltip("Ring stat at which the ring is fully shown; less shows it fainter.")] public float ringFullAt=.5f;
+        [Range(0,1),Tooltip("Ring opacity when fully shown.")] public float ringOpacity=.9f;
+        [Min(0),Tooltip("How much the RingVisibility stat (Gravity) strengthens a ring the Ring stat already draws: at full RingVisibility it shows as if it had this much more Ring (1 = twice as much).")]
+        public float ringVisibilityBoost=1;
+        [Min(.01f),Tooltip("Seconds for the ring to fade fully in or out as the Ring stat changes.")] public float ringAppearSeconds=6;
+        [Tooltip("Ring tilt away from facing the camera, in degrees (x least, y most). Below 90, so the ring is never seen edge-on.")]
+        public Vector2 ringTiltDegrees=new Vector2(62,76);
+        [Tooltip("Ring roll around the view direction, in degrees (x least, y most).")] public Vector2 ringRollDegrees=new Vector2(-60,60);
         [Header("Day/night view (Results)")]
         [Range(0,1),Tooltip("Sunlight at night, as a share of daylight. Kept above zero so the planet never goes fully dark.")]
         public float nightLightScale=.25f;

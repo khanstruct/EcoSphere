@@ -6,9 +6,9 @@ namespace EcoSphere.Editor
 {
     // The power-up catalog (1 starting slot; Tools + Tools and Technology + Technology each unlock another, up to 3) and the ammo
     // power-ups: the Laser, awarded by the alien breakaway (Xenosphere), the Bomb (Volcano, Meteor), the Prismatic Shot (Rainbow,
-    // Crystal), the Morph (Mud, Spirit), the Landmine (Swamp, Reptile), the Time Bomb (Oil, Coal) and the Plasma Beam
-    // (Technology, Robot), each awarded by its spheres' SphereDefinition.powerup; and the Ammo power-ups that copy the cannon's ammo
-    // instead of loading a sphere: the Mirror Shot (Glass, Water); and the Events: Time Warp (Time, Fossil), undoing the last shot,
+    // Crystal), the Morph (Mud, Spirit), the Landmine (Swamp, Reptile), the Time Bomb (Oil, Coal), the Plasma Beam (Plasma) and
+    // the Arc Beam (Lightning, Storm, Spark), each awarded by its spheres' SphereDefinition.powerup; and the Ammo
+    // power-ups that copy the cannon's ammo instead of loading a sphere: the Mirror Shot (Glass, Water); and the Events: Time Warp (Time, Fossil), undoing the last shot,
     // Stasis (Ice, Glacier, Blizzard), holding the level still for three turns, Resupply (Farm, Livestock), new ammo and shots, and
     // Orbit (Gravity, Moon), a round without a shot.
     // New assets are seeded once; later Inspector edits stay.
@@ -31,8 +31,8 @@ namespace EcoSphere.Editor
             ("morph", "Morph", SphereIds.Morph, new[] { SphereIds.Mud, SphereIds.Spirit }),
             ("landmine", "Landmine", SphereIds.Landmine, new[] { SphereIds.Swamp, SphereIds.Reptile }),
             ("time-bomb", "Time Bomb", SphereIds.TimeBomb, new[] { SphereIds.Oil, SphereIds.Coal }),
-            ("plasma-beam", "Plasma Beam", SphereIds.PlasmaBeam, new[] { SphereIds.Technology, SphereIds.Robot }),
-            ("arc-beam", "Arc Beam", SphereIds.ArcBeam, new[] { SphereIds.Lightning, SphereIds.Storm }),
+            ("plasma-beam", "Plasma Beam", SphereIds.PlasmaBeam, new[] { SphereIds.Plasma }),
+            ("arc-beam", "Arc Beam", SphereIds.ArcBeam, new[] { SphereIds.Lightning, SphereIds.Storm, SphereIds.Spark }),
         };
         // Copying Ammo power-ups: id, name, the icon in its slot, the conjoined copies of the cannon's ammo its shot fires, and the
         // spheres that award it (the catalog blueprint).
@@ -331,6 +331,10 @@ namespace EcoSphere.Editor
                 var awarder = SphereCatalog.Current.Get(source);
                 if (!awarder.powerup) { awarder.powerup = powerup; EditorUtility.SetDirty(awarder); }
             }
+            // The award tables are the one list of who awards what: a sphere no longer listed (Technology and Robot, once the
+            // Plasma Beam moved to Plasma) loses this award.
+            foreach (var sphere in SphereCatalog.Current.spheres)
+                if (sphere && sphere.powerup == powerup && Array.IndexOf(awardedBy, sphere.id) < 0) { sphere.powerup = null; EditorUtility.SetDirty(sphere); }
         }
 
         public static void Validate()
@@ -359,16 +363,22 @@ namespace EcoSphere.Editor
                 player.unlockedUpgrades.Add(catalog.slotUpgrades[0].id);
                 Expect(ProfileService.PowerupSlots(player) == 3, "both give three");
                 settings.devModeEnabled = true;
-                // Recipe circles and storage (outside DEV): Fire and Void start complete, so a new player stores 2.
+                // Recipe circles and storage (outside DEV): a starting sphere no recipe makes (Void) starts complete; one that a
+                // recipe makes (Fire, from Spark + Oil) starts with that circle empty. So a new player stores 1 until Fire's recipe is found.
                 settings.devModeEnabled = false;
                 var spheres = SphereCatalog.Current; var fire = spheres.Get(SphereIds.Fire); var sunlight = spheres.Get(SphereIds.Sunlight);
                 var fresh = new PlayerProfile();
-                Expect(RecipeProgress.GoldCircles(fire) == 1 && RecipeProgress.GoldFilled(fresh, fire) == 1 && RecipeProgress.StorageSlots(fresh) == 2, "Fire and Void start complete: 2 storage slots");
+                int starting = 0; foreach (var sphere in spheres.spheres) if (sphere && sphere.AmmoEligible && sphere.availableAtStart && RecipeProgress.RecipesFor(sphere).Count == 0) starting++;
+                Expect(RecipeProgress.StorageSlots(fresh) == starting && starting == 1 && RecipeProgress.GoldFilled(fresh, spheres.Get(SphereIds.Void)) == 1, "Void starts complete: 1 storage slot");
+                Expect(RecipeProgress.GoldCircles(fire) == RecipeProgress.RecipesFor(fire).Count && RecipeProgress.GoldCircles(fire) > 0 && RecipeProgress.GoldFilled(fresh, fire) == 0,
+                    "Fire, made by a recipe, starts with its circles empty");
                 Expect(RecipeProgress.GoldFilled(fresh, sunlight) == 0 && !RecipeProgress.RedFilled(fresh, fire), "nothing else is filled to start; Fire still feeds undiscovered recipes");
                 fresh.unlockedSpheres.Add(SphereIds.Sunlight);
-                Expect(RecipeProgress.StorageSlots(fresh) == 2, "owning Sunlight through nature fills no circle");
+                Expect(RecipeProgress.StorageSlots(fresh) == starting, "owning Sunlight through nature fills no circle");
                 foreach (var recipe in RecipeProgress.RecipesFor(sunlight)) fresh.foundRecipes.Add(RecipeProgress.Key(recipe));
-                Expect(RecipeProgress.AllRecipesFound(fresh, sunlight) && RecipeProgress.StorageSlots(fresh) == 3, "finding all of Sunlight's recipes adds a storage slot");
+                Expect(RecipeProgress.AllRecipesFound(fresh, sunlight) && RecipeProgress.StorageSlots(fresh) == starting + 1, "finding all of Sunlight's recipes adds a storage slot");
+                foreach (var recipe in RecipeProgress.RecipesFor(fire)) fresh.foundRecipes.Add(RecipeProgress.Key(recipe));
+                Expect(RecipeProgress.AllRecipesFound(fresh, fire) && RecipeProgress.StorageSlots(fresh) == starting + 2, "finding Fire's recipe completes it and adds a storage slot");
                 Expect(RecipeProgress.RedFilled(fresh, spheres.Get(SphereIds.Blizzard)), "a booster (no element of its own) has its red circle filled");
                 // -noDevMode forces DEV off whatever the setting says; only check DEV's slots when DEV is really on.
                 if (DevelopmentMode.Enabled)

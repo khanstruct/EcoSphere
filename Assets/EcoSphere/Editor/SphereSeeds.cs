@@ -117,7 +117,7 @@ namespace EcoSphere.Editor
                 description = "Erupts with fire and ash, shaking the world and building new land from molten rock.",
                 contributions = new[] { C(ElementId.Volcano,1), C(ElementId.Mountain,1), C(ElementId.Lava,2) },
                 extra = d => { d.glowColor = new Color32(255,110,30,255); d.glowStrength = .25f; } },   // its lava cracks glow
-            new SphereSeed { id = SphereIds.Lightning, label = "Lightning", element = ElementId.Lightning, color = new Color32(176,200,255,255), category = SphereCategory.Weather, voice = "atmosphere",
+            new SphereSeed { id = SphereIds.Lightning, label = "Lightning", element = ElementId.Lightning, color = new Color32(176,200,255,255), category = SphereCategory.Weather, voice = "electrosphere",
                 description = "Charges the skies with electricity, splitting storm clouds with flashes of light.",
                 contributions = new[] { C(ElementId.Lightning,2), C(ElementId.Air,1) }, unallocated = 1,
                 extra = d => { d.glowColor = new Color32(140,180,255,255); d.glowStrength = .3f; } },   // crackling blue-white
@@ -299,6 +299,28 @@ namespace EcoSphere.Editor
                 contributions = new[] { C(ElementId.Spirit,1) },
                 extra = d => { d.flatBadge = true; d.badgeScale = 256f / 215; d.badgeSpin = 45; d.lostBurst = SphereBurst.Crumble;   // the art's disc spans 215 of its 256 px; it turns clockwise
                     d.morphSound = Clip("morph.mp3"); d.morphFailSound = Clip("sandfall.mp3"); } },
+            // A lesser Lightning: 2 Spark, 1 Lightning, 1 Null (Metal + Stone). Its planet profile echoes Lightning's, scaled down
+            // (PlanetStatCatalog.ScaledProfiles); its large matches and breaks award the Arc Beam (PowerupTools.AmmoPowerups).
+            new SphereSeed { id = SphereIds.Spark, label = "Spark", element = ElementId.Spark, color = new Color32(214,226,255,255), category = SphereCategory.Weather, voice = "electrosphere",
+                description = "A crackle of static struck from metal and stone, charging the air with faint electricity.",
+                contributions = new[] { C(ElementId.Spark,2), C(ElementId.Lightning,1) }, unallocated = 1,
+                extra = d => { d.glowColor = new Color32(180,205,255,255); d.glowStrength = .2f; } },   // a fainter blue-white crackle than Lightning's
+            // Plasma: 2 Plasma, 1 Fire, 1 Null (Fire + Lightning, Fire + Fire or Sunlight + Sunlight). Its large matches and breaks
+            // award the Plasma Beam (PowerupTools.AmmoPowerups).
+            new SphereSeed { id = SphereIds.Plasma, label = "Plasma", element = ElementId.Plasma, color = new Color32(186,72,230,255), category = SphereCategory.Forces, voice = "pyrosphere",
+                description = "Matter heated past fire into a glowing, charged gas, the stuff that stars are made of.",
+                contributions = new[] { C(ElementId.Plasma,2), C(ElementId.Fire,1) }, unallocated = 1 },
+            // Diamond: 2 Diamond, 2 Null (Coal + Gravity or Ice + Magic). Its element scatters sparkles over the planet's land
+            // (PlanetStat.Sparkle).
+            new SphereSeed { id = SphereIds.Diamond, label = "Diamond", element = ElementId.Diamond, color = new Color32(242,246,252,255), category = SphereCategory.Basic, voice = "lithosphere",
+                description = "Carbon crushed into flawless crystal, scattering tiny glints of light across the land.",
+                contributions = new[] { C(ElementId.Diamond,2) }, unallocated = 2 },
+            // Dust: 2 Dust, 1 Air, 1 Null (Stone + Air or Sand + Air). Its shot crumbles away against anything but Dust, and its
+            // element draws the planet's ring (PlanetStat.Ring) and dims the clouds.
+            new SphereSeed { id = SphereIds.Dust, label = "Dust", element = ElementId.Dust, color = new Color32(196,184,206,255), category = SphereCategory.Weather, voice = "atmosphere",
+                description = "Fine grit worn from stone and lifted by the wind. It drifts into rings and greys the clouds, and falls apart against anything but more dust.",
+                contributions = new[] { C(ElementId.Dust,2), C(ElementId.Air,1) }, unallocated = 1,
+                extra = d => { d.crumblesOnOtherContact = true; d.crumbleSound = Clip("dust.mp3"); d.lostBurst = SphereBurst.Crumble; } },
             new SphereSeed { id = SphereIds.Core, label = "Core", element = ElementId.Core, color = new Color32(163,64,255,255), role = SphereRole.Core, extra = d => d.unlit = true },
         };
 

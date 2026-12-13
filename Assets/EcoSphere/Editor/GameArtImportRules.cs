@@ -9,7 +9,12 @@ namespace EcoSphere.Editor
         static readonly string[] TiledBothAxes = { "/city-lights-" };
         static bool IsTiledBothAxes(string path) { foreach (var marker in TiledBothAxes) if (path.Contains(marker)) return true; return false; }
         // Images the user authorized above 256 px, with their largest import size. (Full-screen starfields keep their own size.)
-        static readonly (string marker, int size)[] Exceptions = { ("/UI/solendri-surface", TitleSettings.PlanetSurfaceMaxSize), ("/UI/ecosphere-logo-", TitleSettings.LogoMaxSize) };
+        static readonly (string marker, int size)[] Exceptions = { ("/UI/solendri-surface", TitleSettings.PlanetSurfaceMaxSize), ("/UI/ecosphere-logo-", TitleSettings.LogoMaxSize),
+            (PlanetRingTools.ArtMarker, PlanetRingTools.RingMaxSize) };
+        // Flat planet art drawn once on a quad (the planetary ring), not wrapped around the globe: clamped on both axes and kept at
+        // its own odd size rather than rounded to a power of two, which would blur its thin bands.
+        static readonly string[] FlatPlanetArt = { PlanetRingTools.ArtMarker };
+        static bool IsFlat(string path) { foreach (var marker in FlatPlanetArt) if (path.Contains(marker)) return true; return false; }
         public static int MaxSize(string path)
         {
             foreach (var (marker, size) in Exceptions) if (path.Contains(marker)) return size;
@@ -30,6 +35,7 @@ namespace EcoSphere.Editor
                 importer.wrapModeU = UnityEngine.TextureWrapMode.Repeat;
                 // Surface maps span pole to pole once, so they clamp vertically; tiled detail masks repeat on both axes.
                 importer.wrapModeV = IsTiledBothAxes(assetPath) ? UnityEngine.TextureWrapMode.Repeat : UnityEngine.TextureWrapMode.Clamp;
+                if (IsFlat(assetPath)) { importer.wrapModeU = UnityEngine.TextureWrapMode.Clamp; importer.npotScale = TextureImporterNPOTScale.None; importer.alphaIsTransparency = true; }
                 importer.filterMode = UnityEngine.FilterMode.Bilinear;
                 importer.textureCompression = TextureImporterCompression.Uncompressed;
             }

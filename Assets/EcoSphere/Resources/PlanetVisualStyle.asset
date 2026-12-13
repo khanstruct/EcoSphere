@@ -65,6 +65,16 @@ MonoBehaviour:
   rainbowMaxLatitude: 45
   rainbowGapDegrees: 8
   rainbowBrightness: 0.4
+  ringMaterial: {fileID: 2100000, guid: 311111509358a0c47ab88d5a798d5f3f, type: 2}
+  ringSize: 3
+  ringInnerFraction: 0.3859649
+  ringOuterFraction: 0.67304623
+  ringFullAt: 0.5
+  ringOpacity: 0.9
+  ringVisibilityBoost: 1
+  ringAppearSeconds: 6
+  ringTiltDegrees: {x: 62, y: 76}
+  ringRollDegrees: {x: -60, y: 60}
   nightLightScale: 0.25
   nightAmbientScale: 0.4
   nightAtmosphereScale: 0.5

@@ -1,6 +1,6 @@
 # Power-ups
 
-Power-ups are **stored** on the profile (`PlayerProfile.powerups`), so they carry over from level to level and system to system. Storage holds one power-up per owned sphere whose recipe circles are all filled (see *Recipe circles*). Fire and Void start complete, so a new player stores 2. A power-up earned with storage full is lost. Each copy fills its own storage slot: two stored Lasers take two. A level has **slots** to the left of the cannon, level with the ammo chamber row. In setup, the player assigns stored power-ups to those slots for that level.
+Power-ups are **stored** on the profile (`PlayerProfile.powerups`), so they carry over from level to level and system to system. Storage holds one power-up per owned sphere whose recipe circles are all filled (see *Recipe circles*). Void starts complete, so a new player stores 1. Fire starts with its one gold circle (Spark + Oil) empty, so finding that recipe adds a second slot. A power-up earned with storage full is lost. Each copy fills its own storage slot: two stored Lasers take two. A level has **slots** to the left of the cannon, level with the ammo chamber row. In setup, the player assigns stored power-ups to those slots for that level.
 
 ## Slots
 
@@ -89,7 +89,7 @@ The **Plasma Beam** (`plasma-beam.asset`, Ammo) loads the Plasma Beam sphere (`S
 - **Destroys its line:** every sphere the beam's sphere-wide path touches is lost for no points or elements (`LoseWithoutReward`, as a blast is). What that cuts off falls away as a normal breakaway, scoring and giving elements (`ResolveAfterLoss`).
 - **Drones:** a Defense Grid drone in its path is knocked to the side, out of the beam, to the drone hit sound; it doesn't stop the beam (see Modifiers.md, Defense Grid).
 - **Gives nothing itself** and is **never ammo**.
-- **Earned from:** Technology and Robot (their `powerup`), per the catalog blueprint.
+- **Earned from:** Plasma (its `powerup`). Technology and Robot awarded it before Plasma existed; they award nothing now.
 
 ## The Arc Beam
 
@@ -100,7 +100,7 @@ The **Arc Beam** (`arc-beam.asset`, Ammo) loads the Arc Beam sphere (`SphereRole
 - **Destroyed for nothing:** each struck sphere is lost when its arc ends (`arcSeconds`), giving no points or elements (`LoseWithoutReward`, as blasts and beams). What that cuts off falls away as a normal breakaway and scores (`ResolveAfterLoss`).
 - **What counts:** aliens and smog don't hide the type underneath. Snowballs have lost their type, so they are never struck and never keep a sphere company. Hitting the core, a power-up sphere or a snowball, or a type with nothing isolated, it fizzles with a single spark and the hit's sound, destroying nothing. A snowball in its path shatters and it flies on, as any shot does.
 - **Gives nothing itself** and is **never ammo**.
-- **Earned from:** Lightning and Storm (their `powerup`), per the catalog blueprint.
+- **Earned from:** Lightning and Storm (their `powerup`), per the catalog blueprint, and Spark.
 
 ## The Mirror Shot
 
@@ -206,6 +206,7 @@ Every sphere shows a column of small **gold** circles down its left side, one pe
   - A starting sphere with no recipes (Fire, Void) shows one circle, already filled.
 - **Red:** fills once every recipe and pair unlock (anomaly, upgrade) that uses the sphere's own element as an ingredient is found, so the sphere has nothing left to give. Boosters with no element of their own (Blizzard, Algae, Obsidian) start with it filled.
 - **Storage:** one slot per owned sphere with all its gold circles filled (`RecipeProgress.StorageSlots`).
+- **Award tables:** `PowerupTools`' tables are the one list of which spheres award which power-up. Seeding gives a listed sphere its award, and takes the award from any sphere no longer listed (Technology and Robot lost the Plasma Beam this way).
 - **DEV** fills every circle, so it has one storage slot per sphere.
 
 `RecipeProgress` is the one rule. `RecipeCircles` draws the column beside the sphere on setup tiles and beside the revealed sphere on Results; the Collection scene will use it too.
@@ -235,7 +236,7 @@ An `UpgradeDefinition` is a **pair unlock**, like an anomaly (`PairUnlockDefinit
   - Tools + Tools and Technology + Technology each add one slot, in any order, outside DEV, and DEV has three;
   - slot upgrades use the chamber image, the **Upgrade** heading, the **Additional Powerup Slot Added** text and the `upgrade` voice;
   - the pair-unlock rules (`PairUnlocks.Validate`);
-  - the red and green frames, each ammo power-up loading its sphere and awarded by its spheres (the Bomb by Volcano and Meteor, the Prismatic Shot by Rainbow and Crystal, the Morph by Mud and Spirit, the Landmine by Swamp and Reptile, the Time Bomb by Oil and Coal, the Plasma Beam by Technology and Robot, the Arc Beam by Lightning and Storm), and the alien breakaway awarding the Laser;
+  - the red and green frames, each ammo power-up loading its sphere and awarded by its spheres (the Bomb by Volcano and Meteor, the Prismatic Shot by Rainbow and Crystal, the Morph by Mud and Spirit, the Landmine by Swamp and Reptile, the Time Bomb by Oil and Coal, the Plasma Beam by Plasma, the Arc Beam by Lightning, Storm and Spark), and the alien breakaway awarding the Laser;
   - the Mirror Shot: Ammo with no sphere of its own, its 256 px icon, two copies that fit the cannon, awarded by Glass and Water; and that only an Ammo power-up without a sphere copies shots;
   - Time Warp: an Event that rewinds the last shot, a shot needed between two; its "Activate Time Warp?" prompt, ticking loop and time-warp sound; its watch and hands, 30° per shot and one backward turn; awarded by Time and Fossil;
   - the Seed: Ammo riding on the cannon's ammo, its roots converting 3 spheres a second apart, drawn to its type 2 cells away; its seedling icon and 256 px roots overlay; the seed-roots loop once it is in Audio; awarded by Flower, Forest and Algae;
@@ -245,13 +246,13 @@ An `UpgradeDefinition` is a **pair unlock**, like an anomaly (`PairUnlockDefinit
   - Resupply: an Event that happens when clicked, with no prompt, rerolling the ammo and giving 5 shots; its crate icon and resupply sound; awarded by Farm and Livestock;
   - Stasis: an Event lasting 3 turns that freezes the level; its "Activate Stasis?" prompt with no loop, its stasis and stasis-end sounds; its pause-sign icon and the empty sphere it shows while it lasts; awarded by Ice, Glacier and Blizzard;
   - every assigned power-up is in the catalog, and the top voiced sphere decides.
-- **`PowerupTools.Validate`** also checks the circles: Fire and Void start complete (2 storage), a natural discovery fills nothing, finding all of Sunlight's recipes adds a slot, a booster's red circle is filled, and DEV fills everything.
+- **`PowerupTools.Validate`** also checks the circles: Void starts complete (1 storage) while Fire's Spark + Oil circle starts empty, a natural discovery fills nothing, finding all of Sunlight's recipes adds a slot, finding Fire's adds another, a booster's red circle is filled, and DEV fills everything.
 - **`BombTools.Validate`** checks the Bomb sphere (a flat-badge Bomb-role sphere, range 1, set off on attaching) and its explosion (nine 84 px frames, the explosion sound, the first frame's fireball a little smaller than a sphere). It also checks the Landmine: the same explosion and range, set off when touched, the landmine fuse sound, four flashes of its 256 px face in the badge's framing, resisting a Brick's smash, and Swamp and Reptile awarding it; and the Time Bomb: the same explosion two rings wide, set off after 3 turns with an orange countdown, only it and the Laser counting down, a countdown skipping the turn it attached on and running out on the third after, and Oil and Coal awarding it.
 - **`PowerupTools.Validate`** also checks the ammo line: a pushed sphere takes chamber 0 and the rest move back, it loads next without drawing new ammo, a ring turn keeps the waiting sphere behind the last chamber, and with no chambers the displaced sphere still loads next.
 - **`PrismaticTools.Validate`** checks the Prismatic sphere (a wildcard flat badge turning clockwise, never ammo, giving nothing) and the match rules on small boards: Fire + Prismatic + Fire, a lone pair that stays, wild cards alone, two types at once, no other type let in, infested spheres, snowballs and Lasers never matching through it, and deflectors letting it attach.
 - **`MorphTools.Validate`** checks the Morph sphere (a Morph-role flat badge turning clockwise, never ammo, giving nothing, with the morph and sandfall sounds), its power-up and awards, deflectors letting it attach, and `MorphRules.Choose` on small boards: the sphere straight ahead wins and turning the heading picks another; Lasers, Prismatic Shots and snowballs are passed over for the next; infested and smogged spheres still give their type; power-ups or the core alone give nothing.
-- **`PlasmaBeamTools.Validate`** checks the Plasma Beam sphere (a Beam-role twin badge, its copies turning opposite ways at the same speed, never ammo, giving nothing), its sound and half-second growth, that no other sphere has a twin badge, its power-up, and Technology and Robot awarding it.
-- **`ArcBeamTools.Validate`** checks the Arc Beam sphere (an Arc-role flat badge flickering through its three 256 px pictures at random angles, never ammo, giving nothing), the electricity sound for loading, the hit and each strike, blue arcs with white cores, that no other sphere flickers or arcs, its power-up, Lightning and Storm awarding it, and `ArcRules` on small boards: a pair is spared while lone kin are struck, a lone hit sphere is struck with them, the core and power-ups give no type, snowballs neither count as company nor get struck, and aliens and smog don't hide the type.
+- **`PlasmaBeamTools.Validate`** checks the Plasma Beam sphere (a Beam-role twin badge, its copies turning opposite ways at the same speed, never ammo, giving nothing), its sound and half-second growth, that no other sphere has a twin badge, its power-up, and Plasma alone awarding it.
+- **`ArcBeamTools.Validate`** checks the Arc Beam sphere (an Arc-role flat badge flickering through its three 256 px pictures at random angles, never ammo, giving nothing), the electricity sound for loading, the hit and each strike, blue arcs with white cores, that no other sphere flickers or arcs, its power-up, Lightning, Storm and Spark awarding it, and `ArcRules` on small boards: a pair is spared while lone kin are struck, a lone hit sphere is struck with them, the core and power-ups give no type, snowballs neither count as company nor get struck, and aliens and smog don't hide the type.
 - **`PowerupTools.Smoke -powerupSmoke`** uses real clicks throughout:
   - DEV begins with one of each power-up;
   - setup tiles show recipe circles (all filled in DEV);

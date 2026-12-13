@@ -130,6 +130,12 @@ namespace EcoSphere
         public void SeedColorTraits()
         {
             foreach(var profile in elements)profile.colors.Clear();
+            // The planetary ring (Dust draws it): Dust tints it faintly purple, Ice blue-white, Fire and Plasma red, Sunlight orange.
+            Tint(ElementId.Dust,PlanetColorTrait.Ring,new Color(.88f,.82f,.94f),.5f);
+            Tint(ElementId.Ice,PlanetColorTrait.Ring,new Color(.82f,.92f,1f),.6f);
+            Tint(ElementId.Fire,PlanetColorTrait.Ring,new Color(1f,.42f,.36f),.7f);
+            Tint(ElementId.Plasma,PlanetColorTrait.Ring,new Color(1f,.36f,.4f),.7f);
+            Tint(ElementId.Sunlight,PlanetColorTrait.Ring,new Color(1f,.64f,.3f),.7f);
             Tint(ElementId.Plant,PlanetColorTrait.Water,new Color(.04f,.23f,.25f).gamma,.026f);     // same hue as the former WaterGreenness, kept equally faint
             Tint(ElementId.Algae,PlanetColorTrait.Water,new Color(.05f,.3f,.2f),.8f);
             Tint(ElementId.Algae,PlanetColorTrait.Vegetation,new Color(.1f,.45f,.4f),.6f);
@@ -253,6 +259,7 @@ namespace EcoSphere
             SeedEffects(ElementId.Gravity,(Relief,-.1f),(Moons,.4f),(Air,.3f));
             SeedEffects(ElementId.Moon,(Water,.1f));   // tides
             SeedEffects(ElementId.Magnet,(Heat,-.05f));
+            SeedEffects(ElementId.Plasma,(Heat,.15f),(Aurora,.15f));   // a little warmth (its Fire unit adds more) and a faint aurora
             SeedEffects(ElementId.Plant,(Water,.1f),(Moist,.15f));
             SeedEffects(ElementId.Flower,(Moist,.1f),(Soil,.15f),(Rainbow,.05f));
             SeedEffects(ElementId.Forest,(Heat,-.05f),(Water,.1f));
@@ -310,6 +317,26 @@ namespace EcoSphere
             Atmosphere(ElementId.Time,new Color(1,.82f,.55f,1),.06f);
             Atmosphere(ElementId.Starlight,new Color(.8f,.8f,1,1),.08f);
             Atmosphere(ElementId.Constellation,new Color(.35f,.4f,.75f,1),.08f);
+            SeedScaledProfiles();
+            NotifyChanged();
+        }
+        // Elements whose planet profile is another element's, scaled down: (element, the element it echoes, scale). Spark is a
+        // lesser Lightning. The one authored list: SeedSecondaryEffects (so PopulateDefaults and PlanetVarietyTools.Configure) and
+        // SphereIntroTools.Configure apply it after the source's own effects are seeded.
+        public static readonly (ElementId element,ElementId echoes,float scale)[] ScaledProfiles={(ElementId.Spark,ElementId.Lightning,.35f)};
+        // Replaces each echoing element's effects, colors and atmosphere with its source's, scaled.
+        public void SeedScaledProfiles()
+        {
+            foreach(var (element,echoes,scale) in ScaledProfiles)
+            {
+                var source=elements.Find(x=>x.element==echoes);
+                if(source==null)throw new InvalidOperationException(element+" echoes "+echoes+", which has no planet profile");
+                var profile=elements.Find(x=>x.element==element);
+                if(profile==null){profile=new ElementPlanetProfile{element=element};elements.Add(profile);}
+                profile.effects.Clear();foreach(var effect in source.effects)profile.effects.Add(new PlanetStatEffect(effect.stat,effect.amount*scale));
+                profile.colors.Clear();foreach(var tint in source.colors)profile.colors.Add(new PlanetColorEffect(tint.trait,tint.color,tint.strength*scale));
+                profile.atmosphereColor=source.atmosphereColor;profile.atmosphereStrength=source.atmosphereStrength*scale;
+            }
             NotifyChanged();
         }
         // Sets authored effects on one element's profile (creating it if needed); other effects on that profile stay.

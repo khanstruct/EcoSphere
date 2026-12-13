@@ -94,7 +94,7 @@ PlanetResponseTools.Configure seeds only the response settings. Validate checks 
 
 ## Color traits
 
-Element profiles can tint four planet colors: **Water**, **Vegetation**, **Land** and **City Lights** (see City lights below) (`PlanetColorTrait`, append-only). Each entry in a profile's `colors` list names a trait, a color and a strength (0–1). For each trait, every contributing element is weighted by `strength × its influence`, using the same whole-planet influence as the other stats. The blended hue is the weighted average of those colors. The tint amount is the total weight passed through that trait's `colorResponses` entry: `contributionForFullEffect` sets how much weight reaches the maximum, and `maximumAmount` caps how much of the base color can be replaced (both default to .3 / .85). This is the same weighted blending the atmosphere already uses. Several tints mix their hues; a single strong one dominates.
+Element profiles can tint five planet colors: **Water**, **Vegetation**, **Land**, **City Lights** (see City lights below) and **Ring** (the planetary ring, see Planetary ring below) (`PlanetColorTrait`, append-only). Each entry in a profile's `colors` list names a trait, a color and a strength (0–1). For each trait, every contributing element is weighted by `strength × its influence`, using the same whole-planet influence as the other stats. The blended hue is the weighted average of those colors. The tint amount is the total weight passed through that trait's `colorResponses` entry: `contributionForFullEffect` sets how much weight reaches the maximum, and `maximumAmount` caps how much of the base color can be replaced (both default to .3 / .85). This is the same weighted blending the atmosphere already uses. Several tints mix their hues; a single strong one dominates.
 
 The shader receives each trait as `_<Trait>Tint` (rgb = color, a = amount):
 - **Land** recolors rock luminance toward the hue after soil and sand, before heat, snow, foliage and lava. An sRGB mid-gray hue keeps brightness, dark hues darken and pale hues brighten, and the rock detail survives.
@@ -125,6 +125,8 @@ Default tints, all editable in `PlanetStatCatalog.asset`:
 | Ash | | | gray |
 | Metal | | | blue-gray |
 | Glass | | | pale teal |
+
+Ring tints (the Ring trait) are listed under Planetary ring.
 
 `PlanetStat.WaterGreenness` is obsolete. Plant's water tint now comes from its Water color trait. The channel keeps its index so completed worlds saved before color traits still render their green water through `PlanetStats.AppliedTint`. Color traits are saved in completed-world snapshots (`PlanetStats.colorTraits`) and copied to previews. A tint that fades in during play starts at its own hue rather than from black.
 
@@ -232,7 +234,7 @@ Stable 3D noise breaks every front into irregular fingers. At full freezing all 
 Most elements also carry small secondary effects, so ordinary six-sphere loadouts make varied planets without the player choosing spheres to shape them. You don't need Fire or Sunlight for a warm world, or Water for seas. `PlanetStatCatalog.SeedSecondaryEffects` is the one authored list (stat effects and atmosphere colors), and its tints sit at the end of `SeedColorTraits`. `PopulateDefaults` and `PlanetVarietyTools.Configure` both apply them. No sphere's element outputs change.
 
 - **Size:** a secondary weight is mostly ±.05 to .3. Spheres themed on a stat go to .35–.5 (Glacier cold, Island/Plankton/Fish/Navigation water). The main sources stay at ±.8 to 1: Sunlight, Fire and Ice for heat, Water and Ocean for water.
-- **Heat:** Void, Mountain, Spirit, Constellation, Glacier, Crystal and Portal cool. Cactus, Industry, Reptile, Sand, Coal, Island and Swamp warm. Most others nudge by ±.05.
+- **Heat:** Plasma warms slightly (+.15) and adds a faint aurora (+.15). Void, Mountain, Spirit, Constellation, Glacier, Crystal and Portal cool. Cactus, Industry, Reptile, Sand, Coal, Island and Swamp warm. Most others nudge by ±.05.
 - **Water:** Island, Plankton, Fish and Navigation add some water. Steam, Storm, Mud, Life, Plant, Forest, Oil, Meteor and Moon (tides) add a little. Fire and Lava take a little away.
 - **Land:** Wind, Glass, Cactus, Island, Fossil and Time add sand. Farm, Livestock and Insect add soil. Meteor, Mining, Glacier and Fossil roughen the terrain, while Sand, Time and Gravity smooth it.
 - **Extras:** Metal, Lightning, Spirit, Ley Lines, Navigation, Starlight and others add faint aurora. Glass, Crystal, Steam, Firefly, Portal and Magic add faint rainbows. Gravity (+.4), Meteor, Constellation and Time add moons. Farm, Brick, Industry, Robot, Mining, Navigation, UFO and Tools add city lights.
@@ -240,6 +242,8 @@ Most elements also carry small secondary effects, so ordinary six-sphere loadout
 
 Kept out on purpose:
 - Lightning adds no clouds, so lightning alone never storms. The Lightning sphere's Air unit supplies them.
+
+Echoes: an element can take another element's whole profile, scaled down (`PlanetStatCatalog.ScaledProfiles`, applied at the end of `SeedSecondaryEffects` and by `SphereIntroTools.Configure`). Spark echoes Lightning at 0.35: ElectricalActivity .35, WeatherActivity .175, heat .035, aurora .0875, and Lightning's atmosphere color at 0.35 of its strength. `PlanetStatChecks` checks that every echo matches its source times the scale (at most 0.5) and that a Spark storm in the same clouds is well under a Lightning one.
 - Void adds no moons. It is common filler, and a moon should need Moon or Gravity.
 - Magic leaves water untinted.
 
@@ -266,6 +270,41 @@ Surface water now spreads about evenly from dry to oceans, instead of 56% of wor
 - main sources still lead their stat.
 
 `ConfigureAndCheckAll` also runs the stat, response, color, foliage, cloud, city-light, rainbow, moon, aurora and refactor checks. `PlanetVarietyTools.Smoke` with `-planetVarietySmoke [-varietyTag name]` sends 16 random loadouts through the ledger, the live planet's sea level, completion (the first one through `GameServices.Progress.Complete`) and `SpherePreview.ConfigurePlanet`, the Results/System preview. It writes a 4×4 grid to `Logs/planet-variety-<tag>.png` (`-varietyRaw` also saves each cell).
+
+## Sparkles
+
+The Diamond element raises the appended `Sparkle` stat. `PlanetStats.Apply` passes it to the terrain shader (`BarrenPlanet.shader`, every terrain material) as `_Sparkle`, so the live globe and completed-world previews show it alike.
+
+- **Where:** exposed land only. Water, ice and frozen crust never glint.
+- **How:** the globe is split into small cells (`_SparkleShape.x`, 28 around). A share of them can glint (`_SparkleShape.z`, 45% at full Sparkle, fewer as the stat falls). Each holds one tiny point (`_SparkleShape.y`) that flashes for a short part (`_SparkleShape.w`, 6%) of its own cycle, at its own rate around `_SparkleTiming.x` (0.22 per second) and its own moment, so glints come and go one at a time.
+- **Brightness:** `_SparkleTiming.y` (3) in white-blue `_SparkleColor`, dimmed to `_SparkleTiming.z` (0.35) on the unlit side.
+- **Strength:** one Diamond sphere among four gives Sparkle 0.28; a Diamond-heavy world reaches 1.
+- **Pause:** the glints keep their timing from shader time, like the city-light twinkle, so they don't hold while paused.
+- **Smoke:** `-planetSparkleSmoke` (run with `PlanetMoonTools.Smoke`) renders the terrain alone and counts pixels that flash bright between frames, using real compositions through `ApplyComposition`. A Stone world has none, Diamond + Stone has many, one Diamond sphere of four has fewer, and an ocean world has none. Frames are in `Logs/Planet-sparkle-*.png`.
+
+## Planetary ring
+
+The Dust element raises the appended `Ring` stat. `PlanetRing`, shared by the gameplay planet (`PlanetSurface`) and completed-world previews (`SpherePreview`) like the moons, draws it.
+
+- **Art:** `Art/Planets/planetary-ring-grayscale-v1.png` on a flat quad, with the `EcoSphere/Planet Ring` shader (`Art/Planets/planet-ring.mat`; alpha blended, two-sided, no depth write, so the globe hides the ring's far half). The art is 1254px. The user authorized it past the 256px limit to keep the thin bands sharp: `GameArtImportRules` lists it as a size exception (up to 2048) and imports it clamped and unrounded (flat planet art). `PlanetRingTools` measures where the band sits in the art (39% to 67% of the half-width).
+- **Size:** `ringSize` 3 globe diameters of texture, so the band runs from about 1.16 to 2 planet radii.
+- **Orientation:** random per world from the world's seed (the same seed rainbows use, so gameplay and previews match). It is tilted 62° to 76° away from facing the camera (`ringTiltDegrees`), either way up, so it is always an ellipse and never edge-on, and rolled within ±60° (`ringRollDegrees`). Like the moons' orbits, it holds that orientation to the viewer while the globe spins.
+- **Strength:** opacity is the Ring stat over `ringFullAt` (.5), times `ringOpacity` (.9). One Dust sphere among four gives Ring .28, a clearly partial ring.
+- **Gravity:** the Gravity element raises the appended `RingVisibility` stat, which multiplies the Ring stat by `1 + RingVisibility × ringVisibilityBoost` (boost 1). It strengthens a Dust ring but draws none by itself: a one-Dust-sphere ring (250 of 2000 points) goes from .50 to .78 opacity with 500 Gravity points.
+- **Appearing:** it fades in and out slowly, over `ringAppearSeconds` (6 seconds) from nothing to full. Previews show it settled at once and zoom out to keep it in frame, as they do for moons.
+- **Tint:** the Ring color trait, blended like the other traits and applied as a lerp from white:
+
+| Element | Ring tint (strength) |
+|---|---|
+| Dust | faint purple (.5) |
+| Ice | blue-white (.6) |
+| Fire | red (.7) |
+| Plasma | red (.7) |
+| Sunlight | orange (.7) |
+
+Dust also adds a little cloud cover (.15) and greys the clouds (`CloudDarkness` .3).
+
+Checks: `PlanetRingTools.Validate` (run by `SphereIntroTools.Configure`) checks the material and art, the size exception, the measured band clearing the globe, the tilt range for many seeds, that only Dust draws the ring and only Gravity strengthens it (never alone), the one-sphere strength, every tint, and the cloud effect. `PlanetMoonTools.Smoke -planetRingSmoke` uses real compositions through `ApplyComposition`. It checks that the ring fades in slowly in the real gameplay view, that Gravity makes a one-sphere Dust ring more visible but draws none alone, shows well beyond the globe with each tint, turns another way for another seed, and is absent without Dust. It also checks that previews show it at once, tinted, tilted as in gameplay and in frame. Images: `Logs/Planet-ring-*.png` (including `-gameplay` and `-preview`).
 
 ## Aurora
 

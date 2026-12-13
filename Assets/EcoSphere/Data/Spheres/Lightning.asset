@@ -84,7 +84,7 @@ MonoBehaviour:
   arcJitter: 0.35
   glowColor: {r: 0.54901963, g: 0.7058824, b: 1, a: 1}
   glowStrength: 0.3
-  resourceVoice: {fileID: 8300000, guid: 97ce9816cd726db499802c9737de0a78, type: 3}
+  resourceVoice: {fileID: 8300000, guid: b1351e5cf05120040a4ce51ac0a4ccc7, type: 3}
   role: 0
   availableAtStart: 0
   selectable: 1

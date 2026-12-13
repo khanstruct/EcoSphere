@@ -34,9 +34,48 @@ namespace EcoSphere
         }
     }
 
-    // -sphereIntroSmoke <sphere id>: DEV/normal availability, setup selection, gameplay data and preview for one sphere.
+    // -sphereIntroSmoke <sphere id>: DEV/normal availability, setup selection, gameplay data, recipe discoveries and preview for one sphere.
     public sealed class SphereIntroSmoke : MonoBehaviour
     {
+        // A world not yet completed that allows recipe discoveries (a completed one only reopens its old results).
+        static (int system,int planet) OpenWorld()
+        {
+            for(int system=2;system<200;system++)
+                for(int planet=0;planet<GameServices.Progress.GetSystem(system).worlds.Count;planet++)
+                    if(GameServices.Progress.Find(system,planet)==null && WorldLevels.Get(system,planet).rules.recipeDiscoveries)return (system,planet);
+            throw new Exception("no open world for a recipe discovery");
+        }
+        // Outside DEV, every recipe that makes the sphere and every recipe its element feeds is discovered through a completed
+        // world's element totals (the Results path), recording the recipe and owning its output. The profile is restored after.
+        static void CheckRecipeDiscoveries(SphereDefinition sphere,Action<bool,string> expect)
+        {
+            var recipes=new List<ElementRecipe>();
+            foreach(var recipe in SphereCatalog.Current.recipeBook.recipes)
+                if(recipe.output==sphere || (sphere.HasNamesake && (recipe.first==sphere.namesakeElement || recipe.second==sphere.namesakeElement)))recipes.Add(recipe);
+            expect(recipes.Exists(r=>r.output==sphere) || sphere.availableAtStart || sphere.naturalWeight>0,"no recipe makes it");
+            var settings=Resources.Load<DevelopmentSettings>("DevelopmentSettings");bool previous=settings.devModeEnabled;
+            var profile=GameServices.Profile.Active;var owned=new List<int>(profile.unlockedSpheres);var found=new List<string>(profile.foundRecipes);
+            try
+            {
+                settings.devModeEnabled=false;
+                foreach(var recipe in recipes)
+                {
+                    profile.unlockedSpheres.Remove(recipe.output.id);profile.foundRecipes.Clear();
+                    var totals=new double[ElementComposition.Capacity];totals[(int)recipe.first]+=600;totals[(int)recipe.second]+=600;
+                    var (system,planet)=OpenWorld();
+                    var result=GameServices.Progress.Complete(system,planet,-.02f,0,null,totals);
+                    string name=recipe.first+" + "+recipe.second+" -> "+recipe.output.displayName;
+                    expect(result.discoveryDetails.Exists(d=>d.sphereId==recipe.output.id && (d.kind==DiscoveryKind.Recipe || d.kind==DiscoveryKind.NewRecipe)) &&
+                        profile.foundRecipes.Contains(RecipeProgress.Key(recipe)) && ProfileService.Owns(profile,recipe.output.id),name+" must be discovered on a completed world");
+                    Debug.Log("ECOSPHERE_SPHERE_INTRO_RECIPE: "+name);
+                }
+            }
+            finally
+            {
+                settings.devModeEnabled=previous;
+                profile.unlockedSpheres.Clear();profile.unlockedSpheres.AddRange(owned);profile.foundRecipes.Clear();profile.foundRecipes.AddRange(found);
+            }
+        }
         [RuntimeInitializeOnLoadMethod]
         static void Launch(){if(LaunchFlags.Has("-sphereIntroSmoke"))new GameObject("Sphere intro checks").AddComponent<SphereIntroSmoke>();}
         IEnumerator Start()
@@ -57,6 +96,7 @@ namespace EcoSphere
             var game=FindAnyObjectByType<EcoSpherePrototype>();
             for(float t=0;t<1.5f;t+=Time.deltaTime)yield return null;
             game.CheckSphereIntro(sphere);
+            CheckRecipeDiscoveries(sphere,Expect);
             // Preview render for review, built from the definition like setup and results.
             var canvas=new GameObject("Intro preview canvas",typeof(Canvas)).GetComponent<Canvas>();canvas.renderMode=RenderMode.ScreenSpaceOverlay;
             var image=new GameObject("Intro preview",typeof(RectTransform),typeof(RawImage));image.transform.SetParent(canvas.transform,false);

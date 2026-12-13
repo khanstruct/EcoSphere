@@ -23,7 +23,8 @@ namespace EcoSphere.Editor
             foreach (var other in catalog.spheres) if (other && other != beam) Expect(!other.twinBadge, other.displayName + " has no twin badge");
             var powerup = PowerupCatalog.Current.Get("plasma-beam");
             Expect(powerup && powerup.category == PowerupCategory.Ammo && powerup.ammo == beam, "the Plasma Beam is an Ammo power-up loading the Plasma Beam sphere");
-            Expect(catalog.Get(SphereIds.Technology).powerup == powerup && catalog.Get(SphereIds.Robot).powerup == powerup, "Technology and Robot award the Plasma Beam");
+            Expect(catalog.Get(SphereIds.Plasma).powerup == powerup, "Plasma awards the Plasma Beam");
+            foreach (var other in catalog.spheres) if (other && other.id != SphereIds.Plasma) Expect(other.powerup != powerup, other.displayName + " no longer awards the Plasma Beam");
             Debug.Log("ECOSPHERE_PLASMA_DATA_PASSED: the Plasma Beam sphere and its power-up");
         }
     }

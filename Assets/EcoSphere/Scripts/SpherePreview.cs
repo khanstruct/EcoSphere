@@ -39,6 +39,8 @@ namespace EcoSphere
         PlanetMoons moons;
         PlanetAurora aurora;
         internal PlanetAurora Aurora => aurora;
+        PlanetRing ring;
+        internal PlanetRing Ring => ring;
         PlanetRainbows rainbows;
         internal PlanetRainbows Rainbows => rainbows;
         internal PlanetMoons Moons => moons;
@@ -86,6 +88,7 @@ namespace EcoSphere
                 rainbows=PlanetRainbows.Create(globe,clouds);if(rainbows)rainbows.SetAppearance(stats,featureSeed);
                 moons=PlanetMoons.Create(globe);if(moons){moons.SetAppearance(stats);moons.Settle();}
                 aurora=PlanetAurora.Create(globe);if(aurora)aurora.SetAppearance(stats);
+                ring=PlanetRing.Create(globe);if(ring){ring.SetAppearance(stats,featureSeed);ring.Settle();}
             }
             SphereGlow.Create(stage.transform,definition,1.65f,layer);
             var symbol = new GameObject("Sphere icon"); symbol.layer = layer;
@@ -112,8 +115,9 @@ namespace EcoSphere
             target = new RenderTexture(256,256,24,RenderTextureFormat.ARGB32); target.Create();
             PreviewCamera.targetTexture = target;
             PreviewCamera.aspect = 1;
-            // A planet with moons zooms out just enough to keep its outermost visible orbit in frame.
-            if(moons)PreviewCamera.orthographicSize=Mathf.Max(1,moons.Extent*globe.localScale.x*1.04f);
+            // A planet with moons or a ring zooms out just enough to keep its outermost visible orbit, or its ring, in frame.
+            float extent=Mathf.Max(moons ? moons.Extent : 0,ring ? ring.Extent : 0);
+            if(extent>0)PreviewCamera.orthographicSize=Mathf.Max(1,extent*globe.localScale.x*1.04f);
             var image=GetComponent<RawImage>();image.texture = target;
             if(surfaceMaterial)
             {

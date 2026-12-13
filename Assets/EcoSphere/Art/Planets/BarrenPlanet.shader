@@ -38,6 +38,10 @@ Shader "EcoSphere/Barren Planet"
         _CityLightsSharpness ("City light points (mask floor, gain, scattered settlement boost)",Vector)=(0.04,1.6,2.5,0)
         _Civilization ("Civilization (settlement coverage)",Range(0,1))=0
         _CityLightIntensity ("City light intensity",Range(0,1))=0
+        _Sparkle ("Sparkle (Diamond glints on exposed land)",Range(0,1))=0
+        _SparkleColor ("Sparkle color",Color)=(0.92,0.97,1,1)
+        _SparkleShape ("Sparkle cells around the globe (x), point size in a cell (y), share of cells that glint at full (z), flash share of each cycle (w)",Vector)=(28,0.3,0.45,0.06)
+        _SparkleTiming ("Sparkle cycles per second (x), brightness (y), brightness on the unlit side (z)",Vector)=(0.22,3,0.35,0)
         _TerrainBounds ("Terrain elevation bounds",Vector)=(0,1,0,0)
     }
     SubShader
@@ -75,6 +79,9 @@ Shader "EcoSphere/Barren Planet"
                 float _CityLightsDayVisibility, _CityLightsUrbanShade;
                 float4 _CityLightsTiling, _CityLightsSharpness;
                 float _Civilization, _CityLightIntensity;
+                float _Sparkle;
+                half4 _SparkleColor;
+                float4 _SparkleShape, _SparkleTiming;
                 float4 _TerrainBounds;
             CBUFFER_END
             // Global, set by PlanetDayNight: 0 = day view, 1 = night view (luminescent effects at full night strength everywhere).
@@ -251,7 +258,23 @@ Shader "EcoSphere/Barren Planet"
                     // Built-up land reads slightly darker, so the lights keep their contrast on the daylit face.
                     albedo*=1-_CityLightsUrbanShade*footprint;
                 }
-                return half4(albedo * illumination + sunlight * glint * .45 + lavaColor*lava*1.6 + cityLight, 1);
+                // Sparkles (Diamond): a share of small cells on exposed land, rising with the stat, each flashing a tiny point briefly
+                // once per cycle at its own random rate and moment, so glints come and go one at a time rather than in unison.
+                half sparkleAmount=saturate(_Sparkle);
+                half3 sparkle=0;
+                if(sparkleAmount>0)
+                {
+                    float3 sparkleSpace=planetDirection*_SparkleShape.x;float3 sparkleCell=floor(sparkleSpace);
+                    half chosen=step(IceHash(sparkleCell+3.7),_SparkleShape.z*sparkleAmount);
+                    float3 spot=(float3(IceHash(sparkleCell+1.3),IceHash(sparkleCell+2.9),IceHash(sparkleCell+4.1))-.5)*.6;
+                    half glintPoint=saturate(1-length(frac(sparkleSpace)-.5-spot)/_SparkleShape.y);
+                    float phase=frac(_Time.y*_SparkleTiming.x*(.6+.8*IceHash(sparkleCell+9.2))+IceHash(sparkleCell+5.5));
+                    half flash=saturate(1-abs(phase-.5)/max(.001,_SparkleShape.w));
+                    half onLand=(1-water)*(1-ice)*(1-crust);
+                    half lit=lerp(_SparkleTiming.z,1,diffuse);
+                    sparkle=_SparkleColor.rgb*(glintPoint*glintPoint*glintPoint)*(flash*flash)*chosen*onLand*lit*_SparkleTiming.y;
+                }
+                return half4(albedo * illumination + sunlight * glint * .45 + lavaColor*lava*1.6 + cityLight + sparkle, 1);
             }
             ENDHLSL
         }
