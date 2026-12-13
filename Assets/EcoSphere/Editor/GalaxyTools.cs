@@ -32,6 +32,7 @@ namespace EcoSphere.Editor
             { "white-star", "A brilliant white star that hides nothing in its light." },
             { "purple-star", "A violet star whose light bends in unusual ways." },
             { BlackHoleTools.SunId, "A collapsed star. Nothing escapes it, not even light." },
+            { NeutronStarTools.Id, NeutronStarTools.Flavor },
         };
 
         [MenuItem("EcoSphere/Configure Galaxy")]

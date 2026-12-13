@@ -81,7 +81,8 @@ namespace EcoSphere.Editor
             // Generation: only on their slots, never both on one world, at about their chance.
             int closeCount = 0, farCount = 0, eligible = 0, edgeClose = 0;
             var profile = new PlayerProfile { universeSeed = 911 };
-            for (int number = 2; number <= 80; number++)
+            // Enough systems that the star-only share stays steady while rarer suns (black hole, neutron star) take some.
+            for (int number = 2; number <= 300; number++)
             {
                 var system = WorldGeneration.GetOrCreate(profile, catalog, number);
                 for (int slot = 0; slot < system.worlds.Count; slot++)
@@ -95,8 +96,10 @@ namespace EcoSphere.Editor
                     // Filled inward from the edge: the inner slot keeps it only when the edge slot has it.
                     Expect(!hasClose || slot == 0 || system.worlds[slot - 1].modifiers.Contains(close.id), "Close to the Sun on slot " + slot + " without the nearer slot");
                     Expect(!hasFar || slot == system.worlds.Count - 1 || system.worlds[slot + 1].modifiers.Contains(far.id), "Far From the Sun on slot " + slot + " without the farther slot");
-                    // Only systems around a star can have them (requiresStar); black hole systems are left out of the share.
-                    if (world.IsProcedural && slot == 0 && close.AllowsSun(catalog.Sun(system.sunTypeId))) { eligible++; if (hasClose) edgeClose++; }
+                    // Only systems around a star can have them (requiresStar), and a structure may exclude them (a Dyson Sphere's Never
+                    // list): black hole, neutron star and Dyson systems are left out of the share.
+                    var structure = catalog.Structure(system);
+                    if (world.IsProcedural && slot == 0 && close.AllowsSun(catalog.Sun(system.sunTypeId)) && (structure == null || structure.Allows(close))) { eligible++; if (hasClose) edgeClose++; }
                     if (hasClose) closeCount++; if (hasFar) farCount++;
                 }
             }

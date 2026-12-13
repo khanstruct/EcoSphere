@@ -47,6 +47,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: c9af1ffaf1c8f1840b432319e9446bf0, type: 2}
   - {fileID: 11400000, guid: 18911fa2b72dee34e8750e1e75582bbc, type: 2}
   - {fileID: 11400000, guid: ca9ab6fa7abbbd84db20e5968be4b75a, type: 2}
+  - {fileID: 11400000, guid: 0e24be7c03a5114439b3de2c64242fdb, type: 2}
   ratingStar: {fileID: 21300000, guid: ca6f1238cc9e45cd9cb6d4970e383018, type: 3}
   defaultSunTypeId: yellow-star
   defaultTerrainStyleId: barren-v1
@@ -229,6 +230,32 @@ MonoBehaviour:
       glowStrength: 0.8
     info:
       flavor: A violet star whose light bends in unusual ways.
+      always: 
+      often: []
+      rarely: []
+      never: []
+  - id: neutron-star
+    displayName: Neutron Star
+    sprite: {fileID: 21300000, guid: 35d80ac7a6ded9a4bbe9edc9ca709ec0, type: 3}
+    material: {fileID: 2100000, guid: dd575bbd766099f4cbaff03ec86756f6, type: 2}
+    displayScale: 1
+    isStar: 0
+    unlockedBy: {fileID: 11400000, guid: 0e24be7c03a5114439b3de2c64242fdb, type: 2}
+    systemChance: 0.15
+    minimumSystem: 2
+    colorWeight: 0
+    appearance:
+      coreColor: {r: 1, g: 1, b: 1, a: 1}
+      surfaceColor: {r: 0.55, g: 0.88, b: 1, a: 1}
+      spotColor: {r: 0, g: 0, b: 0, a: 1}
+      coronaColor: {r: 1, g: 1, b: 1, a: 1}
+      surfaceSpeed: 0.12
+      coronaSpeed: 0.08
+      surfaceContrast: 1
+      coronaStrength: 1.2
+      glowStrength: 1
+    info:
+      flavor: A collapsed star no bigger than a city, spinning fast and sweeping its beams across the dark.
       always: 
       often: []
       rarely: []

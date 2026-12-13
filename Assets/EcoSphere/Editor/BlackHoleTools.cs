@@ -33,32 +33,7 @@ namespace EcoSphere.Editor
             Expect(sun != null && !sun.isStar && sun.unlockedBy == anomaly && sun.systemChance > 0 && sun.minimumSystem > 1 && star.systemChance == 0,
                 "the black hole sun is unlocked by the anomaly with a chance per new system, never in System 1");
 
-            // Through the real generation path: no black holes before the discovery, about the chance after it (never System 1),
-            // and the discovery doesn't change any world.
-            int Systems(bool unlocked, out SystemRecord[] systems)
-            {
-                var profile = new PlayerProfile { universeSeed = 777 }; if (unlocked) profile.unlockedAnomalies.Add(anomaly.id);
-                systems = new SystemRecord[200]; int count = 0;
-                for (int number = 1; number <= systems.Length; number++)
-                {
-                    systems[number - 1] = WorldGeneration.GetOrCreate(profile, catalog, number);
-                    if (systems[number - 1].sunTypeId == SunId) count++;
-                }
-                return count;
-            }
-            // DEV owns every anomaly, so the locked comparison needs a -noDevMode run (BlackHoleTools.Smoke).
-            {
-                int lockedCount = Systems(false, out var locked);
-                if (!DevelopmentMode.Enabled) Expect(lockedCount == 0, "no black holes before the discovery");
-                int count = Systems(true, out var unlocked);
-                Expect(unlocked[0].sunTypeId == catalog.defaultSunTypeId, "System 1 keeps its sun");
-                float share = count / 199f;
-                Expect(Mathf.Abs(share - sun.systemChance) < .07f, $"about {sun.systemChance:0%} of later systems get a black hole (got {share:0%})");
-                for (int i = 0; i < locked.Length && !DevelopmentMode.Enabled; i++)
-                    for (int w = 0; w < locked[i].worlds.Count; w++)
-                        Expect(locked[i].worlds[w].displayName == unlocked[i].worlds[w].displayName && locked[i].worlds[w].seed == unlocked[i].worlds[w].seed,
-                            "unlocking black holes doesn't reshuffle generation");
-            }
+            AnomalySunTools.CheckGeneration(catalog, sun, "black hole");
             Debug.Log("ECOSPHERE_BLACK_HOLE_DATA_PASSED: Gravity + Gravity unlocks black hole systems at " + sun.systemChance.ToString("0%") + " per new system" +
                 (DevelopmentMode.Enabled ? " (DEV: locked check skipped)" : ""));
         }

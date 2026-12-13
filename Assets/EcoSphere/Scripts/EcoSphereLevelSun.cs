@@ -10,7 +10,9 @@ namespace EcoSphere
         const float LevelSunDepth = 15;
         const int LevelSunSortingOrder = -50;
         SpriteRenderer levelSun;
-        float levelSunScale = 1;
+        float levelSunScale = 1, levelSunDiscShare = 1;
+        // The drawn star's top, which sits levelSunTopBelowCannon below the cannon base whatever the sun type's size.
+        internal float LevelSunDiscTop => levelSun ? levelSun.transform.position.y + WorldCatalog.Current.levelSunRadius * levelSunDiscShare : float.NaN;
 
         void BuildLevelSun()
         {
@@ -32,7 +34,7 @@ namespace EcoSphere
                 materials.Add(material);
                 levelSun.sharedMaterial = material;
             }
-            levelSunScale = sun.displayScale;
+            levelSunScale = sun.displayScale; levelSunDiscShare = catalog.DiscShare(sun);
             PositionLevelSun();
             // A structure around the star: its bands circle the level sun, and its yield rules apply to this level.
             var structure = catalog.Structure(system);
@@ -52,7 +54,8 @@ namespace EcoSphere
             float discFraction = catalog.animatedSunMaterial ? catalog.animatedSunMaterial.GetFloat("_DiscRadius") : 1;
             float width = radius * 2 / discFraction * levelSunScale;
             levelSun.transform.localScale = Vector3.one * width / levelSun.sprite.bounds.size.x;
-            levelSun.transform.position = new Vector3(GameplayGeometry.ClusterCenter.x, top - radius, LevelSunZ);
+            // A smaller star (a neutron star) rises higher, so its disc still peeks above the bottom like any sun's.
+            levelSun.transform.position = new Vector3(GameplayGeometry.ClusterCenter.x, top - radius * levelSunDiscShare, LevelSunZ);
         }
 
         // The structure's bands around the level sun: meshes under the sun (so they follow its size and place), back halves just

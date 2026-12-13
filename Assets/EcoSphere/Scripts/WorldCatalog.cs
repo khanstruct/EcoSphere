@@ -48,7 +48,7 @@ namespace EcoSphere
         [Tooltip("Level modifiers that never appear around this sun, in addition to those the sun's own rules exclude.")] public List<WorldModifierDefinition> never=new List<WorldModifierDefinition>();
     }
 
-    // Per-sun look for the shared animated sun shader. Every sun type uses the same textures and shader.
+    // Per-sun look, applied to the shared animated sun shader or a type's own material (black hole, neutron star).
     [System.Serializable] public sealed class SunAppearance
     {
         public Color coreColor=new Color(1,.97f,.8f),surfaceColor=new Color(1,.72f,.2f),spotColor=new Color(.6f,.18f,.02f),coronaColor=new Color(1,.78f,.35f);
@@ -62,6 +62,8 @@ namespace EcoSphere
             material.SetFloat("_SurfaceSpeed",surfaceSpeed);material.SetFloat("_CoronaSpeed",coronaSpeed);
             material.SetFloat("_SurfaceContrast",surfaceContrast);material.SetFloat("_CoronaStrength",coronaStrength);
             material.SetFloat("_GlowStrength",glowStrength);
+            // Shaders with a per-view seed (the neutron star's random pulses) get their own, so suns on one screen don't move in step.
+            if(material.HasProperty("_Seed"))material.SetFloat("_Seed",UnityEngine.Random.Range(0f,100f));
         }
     }
     [CreateAssetMenu(menuName = "EcoSphere/World Catalog")]
@@ -100,6 +102,14 @@ namespace EcoSphere
         public Vector3 LevelPlanetCenter=>new Vector3(0,GameplayGeometry.Top-levelPlanetCenterBelowTopWall,levelPlanetFrontDepth+levelPlanetRadius);
         // One rule for every scene: a type's own material, else the shared animated sun material.
         public Material SunMaterial(SunTypeDefinition sun)=>sun!=null && sun.material ? sun.material : animatedSunMaterial;
+        // How large a type's star is drawn in a sun slot, relative to an animated sun's disc: 1 for colored suns and the black hole
+        // (whose displayScale matches its horizon to a sun's disc); smaller for a type material with its own _DiscRadius (neutron star).
+        public float DiscShare(SunTypeDefinition sun)
+        {
+            var material=SunMaterial(sun);
+            if(!animatedSunMaterial || !material || material==animatedSunMaterial || !material.HasProperty("_DiscRadius"))return 1;
+            return material.GetFloat("_DiscRadius")*sun.displayScale/animatedSunMaterial.GetFloat("_DiscRadius");
+        }
         public SunTypeDefinition Sun(string id)=>sunTypes.Find(sun=>sun.id==id);
         public SunStructureDefinition Structure(string id)=>string.IsNullOrEmpty(id) ? null : sunStructures.Find(structure=>structure.id==id);
         public SunStructureDefinition Structure(SystemRecord system)=>system!=null ? Structure(system.structureId) : null;

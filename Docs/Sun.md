@@ -29,7 +29,23 @@ A sun type can name its own `material`; empty uses the catalog's animated sun ma
 
 The same `SunAppearance` fields drive it: core/surface/spot colors are the disk's inner/middle/outer colors, corona color is the photon ring and glow, surface speed is disk rotation, corona speed is turbulence drift and corona strength is the lensed arc and ring.
 
-Per-system sun type: `SystemRecord.sunTypeId` is saved per system and chosen by `WorldGeneration.ChooseSun`. An unlocked sun type with a `systemChance` (the Black Hole, after the Gravity + Gravity anomaly) replaces the sun when it wins its roll; otherwise the system gets a star color picked by `colorWeight`: yellow, red, green, blue, white or purple, equally weighted for now (`SystemGenerationTools` seeds the colored types with their animated-sun colors). System 1 always keeps the yellow star. Color effects on modifiers are planned.
+## Neutron stars
+
+The **Neutron Star** type (`neutron-star`) uses `Art/Suns/neutron-star.mat` with `EcoSphere/UI/Neutron Star` and three 256px textures (`NeutronStarTools` seeds them, the material and the type once; later Inspector edits stay):
+
+- `neutron-star-surface-v1.png` (256×128, repeats horizontally): wrapped around a globe that turns about its vertical axis.
+- `neutron-star-halo-v1.png` (sprite, also the type's `sprite`): a glowing ring whose inner edge sits at 0.375 of the image (`_HaloInner`). It is scaled so that edge sits just under the star's limb (`_HaloFit` 0.9, so no dark seam shows), and turns slowly the other way.
+- `neutron-star-beams-v1.png`: two beams whose tips reach 0.9 of the image (`_BeamImageReach`). They are scaled to reach 0.98 of the sun slot (`_BeamReach`), sit behind the star (which hides their central gap) and sweep around it.
+
+- **Size:** the star's radius is `_DiscRadius` 0.2 of the image at `displayScale` 1, against a sun's 0.475, so it is drawn at about 42% of a star's size. `WorldCatalog.DiscShare` gives any type's drawn disc relative to a sun's (1 for colored suns and the black hole), and `NeutronStarTools.Validate` checks the neutron star stays under 60%. In a level the sun is placed by that share, so the smaller star rises higher and its disc top still sits `levelSunTopBelowCannon` below the cannon, as every sun's does.
+- **Pulses:** time is cut into slots of `_PulseSlot` (0.5 s). Each slot has `_PulseChance` (30%) to pulse: the star and its halo jump to `_PulseScale` (1.35×) at once, brighten, and ease back over `_PulseSeconds` (0.22 s). So pulses come at random intervals. `SunAppearance.Apply` gives each view's material its own `_Seed` (any shader with that property), so neutron stars on one screen don't pulse together.
+- **SunAppearance:** core color tints the surface, surface color is the rim glow (surface contrast its strength), corona color tints the halo and beams, surface speed is the spin and corona speed the beam sweep (turns per second); glow strength and corona strength are the halo and beam strengths.
+
+The Neutron Star anomaly (Gravity + Starlight, or Plasma + Gravity) unlocks it at 15% of new systems (never System 1). Sun types roll in catalog order and the Black Hole comes first, so with both unlocked about 12% of systems get a neutron star. Like the black hole it is not a star (`isStar` off): no colors, no Dyson Sphere, no Eclipse or Close/Far From the Sun.
+
+The neutron-star smoke (`NeutronStarTools.Smoke -neutronSmoke`) discovers the anomaly from both pairs and dismisses its Results panel with a real click (`Logs/Results-neutron-star.png`). It then renders the System screen's neutron star frame by frame for 8 seconds. It checks that the light within half the sun's square jumps now and then but not every slot (pulses at random), and that the beams' axis turns at about the sweep speed (`Logs/Neutron-system.png`, `Logs/Neutron-system-pulse.png`). Finally, a level in that system draws it as its sun (`Logs/Neutron-level.png`). `AnomalySunTools.CheckGeneration` is the shared Black Hole and Neutron Star generation check.
+
+Per-system sun type: `SystemRecord.sunTypeId` is saved per system and chosen by `WorldGeneration.ChooseSun`. An unlocked sun type with a `systemChance` (the Black Hole after the Gravity + Gravity anomaly, the Neutron Star after Gravity + Starlight or Plasma + Gravity) replaces the sun when it wins its roll (the first in catalog order that wins); otherwise the system gets a star color picked by `colorWeight`: yellow, red, green, blue, white or purple, equally weighted for now (`SystemGenerationTools` seeds the colored types with their animated-sun colors). System 1 always keeps the yellow star. Color effects on modifiers are planned.
 
 ## Sun in gameplay levels
 

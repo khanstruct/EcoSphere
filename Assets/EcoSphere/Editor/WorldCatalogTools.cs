@@ -38,6 +38,7 @@ namespace EcoSphere.Editor
             DepletionTools.PrepareAssets();
             EclipseTools.Seed(catalog);
             BlackHoleTools.Seed(catalog);
+            NeutronStarTools.Seed(catalog);   // after the Black Hole: sun types roll in list order
             DarkMatterTools.Seed(catalog);
             SystemGenerationTools.Seed(catalog);   // star colors
             var aliens = InfestationTools.EnsureModifier(catalog);
@@ -70,6 +71,7 @@ namespace EcoSphere.Editor
             BloomTools.Validate();
             DepletionTools.Validate();
             BlackHoleTools.Validate();
+            NeutronStarTools.Validate();
             DarkMatterTools.Validate();
             PowerupTools.Validate();
             LaserTools.Validate();
