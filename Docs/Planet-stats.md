@@ -91,7 +91,6 @@ Element profiles still accumulate percentage-based, point-buildup-weighted contr
 
 PlanetResponseTools.Configure seeds only the response settings. Validate checks every stat's endpoints, mixed-composition saturation, early point buildup, independent cloud darkness and snapshot stability. Existing PlanetStatChecks cover temperature and environmental distinctions.
 
-
 ## Color traits
 
 Element profiles can tint five planet colors: **Water**, **Vegetation**, **Land**, **City Lights** (see City lights below) and **Ring** (the planetary ring, see Planetary ring below) (`PlanetColorTrait`, append-only). Each entry in a profile's `colors` list names a trait, a color and a strength (0–1). For each trait, every contributing element is weighted by `strength × its influence`, using the same whole-planet influence as the other stats. The blended hue is the weighted average of those colors. The tint amount is the total weight passed through that trait's `colorResponses` entry: `contributionForFullEffect` sets how much weight reaches the maximum, and `maximumAmount` caps how much of the base color can be replaced (both default to .3 / .85). This is the same weighted blending the atmosphere already uses. Several tints mix their hues; a single strong one dominates.
@@ -143,10 +142,9 @@ Ring tints (the Ring trait) are listed under Planetary ring.
 
 Not yet covered: the atmosphere color. The atmosphere still uses its own `atmosphereColor`/`atmosphereStrength` fields, because its strength also drives atmosphere density and older saves store it separately. It could become a color trait later.
 
-
 ## City lights
 
-City lights are drawn by the planet shader from two 256×128 linear grayscale masks in `Art/Planets`: `city-lights-mask-v1.png` (scattered settlements) and `city-lights-dense-mask-v1.png` (dense urban networks). Three independent controls drive them:
+City lights are drawn by the planet shader from two 1774×887 linear grayscale masks in `Art/Planets`, imported at full resolution by an authorized exception to the 256px rule (`CityLightTools.MaskMaxSize`, 2048, kept at their own size rather than rounded to a power of two): `city-lights-mask-v1.png` (scattered settlements) and `city-lights-dense-mask-v1.png` (dense urban networks). Three independent controls drive them:
 
 - **Coverage: `Civilization`.** Regions light up in a stable, noise-defined order as civilization rises (`revealAt = .72 − .9 × civilization`), so a small civilization shows a few settlements and about 0.6 lights every region. Civilization only ever shows the scattered mask, boosted by `_CityLightsSharpness.z` (2.5) so sprawl reads as clear points.
 - **Dense networks: technology only.** As `CityLightIntensity` rises from 0.45 to 1, the scattered mask blends into the dense mask, reaching a nearly city-covered land surface. Abundant Technology is required; Civilization never triggers it.
@@ -155,10 +153,10 @@ City lights are drawn by the planet shader from two 256×128 linear grayscale ma
 
 Lights appear only on exposed land: never on liquid water, ice or volcanic crust. They're full strength past the terminator. The game, Results and System cameras light the planet from the front, so most of the visible face is daylit; `_CityLightsDayVisibility` (default 0.75) keeps the lights readable there, and `_CityLightsUrbanShade` (0.35) darkens built-up land under the network, so the points keep their contrast in daylight. Each small cell (about 1/60 of the globe) twinkles on its own phase, so the network never pulses together. The cloud shell is drawn over the surface, so clouds naturally dim the lights beneath them.
 
-The masks are tiled `_CityLightsTiling` = 3×3 around the globe. One 256×128 mask stretched once around the planet gives about 3 screen pixels per texel and smears into a glaze; tiled, each texel is about one pixel. `_CityLightsSharpness` (floor 0.04, gain 1.6) turns the soft mask into points. Because they tile on both axes, `GameArtImportRules` exempts `/city-lights-` textures from the planet rule that clamps V; surface maps still clamp at the poles. All of these settings live on the planet material.
+The masks are tiled `_CityLightsTiling` = 2×2 around the globe (`CityLightTools.MaskTiling`, set on every terrain material). Tiled once (1×1), the cities form a few large clusters and the scattered mask's dot grid shows; 2×2 keeps them large while spreading them across the land (3×3 makes them smaller). `_CityLightsSharpness` (floor 0.04, gain 1.6) turns the soft mask into points. Because they tile on both axes, `GameArtImportRules` exempts `/city-lights-` textures from the planet rule that clamps V; surface maps still clamp at the poles. All of these settings live on the planet material.
 
 `SeedCityLights` is the one authored list of brightness effects, used by both `PopulateDefaults` and `CityLightTools.Configure`. Configure:
-- imports the masks (linear, repeat on both axes, 256 max) and assigns them to every terrain material listed in `PlanetVisualStyle`;
+- imports the masks (linear, repeat on both axes, full resolution) and assigns them to every terrain material listed in `PlanetVisualStyle`;
 - adds the CityLightIntensity response;
 - seeds the effects and runs `PlanetColorTools.Configure`.
 
@@ -180,7 +178,6 @@ The first texture assignment after a planet shader reimport can be dropped while
 
 Add `-cityLightLooks` to render every case and log failed checks instead of stopping, for tuning. Renders: `Logs/city-lights-*.png`.
 
-A higher-resolution mask would sharpen the lights further, but it needs an explicit exception to the 256px texture rule.
 
 ## Sand shorelines
 

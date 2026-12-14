@@ -9,6 +9,12 @@ namespace EcoSphere.Editor
     {
         public const string ScatteredMask="Assets/EcoSphere/Art/Planets/city-lights-mask-v1.png";
         public const string DenseMask="Assets/EcoSphere/Art/Planets/city-lights-dense-mask-v1.png";
+        // The user authorized the city light masks above the 256 px limit, at full resolution (1774 x 887 art, 1080 at least).
+        public const string MaskMarker="/city-lights-";
+        public const int MaskMaxSize=2048;
+        // How often the masks repeat around the globe (x) and pole to pole (y), on every terrain material. 2 x 2 keeps the cities large
+        // while spreading them across the land; once (1 x 1) makes a few large clusters and shows the scattered mask's dot grid.
+        public static readonly Vector4 MaskTiling=new Vector4(2,2,0,0);
 
         public static void Configure()
         {
@@ -18,7 +24,7 @@ namespace EcoSphere.Editor
                 var importer=(TextureImporter)AssetImporter.GetAtPath(path) ?? throw new Exception("Missing city light mask "+path);
                 // Linear grayscale data mask, tiled around the globe by the planet material.
                 importer.textureType=TextureImporterType.Default;importer.sRGBTexture=false;importer.alphaSource=TextureImporterAlphaSource.None;
-                importer.maxTextureSize=256;importer.mipmapEnabled=true;importer.wrapModeU=TextureWrapMode.Repeat;importer.wrapModeV=TextureWrapMode.Repeat;
+                importer.maxTextureSize=GameArtImportRules.MaxSize(path);importer.npotScale=TextureImporterNPOTScale.None;importer.mipmapEnabled=true;importer.wrapModeU=TextureWrapMode.Repeat;importer.wrapModeV=TextureWrapMode.Repeat;
                 importer.textureCompression=TextureImporterCompression.Uncompressed;
                 importer.SaveAndReimport();
             }
@@ -33,6 +39,7 @@ namespace EcoSphere.Editor
                     if(terrain.material.GetTexture(property)!=mask)terrain.material.SetTexture(property,mask);
                     if(terrain.material.GetTexture(property)!=mask)throw new Exception(terrain.id+": could not assign "+path);
                 }
+                terrain.material.SetVector("_CityLightsTiling",MaskTiling);
                 EditorUtility.SetDirty(terrain.material);
             }
             var catalog=PlanetStatCatalog.Current;
@@ -55,11 +62,12 @@ namespace EcoSphere.Editor
             foreach(var path in new[]{ScatteredMask,DenseMask})
             {
                 var texture=AssetDatabase.LoadAssetAtPath<Texture2D>(path);
-                Expect(texture && Mathf.Max(texture.width,texture.height)<=256,path+" missing or over the 256px limit");
+                Expect(texture && Mathf.Max(texture.width,texture.height)>=1080 && Mathf.Max(texture.width,texture.height)<=MaskMaxSize,path+" missing, or not at full resolution (1080 to "+MaskMaxSize+" px)");
                 Expect(texture.wrapModeU==TextureWrapMode.Repeat && texture.wrapModeV==TextureWrapMode.Repeat,path+" must repeat on both axes (the material tiles it)");
             }
             foreach(var terrain in PlanetVisualStyle.Current.terrains)
-                Expect(terrain.material.GetTexture("_CityLightsMask") && terrain.material.GetTexture("_CityLightsDenseMask"),terrain.id+" material lacks its city light masks");
+                Expect(terrain.material.GetTexture("_CityLightsMask") && terrain.material.GetTexture("_CityLightsDenseMask") && terrain.material.GetVector("_CityLightsTiling")==MaskTiling,
+                    terrain.id+" material lacks its city light masks or their tiling");
             var wild=Sample((ElementId.Water,500),(ElementId.Plant,500));
             Expect(wild[PlanetStat.Civilization]==0 && wild[PlanetStat.CityLightIntensity]==0,"a world without civilization must have no lights");
             var human=Sample((ElementId.Water,500),(ElementId.Human,500));var city=Sample((ElementId.Water,500),(ElementId.City,500));
@@ -75,7 +83,7 @@ namespace EcoSphere.Editor
             var restored=JsonUtility.FromJson<PlanetStats>(JsonUtility.ToJson(magic));
             Expect(restored[PlanetStat.CityLightIntensity]==magic[PlanetStat.CityLightIntensity] && restored[PlanetColorTrait.CityLights]==magic[PlanetColorTrait.CityLights],"snapshot lost city light settings");
             Expect(!ShaderUtil.ShaderHasError(Shader.Find("EcoSphere/Barren Planet")),"planet shader failed to compile");
-            Debug.Log("ECOSPHERE_CITY_LIGHT_DATA_PASSED: masks within 256px on every terrain material, none without civilization, Human < City coverage, Technology brightness, default warm color, Magic violet, snapshots, shader");
+            Debug.Log("ECOSPHERE_CITY_LIGHT_DATA_PASSED: full-resolution masks on every terrain material, none without civilization, Human < City coverage, Technology brightness, default warm color, Magic violet, snapshots, shader");
         }
 
         public static void Smoke(){Configure();EditorSceneManager.OpenScene(TestLevelTools.ScenePath);EditorApplication.isPlaying=true;}

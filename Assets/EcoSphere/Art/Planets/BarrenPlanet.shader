@@ -34,7 +34,7 @@ Shader "EcoSphere/Barren Planet"
         _CityLightsBrightness ("City light brightness (without technology, at full intensity)",Vector)=(0.6,3,0,0)
         _CityLightsDayVisibility ("City light visibility on the lit side",Range(0,1))=0.75
         _CityLightsUrbanShade ("Darkening of built-up land under the lights (daylight contrast)",Range(0,1))=0.35
-        _CityLightsTiling ("City light mask repeats around the globe (x, y)",Vector)=(3,3,0,0)
+        _CityLightsTiling ("City light mask repeats around the globe (x, y)",Vector)=(2,2,0,0)
         _CityLightsSharpness ("City light points (mask floor, gain, scattered settlement boost)",Vector)=(0.04,1.6,2.5,0)
         _Civilization ("Civilization (settlement coverage)",Range(0,1))=0
         _CityLightIntensity ("City light intensity",Range(0,1))=0
