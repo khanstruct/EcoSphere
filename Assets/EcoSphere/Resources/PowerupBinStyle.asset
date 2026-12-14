@@ -44,3 +44,5 @@ MonoBehaviour:
   gainedSound: {fileID: 8300000, guid: a59dca799c3808446990b6b034581dad, type: 3}
   deniedSound: {fileID: 8300000, guid: a4e207bac73ae174785e4527d4089eb6, type: 3}
   closeSound: {fileID: 0}
+  firstAwardLesson: Clearing a large number of spheres in a single shot could grant
+    you a powerup to use on future levels.

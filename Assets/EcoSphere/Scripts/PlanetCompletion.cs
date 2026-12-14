@@ -19,7 +19,6 @@ namespace EcoSphere
         public float atmosphereWidth=>AppearanceStats.atmosphereWidth;
         public Color atmosphereColor=>AppearanceStats.atmosphereColor;
         public List<int> discoveries = new List<int>();
-        public bool discoveryTutorialSeen, nextWorldTutorialSeen;
         public List<DiscoveryRecord> discoveryDetails = new List<DiscoveryRecord>();
         public List<string> anomalyDiscoveries = new List<string>();   // pair unlock ids (anomalies and upgrades; see PairUnlocks) discovered on this world
         public PlanetStats AppearanceStats=>planetStats ?? (planetStats=new PlanetStats());

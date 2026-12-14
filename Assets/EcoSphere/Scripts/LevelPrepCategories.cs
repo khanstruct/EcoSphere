@@ -66,6 +66,7 @@ namespace EcoSphere
             var toggle=Instantiate(buttonPrefab,panel);toggle.name="View toggle";toggle.transform.localScale=Vector3.one*ViewToggleScale;
             viewToggleLabel=toggle.GetComponent<CelestialButton>().label;viewToggleLabel.text=ViewPowerupsLabel;viewToggleLabel.fontSize=ViewToggleFontSize;
             ViewToggle=toggle.GetComponent<Button>();
+            if(GameServices.Profile.HasNewPowerups)AddNewDot((RectTransform)toggle.transform);
             ViewToggle.onClick.AddListener(()=>ShowCollection(CollectionView==SetupCollectionView.Spheres ? SetupCollectionView.Powerups : SetupCollectionView.Spheres));
             categoryViewport=Rect("Category tabs",panel,new Vector2(500,58),Vector2.zero);
             categoryViewport.gameObject.AddComponent<RectMask2D>();
@@ -92,7 +93,7 @@ namespace EcoSphere
         public void ShowCollection(SetupCollectionView view)
         {
             if(SetupInputBlocked || view==CollectionView)return;
-            CollectionView=view;selectedKey=null;
+            CollectionView=view;selectedKey=null;NoteCollectionShown(view);
             sphereList.gameObject.SetActive(view==SetupCollectionView.Spheres);powerupList.gameObject.SetActive(view==SetupCollectionView.Powerups);
             collectionScroll.StopMovement();collectionScroll.content=ActiveList;ActiveList.anchoredPosition=Vector2.zero;
             collectionHeading.text=view==SetupCollectionView.Spheres ? SpheresHeading : PowerupsHeading;

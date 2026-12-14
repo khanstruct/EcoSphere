@@ -91,6 +91,7 @@ namespace EcoSphere
         {
             Array.Clear(selectedElementTotals,0,selectedElementTotals.Length);
             foreach(var element in displayedElements) selectedElementTotals[(int)element]=totals[(int)element];
+            composition.SelfPercentOverride = preparedWorld?.rules.selfPercent ?? 0;
             composition.Update(selectedElementTotals,displayedElements,displayedElements.Count);
             if (planet) planet.GetComponent<PlanetSurface>().ApplyComposition(selectedElementTotals);
         }

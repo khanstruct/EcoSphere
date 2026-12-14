@@ -42,3 +42,6 @@ MonoBehaviour:
   slotGap: 0
   sphereScale: 0.8
   unavailableTint: {r: 0.42, g: 0.42, b: 0.48, a: 1}
+  newMarkerColor: {r: 0.93, g: 0.16, b: 0.16, a: 1}
+  newMarkerSize: 22
+  newMarkerInset: 18

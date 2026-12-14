@@ -25,7 +25,7 @@ namespace EcoSphere
             yield return PassRound(false);
             if (slotPowerups[slot] == powerup.id) { slotPowerups[slot] = null; RefreshPowerupSlots(); }
             if (complete || failed) yield break;
-            ready = true; status.text = "AIM · CLICK TO FIRE";
+            ready = true; status.text = AimStatus;
         }
 
         // RefreshPowerupSlots(): the orbiting body, behind the icon.

@@ -372,20 +372,20 @@ namespace EcoSphere.Editor
                 Expect(RecipeProgress.StorageSlots(fresh) == starting && starting == 1 && RecipeProgress.GoldFilled(fresh, spheres.Get(SphereIds.Void)) == 1, "Void starts complete: 1 storage slot");
                 Expect(RecipeProgress.GoldCircles(fire) == RecipeProgress.RecipesFor(fire).Count && RecipeProgress.GoldCircles(fire) > 0 && RecipeProgress.GoldFilled(fresh, fire) == 0,
                     "Fire, made by a recipe, starts with its circles empty");
-                Expect(RecipeProgress.GoldFilled(fresh, sunlight) == 0 && !RecipeProgress.RedFilled(fresh, fire), "nothing else is filled to start; Fire still feeds undiscovered recipes");
+                Expect(RecipeProgress.GoldFilled(fresh, sunlight) == 0 && !RecipeProgress.GreenFilled(fresh, fire), "nothing else is filled to start; Fire still feeds undiscovered recipes");
                 fresh.unlockedSpheres.Add(SphereIds.Sunlight);
                 Expect(RecipeProgress.StorageSlots(fresh) == starting, "owning Sunlight through nature fills no circle");
                 foreach (var recipe in RecipeProgress.RecipesFor(sunlight)) fresh.foundRecipes.Add(RecipeProgress.Key(recipe));
                 Expect(RecipeProgress.AllRecipesFound(fresh, sunlight) && RecipeProgress.StorageSlots(fresh) == starting + 1, "finding all of Sunlight's recipes adds a storage slot");
                 foreach (var recipe in RecipeProgress.RecipesFor(fire)) fresh.foundRecipes.Add(RecipeProgress.Key(recipe));
                 Expect(RecipeProgress.AllRecipesFound(fresh, fire) && RecipeProgress.StorageSlots(fresh) == starting + 2, "finding Fire's recipe completes it and adds a storage slot");
-                Expect(RecipeProgress.RedFilled(fresh, spheres.Get(SphereIds.Blizzard)), "a booster (no element of its own) has its red circle filled");
+                Expect(RecipeProgress.GreenFilled(fresh, spheres.Get(SphereIds.Blizzard)), "a booster (no element of its own) has its green circle filled");
                 // -noDevMode forces DEV off whatever the setting says; only check DEV's slots when DEV is really on.
                 if (DevelopmentMode.Enabled)
                 {
                     Expect(ProfileService.PowerupSlots(new PlayerProfile()) == 3, "DEV owns every slot upgrade");
                     int all = 0; foreach (var sphere in SphereCatalog.Current.spheres) if (sphere && sphere.AmmoEligible) all++;
-                    Expect(RecipeProgress.StorageSlots(new PlayerProfile()) == all && RecipeProgress.RedFilled(new PlayerProfile(), fire), "DEV fills every circle (one storage slot per sphere)");
+                    Expect(RecipeProgress.StorageSlots(new PlayerProfile()) == all && RecipeProgress.GreenFilled(new PlayerProfile(), fire), "DEV fills every circle (one storage slot per sphere)");
                 }
             }
             finally { settings.devModeEnabled = dev; }

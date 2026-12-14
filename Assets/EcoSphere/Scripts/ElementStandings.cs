@@ -11,7 +11,9 @@ namespace EcoSphere
         // top two with a floor share.
         public int ChannelCount { get; private set; }
         public double RecipePercent => ScoringSettings.Current.RecipeFloorPercent;
-        public double SelfPercent => ScoringSettings.Current.SelfPercent(ChannelCount);
+        public double SelfPercent => SelfPercentOverride > 0 ? SelfPercentOverride : ScoringSettings.Current.SelfPercent(ChannelCount);
+        // The world's own self-match line (WorldRules.selfPercent); 0 uses the shared one. Set by whoever owns the world's rules.
+        public double SelfPercentOverride { get; set; }
         readonly Comparison<ElementId> comparison;
         IReadOnlyList<double> amounts;
         double[] integerBuffer=Array.Empty<double>();

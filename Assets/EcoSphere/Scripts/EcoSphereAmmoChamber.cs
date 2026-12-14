@@ -260,6 +260,10 @@ namespace EcoSphere
             }
         }
 
+        // The status line while a shot can be aimed.
+        static readonly InputText AimPrompt = new InputText("AIM · CLICK TO FIRE", "TOUCH TO AIM · RELEASE TO FIRE");
+        internal static string AimStatus => AimPrompt.Text;
+
         // The mouse and keyboard hint. Touch screens don't show a hint line (InputModes.TouchPrimary); the tutorial teaches touch.
         string ShooterInstructions()
         {

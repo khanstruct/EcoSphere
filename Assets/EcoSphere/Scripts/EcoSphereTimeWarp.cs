@@ -161,7 +161,7 @@ namespace EcoSphere
             if (slotPowerups[slot] == powerup.id) { slotPowerups[slot] = null; GameServices.Profile.SpendPowerup(powerup.id); RefreshPowerupSlots(); }
             rewindsAllowedFromShot = shots + powerup.cooldownShots;
             Rewinds++;
-            ready = true; status.text = "AIM · CLICK TO FIRE";
+            ready = true; status.text = AimStatus;
         }
 
         // The hands on watch-faced slots: the hour hand an hour on per round (rolling back with a rewind, the minute hand spinning

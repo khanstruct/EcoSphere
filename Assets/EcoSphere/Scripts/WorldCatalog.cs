@@ -181,8 +181,6 @@ namespace EcoSphere
                         throw new InvalidOperationException("Invalid natural sphere placement on "+world.name);
                     else if(Mathf.Max(Mathf.Abs(natural.cell.x),Mathf.Abs(natural.cell.y),Mathf.Abs(natural.cell.x+natural.cell.y))>world.rules.clusterRings)
                         throw new InvalidOperationException("Natural sphere lies outside the cluster on "+world.name);
-                if(!string.IsNullOrWhiteSpace(world.nextWorldTutorialMessage) && Find(world.nextWorldTutorialTarget)==null)
-                    throw new InvalidOperationException("Unknown next-world tutorial target: "+world.name);
                 if(world.setupTutorial!=null) foreach(var step in world.setupTutorial)
                     if(step==null || string.IsNullOrWhiteSpace(step.message) || !Enum.IsDefined(typeof(SetupTutorialTarget),step.target))
                         throw new InvalidOperationException("Invalid setup tutorial step: "+world.name);
@@ -222,6 +220,8 @@ namespace EcoSphere
             if(rules!=null && (rules.clusterRings<2 || rules.clusterRings>GameplayGeometry.MaximumSafeRings))throw new InvalidOperationException("Cluster rings exceed the playable geometry");
             if (rules == null || rules.requiredSpheres < 1 || rules.abundanceGoal < 1 || rules.rotationDuration <= 0 || float.IsNaN(rules.clustering) || rules.clustering<0 || rules.clustering>1)
                 throw new InvalidOperationException("Invalid world rules");
+            if(float.IsNaN(rules.selfPercent) || rules.selfPercent<0 || rules.selfPercent>100 || (rules.selfPercent>0 && rules.selfPercent<=ScoringSettings.Current.RecipeFloorPercent))
+                throw new InvalidOperationException("A world's own self-match line must be off (0) or above the recipe floor, at most 100%");
             if(rules.ammoChambers<0 || rules.ammoChambers>AmmoRing.MaximumChambers)
                 throw new InvalidOperationException("Ammo chamber count must be between 0 and "+AmmoRing.MaximumChambers);
             ScoringSettings.Current.Validate();   // star thresholds are shared fractions of par

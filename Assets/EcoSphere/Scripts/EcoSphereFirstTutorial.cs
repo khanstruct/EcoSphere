@@ -38,8 +38,24 @@ namespace EcoSphere
             direction = SmokeMatchingDirection(); gun.up = direction; Fire();
             float deadline = Time.realtimeSinceStartup + 15;
             while (!ready && !complete && Time.realtimeSinceStartup < deadline) yield return null;
-            if (!ready || complete || board.Cells.Count != half || loadedType == firstAmmo || totals[(int)Definition(firstAmmo).contributions[0].element] != expectedFirst[(int)Definition(firstAmmo).contributions[0].element] || tutorialPaused)
+            if (!ready || complete || board.Cells.Count != half || loadedType == firstAmmo || totals[(int)Definition(firstAmmo).contributions[0].element] != expectedFirst[(int)Definition(firstAmmo).contributions[0].element])
                 throw new Exception("First tutorial shot did not clear its half and load the remaining element");
+            // After the first shot: the match line, then the self line, each pointed at on the visualizer.
+            foreach (var (lesson, label, name) in new[] { (MatchLineLesson, matchLineLabel, "match"), (SelfLineLesson, selfLineLabel, "self") })
+            {
+                if (!tutorialPaused || tutorialMessage != lesson || tutorialText.text != TutorialMessage(lesson) || Time.timeScale != 0)
+                    throw new Exception("After the first shot, Genesis Alpha must explain the " + name + " line");
+                RectTransformUtility.ScreenPointToLocalPointInRectangle(tutorialRoot, view.WorldToScreenPoint(GuideLabelCentre(label).Value), view, out var labelPoint);
+                if (!tutorialTip.gameObject.activeSelf || Vector2.Distance(tutorialTip.anchoredPosition, labelPoint) > 1)
+                    throw new Exception("The " + name + " line lesson must point at its line's label");
+                yield return new WaitForSecondsRealtime(.1f);
+                CaptureTutorialPreview(name + "-line");
+                yield return new WaitForSecondsRealtime(.2f);
+                ClickTutorialForSmoke();
+            }
+            if (tutorialPaused || Time.timeScale != 1) throw new Exception("The self-line lesson did not resume play");
+            if (composition.SelfPercent != 75) throw new Exception("Genesis Alpha must use its own 75% self line (" + composition.SelfPercent + ")");
+            yield return null;
             direction = SmokeMatchingDirection(); gun.up = direction; Fire();
             deadline = Time.realtimeSinceStartup + 15;
             while (!complete && Time.realtimeSinceStartup < deadline) yield return null;

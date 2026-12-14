@@ -37,7 +37,7 @@ namespace EcoSphere
             if(step==null || (step.waitForFullLoadout && Selected.Count!=RequiredSpheres))return;
             var target=step.target==SetupTutorialTarget.RequiredSlots ? slots[0] :
                 step.target==SetupTutorialTarget.OwnedSpheres ? (RectTransform)root.Find("Discovered Spheres/Collection viewport") : Begin.GetComponent<RectTransform>();
-            setupPopup.Show(step.message,target,AdvanceSetupTutorial,step.target==SetupTutorialTarget.Begin);
+            setupPopup.Show(step.Message,target,AdvanceSetupTutorial,step.target==SetupTutorialTarget.Begin);
         }
         void AdvanceSetupTutorial()
         {

@@ -11,11 +11,6 @@ namespace EcoSphere.Editor
     {
         public const string ScenePath = "Assets/EcoSphere/Scenes/Tutorial1.unity";
 
-        public static void FollowupSmoke()
-        {
-            EditorSceneManager.OpenScene(ScenePath);
-            EditorApplication.isPlaying=true;
-        }
         [MenuItem("EcoSphere/Setup Tutorial 1")]
         public static void Build()
         {

@@ -16,11 +16,9 @@ namespace EcoSphere
             public PlanetStats planetStats;
             public List<int> discoveries;
             public List<DiscoveryRecord> discoveryDetails;
-            public bool discoveryTutorialSeen,nextWorldTutorialSeen;
             public CompletedWorld Convert()=>new CompletedWorld{system=system,planet=planet,seaLevel=seaLevel,rotation=rotation,
                 planetStats=planetStats ?? PlanetStats.Legacy(stoneRuggedness,iceCoverage,fireHeat,atmosphereColor,atmosphereStrength,atmosphereWidth),
-                discoveries=discoveries ?? new List<int>(),discoveryDetails=discoveryDetails ?? new List<DiscoveryRecord>(),
-                discoveryTutorialSeen=discoveryTutorialSeen,nextWorldTutorialSeen=nextWorldTutorialSeen};
+                discoveries=discoveries ?? new List<int>(),discoveryDetails=discoveryDetails ?? new List<DiscoveryRecord>()};
         }
         public static PlayerProfile Load(string path)
         {
@@ -37,6 +35,8 @@ namespace EcoSphere
             save.unlockedUpgrades=save.unlockedUpgrades ?? new List<string>();   // saves from before upgrades
             save.foundRecipes=save.foundRecipes ?? new List<string>();   // saves from before recipe circles
             save.candidates=save.candidates ?? new List<SystemRecord>();   // saves from before the Galaxy map
+            save.seenLessons=save.seenLessons ?? new List<string>();   // saves from before one-time lessons
+            save.newPowerups=save.newPowerups ?? new List<string>();   // saves from before new power-up dots
             if(save.version==1)
             {
                 var legacy=JsonUtility.FromJson<LegacySave>(json);

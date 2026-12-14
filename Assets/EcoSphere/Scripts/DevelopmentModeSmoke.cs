@@ -41,7 +41,7 @@ namespace EcoSphere
             int selectable=0;
             foreach(var sphere in SphereCatalog.Current.spheres)
                 if(sphere.AmmoEligible) { selectable++; Expect(GameServices.Progress.IsSphereAvailable(sphere.id),"selectable sphere unavailable"); }
-            Expect(GameServices.Progress.AvailableSphereCount==selectable && !GameServices.Progress.SystemIntroductionSeen,"collection bypass persisted an intro acknowledgment");
+            Expect(GameServices.Progress.AvailableSphereCount==selectable,"collection bypass did not offer every selectable sphere");
             var configuration=Resources.Load<DevelopmentSettings>("DevelopmentSettings");
             bool previous=configuration.devModeEnabled;
             try
@@ -67,7 +67,7 @@ namespace EcoSphere
             Expect(completed.discoveries.Count==0,"DEV rediscovered an already owned sphere");
             SceneManager.LoadScene("Results"); yield return null; yield return null;
             var results=FindAnyObjectByType<ResultsView>();
-            Expect(results.Settled && !results.DiscoveryTutorial && !completed.world.discoveryTutorialSeen,"DEV results did not settle without duplicate discovery");
+            Expect(results.Settled,"DEV results did not settle without duplicate discovery");
             results.ContinueButton.onClick.Invoke(); yield return null; yield return null;
             system=FindAnyObjectByType<SystemView>();
             Expect(!system.Dialog || !system.Dialog.IsOpen,"next-world tutorial opened in DEV mode");

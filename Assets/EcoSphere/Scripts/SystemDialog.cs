@@ -8,22 +8,16 @@ namespace EcoSphere
     [RequireComponent(typeof(Canvas),typeof(CanvasScaler),typeof(GraphicRaycaster))]
     public sealed class SystemDialog : MonoBehaviour
     {
-        public const string Welcome = "Welcome to EcoSphere. This is your first Star System.";
-        public const string Requirement = "You currently only have two Elemental Spheres, so click on the world with a Sphere Requirement of two.";
         public const string Insufficient = "You do not have enough spheres for this world. Unlock new elements and try again.";
         SystemView owner;
         Canvas canvas;
         RectTransform root, box, textRect, leader, tip;
         TMP_Text message;
-        int step;
-        CompletedWorld followupSource;
-        Transform followupTarget;
-        string followupMessage;
         public bool IsOpen { get; private set; }
-        public bool IsIntroduction => step < 2;
         public string Message => message.text;
         public Button ContinueButton { get; private set; }
-        public Transform PointerTarget => !IsOpen ? null : step==1 ? owner.planets[0].transform : step==3 ? followupTarget : null;
+        // No popup points anywhere now (unplayable worlds are dimmed on the map instead); the pointer stays for future lessons.
+        public Transform PointerTarget => null;
         public bool PointerVisible => IsOpen && leader.gameObject.activeSelf;
         public Canvas DialogCanvas => canvas;
 
@@ -59,22 +53,15 @@ namespace EcoSphere
             root.gameObject.SetActive(false);
         }
 
-        public void ShowIntroduction() { if(!DevelopmentMode.Enabled)Show(0); }
-        public void ShowInsufficientSpheres() { Show(2); }
-        public void ShowNextWorld(CompletedWorld source,Transform target,string message)
-        { if(DevelopmentMode.Enabled)return; followupSource=source; followupTarget=target; followupMessage=message; Show(3); }
-        void Show(int next)
+        public void ShowInsufficientSpheres()
         {
             if (!IsOpen) GameServices.Pause.Acquire(this);
-            step = next; IsOpen = true; message.text = next == 0 ? Welcome : next == 1 ? Requirement : next==3 ? followupMessage : Insufficient;
+            IsOpen = true; message.text = Insufficient;
             root.gameObject.SetActive(true);  RefreshLayout();
         }
         void Continue()
         {
             if (!IsOpen) return;
-            if (step == 0) { Show(1); return; }
-            if (step == 1) GameServices.Progress.FinishSystemIntroduction();
-            if (step == 3) GameServices.Progress.FinishNextWorldTutorial(followupSource);
             IsOpen = false; root.gameObject.SetActive(false); GameServices.Pause.Release(this); owner.DialogDismissed();
         }
 
@@ -89,10 +76,7 @@ namespace EcoSphere
             ((RectTransform)box.Find("Frame artwork")).sizeDelta = box.sizeDelta;
             textRect.sizeDelta = new Vector2(width-150,245);
             ContinueButton.GetComponent<RectTransform>().anchoredPosition = new Vector2(0,-height*.5f+100);
-            float x = (step == 1 || step == 3) ? Mathf.Min(metrics.width*.18f,Mathf.Max(0,(metrics.width-width)*.5f-24)) : 0;
-            float y = (step == 1 || step == 3) ? Mathf.Min(260,Mathf.Max(0,(metrics.height-height)*.5f-24)) : 0;
-            if(step==3)x=-Mathf.Min(80,Mathf.Max(0,(metrics.width-width)*.5f-24));
-            box.anchoredPosition = new Vector2(x,y);
+            box.anchoredPosition = Vector2.zero;
             leader.gameObject.SetActive(PointerTarget); tip.gameObject.SetActive(PointerTarget);
             if (!PointerTarget) return;
             Canvas.ForceUpdateCanvases();

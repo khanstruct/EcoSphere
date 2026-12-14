@@ -95,10 +95,16 @@ namespace EcoSphere
             var game = FindAnyObjectByType<EcoSpherePrototype>();
             var profile = GameServices.Profile; var laser = PowerupCatalog.Current.Get("laser");
             profile.Active.powerups.Clear();
+            // A fresh profile stores one (Void); finding Fire's recipes (Spark + Oil) gives a second slot.
+            foreach (var recipe in RecipeProgress.RecipesFor(SphereCatalog.Current.Get(SphereIds.Fire)))
+                if (!profile.Active.foundRecipes.Contains(RecipeProgress.Key(recipe))) profile.Active.foundRecipes.Add(RecipeProgress.Key(recipe));
             int storage = profile.PowerupStorage;
             Expect(storage >= 2, "storage holds at least two");
             for (int i = 0; i < storage - 2; i++) Expect(profile.GrantPowerup(laser), "storage takes a Laser");
+            profile.ClearNewPowerups(); profile.Active.seenLessons.Clear();   // a profile that has never earned one
             yield return game.EarnPowerupsForBinSmoke(storage);
+            Expect(profile.IsNewPowerup("mirror-shot") && profile.IsNewPowerup("stasis") && !profile.IsNewPowerup("laser"),
+                "the stored awards are marked new for setup's red dots; the Lasers stored before aren't");
             var awarded = new List<PowerupAward>(game.PowerupAwards);
             game.CompleteForResultsSmoke();
             float deadline = Time.realtimeSinceStartup + 20;
@@ -110,7 +116,16 @@ namespace EcoSphere
             Expect(SceneManager.GetActiveScene().name == "Results", "winning opens Results");
             yield return null;
             var results = FindAnyObjectByType<ResultsView>();
-            Expect(results.Settled, "the level discovered nothing, so Results opens settled");
+            // Whatever the level discovered is collected first; the bin waits for that.
+            deadline = Time.realtimeSinceStartup + 40;
+            while (!results.Settled && Time.realtimeSinceStartup < deadline)
+            {
+                Expect(!results.PowerupBin || results.PowerupsDropped + results.DropsInFlight == 0, "the bin waits for the discoveries");
+                foreach (var button in new[] { results.OkButton, results.AnomalyButton })
+                    if (button && button.interactable && button.gameObject.activeInHierarchy) button.onClick.Invoke();
+                yield return null;
+            }
+            Expect(results.Settled, "Results settles once its discoveries are collected");
             Expect(results.PowerupBin && results.PowerupBinShowsOpen, "Results shows the open Powerups bin");
             // Results' list is the level's own record of every award, in order (the setup Lasers aren't awards).
             Expect(results.PowerupBinAwards.Count == awarded.Count && awarded.Count >= 4, "Results gets every award (" + results.PowerupBinAwards.Count + " of " + awarded.Count + ")");
@@ -137,6 +152,18 @@ namespace EcoSphere
             deadline = Time.realtimeSinceStartup + 10;
             while (!results.PowerupBinFinished && Time.realtimeSinceStartup < deadline) yield return null;
             Expect(results.PowerupBinFinished && results.PowerupsDropped == stored && results.PowerupsBounced == lost, "each stored award drops in and each lost one bounces away (" + results.PowerupsDropped + " in, " + results.PowerupsBounced + " away)");
+            // The first power-up a profile stores: once the drops finish, a lesson points at the bin; Continue waits for it.
+            var lesson = results.PowerupLesson;
+            Expect(lesson && lesson.IsOpen && lesson.Target == results.PowerupBin && lesson.Message == PowerupBinStyle.Current.firstAwardLesson &&
+                lesson.Message == "Clearing a large number of spheres in a single shot could grant you a powerup to use on future levels.", "the first stored power-up opens the bin lesson, pointing at the bin");
+            yield return null;   // the lesson's canvas was just created
+            CaptureLesson(results, lesson, "lesson");
+            bool blocked = false;
+            try { PointerTestInput.ClickUI(results.View, results.ContinueButton.transform, "Results Continue").MoveNext(); } catch (Exception) { blocked = true; }
+            Expect(blocked, "Results Continue is behind the lesson");
+            yield return PointerTestInput.ClickUI(null, lesson.ContinueButton.transform, "the lesson's Continue");
+            Expect(!lesson.IsOpen && GameServices.Profile.LessonSeen("powerup-bin") && SceneManager.GetActiveScene().name == "Results",
+                "the lesson's Continue closes it, records it seen, and doesn't also press Results' Continue");
             var style = PowerupBinStyle.Current;
             Expect(style.gainedSound && style.deniedSound && results.BinSoundsPlayed == stored + lost + (style.closeSound ? 1 : 0), "the gained sound for each drop and the denied sound for each bounce (" + results.BinSoundsPlayed + ")");
             yield return null;   // Destroy takes effect at the frame's end
@@ -173,6 +200,27 @@ namespace EcoSphere
             Expect(screen.Contains(bin.min) && screen.Contains(bin.max) && screen.Contains(label.min), "at " + width + "x" + height + " the bin is on screen (" + bin + ")");
             Expect(!bin.Overlaps(button) && !label.Overlaps(button) && !bin.Overlaps(frame), "at " + width + "x" + height + " the bin overlaps neither Continue nor the frames (bin " + bin + ", Continue " + button + ", frame " + frame + ")");
             camera.targetTexture = null; camera.aspect = aspect; results.Reflow(); target.Release(); Destroy(target);
+        }
+
+        static void CaptureLesson(ResultsView results, TutorialPopup lesson, string name)
+        {
+            var overlay = lesson.DialogCanvas;
+            foreach (var size in new[] { new Vector2Int(900, 1600), new Vector2Int(1600, 900) })
+            {
+                overlay.renderMode = RenderMode.ScreenSpaceCamera; overlay.worldCamera = results.View; overlay.planeDistance = 1;
+                var target = new RenderTexture(size.x, size.y, 24);
+                var camera = results.View; float aspect = camera.aspect;
+                camera.targetTexture = target; camera.aspect = (float)size.x / size.y;
+                results.Reflow(); Canvas.ForceUpdateCanvases(); camera.Render(); lesson.RefreshLayout(camera); Canvas.ForceUpdateCanvases();
+                camera.Render();
+                var previous = RenderTexture.active; RenderTexture.active = target;
+                var pixels = new Texture2D(size.x, size.y, TextureFormat.RGB24, false);
+                pixels.ReadPixels(new Rect(0, 0, size.x, size.y), 0, 0); pixels.Apply();
+                File.WriteAllBytes(Path.Combine(Application.dataPath, "../Logs/powerup-bin-" + name + "-" + size.x + "x" + size.y + ".png"), pixels.EncodeToPNG());
+                RenderTexture.active = previous; camera.targetTexture = null; camera.aspect = aspect;
+                overlay.renderMode = RenderMode.ScreenSpaceOverlay; overlay.worldCamera = null;
+                results.Reflow(); lesson.RefreshLayout(); target.Release(); Destroy(target); Destroy(pixels);
+            }
         }
 
         static void Capture(ResultsView results, string name, int width, int height)

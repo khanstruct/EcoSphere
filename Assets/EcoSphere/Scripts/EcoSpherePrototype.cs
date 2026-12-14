@@ -112,8 +112,8 @@ namespace EcoSphere
             LoadNext();
             // A level holding a natural sphere first shows it (EcoSphereNaturalIntro); its tutorial follows.
             Action openingTutorial = null;
-            if (levelLayout==LevelLayout.FirstTutorial && (!smoke || FirstTutorialTesting)) openingTutorial = () => ShowTutorial(0);
-            else if (StoneTutorial && (!smoke || TutorialTesting)) openingTutorial = () => ShowTutorial(2);
+            if (levelLayout==LevelLayout.FirstTutorial && (!smoke || FirstTutorialTesting)) openingTutorial = () => ShowTutorial(AimLesson);
+            else if (StoneTutorial && (!smoke || TutorialTesting)) openingTutorial = () => ShowTutorial(NaturalLesson);
             StartLevel(openingTutorial);
             if (CompositionTesting) StartCoroutine(CompositionSmokeRun());
             else if (SphereDataTesting) StartCoroutine(SphereDataSmokeRun());
@@ -339,9 +339,11 @@ namespace EcoSphere
             else if (!TryLoadFromRing(out loadedType)) return;
             loaded = MakeSphere("Loaded " + Definition(loadedType).displayName, loadedType, gun, LoadedLocal);
             AfterLoad(advanced);
-            ready = true; status.text = "AIM · CLICK TO FIRE";
+            ready = true; status.text = AimStatus;
             FinishShotRecording();   // Time Warp: the shot has played out
-            if (StoneTutorial && (!smoke || TutorialTesting) && pendingTutorial >= 0) ShowTutorial(pendingTutorial);
+            if (levelLayout==LevelLayout.FirstTutorial && (!smoke || FirstTutorialTesting)) QueueThresholdLessons();
+            if (((StoneTutorial && (!smoke || TutorialTesting)) || (levelLayout==LevelLayout.FirstTutorial && (!smoke || FirstTutorialTesting))) && pendingTutorial >= 0)
+                ShowTutorial(pendingTutorial);
         }
 
         void Update()

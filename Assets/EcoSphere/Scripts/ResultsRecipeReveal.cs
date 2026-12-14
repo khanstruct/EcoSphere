@@ -119,7 +119,7 @@ namespace EcoSphere
             var revealedSphere=SphereCatalog.Current.Get(record.sphereId);var profile=GameServices.Profile.Active;
             int gold=RecipeProgress.GoldCircles(revealedSphere),filled=RecipeProgress.GoldFilled(profile,revealedSphere);
             RevealCircles.gameObject.SetActive(false);
-            RevealCircles.Show(gold,record.IsRecipe ? Mathf.Max(0,filled-1) : filled,RecipeProgress.RedFilled(profile,revealedSphere));
+            RevealCircles.Show(gold,record.IsRecipe ? Mathf.Max(0,filled-1) : filled,RecipeProgress.GreenFilled(profile,revealedSphere));
             if(record.IsRecipe)
             {
                 Ingredient(record.first); Ingredient(record.second);

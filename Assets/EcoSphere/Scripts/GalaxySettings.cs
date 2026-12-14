@@ -46,6 +46,8 @@ namespace EcoSphere
         [Min(16)] public float modifierIconSize = 48;
         [Range(.05f, 1), Tooltip("System screen: the tappable disc on its sun, as a fraction of the sun slot (before the type's displayScale).")]
         public float systemSunHitFraction = .38f;
+        [Range(0, 1), Tooltip("System screen: opacity of a world the collection can't enter yet (too few spheres; PlanetProgressService.CanEnter). Clicking it still explains why.")]
+        public float unavailableWorldAlpha = .35f;
         [Tooltip("System screen: the info button's offset from the sun's centre, as fractions of the drawn sun (the slot times the type's displayScale). (.3, -.3) sits on the lower right edge of the corona.")]
         public Vector2 systemInfoOffset = new Vector2(.3f, -.3f);
 

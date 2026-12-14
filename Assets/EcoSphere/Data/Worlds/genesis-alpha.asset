@@ -16,30 +16,20 @@ MonoBehaviour:
   displayName: Genesis Alpha
   gameplayScene: Tutorial1
   setupTutorial:
-  - message: Each world requires a specific number of spheres. This level requires two, so it shows two empty slots.
-    target: 0
-    waitForFullLoadout: 0
-  - message: This area shows all Elemental Spheres you've discovered. Like the universe, you begin with only Fire and Void.
+  - message: Click spheres to add them to the level.
+    touchMessage: Tap spheres to add them to the level.
     target: 1
     waitForFullLoadout: 0
-  - message: Tap each of your spheres to add them to the level.
-    target: 1
-    waitForFullLoadout: 0
-  - message: Great work! Now tap the Begin button to play the level.
-    target: 2
-    waitForFullLoadout: 1
-  discoveryTutorialMessage: Excellent work! An excess of Void and Fire on your world has unlocked a new element.
-  nextWorldTutorialMessage: With 3 elements now in your collection, you have enough for the next level.
-  nextWorldTutorialTarget: genesis-beta
   rules:
     requiredSpheres: 2
-    clusterRings: 3
+    clusterRings: 2
     abundanceGoal: 1000000
     recipeDiscoveries: 1
     clustering: 0.5
     ammoChambers: 0
     rotationDegrees: 24
     rotationDuration: 0.65
+    selfPercent: 75
   modifiers: []
   naturalSpheres: []
   guaranteedSystem: 1

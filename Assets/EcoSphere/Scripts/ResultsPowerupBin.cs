@@ -11,6 +11,7 @@ namespace EcoSphere
     // its lid and behind its front, so it seems to go inside. At the first award storage turned away the bin turns to its closed
     // picture, and that award and every one after it strikes the shut lid and bounces away.
     // Everything it looks, sounds and moves like is PowerupBinStyle. A revisited world and a level that awarded nothing show no bin.
+    // The first time a profile stores a power-up, once the drops finish, a lesson (PowerupBinStyle.firstAwardLesson) points at the bin.
     public sealed partial class ResultsView
     {
         PowerupBinStyle binStyle;
@@ -32,6 +33,11 @@ namespace EcoSphere
         public int BinSoundsPlayed { get; private set; }
         public IReadOnlyList<PowerupAward> PowerupBinAwards => result.powerupAwards;
         // The pictures shown: the open lid and front, or the closed bin.
+        public TutorialPopup PowerupLesson { get; private set; }
+        int lessonDismissFrame = -1;
+        const string PowerupLessonId = "powerup-bin";
+        // Continue waits while the lesson is open, and ignores the click that closed it.
+        bool PowerupLessonBlocking => (PowerupLesson && PowerupLesson.IsOpen) || Time.frameCount <= lessonDismissFrame;
         public bool PowerupBinShowsOpen => binLid.gameObject.activeSelf && binFront.gameObject.activeSelf && !binClosed.gameObject.activeSelf;
 
         void BuildPowerupBin()
@@ -105,6 +111,16 @@ namespace EcoSphere
             }
             while (DropsInFlight > 0 || BouncesInFlight > 0) yield return null;
             PowerupBinFinished = true;
+            ShowPowerupLesson();
+        }
+
+        void ShowPowerupLesson()
+        {
+            string message = binStyle.firstAwardLesson;
+            if (DevelopmentMode.Enabled || PowerupsDropped == 0 || string.IsNullOrWhiteSpace(message) || GameServices.Profile.LessonSeen(PowerupLessonId)) return;
+            PowerupLesson = new GameObject("Powerup lesson").AddComponent<TutorialPopup>();
+            PowerupLesson.transform.SetParent(transform, false); PowerupLesson.Initialize(frame, buttonPrefab, font);
+            PowerupLesson.Show(message, powerupBin, () => { GameServices.Profile.MarkLessonSeen(PowerupLessonId); lessonDismissFrame = Time.frameCount; });
         }
 
         void CloseBin()

@@ -44,8 +44,9 @@ namespace EcoSphere
         }
         public bool IsSphereAvailable(int type)=>GameServices.Profile.OwnsSphere(type);
         public int AvailableSphereCount => ProfileService.OwnedSphereCount(Data);
-        public bool SystemIntroductionSeen => Data.systemIntroductionSeen;
-        public void FinishSystemIntroduction() { Data.systemIntroductionSeen = true; Save(); }
+        // A world the player can open: one already completed (its results), or one whose sphere requirement the collection meets.
+        // The System map dims the others and answers a click on one with the not-enough-spheres popup.
+        public bool CanEnter(int system,int planet) => Find(system,planet)!=null || AvailableSphereCount>=WorldLevels.Get(system,planet).RequiredSpheres;
 
         public int SetupTutorialStep(string worldId) => Data.setupTutorials?.Find(entry=>entry.worldId==worldId)?.step ?? 0;
         public void AdvanceSetupTutorial(string worldId)
@@ -54,26 +55,6 @@ namespace EcoSphere
             var progress=Data.setupTutorials.Find(entry=>entry.worldId==worldId);
             if(progress==null) { progress=new SetupTutorialProgress { worldId=worldId }; Data.setupTutorials.Add(progress); }
             progress.step++; Save();
-        }
-
-        public PredefinedWorld TutorialDefinition(CompletedWorld world) => WorldCatalog.Current.Find(WorldLevels.Get(world.system,world.planet).predefinedId);
-        public void FinishDiscoveryTutorial(CompletedWorld world) { world.discoveryTutorialSeen=true; Save(); }
-        public void FinishNextWorldTutorial(CompletedWorld world) { world.nextWorldTutorialSeen=true; Save(); }
-        public bool TryGetNextWorldTutorial(int system,out CompletedWorld source,out PredefinedWorld definition,out int target)
-        {
-            source=null; definition=null; target=-1;
-            if(DevelopmentMode.Enabled)return false;
-            var generated=GetSystem(system);
-            foreach(var completed in Data.CompletedPlanets)
-            {
-                if(completed.system!=system || !completed.discoveryTutorialSeen || completed.nextWorldTutorialSeen)continue;
-                var authored=TutorialDefinition(completed);
-                if(!authored || string.IsNullOrWhiteSpace(authored.nextWorldTutorialMessage))continue;
-                int index=generated.worlds.FindIndex(world=>world.predefinedId==authored.nextWorldTutorialTarget);
-                if(index<0 || Find(system,index)!=null || AvailableSphereCount<generated.worlds[index].RequiredSpheres)continue;
-                source=completed; definition=authored; target=index; return true;
-            }
-            return false;
         }
 
         void Discover(DiscoveryRecord discovery)
@@ -116,7 +97,7 @@ namespace EcoSphere
             // Use the same standings as the visualizer, including its incumbent-on-tie order.
             if (elements != null && record.rules.recipeDiscoveries)
             {
-                var standings = new ElementStandings(); standings.Update(elements,leaderOrder,channelCount);
+                var standings = new ElementStandings { SelfPercentOverride = record.rules.selfPercent }; standings.Update(elements,leaderOrder,channelCount);
                 // Every qualifying recipe is recorded (it fills a recipe circle). One that unlocks its sphere is a discovery; a new
                 // recipe for a sphere already owned is announced as one too (once per sphere per world).
                 foreach (var recipe in SphereCatalog.Current.recipeBook.recipes)

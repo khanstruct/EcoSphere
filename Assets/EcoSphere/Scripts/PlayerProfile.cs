@@ -24,8 +24,11 @@ namespace EcoSphere
         // Stored power-up ids, oldest first, up to RecipeProgress.StorageSlots; setup assigns some to the level's slots, and only a fired one is spent.
         public List<string> powerups=new List<string>();
         public List<string> placedPredefinedWorlds=new List<string>();
-        public bool systemIntroductionSeen;
         public List<SetupTutorialProgress> setupTutorials=new List<SetupTutorialProgress>();
+        // One-time lessons shown outside a level (e.g. the Results power-up bin's), by lesson id.
+        public List<string> seenLessons=new List<string>();
+        // Power-up ids added to storage since the player last looked at setup's power-up list; setup marks them with a dot.
+        public List<string> newPowerups=new List<string>();
         public IEnumerable<CompletedWorld> CompletedPlanets
         {
             get{foreach(var system in systems)foreach(var planet in system.worlds)if(planet.completion!=null)yield return planet.completion;}

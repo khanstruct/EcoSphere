@@ -25,12 +25,37 @@ namespace EcoSphere
         Button tutorialContinue;
         Texture2D tutorialBackingTexture, tutorialSolidTexture;
         bool TutorialTesting => StoneTutorial && LaunchFlags.Has("-tutorialSmoke");
-        readonly string[] tutorialMessages = {
-            "Your goal is to match and release elements to create a new planet.",
-            "In the center of the cannon, you can see the sphere that is currently loaded. Aim, then tap to shoot. Connect 3 or more matching spheres to clear them.",
-            "Some levels contain naturally occurring elements. Clear the spheres around them to release them.",
-            "Clear the rest of the spheres from the core to complete the level."
+        // The gameplay lessons. Genesis Alpha: how to aim and fire, then (after the first shot) the visualizer's match and self
+        // lines. Genesis Beta: the natural Stone and the finish. Each has its wording on desktop and on touch screens (InputModes),
+        // what it points at, where its box sits, and the lesson its Continue leads to.
+        internal const int AimLesson = 0, NaturalLesson = 1, FinishLesson = 2, MatchLineLesson = 3, SelfLineLesson = 4;
+        enum LessonPlacement { BesideTarget, AboveTarget, Below, Centre }
+        sealed class Lesson
+        {
+            public InputText text; public LessonPlacement placement; public int next = -1;
+            public Func<EcoSpherePrototype, Vector3?> target = _ => null;
+        }
+        static readonly Lesson[] lessons = {
+            new Lesson { text = new InputText("Move the mouse to aim, then click to fire.",
+                    "Touch and drag to aim, then release to fire. To cancel, drag back below the cannon."),
+                placement = LessonPlacement.BesideTarget, target = game => game.loaded ? game.loaded.transform.position : (Vector3?)null },
+            new Lesson { text = new InputText("Some levels contain naturally occurring elements. Clear the spheres around them to release them."),
+                placement = LessonPlacement.Below, target = game => game.visuals.TryGetValue(game.TutorialStoneCell, out var stone) ? stone.transform.position : (Vector3?)null },
+            new Lesson { text = new InputText("Clear the rest of the spheres from the core to complete the level."), placement = LessonPlacement.Centre },
+            new Lesson { text = new InputText("The two greatest elements that reach this line will combine to form a new element, if possible."),
+                placement = LessonPlacement.AboveTarget, next = SelfLineLesson, target = game => game.GuideLabelCentre(game.matchLineLabel) },
+            new Lesson { text = new InputText("Elements that exceed this line will attempt to match with themselves."),
+                placement = LessonPlacement.AboveTarget, target = game => game.GuideLabelCentre(game.selfLineLabel) },
         };
+        internal static string TutorialMessage(int lesson) => lessons[lesson].text.Text;
+        Vector3? GuideLabelCentre(TMP_Text label) => label && label.gameObject.activeInHierarchy ? label.rectTransform.TransformPoint(label.rectTransform.rect.center) : (Vector3?)null;
+        // Genesis Alpha teaches the threshold lines once, after its first shot has put points on the visualizer.
+        bool thresholdLessonsShown;
+        void QueueThresholdLessons()
+        {
+            if (levelLayout != LevelLayout.FirstTutorial || thresholdLessonsShown || shots < 1 || !RecipesEnabled) return;
+            thresholdLessonsShown = true; pendingTutorial = MatchLineLesson;
+        }
 
         void AdvanceTutorial(HashSet<Vector2Int> released)
         {
@@ -38,7 +63,7 @@ namespace EcoSphere
             if (tutorialStage == 2 && released.Contains(TutorialStoneCell))
             {
                 tutorialStage = 4;
-                pendingTutorial = 3;
+                pendingTutorial = FinishLesson;
             }
         }
 
@@ -116,7 +141,7 @@ namespace EcoSphere
             if (!tutorialCanvas) BuildTutorialInterface();
             pendingTutorial = -1;
             tutorialMessage = message;
-            tutorialText.text = tutorialMessages[message];
+            tutorialText.text = TutorialMessage(message);
             tutorialRoot.gameObject.SetActive(true);
             if (!tutorialPaused) GameServices.Pause.Acquire(this);
             tutorialPaused = true;
@@ -128,7 +153,7 @@ namespace EcoSphere
         void ContinueTutorial()
         {
             if (!tutorialPaused) return;
-            if (tutorialMessage == 0) { ShowTutorial(1); return; }
+            if (lessons[tutorialMessage].next >= 0) { ShowTutorial(lessons[tutorialMessage].next); return; }
             tutorialRoot.gameObject.SetActive(false);
             tutorialPaused = false;
             GameServices.Pause.Release(this);
@@ -150,16 +175,17 @@ namespace EcoSphere
             Canvas.ForceUpdateCanvases();
             // Keep a little breathing room on narrow phones while using a livelier offset on wider screens.
             float offset = Mathf.Min(160, Mathf.Max(0, (tutorialRoot.rect.width - tutorialBox.sizeDelta.x) * .5f - 24));
-            float x = tutorialMessage == 0 ? -offset : tutorialMessage == 1 ? offset : 0;
-            tutorialBox.anchoredPosition = new Vector2(x, tutorialMessage == 2 ? -240 : 0);
-            Transform target = tutorialMessage == 1 && loaded ? loaded.transform :
-                tutorialMessage == 2 && visuals.TryGetValue(TutorialStoneCell, out var stone) ? stone.transform : null;
-            tutorialLeader.gameObject.SetActive(target);
-            tutorialTip.gameObject.SetActive(target);
-            if (!target) return;
+            var lesson = lessons[tutorialMessage];
+            float x = lesson.placement == LessonPlacement.BesideTarget ? offset : 0;
+            tutorialBox.anchoredPosition = new Vector2(x, lesson.placement == LessonPlacement.Below ? -240 : 0);
+            var target = lesson.target(this);
+            tutorialLeader.gameObject.SetActive(target.HasValue);
+            tutorialTip.gameObject.SetActive(target.HasValue);
+            if (!target.HasValue) return;
             RectTransformUtility.ScreenPointToLocalPointInRectangle(tutorialRoot,
-                view.WorldToScreenPoint(target.position), view, out var end);
-            if(tutorialMessage==1)
+                view.WorldToScreenPoint(target.Value), view, out var end);
+            // Pointing lessons sit well above what they point at (the cannon, or a line on the visualizer).
+            if(lesson.placement==LessonPlacement.BesideTarget || lesson.placement==LessonPlacement.AboveTarget)
                 tutorialBox.anchoredPosition=new Vector2(x,Mathf.Clamp(end.y+450,-tutorialRoot.rect.height*.5f+250,tutorialRoot.rect.height*.5f-250));
             Vector2 delta = end - tutorialBox.anchoredPosition;
             // The frame artwork has transparent padding inside the box rectangle.
@@ -193,7 +219,7 @@ namespace EcoSphere
             foreach(var direction in BoardRules.Directions)
                 if(board.Cells.TryGetValue(TutorialStoneCell+direction,out int neighbor) && neighbor!=TutorialOuterType)
                     throw new Exception("Stone has a connection outside its guided support match");
-            if (!tutorialPaused || !tutorialCanvas || tutorialMessage!=2 || Time.timeScale!=0 || loadedType!=TutorialOuterType)
+            if (!tutorialPaused || !tutorialCanvas || tutorialMessage!=NaturalLesson || Time.timeScale!=0 || loadedType!=TutorialOuterType)
                 throw new Exception("Genesis Beta must open with the natural-element lesson and supporting ammo");
             CaptureTutorialPreview("stone-opening");
             int beforeShots=shots; Fire();
@@ -212,7 +238,7 @@ namespace EcoSphere
             direction=SmokeMatchingDirection(); gun.up=direction; Fire();
             float deadline=Time.realtimeSinceStartup+15;
             while(!tutorialPaused && Time.realtimeSinceStartup<deadline)yield return null;
-            if(!tutorialPaused || tutorialMessage!=3 || board.Cells.ContainsKey(TutorialStoneCell) || !stoneReleased || tutorialStage!=4 || board.Cells.Count==0)
+            if(!tutorialPaused || tutorialMessage!=FinishLesson || board.Cells.ContainsKey(TutorialStoneCell) || !stoneReleased || tutorialStage!=4 || board.Cells.Count==0)
                 throw new Exception("One outer-ring match must release Stone and leave a mixed interior");
             CaptureTutorialPreview("stone-released");
             ClickTutorialForSmoke();
@@ -236,8 +262,10 @@ namespace EcoSphere
 
         IEnumerator IntroTutorialSmokeRun()
         {
-            if (!tutorialPaused || !tutorialCanvas || tutorialMessage != 0 || Time.timeScale != 0 ||
-                tutorialText.text != tutorialMessages[0]) throw new Exception("Genesis Alpha did not open with the welcome lesson");
+            if (!tutorialPaused || !tutorialCanvas || tutorialMessage != AimLesson || Time.timeScale != 0 ||
+                tutorialText.text != TutorialMessage(AimLesson)) throw new Exception("Genesis Alpha did not open with its one aim-and-fire lesson");
+            if (!tutorialLeader.gameObject.activeSelf || !tutorialTip.gameObject.activeSelf || tutorialLeader.sizeDelta.x < 160)
+                throw new Exception("The aim lesson needs a clearly visible pointer to the loaded sphere");
             Canvas.ForceUpdateCanvases();
             var pointer = new PointerEventData(EventSystem.current) {
                 position = RectTransformUtility.WorldToScreenPoint(view, tutorialContinue.transform.position)
@@ -246,18 +274,11 @@ namespace EcoSphere
             EventSystem.current.RaycastAll(pointer, hits);
             if (hits.Count == 0 || !hits[0].gameObject.transform.IsChildOf(tutorialContinue.transform))
                 throw new Exception("Continue is not reachable through the modal input shield");
-            CaptureTutorialPreview("welcome");
-            yield return new WaitForSecondsRealtime(.2f);
+            yield return new WaitForSecondsRealtime(.1f);
+            CaptureTutorialPreview("aim");
             int beforeShots = shots;
             Fire();
             if (shots != beforeShots) throw new Exception("Modal allowed firing");
-            ClickTutorialForSmoke();
-            if (!tutorialPaused || tutorialMessage != 1 || tutorialText.text != tutorialMessages[1] ||
-                !tutorialLeader.gameObject.activeSelf || !tutorialTip.gameObject.activeSelf)
-                throw new Exception("Cannon lesson or its loaded-ammo pointer is missing");
-            if(tutorialLeader.sizeDelta.x<160)throw new Exception("Cannon lesson needs a clearly visible pointer line");
-            yield return new WaitForSecondsRealtime(.1f);
-            CaptureTutorialPreview("cannon");
             yield return new WaitForSecondsRealtime(.2f);
             ClickTutorialForSmoke();
             if (tutorialPaused || Time.timeScale != 1) throw new Exception("Continue did not resume gameplay");

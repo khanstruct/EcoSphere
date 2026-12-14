@@ -41,6 +41,9 @@ namespace EcoSphere
         [Tooltip("A power-up dropping into the bin.")] public AudioClip gainedSound;
         [Tooltip("A power-up bouncing off the closed bin.")] public AudioClip deniedSound;
         [Tooltip("The bin closing, once storage is full (optional).")] public AudioClip closeSound;
+        [Header("Lesson")]
+        [TextArea, Tooltip("Shown once per profile, pointing at the bin, after the first power-up it earns lands in it (not in DEV); empty for none.")]
+        public string firstAwardLesson = "Clearing a large number of spheres in a single shot could grant you a powerup to use on future levels.";
 
         static PowerupBinStyle current;
         public static PowerupBinStyle Current => current ? current : current = Resources.Load<PowerupBinStyle>("PowerupBinStyle");

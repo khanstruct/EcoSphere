@@ -17,6 +17,8 @@ namespace EcoSphere
         [Range(0,AmmoRing.MaximumChambers)] public int ammoChambers;
         public float rotationDegrees = 24;
         [Min(.01f)] public float rotationDuration = .65f;
+        [Range(0,100),Tooltip("This world's self-match line, as a percent of all element points; 0 uses the shared line (ScoringSettings). Genesis Alpha raises it so its two even halves never self-match.")]
+        public float selfPercent;
         [Min(0),Tooltip("Spheres on a board that replaces the rotating cluster (Starfall's rows); 0 uses the cluster's cells. Set by WorldModifierRules.")]
         public int startingSpheres;
         public int StartingCells => startingSpheres > 0 ? startingSpheres : GameplayGeometry.CellCount(clusterRings);
@@ -31,7 +33,7 @@ namespace EcoSphere
         public int StarsForScore(double score) => score >= StarScore(3) ? 3 : score >= StarScore(2) ? 2 : score >= StarScore(1) ? 1 : 0;
         public WorldRules Copy() => new WorldRules { requiredSpheres = requiredSpheres, clusterRings=clusterRings, recipeDiscoveries = recipeDiscoveries,
             abundanceGoal = abundanceGoal, clustering=clustering, ammoChambers=ammoChambers, rotationDegrees = rotationDegrees, rotationDuration = rotationDuration,
-            startingSpheres = startingSpheres };
+            startingSpheres = startingSpheres, selfPercent = selfPercent };
     }
 
     [CreateAssetMenu(menuName = "EcoSphere/Predefined World")]
@@ -39,9 +41,6 @@ namespace EcoSphere
     {
         public string id, displayName, gameplayScene;
         public List<SetupTutorialStep> setupTutorial = new List<SetupTutorialStep>();
-        [Header("Discovery and next-world lessons (optional)")]
-        public string discoveryTutorialMessage;
-        public string nextWorldTutorialMessage, nextWorldTutorialTarget;
         public WorldRules rules = new WorldRules();
         public List<WorldModifierDefinition> modifiers = new List<WorldModifierDefinition>();
         public List<NaturalSpherePlacement> naturalSpheres=new List<NaturalSpherePlacement>();

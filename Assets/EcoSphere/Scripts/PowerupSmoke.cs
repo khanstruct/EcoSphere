@@ -818,7 +818,7 @@ namespace EcoSphere
             Expect(prep.PowerupSlotFrames.Count==GameServices.Profile.PowerupSlots(),"setup shows one power-up slot per owned slot");
             // Each sphere tile shows its recipe circles (DEV: all filled).
             foreach(var circles in FindObjectsByType<RecipeCircles>(FindObjectsInactive.Include,FindObjectsSortMode.None))
-                Expect(circles.GoldCircles.Count>=1 && circles.RedCircle && circles.FilledGold==circles.GoldCircles.Count && circles.RedCircle.Filled,"setup tiles show every circle filled in DEV");
+                Expect(circles.GoldCircles.Count>=1 && circles.GreenCircle && circles.FilledGold==circles.GoldCircles.Count && circles.GreenCircle.Filled,"setup tiles show every circle filled in DEV");
             Expect(FindObjectsByType<RecipeCircles>(FindObjectsInactive.Include,FindObjectsSortMode.None).Length>0,"setup tiles show recipe circles");
         }
         static IEnumerator Click(LevelPrepView prep,Transform target,string label)=>PointerTestInput.ClickUI(prep.PrepCamera,target,label);
@@ -876,6 +876,64 @@ namespace EcoSphere
                 yield return Click(prep,prep.ViewToggle.transform,"View Spheres");yield return null;ExpectOwnStages("Spheres");
             }
             CapturePrep(prep,"Powerup-spheres-again.png");
+        }
+        // A stored power-up puts a red dot on View Powerups and on its tile. Clicking a marked tile or going back to the spheres hides
+        // every dot; leaving setup after opening the power-ups keeps them gone, while leaving without looking keeps them.
+        static int TileIndex(LevelPrepView prep,string id){for(int i=0;i<prep.PowerupTileIds.Count;i++)if(prep.PowerupTileIds[i]==id)return i;return -1;}
+        static IEnumerator CheckNewPowerupDots()
+        {
+            var profile=GameServices.Profile;var catalog=PowerupCatalog.Current;
+            bool ToggleDot(LevelPrepView prep)=>prep.ViewToggle.transform.Find(NoticeDot.Name) && prep.ViewToggle.transform.Find(NoticeDot.Name).gameObject.activeSelf;
+            bool TileDot(LevelPrepView prep,string id)
+            {
+                int index=TileIndex(prep,id);var dot=index>=0 ? prep.PowerupTiles[index].transform.Find(NoticeDot.Name) : null;
+                return dot && dot.gameObject.activeSelf;
+            }
+            profile.Active.powerups.Clear();profile.ClearNewPowerups();
+            Expect(!profile.HasNewPowerups,"nothing is new once cleared");
+            // DEV's starting stock (and a bare storage change) isn't new: only an award is.
+            profile.Active.powerups.Add("laser");
+            Expect(profile.GrantPowerup(catalog.Get("bomb")) && profile.IsNewPowerup("bomb") && !profile.IsNewPowerup("laser"),"storing a Bomb marks it new; the Laser already held is not");
+
+            // Clicking a marked power-up hides every dot.
+            yield return OpenSetup(2);var prep=FindAnyObjectByType<LevelPrepView>();
+            Expect(ToggleDot(prep) && prep.CollectionView==SetupCollectionView.Spheres,"View Powerups has a red dot");
+            CapturePrep(prep,"Powerup-new-dot-button.png");
+            yield return Click(prep,prep.ViewToggle.transform,"View Powerups");
+            Expect(TileDot(prep,"bomb") && !TileDot(prep,"laser") && ToggleDot(prep),"the new Bomb's tile has a dot, the Laser's none; View Spheres keeps its dot");
+            Expect(!profile.HasNewPowerups,"opening the power-ups counts as looking");
+            CapturePrep(prep,"Powerup-new-dot-tiles.png");
+            yield return Click(prep,prep.PowerupTiles[TileIndex(prep,"laser")].transform,"Laser tile");
+            Expect(TileDot(prep,"bomb") && ToggleDot(prep),"clicking an unmarked power-up keeps the dots");
+            yield return Click(prep,prep.PowerupTiles[TileIndex(prep,"bomb")].transform,"Bomb tile");
+            Expect(!prep.NewPowerupDotsShown,"clicking the marked Bomb hides every dot");
+            yield return BackToSystem();
+
+            // Switching back to the spheres hides them.
+            Expect(profile.GrantPowerup(catalog.Get("bomb")),"storage takes another Bomb");
+            yield return OpenSetup(2);prep=FindAnyObjectByType<LevelPrepView>();
+            Expect(ToggleDot(prep),"another stored Bomb marks View Powerups again, though a Bomb was already held");
+            yield return Click(prep,prep.ViewToggle.transform,"View Powerups");
+            Expect(TileDot(prep,"bomb"),"the Bomb's tile is marked again");
+            yield return Click(prep,prep.ViewToggle.transform,"View Spheres");
+            Expect(!prep.NewPowerupDotsShown,"View Spheres hides every dot");
+            yield return Click(prep,prep.ViewToggle.transform,"View Powerups");
+            Expect(!prep.NewPowerupDotsShown,"they stay hidden on looking again");
+            yield return BackToSystem();
+
+            // Leaving without looking keeps them; leaving after looking clears them.
+            Expect(profile.GrantPowerup(catalog.Get("morph")),"storage takes a Morph");
+            yield return OpenSetup(2);prep=FindAnyObjectByType<LevelPrepView>();
+            Expect(ToggleDot(prep),"a stored Morph marks View Powerups");
+            yield return BackToSystem();
+            yield return OpenSetup(2);prep=FindAnyObjectByType<LevelPrepView>();
+            Expect(ToggleDot(prep) && profile.IsNewPowerup("morph"),"leaving setup without looking keeps the dot");
+            yield return Click(prep,prep.ViewToggle.transform,"View Powerups");
+            yield return BackToSystem();
+            yield return OpenSetup(2);prep=FindAnyObjectByType<LevelPrepView>();
+            Expect(prep.NewPowerupDots.Count==0 && !profile.HasNewPowerups,"leaving after looking clears them");
+            yield return BackToSystem();
+            profile.Active.powerups.Clear();
         }
         static IEnumerator Begin(LevelPrepView prep)
         {
@@ -1154,6 +1212,9 @@ namespace EcoSphere
             yield return Begin(prep);
             yield return FindAnyObjectByType<EcoSpherePrototype>().CheckMorph();
             yield return BackToSystem();
+
+            // 2f. Red dots for newly stored power-ups, cleared by real clicks.
+            yield return CheckNewPowerupDots();
 
             // 3. Tools + Tools discovers a power-up slot upgrade (outside DEV), adding a slot; Results announces it as an upgrade.
             var settings=Resources.Load<DevelopmentSettings>("DevelopmentSettings");bool previousDev=settings.devModeEnabled;

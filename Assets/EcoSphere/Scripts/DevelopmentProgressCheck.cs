@@ -54,7 +54,7 @@ namespace EcoSphere
                 throw new Exception("Uncompleted world did not retain its preparation route");
             GameServices.Progress.ResetSession(); // Same lifecycle reset used on the next Play/game session.
             if (GameServices.Progress.Find(1,0) != null || GameServices.Progress.Pending != null || GameServices.Progress.CurrentSystem != 1 ||
-                GameServices.Progress.IsSphereAvailable(SphereIds.Sunlight) || GameServices.Progress.SystemIntroductionSeen || GameServices.Progress.TryOpenCompletedResults(1,0) ||
+                GameServices.Progress.IsSphereAvailable(SphereIds.Sunlight) || GameServices.Progress.TryOpenCompletedResults(1,0) ||
                 ReferenceEquals(firstSystem,GameServices.Progress.GetSystem(1)))
                 throw new Exception("Session restart retained completed worlds, unlocks or generated systems");
             byte[] diskAfter = File.Exists(GameServices.Progress.SavePath) ? File.ReadAllBytes(GameServices.Progress.SavePath) : null;

@@ -35,8 +35,6 @@ namespace EcoSphere
         RectTransform worldGlobe, descriptionFrame, collectionFrame, overlay, modal, header, planetLabel, flightLayer;
         CanvasGroup modalGroup;
         WorldResult result;
-        public TutorialPopup DiscoveryTutorial { get; private set; }
-        int tutorialDismissFrame=-1;
         Texture2D fillTexture;
         Sprite fillSprite;
         Vector2 previousSize;
@@ -231,23 +229,9 @@ namespace EcoSphere
             FinishDiscoveries();
         }
 
-        void ShowDiscoveryTutorial()
-        {
-            if(DevelopmentMode.Enabled)return;
-            var authored=GameServices.Progress.TutorialDefinition(result.world);
-            if(result.revisiting || result.world.discoveryTutorialSeen || result.discoveries.Count==0 || !authored || string.IsNullOrWhiteSpace(authored.discoveryTutorialMessage))return;
-            DiscoveryTutorial=new GameObject("Discovery tutorial").AddComponent<TutorialPopup>();
-            DiscoveryTutorial.transform.SetParent(transform,false); DiscoveryTutorial.Initialize(frame,buttonPrefab,font);
-            DiscoveryTutorial.PreferLeft=true;
-            ContinueButton.interactable=false;
-            DiscoveryTutorial.Show(authored.discoveryTutorialMessage,null,()=> {
-                GameServices.Progress.FinishDiscoveryTutorial(result.world); tutorialDismissFrame=Time.frameCount;
-                ContinueButton.interactable=true;
-            });
-        }
         void Continue()
         {
-            if (!Settled || !ContinueButton.interactable || (DiscoveryTutorial && DiscoveryTutorial.IsOpen) || Time.frameCount<=tutorialDismissFrame) return;
+            if (!Settled || !ContinueButton.interactable || PowerupLessonBlocking) return;
             GameServices.Progress.ClearPending();
             GameServices.UI.LeaveResults(result.world.system);
         }

@@ -133,8 +133,17 @@ namespace EcoSphere
         public bool GrantPowerup(PowerupDefinition powerup)
         {
             if(!powerup || Active.powerups.Count>=PowerupStorage)return false;
-            Active.powerups.Add(powerup.id);Save();return true;
+            Active.powerups.Add(powerup.id);
+            if(!Active.newPowerups.Contains(powerup.id))Active.newPowerups.Add(powerup.id);
+            Save();return true;
         }
+        // Power-ups stored since the player last looked at setup's power-up list (setup's red dots). DEV's starting stock is not new.
+        public bool HasNewPowerups=>Active.newPowerups.Count>0;
+        public bool IsNewPowerup(string id)=>Active.newPowerups.Contains(id);
+        public void ClearNewPowerups(){if(Active.newPowerups.Count==0)return;Active.newPowerups.Clear();Save();}
+        // One-time lessons outside a level, by id: shown once per profile.
+        public bool LessonSeen(string id)=>Active.seenLessons.Contains(id);
+        public void MarkLessonSeen(string id){if(string.IsNullOrEmpty(id) || LessonSeen(id))return;Active.seenLessons.Add(id);Save();}
         // Records a found recipe; true only the first time (never in DEV, which has every recipe).
         internal bool RecordRecipe(ElementRecipe recipe)
         {
@@ -149,7 +158,12 @@ namespace EcoSphere
         }
         // Puts back a power-up spent when it was loaded but never fired. It just left storage, so it always fits.
         // Puts back storage as it was saved earlier (Time Warp undoing a shot: power-ups it earned, or used since, are undone too).
-        public void RestorePowerups(IEnumerable<string> held){Active.powerups.Clear();Active.powerups.AddRange(held);Save();}
+        public void RestorePowerups(IEnumerable<string> held)
+        {
+            Active.powerups.Clear();Active.powerups.AddRange(held);
+            Active.newPowerups.RemoveAll(id=>!Active.powerups.Contains(id));   // an undone award no longer marks a power-up gone from storage
+            Save();
+        }
         public void ReturnPowerup(string id){if(string.IsNullOrEmpty(id))return;Active.powerups.Add(id);Save();}
         public bool UnlockSphere(int id)
         {

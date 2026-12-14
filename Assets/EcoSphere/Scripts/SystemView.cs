@@ -117,10 +117,6 @@ namespace EcoSphere
         void Start()
         {
             RefreshCompletedWorlds();
-            if (systemNumber == 1 && !GameServices.Progress.SystemIntroductionSeen && GameServices.Progress.Find(1,0) == null && GameServices.Progress.AvailableSphereCount == 2)
-                EnsureDialog().ShowIntroduction();
-            else if(GameServices.Progress.TryGetNextWorldTutorial(systemNumber,out var source,out var definition,out int target) && target<planets.Length)
-                EnsureDialog().ShowNextWorld(source,planets[target].transform,definition.nextWorldTutorialMessage);
         }
 
         SystemDialog EnsureDialog()
@@ -133,9 +129,10 @@ namespace EcoSphere
             return Dialog;
         }
         internal void DialogDismissed() { dialogDismissFrame = Time.frameCount; }
+        // Checks: closes any open System popup.
         internal void DismissIntroductionForSmoke()
         {
-            while (Dialog && Dialog.IsOpen && Dialog.IsIntroduction) Dialog.ContinueButton.onClick.Invoke();
+            while (Dialog && Dialog.IsOpen) Dialog.ContinueButton.onClick.Invoke();
         }
         void OnDestroy() { if (Dialog) Destroy(Dialog.gameObject); }
 
@@ -171,7 +168,7 @@ namespace EcoSphere
             if (index < 0 || index >= planets.Length || (Dialog && Dialog.IsOpen) || Time.frameCount <= dialogDismissFrame) return;
             SelectPlanet(index);
             var world = WorldLevels.Get(systemNumber,index);
-            if (GameServices.Progress.Find(systemNumber,index) == null && GameServices.Progress.AvailableSphereCount < world.RequiredSpheres)
+            if (!GameServices.Progress.CanEnter(systemNumber,index))
             {
                 EnsureDialog().ShowInsufficientSpheres();
                 return;
@@ -226,6 +223,7 @@ namespace EcoSphere
                 var count = planets[i].transform.Find("Sphere Requirement/Sphere Count");
                 if (count) count.GetComponent<TMP_Text>().text = world.RequiredSpheres.ToString();
                 RefreshWorldBadges(planets[i].transform,world,GameServices.Progress.Find(systemNumber,i)!=null);
+                DimIfUnavailable(planets[i],i);
             }
             if (selection && SelectedPlanet >= 0 && SelectedPlanet < generated.worlds.Count)
                 selection.text = generated.worlds[SelectedPlanet].displayName;
@@ -235,6 +233,15 @@ namespace EcoSphere
             if (leftAdornment) leftAdornment.anchoredPosition = new Vector2(-offset, 50);
             if (rightAdornment) rightAdornment.anchoredPosition = new Vector2(offset, 50);
         }
+
+        // A world the collection can't enter yet is dimmed, so the playable ones stand out; it still takes a click (the popup says why).
+        void DimIfUnavailable(Button planet,int index)
+        {
+            var group=planet.GetComponent<CanvasGroup>();
+            if(!group)group=planet.gameObject.AddComponent<CanvasGroup>();
+            group.alpha=GameServices.Progress.CanEnter(systemNumber,index) ? 1 : GalaxySettings.Current.unavailableWorldAlpha;
+        }
+        internal bool IsDimmed(int index)=>planets[index].GetComponent<CanvasGroup>() is CanvasGroup group && group.alpha<1;
 
         void RefreshWorldBadges(Transform planet,WorldRecord world,bool completed)
         {

@@ -26,6 +26,10 @@ namespace EcoSphere
         [Range(.1f, 1.5f), Tooltip("A held power-up's sphere, relative to a board sphere.")] public float sphereScale = .8f;
         [Tooltip("An Event in its slot that can't be used yet (Time Warp with no shot to undo) is tinted this.")] public Color unavailableTint = new Color(.42f, .42f, .48f, 1);
 
+        [Header("New power-ups")]
+        [Tooltip("The dot setup puts on View Powerups and on each power-up stored since the player last looked.")] public Color newMarkerColor = new Color(.93f, .16f, .16f, 1);
+        [Min(1), Tooltip("The dot's diameter, in setup layout units.")] public float newMarkerSize = 22;
+        [Tooltip("How far in from the upper-right corner the dot's centre sits.")] public float newMarkerInset = 18;
         public PowerupDefinition Get(string id) => powerups.Find(p => p && p.id == id);
         public void Validate()
         {
