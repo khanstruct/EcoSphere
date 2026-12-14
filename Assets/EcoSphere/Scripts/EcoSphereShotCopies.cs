@@ -54,8 +54,9 @@ namespace EcoSphere
         // A shot of several conjoined copies flies as a formation: side by side across the aim, touching, moving as one. Walls,
         // drones and deflectors turn them all, and they keep their places, so a pair is wider than one sphere and meets walls sooner.
         // The copy that touches something first leads: from there it is the shot (projectile), and whatever happens to any shot
-        // happens to it (attaching and matching, a Bomb exploding, an Arc Beam striking, falling out the bottom). The others wait
-        // where they are until that resolves, then fly on the same way as the same type: usually straight into the spheres beside it.
+        // happens to it (a Bomb exploding, an Arc Beam striking, falling out the bottom). The others wait where they are until that
+        // resolves, then fly on the same way as the same type. When it attaches as itself, the others attach beside it in the same
+        // moment (SettleFormationBeside), so the conjoined copies match together.
         readonly List<GameObject> formation = new List<GameObject>();
         GameObject formationLeader;
         int formationType;
@@ -92,6 +93,34 @@ namespace EcoSphere
                 }
             formationLeader = projectile;
             return contact;
+        }
+
+        // The leader has attached as the formation's own sphere: each copy still waiting takes the free cell beside the landed copies
+        // nearest to it (as any shot would settle), and leaves the formation. A copy with no free cell beside them flies on as before.
+        List<Vector2Int> SettleFormationBeside(List<Vector2Int> landed)
+        {
+            var settled = new List<Vector2Int>();
+            if (formation.Count < 2 || board.Cells[landed[0]] != formationType) return settled;
+            var shot = projectile;
+            foreach (var member in formation.ToArray())
+            {
+                if (!member || member == formationLeader) continue;
+                projectile = member;
+                bool found = false; Vector2Int best = default; float bestDistance = float.PositiveInfinity;
+                foreach (var cell in landed)
+                    if (TryChooseAttachCell(cell, out var free))
+                    {
+                        float distance = ((Vector2)cluster.TransformPoint(BoardRules.Position(free)) - (Vector2)member.transform.position).sqrMagnitude;
+                        if (distance < bestDistance) { bestDistance = distance; best = free; found = true; }
+                    }
+                if (!found) continue;
+                member.transform.SetParent(cluster, false);
+                member.transform.localPosition = BoardRules.Position(best);
+                board.Cells.Add(best, formationType); visuals.Add(best, member);
+                landed.Add(best); settled.Add(best); formation.Remove(member);
+            }
+            projectile = shot;
+            return settled;
         }
 
         // Moves the shot and the rest of its formation together.

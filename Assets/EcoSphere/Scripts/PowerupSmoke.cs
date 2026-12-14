@@ -564,8 +564,9 @@ namespace EcoSphere
         // 2. Loaded again, a chamber swap still swaps the ammo, and the new ammo shows copied.
         // 3. Choosing the Plasma Beam sends the Mirror Shot back to its slot and loads the beam as usual; choosing the other Mirror
         //    Shot then sends the beam back, its displaced ammo returning to the cannon, copied.
-        // 4. Fired at a ring of Fire, two full-size Waters leave the cannon touching, across the aim; one lands, then the other lands
-        //    beside it. One shot is spent.
+        // 4. Fired at a ring of Fire, two full-size Waters leave the cannon touching, across the aim, and land side by side in the same
+        //    moment. One shot is spent.
+        // 5. The other Mirror Shot, firing Waters at that Water pair: the four match together, both copies clearing with the pair.
         internal IEnumerator CheckMirrorShot()
         {
             void Expect(bool value,string message){if(!value)throw new Exception("Mirror Shot: "+message);}
@@ -652,13 +653,26 @@ namespace EcoSphere
             yield return new WaitForSeconds(.08f);
             CaptureGameplay("MirrorShot-flight.png");
             while(!ready && !complete && !failed)yield return null;
-            Expect(FormationFollowers==followers+1,"the second copy flew on once the first resolved");
+            Expect(FormationFollowers==followers,"the second copy landed with the first rather than flying on");
             var added=new List<Vector2Int>();
             foreach(var cell in board.Cells)if(!before.ContainsKey(cell.Key)){Expect(cell.Value==A,"only Waters were added");added.Add(cell.Key);}
             Expect(added.Count==2,"both Waters attach ("+added.Count+")");
             Expect(Array.IndexOf(BoardRules.Directions,added[1]-added[0])>=0,"the two Waters land side by side ("+added[0]+", "+added[1]+")");
             Expect(ShotsLeft==19 && ready && !failed && CannonCopies.Count==0,"still one shot spent; the next shot is single and the turn goes on");
             CaptureGameplay("MirrorShot-landed.png");
+
+            // 5. Conjoined copies match together.
+            while(!ready || projectile || armBusy)yield return null;
+            yield return ClickWorld(powerupFrames[first].transform.position);
+            Expect(PowerupLoaded && LoadedPowerupSlot==first,"the other Mirror Shot loads");
+            var pair=new List<Vector2Int>(added);int matchedBefore=matchedCount;
+            yield return AimRealShotAt(A,()=>((Vector2)cluster.TransformPoint(BoardRules.Position(pair[0]))+(Vector2)cluster.TransformPoint(BoardRules.Position(pair[1])))*.5f);
+            yield return null;ExpectCopied("for the matching shot");
+            yield return ClickToFire();
+            while(!ready && !complete && !failed)yield return null;
+            int waters=0;foreach(var cell in board.Cells)if(cell.Value==A)waters++;
+            Expect(matchedCount-matchedBefore==4 && waters==0,"both copies match with the Water pair (matched "+(matchedCount-matchedBefore)+", Waters left "+waters+")");
+            CaptureGameplay("MirrorShot-matched.png");
             depletion=previousDepletion;
             Debug.Log($"ECOSPHERE_MIRROR: pair landed at {added[0]} and {added[1]}");
         }

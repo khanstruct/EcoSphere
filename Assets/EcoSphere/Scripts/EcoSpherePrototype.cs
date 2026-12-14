@@ -107,6 +107,7 @@ namespace EcoSphere
             ApplyDefenseGrid();
             ApplyBloom();
             ApplyDepletion();   // after the chambers: the shot counter sits on the cannon
+            ApplySupernova();
             worldTargeting = TargetingLevel.For(preparedWorld);   // Dark Matter hides the targeting line
             LoadNext();
             // A level holding a natural sphere first shows it (EcoSphereNaturalIntro); its tutorial follows.
@@ -403,7 +404,7 @@ namespace EcoSphere
             CaptureShot();   // Time Warp: the level as this shot leaves, to undo it
             int copies = ShotCopies; RestoreCannonCopies();   // e.g. the Mirror Shot: two conjoined copies, still one shot
             SowSeed();   // the Seed: its roots leave with the shot
-            ready = false; shots++; SpendShot(); ClearLoadedPowerup();
+            ready = false; shots++; SpendShot(); MarkSupernovaShot(); ClearLoadedPowerup();
             shotRicochets = 0; shotHasElementCallout = false; struckThisShot.Clear();
             if (Definition(loadedType).FiresBeam) { StartCoroutine(FireBeam()); StartCoroutine(ReleaseArms()); return; }   // the Plasma Beam stays in the cannon
             if (levelAudio) levelAudio.Shoot();
@@ -556,19 +557,28 @@ namespace EcoSphere
             if (IsBomb(loadedType)) { ResolveBlast(chosen); return; }   // a bomb explodes on attaching, before anything else it touches reacts
             if (IsMorph(loadedType) && !ResolveMorph(chosen)) return;   // a morph becomes what it touches, then plays on as that sphere
             var seed = TakeSeed(chosen);   // the Seed riding on this shot, if any: its roots grow before anything matches
-            var mines = LandminesTouching(chosen);
+            // Conjoined copies (a Mirror Shot) land beside it in the same moment, so they touch things and match together.
+            var landed = new List<Vector2Int> { chosen }; SettleFormationBeside(landed);   // adds the copies' cells to landed
+            var mines = new List<Vector2Int>();
+            foreach (var cell in landed) foreach (var mine in LandminesTouching(cell)) if (!mines.Contains(mine)) mines.Add(mine);
             if (mines.Count > 0) { DropRoots(); ready = false; StartCoroutine(ResolveLandmines(mines)); return; }   // the shot sets off the landmines it touches
-            if (visuals[chosen].TryGetComponent<TurnCountdown>(out var countdown)) countdown.placedTurn = shots;   // this turn doesn't count
-            if (IsLaser(loadedType))
+            HashSet<Vector2Int> cleansedInfestation = null; bool clearedSmog = false; var contacts = new HashSet<Vector2Int>();
+            foreach (var cell in landed)
             {
-                visuals[chosen].transform.localRotation = Quaternion.identity;
-                visuals[chosen].GetComponent<LaserSphere>().FaceRandomly();
+                if (visuals[cell].TryGetComponent<TurnCountdown>(out var countdown)) countdown.placedTurn = shots;   // this turn doesn't count
+                if (IsLaser(loadedType))
+                {
+                    visuals[cell].transform.localRotation = Quaternion.identity;
+                    visuals[cell].GetComponent<LaserSphere>().FaceRandomly();
+                }
+                foreach (var offset in BoardRules.Directions) if (!landed.Contains(cell + offset)) contacts.Add(cell + offset);
+                var cleansed = ClearAdjacentInfestations(cell);   // null when none was cleared
+                if (cleansed != null) { if (cleansedInfestation == null) cleansedInfestation = cleansed; else cleansedInfestation.UnionWith(cleansed); }
+                clearedSmog |= ClearAdjacentSmog(cell);   // a cleared cloud also keeps the smog from spreading this shot
+                StrikeAdjacentDeflectors(cell, loadedType);   // crystals beside the landing cell crack (or break) too
+                StrikeHiveIfAdjacent(cell);   // beside the core: the hive egg closes and loses a waiting alien
             }
-            foreach (var offset in BoardRules.Directions) RotateLaserContact(chosen + offset);
-            var cleansedInfestation=ClearAdjacentInfestations(chosen);
-            bool clearedSmog=ClearAdjacentSmog(chosen);   // a cleared cloud also keeps the smog from spreading this shot
-            StrikeAdjacentDeflectors(chosen, loadedType);   // crystals beside the landing cell crack (or break) too
-            StrikeHiveIfAdjacent(chosen);   // beside the core: the hive egg closes and loses a waiting alien
+            foreach (var contact in contacts) RotateLaserContact(contact);
             // Even a would-be match loses immediately if its attached position touches an obstacle.
             if (CheckGameOver()) { DropRoots(); return; }
             if (seed && GrowRoots(seed, chosen, cleansedInfestation, clearedSmog)) return;
@@ -714,6 +724,8 @@ namespace EcoSphere
         IEnumerator PassRound(bool matched)
         {
             bool held = LevelFrozen;   // Stasis: the level's own turn is skipped (EcoSphereLasting)
+            yield return SupernovaTurn(matched);   // the shot itself strains the core, even when the level is held
+            if (failed) yield break;
             if (!held) yield return LevelTurn(matched);
             while (armBusy) yield return null;
             if (CheckGameOver()) yield break;
@@ -817,7 +829,8 @@ namespace EcoSphere
         }
 
         // The level is lost (a sphere reached an edge, or Depletion ran out of shots): no rewards.
-        void FailLevel(string message)
+        // `lead`: a sound played before the Creation Failed voice (Supernova's explosion).
+        void FailLevel(string message, AudioClip lead = null)
         {
             failed = true; ready = false; complete = false;
             DropFormation();
@@ -827,7 +840,7 @@ namespace EcoSphere
             score = matchedCount = lastMatch = lastRelease = 0;
             ResetScoreTracking();
             if (levelAudio) levelAudio.CancelResolution();
-            if (levelAudio) levelAudio.AnnounceResult(false);
+            if (levelAudio) levelAudio.AnnounceResult(false, lead);
             aim.enabled = false;
             status.text = message;
             StartCoroutine(ShowFailure());
