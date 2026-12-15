@@ -103,6 +103,7 @@ namespace EcoSphere
             ApplySmog();
             ApplyChaos();
             ApplyFrozenCluster();
+            ApplyContinuousRotation();
             ApplyIceAge();
             ApplyDefenseGrid();
             ApplyBloom();
@@ -353,6 +354,7 @@ namespace EcoSphere
             FitCamera();
             if (tutorialPaused || Time.frameCount <= tutorialResumeFrame) return;
             if (halo) halo.localScale = Vector3.one * (1.8f * VisualScale / coreHalo.bounds.size.x) * (1 + .035f * Mathf.Sin(Time.time * 2));
+            SpinContinuously();   // Continuous Rotation: the cluster's steady turn
             if (Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame && !smoke)
                 GameServices.UI.Retry();
             if (ready && !smoke && !LevelPopupOpen) HandleShooterInput();

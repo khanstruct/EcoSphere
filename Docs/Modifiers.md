@@ -24,7 +24,7 @@ The planned order of work:
 | Eclipse | Level | From the second shot, every other shot is blind: the board and background fade to black, the sun shows only its corona and the planet takes its night look; the cannon, ammo, chamber, aim line and UI stay visible. Light returns once the blind shot resolves. `eclipse.mp3` plays as the screen starts to fade. 15% per new world once unlocked, only in systems whose sun is a star (any color; never a Black Hole or other non-star sun). | Eclipse anomaly: Sunlight + Moon | `eclipse-v4` | Built |
 | Close to the Sun | Level | The two levels nearest the sun (slots 0–1, bottom of the System screen), filled from the nearest: 35% on the nearest, and the second only if the nearest has it (about 12%). Heats up 1.5× as easily and cools 0.6× as easily. Star systems only. | Natural (no anomaly, for now) | `close-to-sun-v1` | Built |
 | Far From the Sun | Level | The two levels farthest from the sun (the last two slots, top of the System screen), filled from the farthest: 35% on the farthest, and the next only if the farthest has it (about 12%). Cools 1.5× as easily and heats 0.6× as easily. Star systems only. | Natural (no anomaly, for now) | `far-from-sun-v2` | Built |
-| Continuous Rotation | Level | The cluster rotates throughout play. Never on the same world as Frozen Cluster (`excludes`); needs the cluster. | Undecided | `continuous-rotation-v1` | Placeholder (hidden) |
+| Continuous Rotation | Level | The cluster turns slowly and steadily throughout play instead of once per round. Stasis stops it; a Time Warp spins it 3/4 of a turn backwards. 6% per new world once unlocked. Never on the same world as Frozen Cluster (`excludes`); needs the cluster, so never with Starfall. | Continuous Rotation anomaly: Wind + Wind (discovery image `Art/Anomalies/continuous-rotation-discovery-v1.png`) | `continuous-rotation-v1` | Built |
 | Depletion (formerly Limited Shots) | Level | A set number of shots, counted on the cannon. Every sphere that breaks away (a snowball too) gives one back, to the reload sound. Running out before the world is complete loses it. Starting shots follow the board's size and the world's other modifiers. 15% per new world once unlocked (×2 in Dyson systems). | Depletion anomaly: Oil + Oil (discovery image `Art/Anomalies/depletion-discovery-v1.png`) | `depletion-v1` | Built |
 | Fertile (working name) | Level | A candidate a sun's color could apply; details undecided. | Undecided | none yet | Idea |
 | Magic (working name) | Level | A candidate a sun's color could apply; details undecided. | Undecided | none yet | Idea |
@@ -58,7 +58,7 @@ The planned order of work:
 - More modifiers are expected; this list is a starting point.
 
 - Which level modifiers a Black Hole system makes more or less likely, and by how much.
-- How Close/Far From the Sun and Continuous Rotation are unlocked.
+- How Close/Far From the Sun are unlocked.
 - Depletion's starting shots: tune `shotsPerSphere` and the `shotsWith` scales from play (see Depletion, Tuning).
 
 ## Alien Infestation (done)
@@ -152,6 +152,22 @@ The planned order of work:
 - **Tests:**
   - `FrozenClusterTools.Validate` checks the data and icon, that a Frozen Cluster world has no turn while others keep theirs, the Continuous Rotation exclusion both ways round, and every other playable modifier: Starfall drops Frozen Cluster, the rest keep it;
   - `FrozenClusterTools.Smoke -frozenSmoke` opens a Frozen Cluster level through setup, checks that it reads no turn from its world's rules, and fires a real pointer shot: the cluster tries to turn (most of its strain, never past it) to the stationary-rotate sound, lasts as long as the sound, and snaps back to exactly where it was. Renders: `Logs/Frozen-cluster-strain.png`, `Logs/Frozen-cluster.png`.
+
+## Continuous Rotation (done)
+
+`ContinuousRotationModifierDefinition` (`Data/Worlds/Modifiers/continuous-rotation.asset`, seeded by `ContinuousRotationTools`) and `EcoSphereContinuousRotation` in play.
+
+- **Anomaly:** Continuous Rotation, discovered when Wind + Wind lead a completed world (no sphere recipe uses the pair). Text: "The winds have risen and will not settle. From now on, some worlds you discover may never stop turning."
+- **Modifier text:** "This world's cluster never stops turning. It rotates slowly and steadily, even while you aim."
+- **Effect:** the world's per-round turn (`rotationDegrees`) is 0 (`ApplyRules`). In its place the cluster turns every frame at `degreesPerSecond` (8, in the usual turn's direction), while you aim and while shots fly. A sphere the turn swings into an edge or the cannon loses the level, as after a turn (`CheckGameOver`, while the cannon waits for a shot). The spin waits while the game is paused (a confirmation popup), while a natural sphere is being shown, and once the level is over.
+- **Stasis:** the cluster stops for as long as Stasis lasts (`LevelFrozen`), and turns on from there when it ends.
+- **Time Warp:** while the shot rewinds, the cluster spins backwards `rewindTurns` (3/4) of a turn from where it was, easing in and out over the rewind, and turns on from there (the restored board takes that angle rather than the one it had when the shot was fired). The shot recording also films the cluster, so each of its spheres' filmed poses is turned from the cluster's angle then to its angle in the spin (`SpinRewoundPose`): on screen the spheres sweep the full 270° and end exactly in their cells.
+- **Compatibility:** never with Frozen Cluster (`excludes`; the one rolled first stays) or Starfall (`requiresCluster`). Everything else plays alongside it.
+- **Placement:** locked until its anomaly is discovered (`unlockedBy`), then 6% per new procedural world. It rolls in the main modifier stream, where its placeholder always took a roll, so becoming playable reshuffles no other world's modifiers.
+- **Icon:** `continuous-rotation-v1`.
+- **Tests:**
+  - `ContinuousRotationTools.Validate` checks the data, art and Wind + Wind anomaly, that its worlds have no per-round turn, and, through real generation outside DEV mode, that no world gets it before the anomaly, a few do after, and none with Frozen Cluster or Starfall;
+  - `ContinuousRotationTools.Smoke -continuousRotationSmoke` opens a Continuous Rotation level through setup with a Time Warp and a Stasis. It checks the steady turn at its rate (`Logs/ContinuousRotation.png`); that a real shot lands while it turns, with no per-round turn added; that the cluster waits while the Time Warp asks, then spins 3/4 of a turn backwards over the rewind, the outermost sphere sweeping the full 270° on screen and ending in its cell (`Logs/ContinuousRotation-rewind.png`), and turns on; that Stasis holds it still through the shots it lasts and it turns again after; and that a lone sphere the turn swings into an edge loses the level, after which the cluster stops.
 
 ## Defense Grid (done)
 

@@ -37,6 +37,7 @@ namespace EcoSphere.Editor
             BloomTools.PrepareAssets();
             DepletionTools.PrepareAssets();
             SupernovaTools.PrepareAssets();
+            ContinuousRotationTools.PrepareAssets();
             EclipseTools.Seed(catalog);
             BlackHoleTools.Seed(catalog);
             NeutronStarTools.Seed(catalog);   // after the Black Hole: sun types roll in list order
@@ -50,8 +51,8 @@ namespace EcoSphere.Editor
             OutlinedTextTools.Configure();   // the natural-element title's outlined text material
             PlayAreaTools.Configure();   // the violet smoke border on the ricochet walls
             ClimateModifierTools.Configure(catalog);   // Close to the Sun and Far From the Sun
-            AddModifier(catalog, "continuous-rotation", "Continuous Rotation", "The cluster rotates throughout play.", "continuous-rotation-v1.png", requiresCluster: true);
             AnomalyTools.Configure(catalog);
+            ContinuousRotationTools.Seed(catalog);   // Continuous Rotation, unlocked by the Continuous Rotation anomaly (before Frozen Cluster, which excludes it)
             SmogTools.Seed(catalog);   // the Smog modifier, unlocked by the Smog anomaly
             StarfallTools.Seed(catalog);   // Starfall levels, unlocked by the Starfall anomaly
             ChaosTools.Seed(catalog);   // the Chaos modifier, unlocked by the Chaos anomaly
@@ -68,6 +69,7 @@ namespace EcoSphere.Editor
             StarfallTools.Validate();
             ChaosTools.Validate();
             FrozenClusterTools.Validate();
+            ContinuousRotationTools.Validate();
             IceAgeTools.Validate();
             DefenseGridTools.Validate();
             BloomTools.Validate();
@@ -175,7 +177,8 @@ namespace EcoSphere.Editor
             testCatalog.minimumProceduralSpheres = 4; testCatalog.maximumProceduralSpheres = 6;
             var never = UnityEngine.Object.Instantiate(catalog.proceduralModifiers[0]); never.proceduralChance = 0;
             // An implemented modifier (placeholders are never placed), moved off its guaranteed slot so only the chance applies.
-            var always = UnityEngine.Object.Instantiate(catalog.proceduralModifiers.Find(modifier => modifier && modifier.HasGameplay)); always.proceduralChance = 1; always.guaranteedSystem = 0;
+            // (another one than `never`, which may itself be implemented: Continuous Rotation)
+            var always = UnityEngine.Object.Instantiate(catalog.proceduralModifiers.Find(modifier => modifier && modifier.HasGameplay && modifier.id != never.id)); always.proceduralChance = 1; always.guaranteedSystem = 0;
             testCatalog.proceduralModifiers = new List<WorldModifierDefinition> { never, always };
             var conditionalSave = new PlayerProfile { universeSeed = 17 };
             WorldGeneration.GetOrCreate(conditionalSave, testCatalog, 1);

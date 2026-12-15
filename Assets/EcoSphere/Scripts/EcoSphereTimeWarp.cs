@@ -26,6 +26,7 @@ namespace EcoSphere
             public readonly Dictionary<int, Vector2Int> cells = new Dictionary<int, Vector2Int>();   // filmed sphere -> the cell it held
             public readonly Dictionary<int, int> copies = new Dictionary<int, int>();   // filmed shot copies (the Mirror Shot's) -> type
             public int shot = -1;   // the sphere fired
+            public int cluster = -1;   // the cluster itself, for how far it had turned (Continuous Rotation's rewind spin)
         }
         // Each board sphere's own state, beyond its type.
         struct SphereLook { public int hits, turns, placedTurn, facing; }
@@ -91,6 +92,7 @@ namespace EcoSphere
                 if (part != null) snapshot.restore.Add(part);
             foreach (var entry in visuals) if (entry.Value) snapshot.cells[snapshot.recording.Track(entry.Value)] = entry.Key;
             if (loaded) snapshot.shot = snapshot.recording.Track(loaded);
+            snapshot.cluster = snapshot.recording.Track(cluster.gameObject);
             snapshot.recording.Sample(0);
             lastShot = snapshot;
         }
@@ -117,7 +119,9 @@ namespace EcoSphere
             FinishRingTurn(); RestoreCannonCopies();
             if (levelAudio && powerup.useSound) levelAudio.PlayEffect(powerup.useSound);
             dialRewindFrom = Rounds;
+            BeginRewindSpin();   // Continuous Rotation: the cluster spins backwards from where it is now
             foreach (var restore in snapshot.restore) restore();
+            RewindSpin(0);   // Continuous Rotation: back to where it was, to spin backwards from there
 
             // The film, backwards, on the restored spheres (and stand-ins for shot copies that have no sphere to come back to).
             var recording = snapshot.recording;
@@ -139,12 +143,16 @@ namespace EcoSphere
             for (float t = 0; t < powerup.rewindSeconds; t += Time.deltaTime)
             {
                 dialRewind = t / powerup.rewindSeconds;
+                RewindSpin(dialRewind);
                 float at = recording.Duration * (1 - dialRewind);
+                var clusterThen = recording.PoseAt(snapshot.cluster, at);
                 foreach (var entry in actors)
                 {
                     var pose = recording.PoseAt(entry.Key, at);
                     entry.Value.SetActive(pose.present);
                     if (!pose.present) continue;
+                    // The cluster's spheres turn with the cluster's rewind spin (Continuous Rotation), not only as filmed.
+                    if (snapshot.cells.ContainsKey(entry.Key)) SpinRewoundPose(ref pose.position, ref pose.rotation, clusterThen);
                     var actor = entry.Value.transform;
                     actor.SetPositionAndRotation(pose.position, pose.rotation); actor.localScale = pose.scale;
                 }
@@ -157,6 +165,7 @@ namespace EcoSphere
                 home.actor.localPosition = home.position; home.actor.localRotation = home.rotation; home.actor.localScale = home.scale;
             }
             foreach (var standIn in standIns) Destroy(standIn);
+            RewindSpin(1);
 
             // Spent: from its slot and storage (both as they were when the shot was fired, still holding it).
             dialRewind = -1; rewindingSlot = -1;

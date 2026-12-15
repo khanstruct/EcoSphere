@@ -70,11 +70,14 @@ namespace EcoSphere.Editor
             var first = World("frozen-cluster", "continuous-rotation"); var second = World("continuous-rotation", "frozen-cluster");
             Expect(first.modifiers.Contains("frozen-cluster") && !first.modifiers.Contains("continuous-rotation") &&
                 second.modifiers.Contains("continuous-rotation") && !second.modifiers.Contains("frozen-cluster"), "of Frozen Cluster and Continuous Rotation, the one rolled first stays");
-            Expect(second.rules.rotationDegrees == turn, "a world that dropped Frozen Cluster still turns");
-            // Every other playable modifier: a board that replaces the cluster drops Frozen Cluster; the rest play alongside it.
+            // The world that kept Continuous Rotation spins steadily in place of its per-round turn (ContinuousRotationModifierDefinition).
+            Expect(second.rules.rotationDegrees == 0 && System.Linq.Enumerable.Any(second.ModifierDefinitions, m => m is ContinuousRotationModifierDefinition) &&
+                !System.Linq.Enumerable.Any(second.ModifierDefinitions, m => m is FrozenClusterModifierDefinition), "a world that dropped Frozen Cluster for Continuous Rotation spins instead");
+            // Every other playable modifier: a board that replaces the cluster drops Frozen Cluster; the rest play alongside it
+            // (except those it excludes, checked above: Continuous Rotation).
             foreach (var other in catalog.proceduralModifiers)
             {
-                if (!other || other == frozen || !other.HasGameplay) continue;
+                if (!other || other == frozen || !other.HasGameplay || frozen.Excludes(other)) continue;
                 var world = World(other.id, "frozen-cluster");
                 if (other.ReplacesCluster)
                     Expect(world.modifiers.Contains(other.id) && !world.modifiers.Contains("frozen-cluster") && world.rules.rotationDegrees == turn, other.id + " drops Frozen Cluster");

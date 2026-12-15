@@ -50,6 +50,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: ca9ab6fa7abbbd84db20e5968be4b75a, type: 2}
   - {fileID: 11400000, guid: 0e24be7c03a5114439b3de2c64242fdb, type: 2}
   - {fileID: 11400000, guid: 5f6bdc614cb3eda48914c2a389b64e1d, type: 2}
+  - {fileID: 11400000, guid: 86008b27aebe7444e8f5097b392d8d4f, type: 2}
   ratingStar: {fileID: 21300000, guid: ca6f1238cc9e45cd9cb6d4970e383018, type: 3}
   defaultSunTypeId: yellow-star
   defaultTerrainStyleId: barren-v1
