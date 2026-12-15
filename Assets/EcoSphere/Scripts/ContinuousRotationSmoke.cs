@@ -7,12 +7,13 @@ namespace EcoSphere
 {
     public sealed partial class EcoSpherePrototype
     {
-        // A Continuous Rotation world, with a Time Warp and a Stasis in its slots (real clicks and real shots):
+        // A Continuous Rotation world, with a Time Warp, a Stasis and an Orbit in its slots (real clicks and real shots):
         // 1. No per-round turn: the cluster turns steadily on its own, at its rate.
         // 2. A real shot lands while it turns, and the round adds no turn of its own.
         // 3. Time Warp: the cluster spins three quarters of a turn backwards while the shot rewinds, then turns on from there.
         // 4. Stasis: the cluster stops, through the shots it lasts, and turns again once it ends.
-        // 5. A sphere the turn swings into an edge loses the level.
+        // 5. Orbit (a real click): the round it passes speeds the turn up for a moment, then it settles back to its rate.
+        // 6. A sphere the turn swings into an edge loses the level.
         internal IEnumerator CheckContinuousRotation()
         {
             void Expect(bool value,string message){if(!value)throw new Exception("Continuous Rotation: "+message);}
@@ -98,7 +99,24 @@ namespace EcoSphere
             from=spinAngle;yield return new WaitForSeconds(.6f);
             Expect((spinAngle-from)*Mathf.Sign(rate)>Mathf.Abs(rate)*.4f,"once it ends, the cluster turns again");
 
-            // 5. The turn swinging a sphere into an edge loses the level: a lone sphere far out, a few degrees short of a wall.
+            // 5. Orbit speeds it up for a moment: over passedRoundSeconds it eases up to passedRoundSpeedup times its rate and back.
+            yield return Shoot();   // a new round for a power-up
+            int orbitSlot=Array.IndexOf(slotPowerups,"orbit");
+            Expect(orbitSlot>=0,"setup's Orbit is in a slot");
+            float burst=rotation.passedRoundSeconds,extra=Mathf.Abs(rate)*burst*(rotation.passedRoundSpeedup-1)*2/Mathf.PI;
+            from=spinAngle;float began=Time.time,peak=0;
+            yield return ClickWorld(powerupFrames[orbitSlot].transform.position);
+            Expect(Orbits==1 && !ready,"clicking the Orbit passes a round");
+            while(!ready && !failed){peak=Mathf.Max(peak,spinBoost);yield return null;}
+            Expect(!failed,"the level goes on");
+            float boosted=(spinAngle-from)*Mathf.Sign(rate),usual=Mathf.Abs(rate)*(Time.time-began);
+            Expect(peak>rotation.passedRoundSpeedup*.9f && Mathf.Abs(boosted-usual-extra)<extra*.25f,
+                "the Orbit's round turned it "+boosted.ToString("0")+"°: "+extra.ToString("0")+"° more than its usual "+usual.ToString("0")+"° (peak "+peak.ToString("0.0")+"x)");
+            Expect(spinBoost==1,"then it settles back");
+            from=spinAngle;yield return new WaitForSeconds(1f);
+            Expect(Mathf.Abs((spinAngle-from)*Mathf.Sign(rate)-Mathf.Abs(rate))<Mathf.Abs(rate)*.15f,"back at its usual rate");
+
+            // 6. The turn swinging a sphere into an edge loses the level: a lone sphere far out, a few degrees short of a wall.
             while(!ready || projectile || armBusy)yield return null;
             Vector2Int cell=default;float losing=0;bool found=false;
             float Lead(float target)=>target-Mathf.Sign(rate)*2;   // two degrees before it touches
@@ -137,16 +155,16 @@ namespace EcoSphere
             var world=TestWorlds.Plain(1,3,"Continuous Rotation");
             world.modifiers.Add("continuous-rotation");WorldModifierRules.Apply(world,WorldCatalog.Current);
             var profile=GameServices.Profile;profile.Active.powerups.Clear();
-            foreach(var id in new[]{"time-warp","stasis"})if(!profile.GrantPowerup(PowerupCatalog.Current.Get(id)))throw new Exception("Continuous Rotation: storage takes a "+id);
+            foreach(var id in new[]{"time-warp","stasis","orbit"})if(!profile.GrantPowerup(PowerupCatalog.Current.Get(id)))throw new Exception("Continuous Rotation: storage takes a "+id);
             FindAnyObjectByType<SystemView>().OpenPlanet(3);yield return null;yield return null;
             var prep=FindAnyObjectByType<LevelPrepView>();prep.ChooseForTest(SphereIds.Fire,SphereIds.Void,SphereIds.Stone,SphereIds.Water);
-            prep.AddPowerup("time-warp");prep.AddPowerup("stasis");
+            prep.AddPowerup("time-warp");prep.AddPowerup("stasis");prep.AddPowerup("orbit");
             if(!prep.Begin.interactable)throw new Exception("Continuous Rotation: setup cannot begin");
             prep.Begin.onClick.Invoke();yield return null;yield return null;
             var game=FindAnyObjectByType<EcoSpherePrototype>();
             for(float t=0;t<1.5f;t+=Time.deltaTime)yield return null;
             yield return game.CheckContinuousRotation();
-            Debug.Log("ECOSPHERE_CONTINUOUS_ROTATION_PASSED: steady turn at its rate with no per-round turn, a real shot lands while it turns, Time Warp spins it 3/4 of a turn backwards, Stasis freezes it through its shots, an edge it swings into loses the level");
+            Debug.Log("ECOSPHERE_CONTINUOUS_ROTATION_PASSED: steady turn at its rate with no per-round turn, a real shot lands while it turns, Time Warp spins it 3/4 of a turn backwards, Stasis freezes it through its shots, an Orbit speeds it up for a moment, an edge it swings into loses the level");
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.Exit(0);
 #endif

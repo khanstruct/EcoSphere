@@ -92,7 +92,8 @@ namespace EcoSphere
         public bool rerollsAmmo;
         [Min(0), Tooltip("Shots given on a level with limited shots (Depletion; Resupply: 5). Nothing elsewhere.")] public int restoresShots;
         [Header("Passing a round (an Event: Orbit)")]
-        [Tooltip("The level moves on a round as if a shot had been taken, without one (and with no match): the cluster turns, countdown " +
+        [Tooltip("The level moves on a round as if a shot had been taken, without one (and with no match): the cluster turns (Starfall " +
+            "descends at once; Continuous Rotation speeds up for a moment, per each modifier's settings), countdown " +
             "spheres tick, aliens hatch, smog spreads, frost forms, Starfall, Chaos and Bloom count on, the eclipse moves on its cycle.")]
         public bool passesRound;
         [Header("Opening portals while it lasts (a lasting Event: the Wormhole)")]

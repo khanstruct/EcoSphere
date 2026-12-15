@@ -109,10 +109,11 @@ namespace EcoSphere
         }
 
         // The turn's step in place of the cluster's rotation: count the shot, then descend when due, or bring every waiting row
-        // down at once when the screen has been cleared.
+        // down at once when the screen has been cleared. A round passed without a shot (Orbit) descends now (descendsOnPassedRound).
         IEnumerator StarfallTurn()
         {
             shotsSinceDescent++;
+            if(roundWithoutShot && starfall.descendsOnPassedRound)shotsSinceDescent=Mathf.Max(shotsSinceDescent,starfall.shotsPerDescent);
             if(board.Cells.Count==0 && starfallRows.Count>0)yield return BringDownWaitingRows();
             else if(shotsSinceDescent>=starfall.shotsPerDescent)
             {

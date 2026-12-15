@@ -803,6 +803,7 @@ namespace EcoSphere
                 }
                 cluster.rotation = Quaternion.Euler(0, 0, spinAngle);
             }
+            else if (continuousRotation) { if (roundWithoutShot) yield return PassedRoundSpin(); }   // it turns on its own; Orbit speeds it up
             else yield return AttemptFrozenTurn();   // a world with no turn: Frozen Cluster tries to turn and snaps back
             yield return BloomTurn();   // Bloom: petals push the cluster outward and new spheres grow at the core
         }

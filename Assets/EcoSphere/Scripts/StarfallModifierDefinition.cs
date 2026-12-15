@@ -13,6 +13,8 @@ namespace EcoSphere
         [Min(1),Tooltip("Rows on screen at the start.")] public int visibleRows=5;
         [Min(0),Tooltip("Rows waiting above, falling in one per descent.")] public int waitingRows=4;
         [Min(1),Tooltip("Shots between descents (lost shots count).")] public int shotsPerDescent=5;
+        [Tooltip("A round passed without a shot (Orbit) brings everything down a row at once, and the countdown starts over.")]
+        public bool descendsOnPassedRound=true;
         [Header("Placement (world units)")]
         [Tooltip("The ceiling's line while rows are still waiting above (under the temperature readout).")] public float ceilingTop=5.75f;
         [Tooltip("A sphere whose lower edge crosses this line ends the level.")] public float failLine=-4.1f;

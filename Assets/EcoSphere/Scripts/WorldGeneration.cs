@@ -186,7 +186,7 @@ namespace EcoSphere
             }
             foreach(var modifier in catalog.proceduralModifiers)
                 if(modifier.IsAvailableTo(save) && SystemAllows(sun, structure, modifier) && modifier.guaranteedSystem==number && !slots[modifier.guaranteedSlot].modifiers.Contains(modifier.id))
-                    slots[modifier.guaranteedSlot].modifiers.Add(modifier.id);
+                    slots[modifier.guaranteedSlot].modifiers.Insert(0, modifier.id);   // first, so the per-world cap never drops a guaranteed one
             // Modifiers whose chance depends on others (chanceWith, e.g. Ice Age with Close/Far From the Sun) roll once the rest
             // are settled, each on its own stream, so adding one never shifts any other roll.
             foreach (var world in slots)

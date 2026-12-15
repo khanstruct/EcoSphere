@@ -14,6 +14,7 @@ namespace EcoSphere
     {
         const string OrbiterName = "Orbiter";
         int extraRounds;   // rounds passed without a shot
+        bool roundWithoutShot;   // while one is passing: Starfall descends, Continuous Rotation speeds up (LevelTurn)
         internal int Rounds => shots + extraRounds;
         // For the checks.
         internal int Orbits => extraRounds;
@@ -22,7 +23,8 @@ namespace EcoSphere
         {
             ready = false; extraRounds++; status.text = "ROUND PASSING";
             SpreadSmog(false, false);   // as after a shot that made no match
-            yield return PassRound(false);
+            roundWithoutShot = true;
+            try { yield return PassRound(false); } finally { roundWithoutShot = false; }
             if (slotPowerups[slot] == powerup.id) { slotPowerups[slot] = null; RefreshPowerupSlots(); }
             if (complete || failed) yield break;
             ready = true; status.text = AimStatus;

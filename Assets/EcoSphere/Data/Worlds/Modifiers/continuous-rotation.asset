@@ -28,4 +28,6 @@ MonoBehaviour:
   ownRollStream: 0
   unlockedBy: {fileID: 11400000, guid: 86008b27aebe7444e8f5097b392d8d4f, type: 2}
   degreesPerSecond: 8
+  passedRoundSpeedup: 8
+  passedRoundSeconds: 1
   rewindTurns: 0.75

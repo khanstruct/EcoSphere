@@ -8,6 +8,7 @@ namespace EcoSphere
         // - mutually exclusive modifiers (WorldModifierDefinition.excludes): the one rolled later is dropped;
         // - a modifier that replaces the rotating cluster (Starfall) drops the ones that need it (requiresCluster) and records its
         //   board's sphere count in the world's rules, so par and star thresholds follow the real board;
+        // - no more than WorldCatalog.maximumModifiersPerWorld (3): those rolled later are dropped;
         // - each remaining modifier applies its own rule changes (ApplyRules, e.g. Frozen Cluster stops the rotation).
         public static void Apply(WorldRecord world, WorldCatalog catalog)
         {
@@ -20,6 +21,8 @@ namespace EcoSphere
             }
             WorldModifierDefinition layout = present.Find(modifier => modifier.ReplacesCluster);
             if (layout) present.RemoveAll(modifier => modifier.requiresCluster);
+            if (present.Count > catalog.maximumModifiersPerWorld) present.RemoveRange(catalog.maximumModifiersPerWorld, present.Count - catalog.maximumModifiersPerWorld);
+            if (layout && !present.Contains(layout)) layout = null;
             world.rules.startingSpheres = layout ? layout.BoardSpheres : 0;
             world.modifiers.RemoveAll(id => !present.Exists(modifier => modifier.id == id));
             foreach (var modifier in present) modifier.ApplyRules(world.rules);

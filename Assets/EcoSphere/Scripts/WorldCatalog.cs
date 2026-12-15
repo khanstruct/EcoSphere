@@ -81,6 +81,9 @@ namespace EcoSphere
         public bool persistProgressBetweenSessions;
         public List<PredefinedWorld> predefinedWorlds = new List<PredefinedWorld>();
         public List<WorldModifierDefinition> proceduralModifiers = new List<WorldModifierDefinition>();
+        [Min(1),Tooltip("The most level modifiers any one world may have. A world that rolls more keeps the ones rolled first " +
+            "(WorldModifierRules.Apply); authored worlds must stay within it.")]
+        public int maximumModifiersPerWorld = 3;
         [Tooltip("Unlockable discoveries separate from spheres (see AnomalyDefinition). Modifiers name theirs in unlockedBy.")]
         public List<AnomalyDefinition> anomalies = new List<AnomalyDefinition>();
         public AnomalyDefinition Anomaly(string id) => anomalies.Find(anomaly => anomaly && anomaly.id == id);
@@ -201,6 +204,7 @@ namespace EcoSphere
                 foreach (var modifier in world.modifiers)
                     if (!modifier || string.IsNullOrWhiteSpace(modifier.id) || !modifiers.Add(modifier.id)) throw new InvalidOperationException("Invalid modifiers on " + world.name);
                     else modifier.Validate();
+                if (modifiers.Count > maximumModifiersPerWorld) throw new InvalidOperationException(world.name + " has more than " + maximumModifiersPerWorld + " modifiers");
                 foreach (int sphere in world.requiredUnlockedSpheres) SphereCatalog.Current.Get(sphere);
                 foreach (string required in world.requiredCompletedWorlds)
                     if (!predefinedWorlds.Exists(other => other && other.id == required)) throw new InvalidOperationException("Unknown prerequisite world: " + required);

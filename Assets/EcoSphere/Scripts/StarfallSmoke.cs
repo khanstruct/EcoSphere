@@ -45,6 +45,21 @@ namespace EcoSphere
             foreach(var cell in StarfallLayout.Row(CeilingRow))Expect(board.Cells.ContainsKey(cell),"the new row fills the top");
             Expect(falls==1,"the starfall sound plays with the descent");
 
+            // 1b. An Orbit (a real click on its slot) passes a round without a shot: everything comes down a row at once, a shot into
+            // the countdown, and the countdown starts over.
+            yield return RealShot(SphereIds.Void,LowestCell());
+            while(!ready)yield return null;
+            Expect(Descents==1 && Lit()==starfall.shotsPerDescent-1,"a shot into the countdown");
+            int orbitSlot=Array.IndexOf(slotPowerups,"orbit");
+            Expect(orbitSlot>=0 && starfall.descendsOnPassedRound,"setup's Orbit is in a slot, and Starfall descends on a passed round");
+            rowY=cluster.position.y;ceiling=CeilingRow;int rowsWaiting=StarfallRowsWaiting,shotsBefore=shots;
+            yield return ClickWorld(powerupFrames[orbitSlot].transform.position);
+            Expect(Orbits==1 && !ready,"clicking the Orbit passes a round");
+            while(!ready)yield return null;
+            Expect(Descents==2 && StarfallRowsWaiting==rowsWaiting-1 && CeilingRow==ceiling+1 && Mathf.Abs(cluster.position.y-(rowY-rowHeight))<.01f && shots==shotsBefore,
+                "the Orbit brings a waiting row down and moves everything down a row, without a shot");
+            Expect(Lit()==starfall.shotsPerDescent && falls==2,"the countdown starts over, and the starfall sound plays");
+
             // 2. A shot that reaches the ceiling sticks there.
             int c=CeilingRow;
             SetTestBoard("Starfall ceiling",(StarfallLayout.Cell(c,0).x,c,SphereIds.Fire,false),(StarfallLayout.Cell(c,1).x,c,SphereIds.Fire,false));
@@ -96,11 +111,11 @@ namespace EcoSphere
             c=CeilingRow;
             var a=StarfallLayout.Cell(c,4);var b=a+new Vector2Int(1,0);var stone=a+new Vector2Int(0,-1);
             SetTestBoard("Starfall breakaway",(a.x,a.y,SphereIds.Water,false),(b.x,b.y,SphereIds.Water,false),(stone.x,stone.y,SphereIds.Stone,false));
-            int waiting=StarfallRowsWaiting;
+            int waiting=StarfallRowsWaiting,descended=Descents;
             yield return RealShot(SphereIds.Water,b);
             while(!ready)yield return null;
             Expect(lastMatch==3 && lastRelease==1,"three Waters on the ceiling match and the Stone hanging from them breaks away");
-            Expect(StarfallRowsWaiting==0 && board.Cells.Count==columns*waiting && Descents==1+waiting,"with the screen clear, all waiting rows come down at once");
+            Expect(StarfallRowsWaiting==0 && board.Cells.Count==columns*waiting && Descents==descended+waiting,"with the screen clear, all waiting rows come down at once");
             Expect(!complete && !failed,"the level goes on with the rows that came down");
             Expect(falls==Descents,"the starfall sound plays for each row that comes down");
 
@@ -126,7 +141,7 @@ namespace EcoSphere
             Expect(falls==Descents,"the starfall sound plays as the ceiling itself descends");
             levelAudio.EffectPlayed-=Count;
             CaptureGameplay("Starfall-failed.png");
-            Debug.Log("ECOSPHERE_STARFALL: rows instead of the cluster; a row falls in every 5 shots; shots stick to the ceiling; cut-off spheres fall; a clear screen brings all rows down; the ceiling then descends to the fail line");
+            Debug.Log("ECOSPHERE_STARFALL: rows instead of the cluster; a row falls in every 5 shots; an Orbit brings one down at once; shots stick to the ceiling; cut-off spheres fall; a clear screen brings all rows down; the ceiling then descends to the fail line");
         }
         int Lit(){int n=0;foreach(var dot in countdownDots)if(dot.color==starfall.countdownLit)n++;return n;}
         // The lowest sphere nearest the middle: a target any shot can reach from the cannon.
@@ -154,7 +169,10 @@ namespace EcoSphere
             if(record.modifiers.Contains("alien-hive") || record.rules.StartingCells!=WorldCatalog.Current.Modifier("starfall").BoardSpheres)throw new Exception("Starfall: the world must drop the hive and score on its rows");
             FindAnyObjectByType<SystemView>().OpenPlanet(3);yield return null;yield return null;
             if(!GameObject.Find("starfall"))throw new Exception("Starfall: setup must list the Starfall modifier");
+            var profile=GameServices.Profile;profile.Active.powerups.Clear();
+            if(!profile.GrantPowerup(PowerupCatalog.Current.Get("orbit")))throw new Exception("Starfall: storage takes an Orbit");
             var prep=FindAnyObjectByType<LevelPrepView>();prep.ChooseForTest(SphereIds.Fire,SphereIds.Void,SphereIds.Ice,SphereIds.Water);
+            prep.AddPowerup("orbit");
             if(!prep.Begin.interactable)throw new Exception("Starfall: setup cannot begin");
             prep.Begin.onClick.Invoke();yield return null;yield return null;
             var game=FindAnyObjectByType<EcoSpherePrototype>();

@@ -156,6 +156,37 @@ namespace EcoSphere.Editor
                 Expect(!new List<WorldModifierDefinition>(saved.ModifierDefinitions).Exists(modifier => modifier == placeholder), "a placeholder saved on an older world must stay hidden");
             }
             Expect(((WorldModifierDefinition)catalog.Modifier("alien-infestation")).HasGameplay, "the alien infestation is implemented");
+            // No world carries more than maximumModifiersPerWorld level modifiers, even with every anomaly unlocked.
+            int cap = catalog.maximumModifiersPerWorld, most = 0, worlds = 0;
+            Expect(cap == 3, "a world allows at most 3 modifiers");
+            var everything = new PlayerProfile { universeSeed = 9090 };
+            foreach (var anomaly in catalog.anomalies) everything.unlockedAnomalies.Add(anomaly.id);
+            for (int number = 2; number <= 400; number++)
+                foreach (var world in WorldGeneration.GetOrCreate(everything, catalog, number).worlds)
+                {
+                    if (!world.IsProcedural) continue;
+                    worlds++; most = Mathf.Max(most, world.modifiers.Count);
+                    Expect(world.modifiers.Count <= cap, world.displayName + " has " + world.modifiers.Count + " modifiers: " + string.Join(", ", world.modifiers));
+                }
+            // The rule itself: of four compatible modifiers, the first three rolled stay, with their rules.
+            var compatible = new List<WorldModifierDefinition>();
+            foreach (var modifier in catalog.proceduralModifiers)
+                if (modifier && modifier.HasGameplay && !modifier.ReplacesCluster && !modifier.requiresCluster && !compatible.Exists(other => other.Excludes(modifier) || modifier.Excludes(other)))
+                    compatible.Add(modifier);
+            Expect(compatible.Count > cap, "enough compatible modifiers to test the cap");
+            var crowded = new WorldRecord { rules = catalog.proceduralRules.Copy() };
+            for (int i = 0; i <= cap; i++) crowded.modifiers.Add(compatible[i].id);
+            WorldModifierRules.Apply(crowded, catalog);
+            Expect(crowded.modifiers.Count == cap && !crowded.modifiers.Contains(compatible[cap].id), "the modifier past the cap is dropped");
+            // Authored worlds are held to it too.
+            var authored = UnityEngine.Object.Instantiate(catalog);
+            var heavy = ScriptableObject.CreateInstance<PredefinedWorld>(); heavy.id = "heavy-test"; heavy.displayName = "Heavy Test"; heavy.gameplayScene = "Tutorial1";
+            for (int i = 0; i <= cap; i++) heavy.modifiers.Add(compatible[i]);
+            authored.predefinedWorlds.Add(heavy);
+            bool refused = false; try { authored.Validate(); } catch (InvalidOperationException) { refused = true; }
+            Expect(refused, "an authored world with more than " + cap + " modifiers is refused");
+            UnityEngine.Object.DestroyImmediate(authored); UnityEngine.Object.DestroyImmediate(heavy);
+            Debug.Log("ECOSPHERE_MODIFIER_CAP_PASSED: " + worlds + " worlds with every anomaly unlocked, at most " + most + " modifiers (cap " + cap + ")");
             var identical = WorldGeneration.GetOrCreate(new PlayerProfile { universeSeed = 7261 }, catalog, 1);
             for (int i = 0; i < first.worlds.Count; i++) Expect(first.worlds[i].displayName == identical.worlds[i].displayName, "deterministic creation");
             for (int number = 2; number <= 250; number++)

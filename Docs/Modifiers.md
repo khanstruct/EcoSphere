@@ -12,6 +12,8 @@ The planned order of work:
 - **System modifiers** apply to a whole system. They can change the chance of level modifiers on that system's levels.
 - **Level modifiers** apply to one level (world) and appear on that world's System badge and setup screen.
 
+**At most 3 level modifiers per world** (`WorldCatalog.maximumModifiersPerWorld`). `WorldModifierRules.Apply` enforces it after exclusions and Starfall's drops: a world that rolled more keeps the first ones in roll order, and a guaranteed modifier is placed first so it is never the one dropped. Authored worlds with more are refused by `WorldCatalog.Validate`. Checked in `WorldCatalogTools.Validate` (400 systems with every anomaly unlocked, the rule itself, an over-full authored world).
+
 ## The list
 
 | Modifier | Kind | Placement and constraints | Unlock (so far) | Icon | Status |
@@ -106,7 +108,7 @@ The planned order of work:
 - **Modifier text:** "Stars are falling on this world. Rows of spheres hang from the sky and descend every few shots, with more rows waiting above. Clear the screen to bring the rest down at once. Don't let any sphere reach the bottom line."
 - **Board (`StarfallLayout`):** 10 columns (as many as fit the playfield) × 9 rows, filled with the world's procedural clustering: 5 rows on screen (`visibleRows`) and 4 waiting above (`waitingRows`). There is no core and no rotation; the ceiling row anchors the board (`BoardRules.Anchor`), so anything cut off from it breaks away. Natural spheres take seeded cells among the visible rows.
 - **Ceiling:** a gold line at the top. A shot that reaches it settles in the nearest free cell of the ceiling row. The countdown dots on it show the shots left before the next descent.
-- **Descent:** every 5 shots (`shotsPerDescent`, counting shots that are lost), the lowest waiting row streaks in from above as falling stars with short trails, and everything moves down one row. Once no rows wait, the ceiling comes down with the rows.
+- **Descent:** every 5 shots (`shotsPerDescent`, counting shots that are lost), the lowest waiting row streaks in from above as falling stars with short trails, and everything moves down one row. Once no rows wait, the ceiling comes down with the rows. A round passed without a shot (Orbit) descends at once and starts the countdown over (`descendsOnPassedRound`).
 - **Sound:** `Audio/starfall.mp3` (`descendSound`) plays each time everything moves down a row: as a waiting row falls in, and as the ceiling itself descends once none are left. Clearing the screen plays it once per row that comes down.
 - **Clear screen:** when no spheres are left on screen but rows still wait, every waiting row comes down at once and the countdown starts over. The level is complete only when the screen is clear and nothing waits.
 - **Failing:** a sphere whose bottom crosses the fail line (`failLine`, just above the cannon) ends the level.
@@ -117,7 +119,7 @@ The planned order of work:
 - **Chance:** 20% per new procedural world after the discovery.
 - **Tests:**
   - `StarfallTools.Validate` checks the data, the rows, the anchoring, the `requiresCluster` flags, and that `WorldModifierRules` drops the hive and sets par;
-  - `StarfallTools.Smoke -starfallSmoke` plays a Starfall level with real pointer shots: the countdown and a descent with falling-star arrivals and its sound, a shot sticking to the ceiling, a shot attaching to a sphere over the hidden core's spot, a breakaway that clears the screen and brings every waiting row down, and the ceiling descending until a sphere crosses the fail line. Renders: `Logs/Starfall-level.png`, `Logs/Starfall-arrival.png`, `Logs/Starfall-failed.png`.
+  - `StarfallTools.Smoke -starfallSmoke` plays a Starfall level with real pointer shots: the countdown and a descent with falling-star arrivals and its sound, a real click on an Orbit bringing a row down at once without a shot and resetting the countdown, a shot sticking to the ceiling, a shot attaching to a sphere over the hidden core's spot, a breakaway that clears the screen and brings every waiting row down, and the ceiling descending until a sphere crosses the fail line. Renders: `Logs/Starfall-level.png`, `Logs/Starfall-arrival.png`, `Logs/Starfall-failed.png`.
 
 ## Chaos (done)
 
@@ -161,13 +163,14 @@ The planned order of work:
 - **Modifier text:** "This world's cluster never stops turning. It rotates slowly and steadily, even while you aim."
 - **Effect:** the world's per-round turn (`rotationDegrees`) is 0 (`ApplyRules`). In its place the cluster turns every frame at `degreesPerSecond` (8, in the usual turn's direction), while you aim and while shots fly. A sphere the turn swings into an edge or the cannon loses the level, as after a turn (`CheckGameOver`, while the cannon waits for a shot). The spin waits while the game is paused (a confirmation popup), while a natural sphere is being shown, and once the level is over.
 - **Stasis:** the cluster stops for as long as Stasis lasts (`LevelFrozen`), and turns on from there when it ends.
+- **Orbit:** a round passed without a shot (`roundWithoutShot`, set by `PassRoundWithoutShot`) speeds the spin up in place of the turn it would take (`PassedRoundSpin`): over `passedRoundSeconds` (1) it eases up to `passedRoundSpeedup` (8) times its rate and back down, about 44° in all, then the round checks the edges as usual. Under Stasis the round is held, so nothing speeds up.
 - **Time Warp:** while the shot rewinds, the cluster spins backwards `rewindTurns` (3/4) of a turn from where it was, easing in and out over the rewind, and turns on from there (the restored board takes that angle rather than the one it had when the shot was fired). The shot recording also films the cluster, so each of its spheres' filmed poses is turned from the cluster's angle then to its angle in the spin (`SpinRewoundPose`): on screen the spheres sweep the full 270° and end exactly in their cells.
 - **Compatibility:** never with Frozen Cluster (`excludes`; the one rolled first stays) or Starfall (`requiresCluster`). Everything else plays alongside it.
 - **Placement:** locked until its anomaly is discovered (`unlockedBy`), then 6% per new procedural world. It rolls in the main modifier stream, where its placeholder always took a roll, so becoming playable reshuffles no other world's modifiers.
 - **Icon:** `continuous-rotation-v1`.
 - **Tests:**
   - `ContinuousRotationTools.Validate` checks the data, art and Wind + Wind anomaly, that its worlds have no per-round turn, and, through real generation outside DEV mode, that no world gets it before the anomaly, a few do after, and none with Frozen Cluster or Starfall;
-  - `ContinuousRotationTools.Smoke -continuousRotationSmoke` opens a Continuous Rotation level through setup with a Time Warp and a Stasis. It checks the steady turn at its rate (`Logs/ContinuousRotation.png`); that a real shot lands while it turns, with no per-round turn added; that the cluster waits while the Time Warp asks, then spins 3/4 of a turn backwards over the rewind, the outermost sphere sweeping the full 270° on screen and ending in its cell (`Logs/ContinuousRotation-rewind.png`), and turns on; that Stasis holds it still through the shots it lasts and it turns again after; and that a lone sphere the turn swings into an edge loses the level, after which the cluster stops.
+  - `ContinuousRotationTools.Smoke -continuousRotationSmoke` opens a Continuous Rotation level through setup with a Time Warp and a Stasis. It checks the steady turn at its rate (`Logs/ContinuousRotation.png`); that a real shot lands while it turns, with no per-round turn added; that the cluster waits while the Time Warp asks, then spins 3/4 of a turn backwards over the rewind, the outermost sphere sweeping the full 270° on screen and ending in its cell (`Logs/ContinuousRotation-rewind.png`), and turns on; that Stasis holds it still through the shots it lasts and it turns again after; that a real click on an Orbit speeds the turn up for its second (peak 8×, the extra turn within 25% of expected) and it settles back to its rate; and that a lone sphere the turn swings into an edge loses the level, after which the cluster stops.
 
 ## Defense Grid (done)
 

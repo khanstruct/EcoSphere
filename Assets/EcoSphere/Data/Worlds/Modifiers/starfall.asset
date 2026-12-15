@@ -27,6 +27,7 @@ MonoBehaviour:
   visibleRows: 5
   waitingRows: 4
   shotsPerDescent: 5
+  descendsOnPassedRound: 1
   ceilingTop: 5.75
   failLine: -4.1
   descendSeconds: 0.45
