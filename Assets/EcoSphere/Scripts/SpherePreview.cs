@@ -11,6 +11,7 @@ namespace EcoSphere
         public SphereDefinition definition;
         public Texture2D surface;
         public Sprite icon;
+        [Tooltip("The body's colour when there is no definition (a sphere drawn from a surface and icon alone, such as a profile sphere).")] public Color surfaceColor = Color.white;
         public Material surfaceMaterial;
         public float rotationSpeed = 12, initialRotation, seaLevel = -.02f;
         public float stoneRuggedness;
@@ -72,7 +73,7 @@ namespace EcoSphere
             if (surfaceMaterial) { material.SetFloat("_SeaLevel", seaLevel); material.SetFloat("_StoneRuggedness",stoneRuggedness); material.SetFloat("_IceCoverage",iceCoverage); }
             else
             {
-                material.SetTexture("_BaseMap", surface); material.SetColor("_BaseColor", definition ? definition.surfaceTint : Color.white);
+                material.SetTexture("_BaseMap", surface); material.SetColor("_BaseColor", definition ? definition.surfaceTint : surfaceColor);
                 material.SetFloat("_Smoothness", .35f);
                 SphereShapes.ApplyFinish(material, shape);
             }
@@ -93,10 +94,7 @@ namespace EcoSphere
             SphereGlow.Create(stage.transform,definition,1.65f,layer);
             var symbol = new GameObject("Sphere icon"); symbol.layer = layer;
             symbol.transform.SetParent(stage.transform, false); symbol.transform.localPosition = new Vector3(0, 0, -.85f);
-            var renderer = symbol.AddComponent<SpriteRenderer>(); renderer.sprite = icon; badge = symbol.transform;
-            // A flat badge is its icon alone, the size of the globe; other spheres show a small icon over their ball.
-            float iconWidth = definition ? definition.IconWidth(GlobeScale, 1.05f) : 1.05f;
-            if (icon) symbol.transform.localScale = Vector3.one * iconWidth / icon.bounds.size.x;
+            symbol.AddComponent<SpriteRenderer>(); badge = symbol.transform; FitBadge();
             if (definition && definition.flatBadge) BodyRenderer.enabled = false;
             if (icon) flicker = BadgeFlicker.For(definition);
             if (definition && definition.twinBadge && icon)   // a second copy over the first, turning the other way
@@ -124,6 +122,23 @@ namespace EcoSphere
                 var style=PlanetVisualStyle.Current;
                 if(style && style.previewMaterial)image.material=style.previewMaterial;
             }
+        }
+        // A flat badge is its icon alone, the size of the globe; other spheres show a small icon over their ball.
+        void FitBadge()
+        {
+            var renderer = badge.GetComponent<SpriteRenderer>(); renderer.sprite = icon;
+            float iconWidth = definition ? definition.IconWidth(GlobeScale, 1.05f) : 1.05f;
+            if (icon) badge.localScale = Vector3.one * iconWidth / icon.bounds.size.x;
+        }
+        // Changes what a definition-less preview shows while it runs (a profile sphere as the player picks its look): the
+        // surface it turns, the body's colour and the icon over it. Before Start, Start reads the same fields.
+        public void SetLook(Texture2D surface, Sprite icon, Color color)
+        {
+            if (definition) throw new System.InvalidOperationException("A sphere definition sets its own look");
+            this.surface = surface; this.icon = icon; surfaceColor = color;
+            if (!material) return;
+            material.SetTexture("_BaseMap", surface); material.SetColor("_BaseColor", color);
+            FitBadge();
         }
         void Update()
         {

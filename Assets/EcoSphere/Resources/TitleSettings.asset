@@ -39,10 +39,8 @@ MonoBehaviour:
   profileFrame: {fileID: 21300000, guid: b1022e6ec9165034883ffd5f16a5cd21, type: 3}
   profileSize: 150
   profileGap: 36
-  signInText: Sign in
-  signInDetail: to save your progress
-  signInSize: 34
-  signInDetailSize: 22
+  createProfileText: Create a Profile
+  profileLabelSize: 34
   font: {fileID: 11400000, guid: 0bb58ff850d4db84383aaa564c57f5ba, type: 2}
   textColor: {r: 0.92, g: 0.93, b: 0.97, a: 1}
   bottomButtons:

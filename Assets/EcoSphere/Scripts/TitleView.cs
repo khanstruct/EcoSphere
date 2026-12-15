@@ -7,19 +7,22 @@ using UnityEngine.UI;
 namespace EcoSphere
 {
     // The title screen, built from TitleSettings. Behind the UI: the level's starfield, the catalog's animated sun rising from
-    // behind a slowly turning globe that fills the bottom of the screen. In front: the logo, Play with the sign-in circle beside
-    // it, and a row of icon buttons. Play opens the Galaxy and Exit leaves the game; buttons whose screens aren't built yet
-    // only report their id through Selected.
+    // behind a slowly turning globe that fills the bottom of the screen. In front: the logo, Play with the profile circle beside
+    // it, and a row of icon buttons. Play opens the Galaxy, the profile circle the Profiles screen and Exit leaves the game;
+    // buttons whose screens aren't built yet only report their id through Selected.
     public sealed class TitleView : MonoBehaviour
     {
-        public const string PlayId = "play";
+        public const string PlayId = "play", ProfileId = "profile";
         public event Action<string> Selected;
         public TitleSettings Settings { get; private set; }
         public Button PlayButton { get; private set; }
         public RectTransform Logo { get; private set; }
         public RectTransform ProfileCircle { get; private set; }
-        public TMP_Text SignIn { get; private set; }
-        public TMP_Text SignInDetail { get; private set; }
+        public Button ProfileButton { get; private set; }
+        // The current profile's sphere inside the circle (empty, showing only the ring, when there is no profile).
+        public ProfileSphere ProfileSphere { get; private set; }
+        // "Create a Profile", or the current profile's name.
+        public TMP_Text ProfileLabel { get; private set; }
         public IReadOnlyDictionary<string, Button> Buttons => buttons;
         public Transform Planet => planet;
         public float PlanetRadius { get; private set; }
@@ -50,6 +53,7 @@ namespace EcoSphere
             safeRoot = Stretch("Safe Layout", transform);
             BuildInterface();
             Relayout();
+            GameServices.DeviceProfiles.Changed += ShowProfile;
         }
 
         void Update()
@@ -59,7 +63,7 @@ namespace EcoSphere
             globe.localRotation = Quaternion.Euler(0, spin, 0);
         }
 
-        void OnDestroy() { if (planetMaterial) Destroy(planetMaterial); if (sunMaterial) Destroy(sunMaterial); }
+        void OnDestroy() { GameServices.DeviceProfiles.Changed -= ShowProfile; if (planetMaterial) Destroy(planetMaterial); if (sunMaterial) Destroy(sunMaterial); }
 
         // ---- Backdrop: world space, drawn by the scene camera under the canvas. ----
         void BuildBackdrop()
@@ -134,14 +138,20 @@ namespace EcoSphere
             buttons[PlayId] = PlayButton;
             PlayButton.onClick.AddListener(() => Choose(PlayId));
 
-            // The profile circle sits left of Play, "Sign in" above it and the reason below.
+            // The profile circle sits left of Play with the profile's name (or "Create a Profile") above it. Its sphere sits
+            // inside the ring the way the bottom row's framed icons do; clicking either opens the Profiles screen.
             ProfileCircle = Stretch("Profile Circle", safeRoot);
             ProfileCircle.anchorMin = ProfileCircle.anchorMax = new Vector2(.5f, .5f);
             ProfileCircle.sizeDelta = Vector2.one * Settings.profileSize;
             ProfileCircle.anchoredPosition = Settings.playOffset + Vector2.left * (playRect.sizeDelta.x * .5f + Settings.profileGap + Settings.profileSize * .5f);
-            var frame = ProfileCircle.gameObject.AddComponent<Image>(); frame.sprite = Settings.profileFrame; frame.preserveAspect = true; frame.raycastTarget = false;
-            SignIn = Label("Sign In", Settings.signInText, Settings.signInSize, ProfileCircle, true);
-            SignInDetail = Label("Sign In Detail", Settings.signInDetail, Settings.signInDetailSize, ProfileCircle, false);
+            var frame = ProfileCircle.gameObject.AddComponent<Image>(); frame.sprite = Settings.profileFrame; frame.preserveAspect = true;
+            ProfileSphere = ProfileSphere.Create(ProfileCircle, Settings.profileSize * Settings.framedIconScale / SpherePreview.SphereFraction, Color.clear);
+            ProfileButton = ProfileCircle.gameObject.AddComponent<Button>(); ProfileButton.targetGraphic = frame;
+            ButtonClickSound.Attach(ProfileButton);
+            ProfileButton.onClick.AddListener(() => Choose(ProfileId));
+            buttons[ProfileId] = ProfileButton;
+            ProfileLabel = Label("Profile Name", "", Settings.profileLabelSize, ProfileCircle, true);
+            ShowProfile();
 
             var colors = SystemMenuSettings.Current;   // the shared look of icon buttons
             foreach (var entry in Settings.bottomButtons)
@@ -180,13 +190,23 @@ namespace EcoSphere
             var text = rect.gameObject.AddComponent<TextMeshProUGUI>();
             text.font = Settings.font; text.fontSize = size; text.text = value; text.color = Settings.textColor;
             text.alignment = TextAlignmentOptions.Center; text.textWrappingMode = TextWrappingModes.NoWrap; text.raycastTarget = false;
+            text.enableAutoSizing = true; text.fontSizeMin = size * .5f; text.fontSizeMax = size;   // long names shrink to fit
             return text;
+        }
+
+        // The current profile's name and sphere, or the invitation to make one.
+        void ShowProfile()
+        {
+            var profile = GameServices.DeviceProfiles.Current;
+            ProfileLabel.text = profile != null ? profile.name : Settings.createProfileText;
+            ProfileSphere.Show(profile?.look);
         }
 
         void Choose(string id)
         {
             Selected?.Invoke(id);
             if (id == PlayId) GameServices.UI.ShowGalaxy();   // saved progress will load here once profiles do
+            else if (id == ProfileId) GameServices.UI.ShowProfiles();
             else if (id == TitleMenuEntry.ExitId) GameServices.UI.Quit();
         }
 

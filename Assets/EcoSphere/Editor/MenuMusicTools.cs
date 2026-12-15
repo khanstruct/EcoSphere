@@ -11,7 +11,7 @@ namespace EcoSphere.Editor
         // Each menu scene and the track its music entry plays; scenes sharing a track keep it playing between them.
         static readonly (string scene, string track)[] Scenes =
         {
-            (TitleTools.ScenePath, TitleTrack), (GalaxyTools.ScenePath, MenuTrack), (SystemSceneTools.ScenePath, MenuTrack), (LevelPrepTools.ScenePath, MenuTrack),
+            (TitleTools.ScenePath, TitleTrack), (ProfileTools.ScenePath, TitleTrack), (GalaxyTools.ScenePath, MenuTrack), (SystemSceneTools.ScenePath, MenuTrack), (LevelPrepTools.ScenePath, MenuTrack),
         };
         public static string TrackFor(string scenePath) { foreach (var entry in Scenes) if (entry.scene == scenePath) return entry.track; return MenuTrack; }
 

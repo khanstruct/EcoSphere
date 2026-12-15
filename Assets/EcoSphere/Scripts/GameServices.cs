@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 namespace EcoSphere
 {
-    public enum GamePhase { System, Galaxy, Setup, Playing, Completing, Rating, Results, Failed, Title }
+    public enum GamePhase { System, Galaxy, Setup, Playing, Completing, Rating, Results, Failed, Title, Profiles }
     public sealed class GameSession
     {
         public int SystemNumber=1,PlanetIndex;
@@ -39,8 +39,10 @@ namespace EcoSphere
     }
     public sealed class SceneNavigation
     {
-        public const string SystemScene="System",GalaxyScene="Galaxy",TitleScene="Title";
+        public const string SystemScene="System",GalaxyScene="Galaxy",TitleScene="Title",ProfilesScene="Profiles";
         public void ShowTitle(){Load(TitleScene,GamePhase.Title);}
+        // The device's profiles: creating one, and later choosing whose game to play.
+        public void ShowProfiles(){Load(ProfilesScene,GamePhase.Profiles);}
         public void ShowSystem(){GameServices.Session.ReturningToSystem=true;Load(SystemScene,GamePhase.System);}
         // Opens a system's System screen (from the Galaxy map).
         public void ShowSystem(int number){GameServices.Session.SystemNumber=number;ShowSystem();}
@@ -67,7 +69,10 @@ namespace EcoSphere
     // One composition root. Services own state; scene controllers only present/use it.
     public static class GameServices
     {
+        // The current player's game progress (worlds, unlocks, power-ups).
         public static ProfileService Profile {get;private set;}=new ProfileService();
+        // The players on this device: their names and profile spheres (see DeviceProfiles.cs).
+        public static DeviceProfileService DeviceProfiles {get;private set;}=new DeviceProfileService();
         public static GameSession Session {get;private set;}=new GameSession();
         public static PauseService Pause {get;private set;}=new PauseService();
         public static SceneNavigation UI {get;private set;}=new SceneNavigation();
@@ -76,7 +81,7 @@ namespace EcoSphere
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         public static void Reset()
         {
-            Pause.Reset();Profile=new ProfileService();Session=new GameSession();Progress=new PlanetProgressService();UI=new SceneNavigation();Audio=new AudioService();
+            Pause.Reset();Profile=new ProfileService();DeviceProfiles=new DeviceProfileService();Session=new GameSession();Progress=new PlanetProgressService();UI=new SceneNavigation();Audio=new AudioService();
         }
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Bootstrap(){var root=new GameObject("Game services");UnityEngine.Object.DontDestroyOnLoad(root);root.AddComponent<GameServicesHost>();}

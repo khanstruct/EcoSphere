@@ -17,12 +17,13 @@ The game opens on the Title scene (`Assets/EcoSphere/Scenes/Title.unity`). `Buil
 - **Sun.** It rises from behind the globe, at `sunOffset` (in globe radii) with a disc of `sunRadiusShare` radii.
 - **Logo.** At the top centre.
 - **Play.** The shared `CelestialButton` prefab, just below the centre (`playOffset`).
-- **Sign in.** The profile circle (`profile-frame-v1`) sits left of Play, with "Sign in" above it and "to save your progress" below it. A profile picture will go there once sign-in is built.
+- **Profile circle.** The gold ring (`profile-frame-v1`) sits left of Play. Above it is the current profile's name, or `createProfileText` ("Create a Profile") when there is none. Inside the ring, a `ProfileSphere` shows the current profile's sphere: its icon over its turning texture, at `framedIconScale` of the ring like the bottom row's framed icons. With no profile, only the ring shows. See Profiles.md.
 - **Bottom row.** `bottomButtons`, spread evenly across the safe width: Exit (`power-button-v1`), Home World (`homeworld-button-v1`) and Settings (`settings-icon`). They use the shared icon-button colours from `SystemMenuSettings`. An entry can have a `frame`, a ring drawn around its icon, with the icon at `framedIconScale` of the button. Home World uses the sign-in circle's gold ring, so it stands out against the globe.
 
 ## Buttons
 
 - **Play** opens the Galaxy (`SceneNavigation.ShowGalaxy`). Loading saved progress will happen here once profiles do.
+- **The profile circle** opens the Profiles screen (`SceneNavigation.ShowProfiles`).
 - **Exit** calls `SceneNavigation.Quit`, which quits the player or stops play mode in the editor. Checks replace `QuitHandler`.
 - **Home World** and **Settings** have no screens yet. Like the System screen's corner buttons, they only report their id through `TitleView.Selected`.
 
@@ -38,7 +39,7 @@ The game opens on the Title scene (`Assets/EcoSphere/Scenes/Title.unity`). `Buil
 `TitleTools.Smoke -noDevMode -titleSmoke` (`TitleSmoke`) checks the following:
 
 - The build opens on the title, then the Galaxy.
-- The logo, Play, sign-in circle and labels, and the evenly spaced bottom row are where they should be.
+- The logo, Play, the profile circle with "Create a Profile" above it, and the evenly spaced bottom row are where they should be. ProfileSmoke covers the circle's click and a named profile.
 - The globe's centre is on the bottom edge and it turns.
 - The animated sun is partly hidden behind it.
 - Real mouse clicks: Home World and Settings report their ids and stay on the title, Exit asks to quit, and Play opens the Galaxy.

@@ -32,5 +32,8 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/EcoSphere/Scenes/Procedural.unity
     guid: 1b4cc0154e8ca2a4ca797f423958868f
+  - enabled: 1
+    path: Assets/EcoSphere/Scenes/Profiles.unity
+    guid: a13d04ce3375c5d419c5bcff78e90111
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

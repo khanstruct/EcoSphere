@@ -10,7 +10,7 @@ using UnityEngine.UI;
 
 namespace EcoSphere
 {
-    // Run with -titleSmoke -noDevMode (TitleTools.Smoke). The title opens first in the build; its logo, Play, sign-in circle and
+    // Run with -titleSmoke -noDevMode (TitleTools.Smoke). The title opens first in the build; its logo, Play, profile circle and
     // bottom row sit where they should; the globe turns with the sun rising from behind it; real mouse clicks on Home World and
     // Settings report their ids, Exit asks to quit, and Play opens the Galaxy. Captures the screen portrait and wide.
     public sealed class TitleSmoke : MonoBehaviour
@@ -46,14 +46,15 @@ namespace EcoSphere
 
             // Layout, in screen pixels.
             Rect logo = ScreenRect(title.Logo), play = ScreenRect((RectTransform)title.PlayButton.transform), circle = ScreenRect(title.ProfileCircle);
-            Rect signIn = ScreenRect(title.SignIn.rectTransform), detail = ScreenRect(title.SignInDetail.rectTransform);
+            Rect label = ScreenRect(title.ProfileLabel.rectTransform);
             float w = Screen.width, h = Screen.height;
             Expect(Mathf.Abs(logo.center.x - w / 2) < 2 && logo.yMax > h * .9f, "the logo is at the top centre");
             Expect(Mathf.Abs(play.center.x - w / 2) < 2 && play.center.y < h / 2 && play.yMax > h * .4f, "Play sits just below the centre");
             Expect(circle.xMax < play.xMin && Mathf.Abs(circle.center.y - play.center.y) < 2, "the profile circle is left of Play");
             Expect(circle.xMin >= 0, "the profile circle stays on screen");
-            Expect(title.SignIn.text == settings.signInText && signIn.yMin >= circle.yMax && Mathf.Abs(signIn.center.x - circle.center.x) < 2, "\"Sign in\" is above the circle");
-            Expect(title.SignInDetail.text == settings.signInDetail && detail.yMax <= circle.yMin && Mathf.Abs(detail.center.x - circle.center.x) < 2, "the reason is below the circle");
+            // With no profile the label invites one (ProfileSmoke covers a named profile and the circle's click).
+            Expect(title.ProfileLabel.text == settings.createProfileText && label.yMin >= circle.yMax && Mathf.Abs(label.center.x - circle.center.x) < 2, "\"Create a Profile\" is above the circle");
+            Expect(!title.ProfileSphere.ShowsSphere, "the empty profile circle shows only its ring");
             var row = new List<Rect>();
             foreach (var entry in settings.bottomButtons) row.Add(ScreenRect((RectTransform)title.Buttons[entry.id].transform));
             Expect(settings.bottomButtons[0].id == TitleMenuEntry.ExitId && settings.bottomButtons[1].id == TitleMenuEntry.HomeWorldId && settings.bottomButtons[2].id == TitleMenuEntry.SettingsId,
@@ -72,7 +73,7 @@ namespace EcoSphere
                 var icon = (Image)title.Buttons[entry.id].targetGraphic;
                 Expect(ring.sprite == entry.frame && icon.sprite == entry.icon && icon.transform.parent == ring.transform, entry.label + " sits inside its gold ring");
             }
-            Expect(settings.bottomButtons.Find(entry => entry.id == TitleMenuEntry.HomeWorldId).frame == settings.profileFrame, "Home World has the sign-in circle's ring");
+            Expect(settings.bottomButtons.Find(entry => entry.id == TitleMenuEntry.HomeWorldId).frame == settings.profileFrame, "Home World has the profile circle's ring");
 
             // The globe fills the bottom, showing only its upper half; the sun rises from behind it.
             var cam = title.View; float viewHeight = cam.orthographicSize * 2;
@@ -106,7 +107,7 @@ namespace EcoSphere
             while ((galaxy = FindAnyObjectByType<GalaxyView>()) == null) { Expect(Time.realtimeSinceStartup < end, "Play opens the Galaxy"); yield return null; }
             Expect(GameServices.Session.Phase == GamePhase.Galaxy, "the Galaxy phase begins");
 
-            Debug.Log("ECOSPHERE_TITLE_PASSED: opens first; logo top centre, Play below centre with the sign-in circle left of it, Exit / Home World / Settings evenly along the bottom; " +
+            Debug.Log("ECOSPHERE_TITLE_PASSED: opens first; logo top centre, Play below centre with the profile circle left of it, Exit / Home World / Settings evenly along the bottom; " +
                 "the globe turns with the animated sun rising behind it; real clicks report Home World and Settings, quit on Exit and open the Galaxy on Play");
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.Exit(0);

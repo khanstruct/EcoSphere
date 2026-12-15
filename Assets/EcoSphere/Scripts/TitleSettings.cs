@@ -43,15 +43,15 @@ namespace EcoSphere
         public Sprite logo;
         [Tooltip("Layout units: the reference canvas is 900 x 1600 portrait, 1600 x 900 wide.")] public Vector2 logoSize = new Vector2(620, 310);
         [Min(0), Tooltip("Gap between the safe area's top and the logo.")] public float logoTop = 60;
-        [Header("Play and sign in")]
+        [Header("Play and the profile circle")]
         public GameObject buttonPrefab;
         public string playLabel = "Play";
         [Tooltip("The Play button's centre from the screen centre (just below it).")] public Vector2 playOffset = new Vector2(0, -110);
-        [Tooltip("Where a profile picture will go once signing in is built.")] public Sprite profileFrame;
+        [Tooltip("The ring around the current profile's sphere, left of Play; clicking it opens the Profiles screen.")] public Sprite profileFrame;
         [Min(20)] public float profileSize = 150;
         [Min(0), Tooltip("Gap between the profile circle and the Play button.")] public float profileGap = 36;
-        public string signInText = "Sign in", signInDetail = "to save your progress";
-        [Min(8)] public float signInSize = 34, signInDetailSize = 22;
+        [Tooltip("Above the circle when there is no current profile; otherwise the profile's name shows there.")] public string createProfileText = "Create a Profile";
+        [Min(8)] public float profileLabelSize = 34;
         public TMP_FontAsset font;
         public Color textColor = new Color(.92f, .93f, .97f);
         [Header("Bottom row (evenly spaced, left to right)")]

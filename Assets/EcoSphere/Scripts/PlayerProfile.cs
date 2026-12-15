@@ -6,7 +6,9 @@ namespace EcoSphere
     public sealed class PlayerProfile
     {
         public int version=2;
-        public string id=Guid.NewGuid().ToString("N"),displayName="Player";
+        // The player's name and profile sphere live in their DeviceProfile (DeviceProfiles.cs); this is their game progress,
+        // which will be saved under that profile's id once progress is kept per profile.
+        public string id=Guid.NewGuid().ToString("N");
         public int universeSeed,currentSystem=1;
         public AudioPreferences audio=new AudioPreferences();
         // The trail of systems the player chose, in order: System 1, 2, 3... (numbers are contiguous). currentSystem is the one
