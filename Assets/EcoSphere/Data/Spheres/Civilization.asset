@@ -15,7 +15,7 @@ MonoBehaviour:
   id: 12
   namesakeElement: 53
   displayName: Civilization
-  description: Spreads settlements across the land. Their lights glow brighter as technology advances.
+  description: 'Settlements spread across the land, their lights glowing brighter as they grow.'
   category: 4
   surface: {fileID: 2800000, guid: ad919aeea0873f84bafc38be28d45bd8, type: 3}
   surfaceTint: {r: 1, g: 1, b: 1, a: 1}

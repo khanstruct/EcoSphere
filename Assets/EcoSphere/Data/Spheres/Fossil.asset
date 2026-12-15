@@ -15,7 +15,7 @@ MonoBehaviour:
   id: 60
   namesakeElement: 78
   displayName: Fossil
-  description: The bones of ancient creatures turn to stone, preserving the world's history in its rocks.
+  description: 'The stony bones of ancient creatures, keeping the world''s history.'
   category: 0
   surface: {fileID: 2800000, guid: ed42ee9d135b445aaa8136c13ec694a2, type: 3}
   surfaceTint: {r: 1, g: 1, b: 1, a: 1}

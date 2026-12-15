@@ -15,7 +15,7 @@ MonoBehaviour:
   id: 30
   namesakeElement: 43
   displayName: Mammal
-  description: Fills the land with warm-blooded creatures of every size.
+  description: 'Warm-blooded creatures of every shape and size.'
   category: 3
   surface: {fileID: 2800000, guid: b6efdf8155d27c14b9dd2adf0d2b461a, type: 3}
   surfaceTint: {r: 1, g: 1, b: 1, a: 1}

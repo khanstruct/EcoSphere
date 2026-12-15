@@ -15,7 +15,7 @@ MonoBehaviour:
   id: 48
   namesakeElement: 68
   displayName: Ley Lines
-  description: Rivers of raw magic carve glowing veins across the land, binding the world's wonders together.
+  description: 'Glowing veins of raw magic running beneath the land.'
   category: 5
   surface: {fileID: 2800000, guid: e72fc556943ade645a3519f3ad41a44c, type: 3}
   surfaceTint: {r: 1, g: 1, b: 1, a: 1}

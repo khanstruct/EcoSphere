@@ -15,7 +15,7 @@ MonoBehaviour:
   id: 57
   namesakeElement: 75
   displayName: Meteor
-  description: Rock falling from the sky, scarring the land with craters on impact.
+  description: 'Rock falling from the sky, leaving craters where it lands.'
   category: 1
   surface: {fileID: 2800000, guid: f4629aa10b5a4766aef4bfcecbe31f8b, type: 3}
   surfaceTint: {r: 1, g: 1, b: 1, a: 1}

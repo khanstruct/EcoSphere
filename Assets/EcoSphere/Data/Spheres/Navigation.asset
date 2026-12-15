@@ -15,7 +15,7 @@ MonoBehaviour:
   id: 65
   namesakeElement: 82
   displayName: Navigation
-  description: Explorers learn to read the stars and seas, carrying their people to every corner of the world.
+  description: 'Explorers reading the stars and seas to reach every shore.'
   category: 4
   surface: {fileID: 2800000, guid: 25dd63b894314674880b46bb59c4d545, type: 3}
   surfaceTint: {r: 1, g: 1, b: 1, a: 1}

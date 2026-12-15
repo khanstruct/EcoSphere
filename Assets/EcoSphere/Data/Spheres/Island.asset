@@ -15,7 +15,7 @@ MonoBehaviour:
   id: 58
   namesakeElement: 76
   displayName: Island
-  description: New land born from fire and sea, rising as islands across the open ocean.
+  description: 'New land rising from the sea in a burst of fire.'
   category: 0
   surface: {fileID: 2800000, guid: 25dd63b894314674880b46bb59c4d545, type: 3}
   surfaceTint: {r: 1, g: 1, b: 1, a: 1}

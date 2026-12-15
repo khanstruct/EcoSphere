@@ -15,7 +15,7 @@ MonoBehaviour:
   id: 31
   namesakeElement: 44
   displayName: Human
-  description: Gives rise to people, who will one day build settlements, tools and wonders.
+  description: 'People who will one day build cities, tools and wonders.'
   category: 3
   surface: {fileID: 2800000, guid: 90ddfc05e3b1b9c4fb42cde2a0fdb58a, type: 3}
   surfaceTint: {r: 1, g: 1, b: 1, a: 1}

@@ -15,7 +15,7 @@ MonoBehaviour:
   id: 51
   namesakeElement: 71
   displayName: Portal
-  description: Rifts open in the fabric of the world, linking it to places far beyond the stars.
+  description: 'Rifts in the world that open onto places far beyond the stars.'
   category: 5
   surface: {fileID: 2800000, guid: 5f047876058cf0a40b7ea26655d7e5cb, type: 3}
   surfaceTint: {r: 1, g: 1, b: 1, a: 1}

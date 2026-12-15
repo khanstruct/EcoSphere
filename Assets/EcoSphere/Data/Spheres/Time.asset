@@ -15,7 +15,7 @@ MonoBehaviour:
   id: 55
   namesakeElement: 74
   displayName: Time
-  description: Lets the ages slip by, wearing the land down and giving life the time it needs to grow.
+  description: 'The slow passing of ages, wearing down the land as life takes hold.'
   category: 1
   surface: {fileID: 2800000, guid: bc5e1545a216f384ea5b134d956b84d9, type: 3}
   surfaceTint: {r: 1, g: 1, b: 1, a: 1}

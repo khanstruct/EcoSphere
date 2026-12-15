@@ -15,7 +15,7 @@ MonoBehaviour:
   id: 23
   namesakeElement: 56
   displayName: Mountain
-  description: Thrusts the land up into towering peaks.
+  description: 'Towering peaks thrust high above the land.'
   category: 0
   surface: {fileID: 2800000, guid: 43341876142147f4b5e413e2c79a1d89, type: 3}
   surfaceTint: {r: 1, g: 0.87058824, b: 1, a: 1}

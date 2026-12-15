@@ -15,7 +15,7 @@ MonoBehaviour:
   id: 20
   namesakeElement: 25
   displayName: Metal
-  description: Veins of ore run through the world, the raw strength that tools and industry are built from.
+  description: 'Veins of tough ore that not even the hardest blow can shatter.'
   category: 0
   surface: {fileID: 2800000, guid: 6972c39a45f5a674795f486a850326b6, type: 3}
   surfaceTint: {r: 1, g: 1, b: 1, a: 1}

@@ -15,7 +15,7 @@ MonoBehaviour:
   id: 14
   namesakeElement: 49
   displayName: Technology
-  description: Powers civilization, making its city lights shine brighter.
+  description: 'Clever inventions that make the cities shine ever brighter.'
   category: 4
   surface: {fileID: 2800000, guid: 28c6002c3663c784abe9a7dc2c6e52d7, type: 3}
   surfaceTint: {r: 1, g: 1, b: 1, a: 1}

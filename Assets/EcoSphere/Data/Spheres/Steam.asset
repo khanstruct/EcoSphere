@@ -15,7 +15,7 @@ MonoBehaviour:
   id: 56
   namesakeElement: 12
   displayName: Steam
-  description: Hot vapor rises from the water, thickening the air and dampening the skies.
+  description: 'Hot vapor rising from the water to thicken the skies.'
   category: 2
   surface: {fileID: 2800000, guid: 4cbf39be75004338acc80994d9b72594, type: 3}
   surfaceTint: {r: 1, g: 1, b: 1, a: 1}

@@ -15,7 +15,7 @@ MonoBehaviour:
   id: 33
   namesakeElement: 60
   displayName: Magnet
-  description: Pushes away anything without metal in it, and lights the planet's poles with shimmering auroras.
+  description: 'A charged force that pushes away anything not made of metal.'
   category: 1
   surface: {fileID: 2800000, guid: 191e7f222c79cda40823b7bb8d49a240, type: 3}
   surfaceTint: {r: 1, g: 1, b: 1, a: 1}

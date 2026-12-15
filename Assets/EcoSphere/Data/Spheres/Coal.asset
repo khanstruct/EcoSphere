@@ -15,7 +15,7 @@ MonoBehaviour:
   id: 63
   namesakeElement: 28
   displayName: Coal
-  description: Ancient forests, buried and pressed by the ages into black, burnable stone.
+  description: 'Ancient forests pressed by the ages into black, burning stone.'
   category: 4
   surface: {fileID: 2800000, guid: 43341876142147f4b5e413e2c79a1d89, type: 3}
   surfaceTint: {r: 1, g: 1, b: 1, a: 1}

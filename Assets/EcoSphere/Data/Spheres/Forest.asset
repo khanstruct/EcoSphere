@@ -15,7 +15,7 @@ MonoBehaviour:
   id: 16
   namesakeElement: 55
   displayName: Forest
-  description: Blankets the land in dense woodland, adding a wealth of plant life.
+  description: 'Dense woodland that blankets the land in green.'
   category: 3
   surface: {fileID: 2800000, guid: f7bd71d1405239247abb8af27445d748, type: 3}
   surfaceTint: {r: 1, g: 1, b: 1, a: 1}

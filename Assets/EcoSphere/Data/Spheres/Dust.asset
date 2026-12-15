@@ -15,7 +15,7 @@ MonoBehaviour:
   id: 77
   namesakeElement: 21
   displayName: Dust
-  description: Fine grit worn from stone and lifted by the wind. It drifts into rings and greys the clouds, and falls apart against anything but more dust.
+  description: 'Fine, drifting grit that falls apart against anything but more of itself.'
   category: 2
   surface: {fileID: 2800000, guid: 3f273bd5b66385849bc6ccabdc5696ad, type: 3}
   surfaceTint: {r: 1, g: 1, b: 1, a: 1}

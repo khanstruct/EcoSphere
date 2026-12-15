@@ -15,7 +15,7 @@ MonoBehaviour:
   id: 62
   namesakeElement: 80
   displayName: Constellation
-  description: Patterns in the stars carry the world's legends, mapped across the night sky for all to see.
+  description: 'Patterns in the stars that carry the world''s oldest legends.'
   category: 5
   surface: {fileID: 2800000, guid: f4629aa10b5a4766aef4bfcecbe31f8b, type: 3}
   surfaceTint: {r: 1, g: 1, b: 1, a: 1}

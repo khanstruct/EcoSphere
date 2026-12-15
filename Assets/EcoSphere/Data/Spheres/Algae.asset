@@ -15,7 +15,7 @@ MonoBehaviour:
   id: 40
   namesakeElement: -1
   displayName: Algae
-  description: Green blooms drift through the shallows, soaking up sunlight and breathing out fresh air.
+  description: 'Green blooms drifting through the sunlit shallows.'
   category: 3
   surface: {fileID: 2800000, guid: f53cb57e4013c764e926593f644098ca, type: 3}
   surfaceTint: {r: 1, g: 1, b: 1, a: 1}

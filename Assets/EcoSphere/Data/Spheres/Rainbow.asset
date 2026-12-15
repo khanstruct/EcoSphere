@@ -15,7 +15,7 @@ MonoBehaviour:
   id: 37
   namesakeElement: 64
   displayName: Rainbow
-  description: Bends sunlight into color, ringing the planet's skies with rainbows.
+  description: 'Sunlight bent into color, arching across the skies.'
   category: 2
   surface: {fileID: 2800000, guid: 94ede31fa6ae1764a8cd4dc58be5a617, type: 3}
   surfaceTint: {r: 1, g: 1, b: 1, a: 1}

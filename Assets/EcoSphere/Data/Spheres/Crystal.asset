@@ -15,7 +15,7 @@ MonoBehaviour:
   id: 11
   namesakeElement: 26
   displayName: Crystal
-  description: Adds a bit of magic to the world, while reflecting other elements.
+  description: 'A gleaming crystal that turns the first blow aside before it cracks.'
   category: 0
   surface: {fileID: 2800000, guid: a98156c99a8c861468598b9467c7b403, type: 3}
   surfaceTint: {r: 1, g: 1, b: 1, a: 1}

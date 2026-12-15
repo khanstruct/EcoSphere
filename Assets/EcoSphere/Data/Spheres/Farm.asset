@@ -15,7 +15,7 @@ MonoBehaviour:
   id: 46
   namesakeElement: 66
   displayName: Farm
-  description: Tames the land into fields and pastures, feeding the people who will build civilization.
+  description: 'Tidy fields and pastures that feed a growing people.'
   category: 4
   surface: {fileID: 2800000, guid: 9d42e977e1bb3874d8b1fe40df918164, type: 3}
   surfaceTint: {r: 1, g: 1, b: 1, a: 1}

@@ -15,7 +15,7 @@ MonoBehaviour:
   id: 50
   namesakeElement: 70
   displayName: Firefly
-  description: Swarms of glowing insects drift through the night, scattering tiny lights across the dark.
+  description: 'Glowing swarms that scatter tiny lights across the dark.'
   category: 3
   surface: {fileID: 2800000, guid: d2cfe54f7808a214082d9e3a31fc3636, type: 3}
   surfaceTint: {r: 1, g: 1, b: 1, a: 1}

@@ -15,7 +15,7 @@ MonoBehaviour:
   id: 38
   namesakeElement: 27
   displayName: Glass
-  description: Sand fused by heat into gleaming glass, scattering glittering plains across the land.
+  description: 'Sand fused by heat into gleaming, glittering plains.'
   category: 0
   surface: {fileID: 2800000, guid: eeb94b2ad3acda0419c276138deb0f3e, type: 3}
   surfaceTint: {r: 1, g: 1, b: 1, a: 1}

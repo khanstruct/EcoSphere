@@ -15,7 +15,7 @@ MonoBehaviour:
   id: 29
   namesakeElement: 42
   displayName: Reptile
-  description: Brings scaled life up out of the water to bask on the land.
+  description: 'Scaled creatures crawling from the water to bask in the sun.'
   category: 3
   surface: {fileID: 2800000, guid: 4bc4dc7f9ec31164eaa9d56af351d4bb, type: 3}
   surfaceTint: {r: 1, g: 1, b: 1, a: 1}

@@ -15,7 +15,7 @@ MonoBehaviour:
   id: 45
   namesakeElement: 46
   displayName: Swamp
-  description: Turns low ground into murky wetlands, thick with mud, reeds and still water.
+  description: 'Murky wetlands thick with reeds and still water.'
   category: 0
   surface: {fileID: 2800000, guid: f0ac87dd4aae9db4d8c50e1637410a6b, type: 3}
   surfaceTint: {r: 1, g: 1, b: 1, a: 1}

@@ -15,7 +15,7 @@ MonoBehaviour:
   id: 44
   namesakeElement: 45
   displayName: Ocean
-  description: Floods the low lands into vast, deep seas that cover much of the world.
+  description: 'Vast, deep seas that swallow the low lands.'
   category: 0
   surface: {fileID: 2800000, guid: 25dd63b894314674880b46bb59c4d545, type: 3}
   surfaceTint: {r: 1, g: 1, b: 1, a: 1}

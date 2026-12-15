@@ -15,7 +15,7 @@ MonoBehaviour:
   id: 54
   namesakeElement: 39
   displayName: Insect
-  description: Fills the world with buzzing, crawling life that pollinates plants and spreads seeds.
+  description: 'Buzzing, crawling life that pollinates plants and spreads seeds.'
   category: 3
   surface: {fileID: 2800000, guid: 971f1569aa0053248aafe6643ff819ab, type: 3}
   surfaceTint: {r: 1, g: 1, b: 1, a: 1}

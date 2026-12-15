@@ -15,7 +15,7 @@ MonoBehaviour:
   id: 59
   namesakeElement: 77
   displayName: Cactus
-  description: Hardy plants that root in dry sand, bringing a touch of green to desert worlds.
+  description: 'Hardy green plants that take root in dry desert sand.'
   category: 3
   surface: {fileID: 2800000, guid: bc5e1545a216f384ea5b134d956b84d9, type: 3}
   surfaceTint: {r: 1, g: 1, b: 1, a: 1}

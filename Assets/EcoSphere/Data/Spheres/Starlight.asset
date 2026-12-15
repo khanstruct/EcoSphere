@@ -15,7 +15,7 @@ MonoBehaviour:
   id: 61
   namesakeElement: 79
   displayName: Starlight
-  description: The light of distant stars fills the night sky, glittering above the world.
+  description: 'The glitter of distant stars across the night sky.'
   category: 1
   surface: {fileID: 2800000, guid: f4629aa10b5a4766aef4bfcecbe31f8b, type: 3}
   surfaceTint: {r: 1, g: 1, b: 1, a: 1}

@@ -15,7 +15,7 @@ MonoBehaviour:
   id: 49
   namesakeElement: 69
   displayName: Glacier
-  description: Rivers of ice grind slowly down the mountains, carving valleys and locking water away.
+  description: 'Rivers of ice grinding slowly down the mountains.'
   category: 0
   surface: {fileID: 2800000, guid: 5b45377d71c4e204f9a2ad967b3bb2df, type: 3}
   surfaceTint: {r: 1, g: 1, b: 1, a: 1}

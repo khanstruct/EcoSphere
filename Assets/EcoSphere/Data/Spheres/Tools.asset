@@ -15,7 +15,7 @@ MonoBehaviour:
   id: 27
   namesakeElement: 58
   displayName: Tools
-  description: Puts metal to work in the hands of builders, raising settlements as it goes.
+  description: 'Hammers and blades that help builders raise their settlements.'
   category: 4
   surface: {fileID: 2800000, guid: cfd0cbf5f08f0774eae8c88902e5105c, type: 3}
   surfaceTint: {r: 1, g: 1, b: 1, a: 1}

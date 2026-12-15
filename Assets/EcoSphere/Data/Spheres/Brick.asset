@@ -15,7 +15,7 @@ MonoBehaviour:
   id: 42
   namesakeElement: 65
   displayName: Brick
-  description: Fired mud hardens into brick, laying the groundwork for the first great walls and cities. Smashes most spheres it hits.
+  description: 'Sturdy fired brick that smashes through most anything it hits.'
   category: 4
   surface: {fileID: 2800000, guid: 774ad567d72e08645ada929a3408830f, type: 3}
   surfaceTint: {r: 1, g: 1, b: 1, a: 1}

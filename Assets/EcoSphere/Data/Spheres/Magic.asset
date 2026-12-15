@@ -15,7 +15,7 @@ MonoBehaviour:
   id: 13
   namesakeElement: 48
   displayName: Magic
-  description: Fills the world with wonder, tinting its plant life and city lights in strange colors.
+  description: 'A strange wonder that tints plants and city lights in impossible colors.'
   category: 5
   surface: {fileID: 2800000, guid: 3ad144106912e1d4da06987a50b795e3, type: 3}
   icon: {fileID: 21300000, guid: 2179cd8e1b6adae47b12b1e7f663fcdb, type: 3}

@@ -15,7 +15,7 @@ MonoBehaviour:
   id: 75
   namesakeElement: 85
   displayName: Plasma
-  description: Matter heated past fire into a glowing, charged gas, the stuff that stars are made of.
+  description: 'Matter heated past fire into a glowing gas, the stuff of stars.'
   category: 1
   surface: {fileID: 2800000, guid: 6192a003643f7b040bad86c6eb1e98e8, type: 3}
   surfaceTint: {r: 1, g: 1, b: 1, a: 1}

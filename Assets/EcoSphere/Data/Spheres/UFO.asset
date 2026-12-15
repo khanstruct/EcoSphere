@@ -15,7 +15,7 @@ MonoBehaviour:
   id: 66
   namesakeElement: 83
   displayName: UFO
-  description: Strange lights streak across the skies as visitors from beyond take an interest in the world.
+  description: 'Strange lights in the sky, as visitors from beyond take an interest.'
   category: 5
   surface: {fileID: 2800000, guid: f4629aa10b5a4766aef4bfcecbe31f8b, type: 3}
   surfaceTint: {r: 1, g: 1, b: 1, a: 1}

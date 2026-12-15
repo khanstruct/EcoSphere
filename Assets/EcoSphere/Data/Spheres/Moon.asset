@@ -15,7 +15,7 @@ MonoBehaviour:
   id: 28
   namesakeElement: 59
   displayName: Moon
-  description: Hangs in place when cut loose from the cluster, glowing softly until it is matched or reconnected.
+  description: 'A pale moon that hangs in place even when cut loose.'
   category: 1
   surface: {fileID: 2800000, guid: 78f820f2cf9bbb643b291e5a3465e42c, type: 3}
   surfaceTint: {r: 1, g: 1, b: 1, a: 1}

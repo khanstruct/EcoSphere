@@ -15,7 +15,7 @@ MonoBehaviour:
   id: 24
   namesakeElement: -1
   displayName: Obsidian
-  description: Volcanic glass, born where lava meets water, glinting with a dark violet light.
+  description: 'Dark volcanic glass, born where lava meets the sea.'
   category: 0
   surface: {fileID: 2800000, guid: a23e8f860949b5f4aad5f5b93b4e197a, type: 3}
   surfaceTint: {r: 1, g: 1, b: 1, a: 1}

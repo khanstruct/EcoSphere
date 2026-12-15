@@ -15,7 +15,7 @@ MonoBehaviour:
   id: 32
   namesakeElement: 31
   displayName: Gravity
-  description: Bends the paths of passing shots toward itself, pulling harder the more gravity is gathered together.
+  description: 'A heavy pull that bends passing shots toward it, stronger where it gathers.'
   category: 1
   surface: {fileID: 2800000, guid: 488e33fda16e34048b8d09831cd9d0d8, type: 3}
   surfaceTint: {r: 1, g: 1, b: 1, a: 1}

@@ -15,7 +15,7 @@ MonoBehaviour:
   id: 35
   namesakeElement: 62
   displayName: Livestock
-  description: Brings herds of tame animals to graze beside the settlements.
+  description: 'Herds of tame animals grazing beside the settlements.'
   category: 3
   surface: {fileID: 2800000, guid: 76adb948b72c4ff48b81652ceafcdf60, type: 3}
   surfaceTint: {r: 1, g: 1, b: 1, a: 1}

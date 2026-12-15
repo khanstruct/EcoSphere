@@ -15,7 +15,7 @@ MonoBehaviour:
   id: 41
   namesakeElement: 29
   displayName: Oil
-  description: Ancient sea life, pressed deep underground over the ages, waiting to fuel the engines of industry.
+  description: 'Ancient sea life pressed deep underground, waiting to fuel industry.'
   category: 4
   surface: {fileID: 2800000, guid: 8451fde70c94b604bb505311435cfdc2, type: 3}
   surfaceTint: {r: 1, g: 1, b: 1, a: 1}

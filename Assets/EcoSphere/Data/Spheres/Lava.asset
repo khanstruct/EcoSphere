@@ -15,7 +15,7 @@ MonoBehaviour:
   id: 22
   namesakeElement: 18
   displayName: Lava
-  description: Molten rock wells up from below, heating the world and shaking its ground awake.
+  description: 'Molten rock welling up to shake the ground awake.'
   category: 0
   surface: {fileID: 2800000, guid: b7c39ae96f32eef44943f8537595668e, type: 3}
   surfaceTint: {r: 1, g: 1, b: 1, a: 1}

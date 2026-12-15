@@ -15,7 +15,7 @@ MonoBehaviour:
   id: 74
   namesakeElement: 84
   displayName: Spark
-  description: A crackle of static struck from metal and stone, charging the air with faint electricity.
+  description: 'A crackle of static struck from metal and stone.'
   category: 2
   surface: {fileID: 2800000, guid: ce16bd091819e4e4591a18c6489a1861, type: 3}
   surfaceTint: {r: 1, g: 1, b: 1, a: 1}

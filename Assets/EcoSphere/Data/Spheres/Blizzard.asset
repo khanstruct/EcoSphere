@@ -15,7 +15,7 @@ MonoBehaviour:
   id: 39
   namesakeElement: -1
   displayName: Blizzard
-  description: Whips frozen winds across the world, burying its lands beneath snow and ice.
+  description: 'Freezing winds that bury the land beneath snow and ice.'
   category: 2
   surface: {fileID: 2800000, guid: d4a82254fc8a6bb4897ab61731dd357d, type: 3}
   surfaceTint: {r: 1, g: 1, b: 1, a: 1}

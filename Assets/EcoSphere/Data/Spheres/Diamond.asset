@@ -15,7 +15,7 @@ MonoBehaviour:
   id: 76
   namesakeElement: 86
   displayName: Diamond
-  description: Carbon crushed into flawless crystal, scattering tiny glints of light across the land.
+  description: 'Carbon crushed into a flawless stone that glints across the land.'
   category: 0
   surface: {fileID: 2800000, guid: 411a220cde6c8df41bc906c135d9e18e, type: 3}
   surfaceTint: {r: 1, g: 1, b: 1, a: 1}

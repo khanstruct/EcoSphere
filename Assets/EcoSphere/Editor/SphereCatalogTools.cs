@@ -337,8 +337,8 @@ namespace EcoSphere.Editor
             SphereCatalog.Current.InvalidateIndexes();EditorUtility.SetDirty(sphere);AssetDatabase.SaveAssets();
         }
 
-        public const string BrickDescription = "Fired mud hardens into brick, laying the groundwork for the first great walls and cities. Smashes most spheres it hits.";
-        const string OldBrickDescription = "Fired mud hardens into brick, laying the groundwork for the first great walls and cities.";
+        public const string BrickDescription = "Sturdy fired brick that smashes through most anything it hits.";
+        const string OldBrickDescription = "Fired mud hardens into brick, laying the groundwork for the first great walls and cities. Smashes most spheres it hits.";
         // Brick smashes the first sphere it hits; Brick and Metal resist it; Crystal and Glass shatter and Sand slips away with their
         // own sounds. Seeded once, while Brick has no smash sound yet, so later Inspector edits stay.
         static void SeedSmashing(SphereCatalog catalog)

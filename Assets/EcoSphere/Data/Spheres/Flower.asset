@@ -15,7 +15,7 @@ MonoBehaviour:
   id: 43
   namesakeElement: 36
   displayName: Flower
-  description: Paints the land in bursts of color, scattering blooms across every meadow and hillside.
+  description: 'Bursts of color scattered across every meadow.'
   category: 3
   surface: {fileID: 2800000, guid: 971f1569aa0053248aafe6643ff819ab, type: 3}
   surfaceTint: {r: 1, g: 1, b: 1, a: 1}

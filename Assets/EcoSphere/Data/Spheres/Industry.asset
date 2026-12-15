@@ -15,7 +15,7 @@ MonoBehaviour:
   id: 47
   namesakeElement: 67
   displayName: Industry
-  description: Factories and furnaces roar to life, powering progress and filling the skies with smoke.
+  description: 'Roaring factories that fill the skies with smoke.'
   category: 4
   surface: {fileID: 2800000, guid: 7a1b7f33ddf712f43a29baf09031ffe6, type: 3}
   surfaceTint: {r: 1, g: 1, b: 1, a: 1}

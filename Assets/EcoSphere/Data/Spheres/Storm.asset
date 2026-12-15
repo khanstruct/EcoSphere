@@ -15,7 +15,7 @@ MonoBehaviour:
   id: 36
   namesakeElement: 63
   displayName: Storm
-  description: Gathers heavy, dark clouds full of rain, and sets them flickering with lightning.
+  description: 'Heavy, dark clouds full of rain and flickering light.'
   category: 2
   surface: {fileID: 2800000, guid: 000ff534c0d598d45ba1e46552a285b5, type: 3}
   surfaceTint: {r: 1, g: 1, b: 1, a: 1}

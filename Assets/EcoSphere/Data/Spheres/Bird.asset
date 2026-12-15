@@ -15,7 +15,7 @@ MonoBehaviour:
   id: 19
   namesakeElement: 41
   displayName: Bird
-  description: Fills the skies with birdsong, bringing life to the planet's air.
+  description: 'Birdsong filling the open skies.'
   category: 3
   surface: {fileID: 2800000, guid: edd9604bd0b75b5439d0319eec85bd44, type: 3}
   surfaceTint: {r: 1, g: 1, b: 1, a: 1}

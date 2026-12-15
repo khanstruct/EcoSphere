@@ -15,7 +15,7 @@ MonoBehaviour:
   id: 64
   namesakeElement: 81
   displayName: Mining
-  description: Picks and shovels bite into the land, carving out quarries and pulling riches from deep below.
+  description: 'Quarries and tunnels that pull riches from deep below.'
   category: 4
   surface: {fileID: 2800000, guid: 6972c39a45f5a674795f486a850326b6, type: 3}
   surfaceTint: {r: 1, g: 1, b: 1, a: 1}
