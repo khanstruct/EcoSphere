@@ -15,6 +15,8 @@ namespace EcoSphere
         const float TileGap = 10, TilePicture = 120, TileInset = 30, TileTextGap = 18, TileCheck = 48, TileCheckInset = 38;
         const float TileNameHeight = 36, TileNameGap = 2, TileMinHeight = 160, TileListTop = 12, TwoColumnWidth = 1180;
         const int TileNameSize = 26, TileDescriptionSize = 19;
+        // The collection tile showing this sphere (or power-up); null when it isn't listed.
+        internal UnityEngine.UI.Image TileFor(int type) { int index = collectionTypes.IndexOf(type); return index >= 0 && index < tiles.Count ? tiles[index] : null; }
         static readonly Color TileDescriptionColor = new Color(.78f, .81f, .86f);
         const string TileDescriptionName = "Description", TileElementsName = "Elements";
         const float TileElementsHeight = 28, TileElementsGap = 4; const int TileElementsSize = 18;
