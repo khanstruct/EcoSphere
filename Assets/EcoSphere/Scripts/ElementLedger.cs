@@ -16,11 +16,17 @@ namespace EcoSphere
 
         public void Clear() => Array.Clear(Totals, 0, Totals.Length);
 
-        public void Add(SphereDefinition sphere, double points)
+        // factor scales what this sphere earns (a shot's Amplify 2, Suppress 0); below zero it takes that much away instead
+        // (Siphon -1), each element's total stopping at zero.
+        public void Add(SphereDefinition sphere, double points, double factor = 1)
         {
-            if (!sphere || !sphere.Contributes) return;
+            if (!sphere || !sphere.Contributes || factor == 0) return;
             foreach (var entry in sphere.contributions)
-                Totals[(int)entry.element] += sphere.ContributionYield(entry, points) * YieldScale(entry.element);
+            {
+                ref double total = ref Totals[(int)entry.element];
+                total += sphere.ContributionYield(entry, points) * YieldScale(entry.element) * factor;
+                if (total < 0) total = 0;
+            }
         }
     }
 }

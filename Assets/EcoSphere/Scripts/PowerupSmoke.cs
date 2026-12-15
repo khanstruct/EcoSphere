@@ -22,10 +22,10 @@ namespace EcoSphere
             CaptureGameplay("Powerup-empty.png");
             CheckAddedChambers();
             while(!ready || projectile || armBusy)yield return null;
-            // A Fire match cuts loose a Void and two infested Voids hanging from it, well away from where the shot lands (so its
-            // attachment knocks no alien off): the Xenosphere breakaway awards the Laser. (Void awards nothing itself; Ice would
-            // award its Stasis and Water its Mirror Shot.)
-            SetTestBoard("Power-up test",(0,-1,SphereIds.Fire,false),(1,-1,SphereIds.Fire,false),(-1,-1,SphereIds.Void,false),(-2,-1,SphereIds.Void,true),(-2,0,SphereIds.Void,true),(1,0,SphereIds.Water,false),(0,1,SphereIds.Void,false));
+            // A Fire match cuts loose a Stone and two infested Stones hanging from it, well away from where the shot lands (so its
+            // attachment knocks no alien off): the Xenosphere breakaway awards the Laser. (Stone awards nothing itself; Void would
+            // award its Suppress, Ice its Stasis and Water its Mirror Shot.)
+            SetTestBoard("Power-up test",(0,-1,SphereIds.Fire,false),(1,-1,SphereIds.Fire,false),(-1,-1,SphereIds.Stone,false),(-2,-1,SphereIds.Stone,true),(-2,0,SphereIds.Stone,true),(1,0,SphereIds.Water,false),(0,1,SphereIds.Stone,false));
             yield return RealShot(SphereIds.Fire,new Vector2Int(1,-1));
             while(!ready)yield return null;
             Expect(PowerupsAwarded==1 && profile.PowerupCount("laser")==1,"the alien breakaway stores a Laser (awarded "+PowerupsAwarded+")");
@@ -1252,7 +1252,7 @@ namespace EcoSphere
 
             // 2p. Choose Transmute in setup (the Gear tab); in the level each sphere a shot meets becomes the shot's type.
             profile.Active.powerups.Clear();Expect(profile.GrantPowerup(PowerupCatalog.Current.Get("transmute")),"storage takes a Transmute");
-            stasisWorld.modifiers.Clear();WorldModifierRules.Apply(stasisWorld,WorldCatalog.Current);
+            stasisWorld.modifiers.Clear();stasisWorld.modifiers.AddRange(new[]{"smog","alien-infestation"});WorldModifierRules.Apply(stasisWorld,WorldCatalog.Current);
             yield return OpenSetup(3);prep=FindAnyObjectByType<LevelPrepView>();
             yield return Click(prep,prep.ViewToggle.transform,"View Powerups");
             yield return ClickTab(prep,"Gear");
@@ -1262,6 +1262,40 @@ namespace EcoSphere
             CapturePrep(prep,"Transmute-setup.png");
             yield return Begin(prep);
             yield return FindAnyObjectByType<EcoSpherePrototype>().CheckTransmute();
+            yield return BackToSystem();
+
+            // 2r. Choose the Magnetic Shot in setup (the Gear tab); in the level its shot is pulled toward its own type.
+            profile.Active.powerups.Clear();Expect(profile.GrantPowerup(PowerupCatalog.Current.Get("magnetic-shot")),"storage takes a Magnetic Shot");
+            stasisWorld.modifiers.Clear();WorldModifierRules.Apply(stasisWorld,WorldCatalog.Current);
+            yield return OpenSetup(3);prep=FindAnyObjectByType<LevelPrepView>();
+            yield return Click(prep,prep.ViewToggle.transform,"View Powerups");
+            yield return ClickTab(prep,"Gear");
+            Expect(prep.PowerupTileIds.Count==1 && prep.PowerupTileIds[0]=="magnetic-shot" && prep.PowerupTiles[0].gameObject.activeInHierarchy,"the Gear tab lists the stored Magnetic Shot");
+            yield return Click(prep,prep.PowerupTiles[0].transform,"Magnetic Shot tile");
+            Expect(prep.AssignedPowerups[0]=="magnetic-shot","the Magnetic Shot goes in the first slot");
+            CapturePrep(prep,"Magnetic-setup.png");
+            yield return Begin(prep);
+            yield return FindAnyObjectByType<EcoSpherePrototype>().CheckMagneticShot();
+            yield return BackToSystem();
+
+            // 2q. Choose Amplify, Suppress and Siphon in setup (the Gear tab); in the level each changes the elements its shot earns.
+            profile.Active.powerups.Clear();
+            foreach(var id in new[]{"amplify","suppress","siphon"})Expect(profile.GrantPowerup(PowerupCatalog.Current.Get(id)),"storage takes "+id);
+            stasisWorld.modifiers.Clear();WorldModifierRules.Apply(stasisWorld,WorldCatalog.Current);
+            yield return OpenSetup(3);prep=FindAnyObjectByType<LevelPrepView>();
+            yield return Click(prep,prep.ViewToggle.transform,"View Powerups");
+            yield return ClickTab(prep,"Gear");
+            Expect(prep.PowerupTileIds.Count==3,"the Gear tab lists the three stored element shots");
+            foreach(var id in new[]{"amplify","suppress","siphon"})
+            {
+                int tile=-1;for(int t=0;t<prep.PowerupTileIds.Count;t++)if(prep.PowerupTileIds[t]==id)tile=t;
+                Expect(tile>=0 && prep.PowerupTiles[tile].gameObject.activeInHierarchy,"the Gear tab lists "+id);
+                yield return Click(prep,prep.PowerupTiles[tile].transform,id+" tile");
+            }
+            Expect(prep.AssignedPowerups[0]=="amplify" && prep.AssignedPowerups[1]=="suppress" && prep.AssignedPowerups[2]=="siphon","Amplify, Suppress and Siphon fill the first three slots");
+            CapturePrep(prep,"ElementShots-setup.png");
+            yield return Begin(prep);
+            yield return FindAnyObjectByType<EcoSpherePrototype>().CheckElementShots();
             yield return BackToSystem();
 
             // 2j. Choose a Seed in setup, on a world with Smog and Ice Age; in the level its roots convert three spheres to the shot's type.

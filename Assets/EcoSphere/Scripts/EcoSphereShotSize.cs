@@ -56,6 +56,8 @@ namespace EcoSphere
         {
             if (!sphere) return;
             sphere.transform.localScale = Vector3.one;
+            ClearAmmoGlow(sphere);   // Amplify, Suppress, Siphon: its own glow again
+            ClearMotes(sphere);   // the Magnetic Shot's dots
             overlayGone.Clear();
             foreach (var key in shotOverlays.Keys) if (key.sphere == sphere) overlayGone.Add(key);
             foreach (var key in overlayGone) { var overlay = shotOverlays[key]; if (overlay) Destroy(overlay.gameObject); shotOverlays.Remove(key); }

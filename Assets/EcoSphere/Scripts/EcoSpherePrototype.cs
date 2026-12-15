@@ -385,6 +385,8 @@ namespace EcoSphere
             FitLoadedToShot();   // the Needle Shot: the loaded sphere at the shot's size
             if (projectile) AdvanceProjectile(Mathf.Min(Time.deltaTime, .1f) * shotSpeed);
             SyncShotOverlays();   // the Needle Shot: its needle over the loaded sphere and the shot in flight
+            SyncAmmoGlows();   // Amplify, Suppress, Siphon: the loaded sphere's glow
+            SyncMagnetism();   // the Magnetic Shot: its dots and hum
             UpdateEclipse();
             UpdateDefenseGrid();
             UpdateStarfall();
@@ -419,7 +421,7 @@ namespace EcoSphere
             CaptureShot();   // Time Warp: the level as this shot leaves, to undo it
             int copies = ShotCopies; RestoreCannonCopies();   // e.g. the Mirror Shot: two conjoined copies, still one shot
             SowSeed();   // the Seed: its roots leave with the shot
-            ready = false; shots++; SpendShot(); MarkSupernovaShot(); ClearLoadedPowerup();
+            ready = false; shots++; SpendShot(); MarkSupernovaShot(); ClearLoadedPowerup(); shotEarning = true;
             shotRicochets = 0; shotHasElementCallout = false; struckThisShot.Clear();
             if (Definition(loadedType).FiresBeam) { StartCoroutine(FireBeam()); StartCoroutine(ReleaseArms()); return; }   // the Plasma Beam stays in the cannon
             if (levelAudio) levelAudio.Shoot(ShotSound);   // e.g. the Needle Shot's own sound
@@ -672,7 +674,7 @@ namespace EcoSphere
                 bool contributes = definition.Contributes;
                 if (contributes)
                 {
-                    Elements.Add(definition, pointsPerSphere);
+                    Elements.Add(definition, pointsPerSphere, ShotElementFactor);   // Amplify, Suppress, Siphon (EcoSphereElementShots)
                 }
                 if (definition.Scores) score += pointsPerSphere;   // power-up spheres (Laser, Prismatic) score nothing
                 var visual = visuals[cell]; visuals.Remove(cell); board.Cells.Remove(cell);
@@ -750,6 +752,7 @@ namespace EcoSphere
         // Hive, then a lasting Event's turn. It ends early when the level is won or lost.
         IEnumerator PassRound(bool matched)
         {
+            shotEarning = false;   // what the round does now is the level's, not the shot's
             bool held = LevelFrozen;   // Stasis: the level's own turn is skipped (EcoSphereLasting)
             yield return SupernovaTurn(matched);   // the shot itself strains the core, even when the level is held
             if (failed) yield break;

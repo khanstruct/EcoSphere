@@ -146,7 +146,32 @@ namespace EcoSphere
         [Range(.2f, 2), Tooltip("Seconds the shot takes to melt into the spheres it touches, each overtaken by its type from the side it flows in.")]
         public float meltSeconds = .7f;
         public bool TransmutesTarget => transmutesTarget;
-        public bool HasGearEffect => RaisesTargeting || ShrinksShot || TransmutesTarget || RidesAmmo;
+        [Header("The elements the shot earns while it lasts (lasting Gear: Amplify, Suppress, Siphon)")]
+        [Range(-1, 4), Tooltip("Times the elements the shot's matches and breakaways earn (1: unchanged; Amplify 2, Suppress 0; Siphon -1 " +
+            "takes them away instead, each element's total stopping at zero). Points and awards stay as they are.")]
+        public float elementFactor = 1;
+        public bool ChangesElements => !Mathf.Approximately(elementFactor, 1);
+        [Tooltip("The loaded sphere's glow while it lasts, and the shot's in flight, in place of the sphere's own (Amplify green, " +
+            "Suppress yellow, Siphon purple). Clear (alpha 0): none.")] public Color ammoGlowColor = Color.clear;
+        [Range(0, 1), Tooltip("How strongly it glows.")] public float ammoGlowStrength = .9f;
+        [Range(1, 3), Tooltip("How far the glow spreads beyond the sphere (1 = the standard thin rim).")] public float ammoGlowWidth = 1.8f;
+        public bool GlowsAmmo => ammoGlowColor.a > 0 && ammoGlowStrength > 0;
+        [Header("Pulling the shot toward its own type while it lasts (lasting Gear: the Magnetic Shot)")]
+        [Range(0, 1), Tooltip("Each sphere of the shot's own type on the board pulls the shot as a Gravity sphere does (SphereDefinition." +
+            "fieldStrength: the turn rate at its surface; the Magnetic Shot: Gravity's 0.25). 0: no pull. The aim and targeting lines bend with it.")]
+        public float ownTypePull;
+        [Min(0), Tooltip("How far the pull reaches, in sphere diameters (as fieldRange).")] public float ownTypePullRange = 3.5f;
+        [Min(0), Tooltip("Extra pull per sphere for each other sphere in its connected group (as fieldGroupBonus).")] public float ownTypePullGroupBonus = .5f;
+        public bool PullsToOwnType => ownTypePull > 0 && ownTypePullRange > 0;
+        [Tooltip("Pale dots that keep appearing around the loaded sphere (and the shot in flight) and are drawn into its centre, " +
+            "vanishing there (the Magnetic Shot). Clear (alpha 0): none.")] public Color moteColor = Color.clear;
+        [Min(1), Tooltip("Dots appearing a second.")] public float motesPerSecond = 24;
+        [Min(.1f), Tooltip("Seconds each dot takes to reach the centre.")] public float moteSeconds = .55f;
+        [Min(.5f), Tooltip("Where the dots appear, in sphere radii from the centre.")] public float moteStartRadii = 1.45f;
+        [Min(.01f), Tooltip("Each dot's size, in sphere diameters.")] public float moteDiameters = .12f;
+        public bool GathersMotes => moteColor.a > 0;
+        [Tooltip("Loops while it lasts (the Magnetic Shot: powerup-hum).")] public AudioClip activeLoop;
+        public bool HasGearEffect => RaisesTargeting || ShrinksShot || TransmutesTarget || ChangesElements || PullsToOwnType || RidesAmmo;
         // Gear and Events happen when clicked in a level; Ammo loads into the cannon, and so does Gear that rides on the cannon's ammo.
         public bool ActsWhenUsed => category != PowerupCategory.Ammo && !RidesAmmo;
         [Header("A body orbiting its icon (Orbit)")]
@@ -178,8 +203,9 @@ namespace EcoSphere
             if (Lasts && !ActsWhenUsed) throw new InvalidOperationException("Only an Event or Gear lasts turns: " + id);
             if (freezesLevel && category != PowerupCategory.Events) throw new InvalidOperationException("Only an Event freezes the level: " + id);
             if ((RaisesTargeting || stacks) && (!Lasts || category != PowerupCategory.Gear)) throw new InvalidOperationException("Only a lasting Gear raises the targeting or stacks: " + id);
-            if ((ShrinksShot || shootSound || shotOverlay || TransmutesTarget) && (!Lasts || category != PowerupCategory.Gear)) throw new InvalidOperationException("Only a lasting Gear changes the shot's size, sound, look or what it meets: " + id);
+            if ((ShrinksShot || shootSound || shotOverlay || TransmutesTarget || ChangesElements || GlowsAmmo || PullsToOwnType || GathersMotes) && (!Lasts || category != PowerupCategory.Gear)) throw new InvalidOperationException("Only a lasting Gear changes the shot's size, sound, look or what it meets: " + id);
             if (TransmutesTarget && !transmuteSound) throw new InvalidOperationException("A power-up that transmutes needs its transmute sound: " + id);
+            if (activeLoop && !Lasts) throw new InvalidOperationException("Only a lasting power-up loops a sound while it lasts: " + id);
             if (shotOverlayMaterial && !shotOverlay) throw new InvalidOperationException("An overlay material needs the overlay sprite: " + id);
             if (shotOverlay && Mathf.Max(shotOverlay.texture.width, shotOverlay.texture.height) > 256) throw new InvalidOperationException("Power-up shot overlay exceeds 256 px: " + id);
             if ((rerollsAmmo || restoresShots > 0 || passesRound) && category != PowerupCategory.Events) throw new InvalidOperationException("Only an Event resupplies or passes a round: " + id);

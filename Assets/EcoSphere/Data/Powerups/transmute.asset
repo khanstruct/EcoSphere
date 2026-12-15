@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EcoSphere.PowerupDefinition
   id: transmute
   displayName: Transmute
-  description: For three rounds, your shots melt into the spheres they land against, turning them into the shot's type.
+  description: Your next shot melts into the spheres it lands against, turning them into its type.
   category: 1
   ammo: {fileID: 0}
   icon: {fileID: 21300000, guid: 95381b6b5d833734a9f945e1041f7ac5, type: 3}
@@ -38,7 +38,7 @@ MonoBehaviour:
   handsCenter: {x: 0, y: 0}
   hourDegreesPerShot: 30
   rewindMinuteTurns: 1
-  activeTurns: 3
+  activeTurns: 1
   activeIcon: {fileID: 0}
   turnsCenter: {x: 0.02, y: -0.2}
   turnsSize: 10

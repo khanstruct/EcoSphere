@@ -7,15 +7,17 @@ namespace EcoSphere
 {
     public sealed partial class EcoSpherePrototype
     {
-        // Real clicks and real shots: setup put Transmute in the first slot. A small Water cluster with a Crystal on its lower left.
-        // 1. Clicking Transmute (no prompt) lasts 3 rounds, spent from storage; the loaded sphere wears the ring upright, centred on
+        // Real clicks and real shots, on a world with smog and an alien infestation: setup put Transmute in the first slot. A small
+        // Water cluster with a Crystal on its lower left. Transmute lasts one shot, so each melt below clicks a fresh one (put back
+        // in the slot from storage after the first).
+        // 1. Clicking Transmute (no prompt) lasts 1 round, spent from storage; the loaded sphere wears the ring upright, centred on
         //    it and sized to fit around it, drawn with its channel gradient, which turns.
         // 2. A Fire shot at the cluster settles where the full targeting line says, but stays nowhere: to the transmute sound it melts
         //    into every sphere it touches, each turning to Fire, and nothing matches (the board keeps its count). The Water it is
-        //    aimed at is infested and smogged: it changes under its alien and smog, which stay.
+        //    aimed at is infested and smogged (real alien and smog art): it changes under its alien and smog, which stay. Then
+        //    Transmute has ended: its slot is empty and the next loaded sphere has no ring.
         // 3. Two Fires below the core: a Fire shot touching them still melts and never matches; they stay Fire.
-        // 4. Its third round: a melt into a Laser sphere on the board, which becomes Fire. Then it ends: no ring, and a Fire shot
-        //    settles on the cluster as usual.
+        // 4. A melt into a Laser sphere on the board, which becomes Fire. Then, without Transmute, a Fire shot settles as usual.
         internal IEnumerator CheckTransmute()
         {
             void Expect(bool value,string message){if(!value)throw new Exception("Transmute: "+message);}
@@ -28,8 +30,20 @@ namespace EcoSphere
                 while(!ready || projectile || armBusy || ringTurn!=null || Melting)yield return null;
                 rotationDegrees=0;yield return null;
                 SetTestBoard("Transmute test",(0,-1,aimedAt,hazards),(1,-1,W,false),(-1,0,W,false),(1,0,W,false),(-1,1,W,false),(0,1,W,false),(-1,-1,C,false),(-2,1,W,false));
-                if(hazards)board.Smogged.Add(water);   // the rules' smog (this world has no smog art)
+                if(hazards)
+                {
+                    Expect(infestation && smog,"the world has aliens and smog");
+                    CreateAlien(water);board.Smogged.Add(water);CoverWithSmog(water,false);
+                }
                 yield return null;
+            }
+            // A fresh Transmute in the first slot (from storage), clicked.
+            IEnumerator Activate()
+            {
+                if(slotPowerups[0]!="transmute"){Expect(profile.GrantPowerup(transmute),"storage takes another Transmute");AssignPowerups(new[]{"transmute"});}
+                int held=profile.PowerupCount("transmute");
+                yield return ClickWorld(powerupFrames[0].transform.position);yield return null;
+                Expect(!LevelPopupOpen && TurnsLeftIn(0)==transmute.activeTurns && profile.PowerupCount("transmute")==held-1,"clicking Transmute asks nothing; it lasts "+transmute.activeTurns+" round, spent from storage");
             }
             Vector3 At(Vector2Int cell)=>cluster.TransformPoint(BoardRules.Position(cell));
             // An aim whose first contact is the sphere in `cell`: the middle of the run of such aims across its row.
@@ -59,9 +73,8 @@ namespace EcoSphere
 
             // 1. Transmute.
             yield return Reset();
-            int stored=profile.PowerupCount("transmute");
-            yield return ClickWorld(powerupFrames[0].transform.position);yield return null;
-            Expect(!LevelPopupOpen && TurnsLeftIn(0)==transmute.activeTurns && profile.PowerupCount("transmute")==stored-1,"clicking it asks nothing; it lasts "+transmute.activeTurns+" rounds, spent from storage");
+            Expect(transmute.activeTurns==1,"Transmute lasts one shot");
+            yield return Activate();
             Vector3 intoWater=AimFirstMeeting(water);
             yield return AimRealShotAt(F,()=>intoWater);yield return null;
             var ring=ShotOverlayOn(loaded,transmute);
@@ -97,24 +110,33 @@ namespace EcoSphere
                 while(Melting)yield return null;
                 while(!ready)yield return null;
                 Expect(Melts==melts+1 && !board.Cells.ContainsKey(landing) && !visuals.ContainsKey(landing),label+": the shot stays nowhere");
+                Expect(slotPowerups[0]==null && !LastingWith(p=>p.TransmutesTarget),label+": Transmute has ended with its shot");
                 foreach(var cell in touched)Expect(board.Cells[cell]==F && visuals[cell] && (!changing.Contains(cell) || visuals[cell].name.StartsWith(Definition(F).displayName)) &&
                     Mathf.Approximately(visuals[cell].transform.localScale.x,1),label+": "+cell+" it touched is Fire now");
                 Expect(new HashSet<Vector2Int>(LastTransmuted).SetEquals(changing),label+": it changed exactly the spheres it touched that weren't Fire ("+changing.Count+")");
-                Expect(board.Infested.SetEquals(infested) && board.Smogged.SetEquals(smogged),label+": aliens and smog stay where they were");
+                Expect(infested.IsSubsetOf(board.Infested) && smogged.IsSubsetOf(board.Smogged),label+": aliens and smog stay where they were");
+                foreach(var cell in changing)
+                {
+                    if(infested.Contains(cell))Expect(aliens.TryGetValue(cell,out var alien) && alien && alien.transform.parent==visuals[cell].transform,label+": "+cell+"'s alien rides on its new sphere");
+                    if(smogged.Contains(cell) && smog)Expect(smogCovers.TryGetValue(cell,out var cover) && cover && cover.transform.parent==visuals[cell].transform,label+": "+cell+"'s smog covers its new sphere");
+                }
                 Expect(board.Cells.Count==cells && lastMatch==0 && matchedCount==matched && lost==lostBefore,label+": nothing matched; the board keeps its "+cells+" spheres");
                 foreach(var part in FindObjectsByType<Transform>(FindObjectsSortMode.None))Expect(!part.name.StartsWith("Melting"),label+": the melting shot is gone");
             }
-            // 2. The melt, into an infested, smogged Water.
+            // 2. The melt, into an infested, smogged Water (Transmute already clicked in step 1).
             yield return Reset(W,true);
             Expect(board.Infested.Contains(water) && board.Smogged.Contains(water),"the aimed-at Water is infested and smogged");
             yield return AimRealShotAt(F,()=>intoWater);
             yield return MeltInto("the first melt",true);
             Expect(board.Cells[water]==F && board.Infested.Contains(water) && board.Smogged.Contains(water),"the infested, smogged Water is Fire under its alien and smog");
             CaptureGameplay("Transmute-after.png");
+            yield return AimRealShotAt(F,()=>intoWater);yield return null;
+            Expect(!ShotOverlayOn(loaded),"after its shot the loaded sphere has no ring");
 
             // 3. Touching Fire: still a melt, never a match.
             yield return Reset();
             SetTestBoard("Transmute into Fire",(0,-1,F,false),(1,-1,F,false),(-1,1,W,false),(0,1,W,false),(-1,0,W,false));yield return null;
+            yield return Activate();
             yield return AimRealShotAt(F,()=>intoWater);
             yield return MeltInto("the melt beside Fire",false);
             Expect(board.Cells[water]==F && board.Cells[new Vector2Int(1,-1)]==F,"the Fires stay, unmatched");
@@ -122,11 +144,11 @@ namespace EcoSphere
             // 4. Its third round, into a Laser sphere on the board; then it ends.
             yield return Reset(LaserType);
             Expect(Definition(board.Cells[water]).role!=SphereRole.Core && !Definition(LaserType).AmmoEligible,"a Laser sphere on the board (power-up ammo)");
+            yield return Activate();
             yield return AimRealShotAt(F,()=>intoWater);
             yield return MeltInto("the third round's melt",false);
             Expect(board.Cells[water]==F && !visuals[water].GetComponentInChildren<LaserSphere>(),"the Laser sphere became a plain Fire");
             int meltsBefore;
-            Expect(TurnsLeftIn(0)==0 && slotPowerups[0]==null,"after its third round it leaves its slot");
             yield return Reset();
             yield return AimRealShotAt(F,()=>intoWater);yield return null;
             Expect(!ShotOverlayOn(loaded),"the loaded sphere has no ring");
@@ -136,9 +158,9 @@ namespace EcoSphere
             while(!ready)yield return null;
             Expect(Melts==meltsBefore && board.Cells.TryGetValue(normal,out int stayed) && stayed==F && board.Cells.Count==before+1,"a Fire shot settles on the cluster as usual");
             levelAudio.EffectPlayed-=played.Add;
-            Debug.Log("ECOSPHERE_TRANSMUTE: Transmute (3 rounds, no prompt) put its turning gradient ring on the loaded sphere; a Fire shot settled where the full line said and melted "+
-                "into the spheres it touched, turning them to Fire with no match, an infested, smogged Water changing under its alien and smog; beside Fire it still melted unmatched; "+
-                "a Laser sphere on the board became Fire; after 3 rounds shots settled as usual");
+            Debug.Log("ECOSPHERE_TRANSMUTE: Transmute (one shot, no prompt) put its turning gradient ring on the loaded sphere; a Fire shot settled where the full line said and melted "+
+                "into the spheres it touched, turning them to Fire with no match, an infested, smogged Water changing under its alien and smog (both carried over), then Transmute ended; "+
+                "beside Fire it still melted unmatched; a Laser sphere on the board became Fire; without it a shot settled as usual");
         }
     }
 }

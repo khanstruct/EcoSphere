@@ -119,7 +119,7 @@ namespace EcoSphere.Editor
         static readonly Vector2 NeedleTurnsCenter = new Vector2(.2f, -.2f);   // the disc's lower right, clear of the needle
         static readonly Color NeedleTurnsColor = new Color32(150, 240, 255, 255);   // the needle's trail
         static readonly int[] NeedleAwardedBy = { SphereIds.Cactus, SphereIds.Insect };
-        // Transmute: Gear lasting three rounds; a settling shot melts into the spheres it touches instead, turning them to its type.
+        // Transmute: Gear lasting one shot; the settling shot melts into the spheres it touches instead, turning them to its type.
         // Over the shot, a silver ring whose three channels glow with a cyan-to-violet gradient turning clockwise (EcoSphere/Channel
         // Gradient over sphere-transmute-neutral, its channels from sphere-transmute-channel-mask, lined up by TransmuteMaskScale and
         // TransmuteMaskOffset: fitted against sphere-transmute-overlay, the look it aims for).
@@ -132,11 +132,31 @@ namespace EcoSphere.Editor
         static readonly Vector2 TransmuteMaskOffset = new Vector2(.5f, -.5f);   // texels, right and up
         static readonly Color TransmuteCyan = new Color32(51, 242, 255, 255), TransmuteViolet = new Color32(140, 38, 242, 255);
         const float TransmuteTurnsPerSecond = .25f, TransmuteCycles = 3;   // one gradient per channel
-        const string TransmuteText = "For three rounds, your shots melt into the spheres they land against, turning them into the shot's type.";
-        const int TransmuteRounds = 3;
+        const string TransmuteText = "Your next shot melts into the spheres it lands against, turning them into its type.";
+        const int TransmuteRounds = 1;
         static readonly Vector2 TransmuteTurnsCenter = new Vector2(.02f, -.2f);   // on the large sphere's blue side
         static readonly Color TransmuteTurnsColor = new Color32(225, 245, 255, 255);
         static readonly int[] TransmuteAwardedBy = { SphereIds.Magic };
+        // Amplify, Suppress and Siphon: Gear lasting one shot, changing the elements it earns (elementFactor) while the loaded
+        // sphere glows in the power-up's colour. Awarded as the sphere catalog's Powerups sheet lists.
+        static readonly (string id, string name, string icon, float factor, Color glow, string text, int[] awardedBy)[] ElementPowerups =
+        {
+            ("amplify", "Amplify", "Assets/EcoSphere/Art/Powerups/amplify-gear-v1.png", 2, new Color32(70, 255, 110, 255),
+                "Your next shot earns twice the elements from its matches and breakaways.", new[] { SphereIds.Mining, SphereIds.LeyLines }),
+            ("suppress", "Suppress", "Assets/EcoSphere/Art/Powerups/suppress-gear-v1.png", 0, new Color32(255, 225, 40, 255),
+                "Your next shot earns no elements from its matches or breakaways.", new[] { SphereIds.Void, SphereIds.Obsidian }),
+            ("siphon", "Siphon", "Assets/EcoSphere/Art/Powerups/siphon-gear-v1.png", -1, new Color32(175, 70, 255, 255),
+                "Your next shot takes away the elements its matches and breakaways would earn.", new[] { SphereIds.UFO, SphereIds.Beast }),
+        };
+        const int ElementShotRounds = 1;
+        // The Magnetic Shot: Gear lasting one shot; spheres of the shot's type pull it as Gravity does, while pale dots are drawn
+        // into the loaded sphere and the power-up hum loops.
+        const string MagneticIcon = "Assets/EcoSphere/Art/Powerups/magnetic-shot-gear-v1.png", MagneticHum = "Assets/EcoSphere/Audio/powerup-hum.mp3";
+        const string MagneticText = "Your next shot is pulled toward spheres of its own type.";
+        const int MagneticRounds = 1;
+        const float MagneticPull = .25f, MagneticPullRange = 3.5f, MagneticPullGroupBonus = .5f;   // Gravity's field
+        static readonly Color MagneticMoteColor = new Color32(225, 235, 255, 235);
+        static readonly int[] MagneticAwardedBy = { SphereIds.Magnet, SphereIds.Metal };
 
         static void SeedTimeWarp(PowerupCatalog catalog)
         {
@@ -384,6 +404,45 @@ namespace EcoSphere.Editor
             Register(catalog, powerup, TransmuteAwardedBy);
         }
 
+        static void SeedMagneticShot(PowerupCatalog catalog)
+        {
+            AnomalyTools.ImportImage(MagneticIcon);   // a 256 px transparent sprite
+            var powerup = AssetDatabase.LoadAssetAtPath<PowerupDefinition>(Folder + "magnetic-shot.asset");
+            if (!powerup)
+            {
+                powerup = ScriptableObject.CreateInstance<PowerupDefinition>();
+                powerup.id = "magnetic-shot"; powerup.displayName = "Magnetic Shot"; powerup.category = PowerupCategory.Gear; powerup.description = MagneticText;
+                powerup.activeTurns = MagneticRounds; powerup.ownTypePull = MagneticPull; powerup.ownTypePullRange = MagneticPullRange;
+                powerup.ownTypePullGroupBonus = MagneticPullGroupBonus; powerup.moteColor = MagneticMoteColor;
+                AssetDatabase.CreateAsset(powerup, Folder + "magnetic-shot.asset");
+            }
+            if (!powerup.icon || !powerup.activeLoop)
+            {
+                powerup.icon = AssetDatabase.LoadAssetAtPath<Sprite>(MagneticIcon);
+                powerup.activeLoop = AssetDatabase.LoadAssetAtPath<AudioClip>(MagneticHum);
+                EditorUtility.SetDirty(powerup);
+            }
+            Register(catalog, powerup, MagneticAwardedBy);
+        }
+
+        static void SeedElementShots(PowerupCatalog catalog)
+        {
+            foreach (var (id, name, icon, factor, glow, text, awardedBy) in ElementPowerups)
+            {
+                AnomalyTools.ImportImage(icon);   // a 256 px transparent sprite
+                var powerup = AssetDatabase.LoadAssetAtPath<PowerupDefinition>(Folder + id + ".asset");
+                if (!powerup)
+                {
+                    powerup = ScriptableObject.CreateInstance<PowerupDefinition>();
+                    powerup.id = id; powerup.displayName = name; powerup.category = PowerupCategory.Gear; powerup.description = text;
+                    powerup.activeTurns = ElementShotRounds; powerup.elementFactor = factor; powerup.ammoGlowColor = glow;
+                    AssetDatabase.CreateAsset(powerup, Folder + id + ".asset");
+                }
+                if (!powerup.icon) { powerup.icon = AssetDatabase.LoadAssetAtPath<Sprite>(icon); EditorUtility.SetDirty(powerup); }
+                Register(catalog, powerup, awardedBy);
+            }
+        }
+
         // A transparent sprite of at most 256 px whose pivot isn't its middle (an overlay centred on the sphere it surrounds).
         static void ImportPivoted(string path, Vector2 pivot)
         {
@@ -439,6 +498,8 @@ namespace EcoSphere.Editor
             SeedScope(catalog);
             SeedNeedleShot(catalog);
             SeedTransmute(catalog);
+            SeedElementShots(catalog);
+            SeedMagneticShot(catalog);
             var laser = catalog.Get("laser");
             AnomalyTools.ImportImage(EmptySlot); AnomalyTools.ImportImage(FullSlot);   // 256px transparent sprites
             if (!catalog.emptySlot || !catalog.fullSlot)
@@ -673,6 +734,25 @@ namespace EcoSphere.Editor
             Expect(ringMaterial && ringMaterial.shader.name == "EcoSphere/Channel Gradient" && ringMaterial.GetTexture("_ChannelMask") is Texture2D channels && channels.name == "sphere-transmute-channel-mask-v1" &&
                 Mathf.Max(channels.width, channels.height) <= 256 && ringMaterial.GetFloat("_TurnsPerSecond") > 0, "its ring's channels carry the gradient, turning clockwise");
             foreach (int source in TransmuteAwardedBy) Expect(SphereCatalog.Current.Get(source).powerup == transmute, SphereCatalog.Current.Get(source).displayName + " awards Transmute");
+            var magnetic = catalog.Get("magnetic-shot");
+            Expect(magnetic && magnetic.category == PowerupCategory.Gear && magnetic.ActsWhenUsed && magnetic.activeTurns == MagneticRounds && magnetic.PullsToOwnType &&
+                Mathf.Approximately(magnetic.ownTypePull, MagneticPull) && Mathf.Approximately(magnetic.ownTypePullRange, MagneticPullRange) &&
+                !magnetic.stacks && !magnetic.ShrinksShot && !magnetic.TransmutesTarget && !magnetic.ChangesElements && !magnetic.HasEventEffect && !magnetic.ammo &&
+                string.IsNullOrEmpty(magnetic.confirmPrompt), "the Magnetic Shot is Gear lasting one shot when clicked, pulled toward its own type as Gravity pulls");
+            Expect(magnetic.icon && magnetic.icon.texture.name == "magnetic-shot-gear-v1" && Mathf.Max(magnetic.icon.texture.width, magnetic.icon.texture.height) <= 256 &&
+                magnetic.activeLoop && magnetic.activeLoop.name == "powerup-hum" && magnetic.GathersMotes, "the Magnetic Shot shows its 256 px gear icon, gathers its dots and hums");
+            foreach (int source in MagneticAwardedBy) Expect(SphereCatalog.Current.Get(source).powerup == magnetic, SphereCatalog.Current.Get(source).displayName + " awards the Magnetic Shot");
+            foreach (var (id, name, icon, factor, glow, _, awardedBy) in ElementPowerups)
+            {
+                var shot = catalog.Get(id);
+                Expect(shot && shot.category == PowerupCategory.Gear && shot.ActsWhenUsed && shot.activeTurns == ElementShotRounds && Mathf.Approximately(shot.elementFactor, factor) &&
+                    !shot.stacks && !shot.ShrinksShot && !shot.TransmutesTarget && !shot.RaisesTargeting && !shot.HasEventEffect && !shot.ammo && string.IsNullOrEmpty(shot.confirmPrompt),
+                    name + " is Gear lasting one shot when clicked, its elements times " + factor);
+                Expect(shot.icon && shot.icon.texture.name == System.IO.Path.GetFileNameWithoutExtension(icon) && Mathf.Max(shot.icon.texture.width, shot.icon.texture.height) <= 256,
+                    name + " shows its 256 px gear icon");
+                Expect(shot.GlowsAmmo && ((Vector4)(shot.ammoGlowColor - glow)).magnitude < .01f && !shot.shotOverlay, name + " glows the loaded sphere in its colour");
+                foreach (int source in awardedBy) Expect(SphereCatalog.Current.Get(source).powerup == shot, SphereCatalog.Current.Get(source).displayName + " awards " + name);
+            }
             foreach (int source in WormholeAwardedBy) Expect(SphereCatalog.Current.Get(source).powerup == wormhole, SphereCatalog.Current.Get(source).displayName + " awards the Wormhole");
             var laser = catalog.Get("laser");
             var aliens = WorldCatalog.Current.Modifier("alien-infestation") as InfestationModifierDefinition;

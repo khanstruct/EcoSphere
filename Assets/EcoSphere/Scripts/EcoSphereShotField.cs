@@ -27,6 +27,7 @@ namespace EcoSphere
                 float strength = source.fieldStrength * (1 + source.fieldGroupBonus * (group - 1));
                 shotField.Add(cluster.TransformPoint(BoardRules.Position(entry.Key)), strength, source.fieldRange, Radius * 2);
             }
+            AddOwnTypePull(shotType);   // the Magnetic Shot (EcoSphereMagneticShot)
             return shotField;
         }
 
