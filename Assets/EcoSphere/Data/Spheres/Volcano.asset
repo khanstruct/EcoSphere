@@ -85,6 +85,11 @@ MonoBehaviour:
   smashedSound: {fileID: 0}
   erodesOnMiss: 0
   erodeSound: {fileID: 0}
+  missEruption: {fileID: 11400000, guid: 61d9ff652dd5e544697c13b20d400ed7, type: 2}
+  eruptSound: {fileID: 8300000, guid: 2feaa925fd4b32749b9953e0d6077cad, type: 3}
+  eruptSeconds: 1.1
+  eruptShake: 0.05
+  eruptShakeRate: 30
   fieldStrength: 0
   fieldRange: 3
   fieldGroupBonus: 0

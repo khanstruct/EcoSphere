@@ -329,7 +329,9 @@ namespace EcoSphere
         // Where each natural sphere is now, when not its world cell: Starfall lays them out in its rows, and Chaos shuffles them.
         Dictionary<NaturalSpherePlacement,Vector2Int> naturalCells=new Dictionary<NaturalSpherePlacement,Vector2Int>();
         Vector2Int NaturalCell(NaturalSpherePlacement natural)=>naturalCells.TryGetValue(natural,out var cell) ? cell : natural.cell;
-        bool IsNaturalPlacement(Vector2Int cell,int type)=>preparedWorld!=null && preparedWorld.naturalSpheres.Exists(natural=>NaturalCell(natural)==cell && natural.sphereId==type);
+        // Or a sphere nature put there during play (BoardRules.Natural: a Volcano's Lava).
+        bool IsNaturalPlacement(Vector2Int cell,int type)=>(preparedWorld!=null && preparedWorld.naturalSpheres.Exists(natural=>NaturalCell(natural)==cell && natural.sphereId==type)) ||
+            (board.Natural.Contains(cell) && board.Cells.TryGetValue(cell,out int placed) && placed==type);
         void LoadNext()
         {
             if (complete || failed) return;
@@ -419,6 +421,7 @@ namespace EcoSphere
             if (tutorialPaused || !ready || !loaded || armBusy) return;
             FinishRingTurn();
             CaptureShot();   // Time Warp: the level as this shot leaves, to undo it
+            ForgetEmptyNatural();   // an erupted sphere's natural mark goes with it, never to what fills its cell
             int copies = ShotCopies; RestoreCannonCopies();   // e.g. the Mirror Shot: two conjoined copies, still one shot
             SowSeed();   // the Seed: its roots leave with the shot
             ready = false; shots++; SpendShot(); MarkSupernovaShot(); ClearLoadedPowerup(); shotEarning = true;
@@ -624,11 +627,13 @@ namespace EcoSphere
             HashSet<Vector2Int> released;
             RemoveCells(matches, ElementScoring.MatchRate(matches.Count),matchOrigin:chosen,voicePoints:resolutionSpherePoints);
             // No match: an eroding sphere disappears first, so what it held joins this shot's breakaway.
-            if (matches.Count == 0 && chosen.HasValue) ErodeAfterMiss(board.Cells[chosen.Value]);
+            int missedType = matches.Count == 0 && chosen.HasValue ? board.Cells[chosen.Value] : -1;
+            if (missedType >= 0) ErodeAfterMiss(missedType);
             released = FallingAfterBreak(); lastRelease = released.Count;
             RecordResolution(lastMatch, lastRelease, shotRicochets);
             AdvanceTutorial(released);
             BreakAway(released,resolutionSpherePoints);
+            if (missedType >= 0) EruptAfterMiss(missedType);   // a Volcano puts out Lava (EcoSphereEruption)
             SpreadSmog(lastMatch>0,clearedSmog);
             if (levelAudio) levelAudio.Resolve(lastMatch, lastRelease, ShotResolveSound);   // Amplify, Suppress, Siphon: their own sound
             if (levelAudio)shotHasElementCallout=levelAudio.AnnounceResolution(resolutionSpherePoints);

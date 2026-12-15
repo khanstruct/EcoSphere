@@ -79,6 +79,7 @@ namespace EcoSphere
                 {
                     board.Snowballs.Remove(cell);
                     board.Cells[cell] = type;   // its alien, smog and frost marks stay
+                    board.Natural.Remove(cell);   // a natural sphere turned into the shot's type is no longer nature's
                     lastTransmuted.Add(cell);
                     // The alien rides over to the new sphere: held still beside it while the bodies change.
                     if (flow.old && aliens.TryGetValue(cell, out var alien) && alien)

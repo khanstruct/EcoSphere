@@ -193,6 +193,16 @@ namespace EcoSphere
             "Hazarded spheres (e.g. infested) don't count. Anything it was holding falls away as a normal breakaway.")]
         public bool erodesOnMiss;
         [Tooltip("Played when this sphere erodes.")] public AudioClip erodeSound;
+        [Header("Eruption")]
+        [Tooltip("After a shot that makes no match, one sphere of this kind appears beside a random one of these spheres (Volcano: " +
+            "Lava), in a random cell next to it: empty, or holding another sphere, which it replaces; never a cell touching the core. " +
+            "It is natural: never ammo, and releasing it discovers it. Each kind erupts once per missed shot. None: no eruption.")]
+        public SphereDefinition missEruption;
+        [Tooltip("Played as it erupts.")] public AudioClip eruptSound;
+        [Range(.1f, 3), Tooltip("Seconds the erupted sphere takes to swell out of this one into its cell.")] public float eruptSeconds = 1.1f;
+        [Range(0, .3f), Tooltip("How far this sphere vibrates while it erupts, in sphere diameters (0: it stays still).")] public float eruptShake = .05f;
+        [Range(1, 60), Tooltip("How fast it vibrates, in shakes per second.")] public float eruptShakeRate = 30;
+        public bool EruptsOnMiss => missEruption;
         [Header("Shot field")]
         [Range(-1,1),Tooltip("Bends passing shots: positive pulls them toward this sphere (Gravity), negative pushes them away (Magnet). " +
             "The value is how sharply a shot turns right at the sphere's surface (1 = a curve one sphere across); it fades to 0 at the range. " +
@@ -271,6 +281,8 @@ namespace EcoSphere
                 throw new InvalidOperationException(name + ": smashing spheres must be elements with a smash sound");
             if (erodesOnMiss && (!Matchable || !erodeSound))
                 throw new InvalidOperationException(name + ": eroding spheres must be elements with an erode sound");
+            if (missEruption && (missEruption == this || !missEruption.AmmoEligible || missEruption.missEruption || !eruptSound))
+                throw new InvalidOperationException(name + ": an eruption must be another ordinary sphere that doesn't erupt itself, with an erupt sound");
             if (color.a <= 0) throw new InvalidOperationException(name + ": the streak/visualizer color must be visible");
             if (role == SphereRole.Bomb && (!blast || blastRange < 1)) throw new InvalidOperationException(name + ": a bomb needs a blast effect and a range of at least 1");
             if (role == SphereRole.Bomb && !Enum.IsDefined(typeof(BlastTrigger), blastTrigger)) throw new InvalidOperationException(name + ": invalid blast trigger");

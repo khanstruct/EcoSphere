@@ -737,6 +737,9 @@ namespace EcoSphere.Editor
             Expect(sand.lostBurst==SphereBurst.Crumble && sand.LostBurstColor==sand.color && crystal.lostBurst==SphereBurst.Shatter && crystal.LostBurstColor==(Color)new Color32(155,90,235,255),
                 "Sand must crumble in its own color; Crystal must shatter in purple");
             foreach(var other in catalog.spheres)Expect(other==sand || !other.erodesOnMiss,"only Sand erodes for now: "+other.displayName);
+            
+            Expect(volcano.missEruption==catalog.Get(SphereIds.Lava) && volcano.eruptSound && volcano.eruptSound.name=="magma","Volcano must erupt Lava with magma on a miss");
+            foreach(var other in catalog.spheres)Expect(other==volcano || !other.EruptsOnMiss,"only Volcano erupts for now: "+other.displayName);
             // Brick smashes the first sphere it hits, except Brick, Metal, the core and infested spheres; a snowball always smashes.
             var brick=catalog.Get(SphereIds.Brick);var glass=catalog.Get(SphereIds.Glass);var fire=catalog.Get(SphereIds.Fire);
             Expect(brick.smashesOnImpact && brick.smashSound && brick.smashSound.name=="brick-break" && brick.description==BrickDescription,"Brick smashes spheres with brick-break, and says so");

@@ -45,10 +45,15 @@ namespace EcoSphere
         }
 
         // A shot lost out the bottom makes no match: erode, then let anything freed fall away as a normal breakaway.
-        // Anything a lost shot already cut loose (a snowball it shattered on the way) falls the same way.
+        // Anything a lost shot already cut loose (a snowball it shattered on the way) falls the same way. Then erupting
+        // spheres erupt (EcoSphereEruption), as after any miss.
         void ErodeAfterLostShot(int shotType)
         {
-            if (!ErodeAfterMiss(shotType) && FallingAfterBreak().Count == 0) return;
+            if (ErodeAfterMiss(shotType) || FallingAfterBreak().Count > 0) BreakAwayAfterLostShot();
+            EruptAfterMiss(shotType);
+        }
+        void BreakAwayAfterLostShot()
+        {
             resolutionSpherePoints.Clear();
             var released = FallingAfterBreak(); lastRelease = released.Count;
             RecordResolution(0, lastRelease, 0);

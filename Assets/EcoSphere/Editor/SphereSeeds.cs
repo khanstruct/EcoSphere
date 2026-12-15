@@ -116,7 +116,9 @@ namespace EcoSphere.Editor
             new SphereSeed { id = SphereIds.Volcano, label = "Volcano", element = ElementId.Volcano, color = new Color32(245,150,40,255), voice = "lithosphere",
                 description = "Erupts with fire and ash, shaking the world and building new land from molten rock.",
                 contributions = new[] { C(ElementId.Volcano,1), C(ElementId.Mountain,1), C(ElementId.Lava,2) },
-                extra = d => { d.glowColor = new Color32(255,110,30,255); d.glowStrength = .25f; } },   // its lava cracks glow
+                extra = d => { d.glowColor = new Color32(255,110,30,255); d.glowStrength = .25f;   // its lava cracks glow
+                    // A miss makes it erupt Lava beside it (EcoSphereEruption).
+                    d.missEruption = AssetDatabase.LoadAssetAtPath<SphereDefinition>("Assets/EcoSphere/Data/Spheres/Lava.asset"); d.eruptSound = Clip("magma.mp3"); } },
             new SphereSeed { id = SphereIds.Lightning, label = "Lightning", element = ElementId.Lightning, color = new Color32(176,200,255,255), category = SphereCategory.Weather, voice = "electrosphere",
                 description = "Charges the skies with electricity, splitting storm clouds with flashes of light.",
                 contributions = new[] { C(ElementId.Lightning,2), C(ElementId.Air,1) }, unallocated = 1,

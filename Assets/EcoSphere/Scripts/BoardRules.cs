@@ -18,8 +18,10 @@ namespace EcoSphere
         // Ice Age (IceAgeRules): frosted spheres still behave normally; snowballs have lost their type and never match.
         public readonly HashSet<Vector2Int> Frosted = new HashSet<Vector2Int>();
         public readonly HashSet<Vector2Int> Snowballs = new HashSet<Vector2Int>();
+        // Spheres nature put on the board during play (a Volcano's Lava): natural like a world's natural placements.
+        public readonly HashSet<Vector2Int> Natural = new HashSet<Vector2Int>();
         // Marks that belong to the sphere in a cell and travel with it when spheres move (Chaos).
-        public IEnumerable<HashSet<Vector2Int>> SphereMarks { get { yield return Infested; yield return Smogged; yield return Frosted; yield return Snowballs; } }
+        public IEnumerable<HashSet<Vector2Int>> SphereMarks { get { yield return Infested; yield return Smogged; yield return Frosted; yield return Snowballs; yield return Natural; } }
         // Whether the sphere in a cell can take part in a match: not infested and not a snowball.
         public bool CanMatch(Vector2Int cell) => !Infested.Contains(cell) && !Snowballs.Contains(cell);
 
