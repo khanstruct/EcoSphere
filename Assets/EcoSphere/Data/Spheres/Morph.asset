@@ -15,7 +15,7 @@ MonoBehaviour:
   id: 69
   namesakeElement: -1
   displayName: Morph
-  description: A powerup that becomes the sphere it hits. With only the core or powerups to touch, it crumbles away.
+  description: 'A mimetic sphere that changes into most anything it touches.'
   category: 4
   surface: {fileID: 2800000, guid: 3d8d5c9a712ae1b4c8b801c73b8d545e, type: 3}
   surfaceTint: {r: 1, g: 1, b: 1, a: 1}

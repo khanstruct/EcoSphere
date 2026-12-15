@@ -15,7 +15,7 @@ MonoBehaviour:
   id: 67
   namesakeElement: -1
   displayName: Bomb
-  description: A powerup that explodes as soon as it attaches, destroying itself and every sphere touching it except the core. Nothing it destroys gives elements.
+  description: 'Explodes on contact, destroying itself and every sphere around it.'
   category: 4
   surface: {fileID: 2800000, guid: 4cbf39be75004338acc80994d9b72594, type: 3}
   surfaceTint: {r: 1, g: 1, b: 1, a: 1}

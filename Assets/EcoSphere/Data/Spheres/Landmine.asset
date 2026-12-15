@@ -15,7 +15,7 @@ MonoBehaviour:
   id: 70
   namesakeElement: -1
   displayName: Landmine
-  description: A powerup that waits where it lands. When another shot lands beside it or an alien lands on it, it explodes like a Bomb.
+  description: 'Once planted, this bomb will explode when anything touches it.'
   category: 4
   surface: {fileID: 2800000, guid: 4cbf39be75004338acc80994d9b72594, type: 3}
   surfaceTint: {r: 1, g: 1, b: 1, a: 1}

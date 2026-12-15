@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EcoSphere.PowerupDefinition
   id: wormhole
   displayName: Wormhole
-  description: "Opens two linked portals for three rounds: shots entering the lower one exit the upper one above the cluster."
+  description: 'Opens two linked portals for three rounds.'
   category: 2
   ammo: {fileID: 0}
   icon: {fileID: 21300000, guid: f2538113a7f578548805f4500457644e, type: 3}

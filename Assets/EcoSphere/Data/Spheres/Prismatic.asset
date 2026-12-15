@@ -15,7 +15,7 @@ MonoBehaviour:
   id: 68
   namesakeElement: -1
   displayName: Prismatic Shot
-  description: A powerup every sphere treats as its own type. It matches with whatever it touches; if it makes no match, it stays as a wild card.
+  description: 'A shimmering sphere that matches with every sphere around it.'
   category: 4
   surface: {fileID: 2800000, guid: 94ede31fa6ae1764a8cd4dc58be5a617, type: 3}
   surfaceTint: {r: 1, g: 1, b: 1, a: 1}

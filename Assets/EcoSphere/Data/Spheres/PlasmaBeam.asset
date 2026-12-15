@@ -15,7 +15,7 @@ MonoBehaviour:
   id: 72
   namesakeElement: -1
   displayName: Plasma Beam
-  description: A powerup that fires a straight beam from the cannon, destroying every sphere in its line until it reaches the core, a wall or the ceiling.
+  description: 'Fires an unstoppable beam that destroys everything in its path.'
   category: 4
   surface: {fileID: 2800000, guid: 28c6002c3663c784abe9a7dc2c6e52d7, type: 3}
   surfaceTint: {r: 1, g: 1, b: 1, a: 1}

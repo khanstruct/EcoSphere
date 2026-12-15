@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EcoSphere.PowerupDefinition
   id: stasis
   displayName: Stasis
-  description: "Holds the level still for three turns: the cluster doesn't turn and the level's own effects pause, while shots and matches work as usual."
+  description: 'Freeze the level as it is for three rounds.'
   category: 2
   ammo: {fileID: 0}
   icon: {fileID: 21300000, guid: 1168684037f959141b13dda26e5b987c, type: 3}

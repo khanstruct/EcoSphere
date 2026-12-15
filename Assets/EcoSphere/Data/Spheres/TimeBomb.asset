@@ -15,7 +15,7 @@ MonoBehaviour:
   id: 71
   namesakeElement: -1
   displayName: Time Bomb
-  description: A powerup that counts down three turns after it attaches, then explodes, destroying every sphere within two rings except the core.
+  description: 'A bomb that explodes after three turns, destroying every sphere in a wide radius around it.'
   category: 4
   surface: {fileID: 2800000, guid: 4cbf39be75004338acc80994d9b72594, type: 3}
   surfaceTint: {r: 1, g: 1, b: 1, a: 1}

@@ -15,7 +15,7 @@ MonoBehaviour:
   id: 73
   namesakeElement: -1
   displayName: Arc Beam
-  description: 'A powerup that never attaches: the sphere it hits sends arcs of electricity to every isolated sphere of its type, destroying them.'
+  description: 'A jolt of power that matches with its target, then launches a network of electricity that destroys every isolated sphere of that type.'
   category: 2
   surface: {fileID: 2800000, guid: f5197268b274b764a94cacdaca22c5b6, type: 3}
   surfaceTint: {r: 1, g: 1, b: 1, a: 1}

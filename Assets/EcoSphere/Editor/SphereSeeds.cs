@@ -255,34 +255,34 @@ namespace EcoSphere.Editor
                 extra = d => { d.glowColor = new Color32(90,255,120,255); d.glowStrength = .55f; } },   // Void's night sky with a bright green glow
             // A power-up sphere: explodes as it attaches (role Bomb). It has no element of its own; it never gives any.
             new SphereSeed { id = SphereIds.Bomb, label = "Bomb", element = SphereDefinition.NoNamesake, color = new Color32(235,70,40,255), role = SphereRole.Bomb, category = SphereCategory.Technology,
-                description = "A powerup that explodes as soon as it attaches, destroying itself and every sphere touching it except the core. Nothing it destroys gives elements.",
+                description = "Explodes on contact, destroying itself and every sphere around it.",
                 contributions = new[] { C(ElementId.Fire,1) },
                 extra = d => { d.flatBadge = true; d.badgeScale = 256f / 230; d.blast = BombTools.Explosion(); } },   // the art's disc spans 230 of its 256 px
             // A power-up sphere that waits on the board (role Bomb, trigger WhenTouched): a later shot landing beside it or an alien landing
             // on it sets it off, its face flashing through the click, then it explodes like the Bomb.
             new SphereSeed { id = SphereIds.Landmine, label = "Landmine", element = SphereDefinition.NoNamesake, color = new Color32(150,170,60,255), role = SphereRole.Bomb, category = SphereCategory.Technology,
-                description = "A powerup that waits where it lands. When another shot lands beside it or an alien lands on it, it explodes like a Bomb.",
+                description = "Once planted, this bomb will explode when anything touches it.",
                 contributions = new[] { C(ElementId.Fire,1) },
                 extra = d => { d.flatBadge = true; d.badgeScale = 256f / 228; d.blast = BombTools.Explosion(); d.blastTrigger = BlastTrigger.WhenTouched;   // the art's disc spans 228 of its 256 px
                     d.fuseSound = Clip("landmine.mp3"); d.fuseFlash = BombTools.FuseFlash(); d.fuseFlashes = 4; d.resistsSmash = true; } },   // a Brick shot sets it off rather than smashing it
             // A power-up sphere that counts down three turns on the board (role Bomb, trigger AfterTurns), then explodes like the Bomb but
             // two rings wide: a late-game power-up that makes up for the wait with reach.
             new SphereSeed { id = SphereIds.TimeBomb, label = "TimeBomb", displayName = "Time Bomb", element = SphereDefinition.NoNamesake, color = new Color32(255,140,30,255), role = SphereRole.Bomb, category = SphereCategory.Technology,
-                description = "A powerup that counts down three turns after it attaches, then explodes, destroying every sphere within two rings except the core.",
+                description = "A bomb that explodes after three turns, destroying every sphere in a wide radius around it.",
                 contributions = new[] { C(ElementId.Fire,1) },
                 extra = d => { d.flatBadge = true; d.badgeScale = 256f / 251; d.blast = BombTools.Explosion(); d.blastTrigger = BlastTrigger.AfterTurns; d.blastRange = 2;   // the art's disc spans 251 of its 256 px
                     d.countdownTurns = 3; d.countdownSize = 3.4f; d.countdownColor = new Color32(255,140,30,255); } },   // orange digits on its dark face
             // A power-up that never leaves the cannon (role Beam): firing it sends a straight beam to the core, a wall or the ceiling,
             // destroying every sphere in its line. Two copies of its swirl turn opposite ways in the cannon.
             new SphereSeed { id = SphereIds.PlasmaBeam, label = "PlasmaBeam", displayName = "Plasma Beam", element = SphereDefinition.NoNamesake, color = new Color32(120,230,255,255), role = SphereRole.Beam, category = SphereCategory.Technology,
-                description = "A powerup that fires a straight beam from the cannon, destroying every sphere in its line until it reaches the core, a wall or the ceiling.",
+                description = "Fires an unstoppable beam that destroys everything in its path.",
                 contributions = new[] { C(ElementId.Technology,1) },
                 extra = d => { d.flatBadge = true; d.badgeScale = 256f / 218; d.badgeSpin = 120; d.twinBadge = true;   // the art's swirl spans 218 of its 256 px
                     d.beamSound = Clip("plasma-beam.mp3"); d.beamColor = new Color32(150,235,255,255); d.beamWidth = .35f; d.beamGrowSeconds = .5f; } },
             // A power-up shot that never attaches (role Arc): the sphere it hits sends arcs to every isolated sphere of its type,
             // destroying them. Its badge flickers through three spark pictures, each at a random angle; it crackles once as it's loaded.
             new SphereSeed { id = SphereIds.ArcBeam, label = "ArcBeam", displayName = "Arc Beam", element = SphereDefinition.NoNamesake, color = new Color32(90,160,255,255), role = SphereRole.Arc, category = SphereCategory.Weather,
-                description = "A powerup that never attaches: the sphere it hits sends arcs of electricity to every isolated sphere of its type, destroying them.",
+                description = "A jolt of power that matches with its target, then launches a network of electricity that destroys every isolated sphere of that type.",
                 contributions = new[] { C(ElementId.Lightning,1) },
                 extra = d => { d.flatBadge = true; d.badgeScale = 256f / 190;   // the art's ball of sparks spans about 190 of its 256 px
                     d.badgeFrameSeconds = new Vector2(.08f, .18f); d.badgeFrameRandomAngle = true; d.loadSound = Clip("electricity.mp3");
@@ -291,13 +291,13 @@ namespace EcoSphere.Editor
             // A power-up sphere that every sphere treats as its own type (role Wildcard). It only completes matches; it gives nothing itself.
             new SphereSeed { id = SphereIds.Prismatic, label = "Prismatic", displayName = "Prismatic Shot", element = SphereDefinition.NoNamesake, color = new Color32(200,140,255,255),
                 role = SphereRole.Wildcard, category = SphereCategory.Technology,
-                description = "A powerup every sphere treats as its own type. It matches with whatever it touches; if it makes no match, it stays as a wild card.",
+                description = "A shimmering sphere that matches with every sphere around it.",
                 contributions = new[] { C(ElementId.Rainbow,1) },
                 extra = d => { d.flatBadge = true; d.badgeScale = 256f / 227; d.badgeSpin = 45; d.colorGradient = Spectrum(); } },   // the art's gem spans 227 of its 256 px; it turns clockwise; a spectrum aiming line
             // A power-up sphere that becomes the type of the sphere it attaches to (role Morph, MorphRules); it gives nothing as itself.
             new SphereSeed { id = SphereIds.Morph, label = "Morph", element = SphereDefinition.NoNamesake, color = new Color32(120,220,200,255),
                 role = SphereRole.Morph, category = SphereCategory.Technology,
-                description = "A powerup that becomes the sphere it hits. With only the core or powerups to touch, it crumbles away.",
+                description = "A mimetic sphere that changes into most anything it touches.",
                 contributions = new[] { C(ElementId.Spirit,1) },
                 extra = d => { d.flatBadge = true; d.badgeScale = 256f / 215; d.badgeSpin = 45; d.lostBurst = SphereBurst.Crumble;   // the art's disc spans 215 of its 256 px; it turns clockwise
                     d.morphSound = Clip("morph.mp3"); d.morphFailSound = Clip("sandfall.mp3"); } },
