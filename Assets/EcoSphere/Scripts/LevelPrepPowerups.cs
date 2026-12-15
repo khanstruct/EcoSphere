@@ -81,6 +81,7 @@ namespace EcoSphere
                 if (powerup.ammo) Preview(picture, powerup.ammo.id);
                 else PowerupIcon(picture, powerup);
                 Text("Name", tile.transform, powerup.displayName + "  ×" + GameServices.Profile.PowerupCount(id), 27, new Vector2(210, 50), new Vector2(0, -85));
+                DescribeTile(tile.transform, powerup.Description);   // beside its picture (LevelPrepTiles)
                 tile.raycastTarget = true; var button = tile.gameObject.AddComponent<Button>(); button.targetGraphic = tile;
                 ButtonClickSound.Attach(button); button.transition = Selectable.Transition.None;
                 string chosen = id; button.onClick.AddListener(() => TogglePowerup(chosen));

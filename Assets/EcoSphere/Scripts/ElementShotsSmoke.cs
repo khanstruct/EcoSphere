@@ -61,6 +61,7 @@ namespace EcoSphere
             yield return Reset();
             yield return Shoot(null,null);
             var baseline=delta;int baseScore=scored;var earned=new List<int>();
+            Expect(levelAudio.LastResolveClip==levelAudio.match,"the plain match plays the usual match sound");
             for(int e=0;e<baseline.Length;e++)if(baseline[e]>0)earned.Add(e);
             Expect(earned.Count>0 && baseScore>0,"the plain match earns elements and points");
 
@@ -79,6 +80,7 @@ namespace EcoSphere
                     start=Snapshot();
                 }
                 yield return Shoot(powerup,"ElementShot-"+ids[i]+".png");
+                Expect(powerup.resolveSound && levelAudio.LastResolveClip==powerup.resolveSound,powerup.displayName+": its match plays "+(powerup.resolveSound?powerup.resolveSound.name:"its sound")+" instead of the match sound");
                 for(int e=0;e<baseline.Length;e++)
                 {
                     double expected=baseline[e]*powerup.elementFactor;

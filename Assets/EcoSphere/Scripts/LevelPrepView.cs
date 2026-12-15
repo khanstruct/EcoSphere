@@ -209,24 +209,14 @@ namespace EcoSphere
             LayoutCategoryTabs(leftWidth-65,panelHeight*.5f-125);
             float viewportHeight=panelHeight-230;
             In(collection,"Collection viewport",new Vector2(leftWidth-65,viewportHeight),new Vector2(0,-65));
-            var content=ActiveList; var shown=ActiveTiles;
-            int columns=Mathf.Max(2,Mathf.FloorToInt((leftWidth-65)/245));
-            float tileWidth=Mathf.Min(245,(leftWidth-65)/columns-10);
+            var content=ActiveList;
+            float listHeight=LayoutCollectionTiles(content,leftWidth-65);   // described rows, one or two columns (LevelPrepTiles)
             // Keep the player's scroll position across relayouts (selecting a sphere relays out); only clamp it to the new bounds.
-            content.sizeDelta=new Vector2(leftWidth-65,Mathf.Max(viewportHeight, Mathf.CeilToInt(visibleTileIndices.Count / (float)columns) * 275 + 160));
+            content.sizeDelta=new Vector2(leftWidth-65,Mathf.Max(viewportHeight,listHeight+110));
             content.anchoredPosition=new Vector2(0,Mathf.Clamp(content.anchoredPosition.y,0,Mathf.Max(0,content.sizeDelta.y-viewportHeight)));
-            for(int i=0;i<visibleTileIndices.Count;i++)
-            {
-                var rect=shown[visibleTileIndices[i]].rectTransform; rect.anchorMin=rect.anchorMax=new Vector2(.5f,1);
-                rect.sizeDelta=new Vector2(tileWidth,260);
-                rect.anchoredPosition=new Vector2(-(columns-1)*(tileWidth+10)*.5f+(i%columns)*(tileWidth+10),-145-(i/columns)*275);
-                In(rect,"Midnight backing",rect.sizeDelta-new Vector2(42,42),Vector2.zero);
-                In(rect,"Rotating sphere",new Vector2(Mathf.Min(185,tileWidth-35),Mathf.Min(185,tileWidth-35)),new Vector2(0,20));
-                In(rect,"Selected check",new Vector2(56,56),new Vector2(tileWidth*.5f-42,rect.sizeDelta.y*.5f-42));
-            }
             // Under the last row, measured from the list's top like the tiles.
             var note=(RectTransform)content.Find("Collection note"); note.anchorMin=note.anchorMax=new Vector2(.5f,1);
-            note.sizeDelta=new Vector2(leftWidth-90,80); note.anchoredPosition=new Vector2(0,-Mathf.CeilToInt(visibleTileIndices.Count/(float)columns)*275-50);
+            note.sizeDelta=new Vector2(leftWidth-90,80); note.anchoredPosition=new Vector2(0,-listHeight-45);
             In(loadout,"Midnight backing",new Vector2(rightWidth-42,loadoutHeight-42),Vector2.zero);
             In(loadout,"Loadout heading",new Vector2(rightWidth-35,60),new Vector2(0,loadoutHeight*.5f-55));
             // The count sits under the heading so it reads as the sphere count, not the power-ups'.
@@ -278,6 +268,7 @@ namespace EcoSphere
                 var preview=Rect("Rotating sphere",tile.transform,new Vector2(185,185),new Vector2(0,20));
                 Preview(preview,type);
                 Text("Name",tile.transform,definition.displayName,27,new Vector2(210,50),new Vector2(0,-85));
+                DescribeTile(tile.transform,definition.description,SphereCatalog.Current.ContributionLine(definition));   // beside the sphere, with its elements (LevelPrepTiles)
                 tile.raycastTarget=true; var button=tile.gameObject.AddComponent<Button>(); button.targetGraphic=tile;
                 ButtonClickSound.Attach(button);
                 button.transition=Selectable.Transition.None;

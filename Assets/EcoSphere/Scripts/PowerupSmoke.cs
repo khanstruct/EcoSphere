@@ -1293,6 +1293,7 @@ namespace EcoSphere
                 yield return Click(prep,prep.PowerupTiles[tile].transform,id+" tile");
             }
             Expect(prep.AssignedPowerups[0]=="amplify" && prep.AssignedPowerups[1]=="suppress" && prep.AssignedPowerups[2]=="siphon","Amplify, Suppress and Siphon fill the first three slots");
+            prep.ExpectTilesDescribed();   // each power-up's description beside its icon
             CapturePrep(prep,"ElementShots-setup.png");
             yield return Begin(prep);
             yield return FindAnyObjectByType<EcoSpherePrototype>().CheckElementShots();

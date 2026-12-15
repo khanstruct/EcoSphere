@@ -116,9 +116,15 @@ namespace EcoSphere
             if (laser && effectsSource) effectsSource.PlayOneShot(laser);
         }
 
-        public void Resolve(int matched, int released)
+        // For the checks: the clip the last match played (a power-up's own, or the usual match sound).
+        public AudioClip LastResolveClip { get; private set; }
+        // `instead`: a power-up's own sound (Amplify, Suppress, Siphon), played once in place of both the match and breakaway sounds.
+        public void Resolve(int matched, int released, AudioClip instead = null)
         {
-            if (matched > 0) StartCoroutine(MatchThenBreakaway(released > 0));
+            if (matched <= 0) return;
+            if (instead && resolutionSource) { LastResolveClip = instead; resolutionSource.PlayOneShot(instead); return; }
+            LastResolveClip = match;
+            StartCoroutine(MatchThenBreakaway(released > 0));
         }
 
         public void CancelResolution()

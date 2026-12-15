@@ -630,7 +630,7 @@ namespace EcoSphere
             AdvanceTutorial(released);
             BreakAway(released,resolutionSpherePoints);
             SpreadSmog(lastMatch>0,clearedSmog);
-            if (levelAudio) levelAudio.Resolve(lastMatch, lastRelease);
+            if (levelAudio) levelAudio.Resolve(lastMatch, lastRelease, ShotResolveSound);   // Amplify, Suppress, Siphon: their own sound
             if (levelAudio)shotHasElementCallout=levelAudio.AnnounceResolution(resolutionSpherePoints);
             AwardPowerups(resolutionSpherePoints);   // the voiced sphere's power-up
             RefreshFreedGlows();

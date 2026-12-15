@@ -67,21 +67,40 @@ namespace EcoSphere
             SelectCategory(SphereCategory.Basic);yield return null;
             Expect(Mathf.Abs(list.anchoredPosition.y)<1,"switching category must return the list to the top");
             SelectCategory(null);
+            // Described rows: each tile's name and description beside its sphere; one column in portrait and on a 16:9 screen,
+            // two on an ultrawide.
+            foreach(var (width,height,columns) in new[]{(900,1600,1),(1920,1080,1),(2560,1080,2)})
+            {
+                var texture=new RenderTexture(width,height,24);view.targetTexture=texture;float aspect=view.aspect;view.aspect=(float)width/height;
+                Reflow();yield return null;yield return null;Canvas.ForceUpdateCanvases();
+                Expect(TileColumns==columns,width+"x"+height+": "+columns+" column(s) of tiles ("+TileColumns+")");
+                ExpectTilesDescribed();
+                for(int i=0;i<tiles.Count;i++)
+                {
+                    var definition=SphereCatalog.Current.Get(collectionTypes[i]);var line=tiles[i].transform.Find(TileElementsName);
+                    Expect(definition.Contributes==(bool)line && (!line || line.GetComponent<TMPro.TMP_Text>().text==SphereCatalog.Current.ContributionLine(definition)),
+                        definition.displayName+" lists its elements under its description");
+                }
+                view.targetTexture=null;view.aspect=aspect;texture.Release();Destroy(texture);
+            }
+            Reflow();yield return null;
             // Review render last: capturing re-lays out the canvas at the capture size.
             ToggleSphere(SphereCatalog.Current.openingSpheres[0]);ToggleSphere(type);yield return new WaitForSeconds(.3f);Capture("LevelPrep-selected");
+            Capture("LevelPrep-selected-wide",1920,1080);
+            Capture("LevelPrep-selected-ultrawide",2560,1080);
             Debug.Log("ECOSPHERE_PREP_SELECTION_PASSED: scroll kept on choose/remove, checkbox in the upper-right, click-to-remove, category resets to top");
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.Exit(0);
 #endif
         }
 
-        void Capture(string name)
+        void Capture(string name,int width=900,int height=1600)
         {
-            var target=new RenderTexture(900,1600,24);view.targetTexture=target;float aspect=view.aspect;view.aspect=900f/1600;
-            Canvas.ForceUpdateCanvases();
+            var target=new RenderTexture(width,height,24);view.targetTexture=target;float aspect=view.aspect;view.aspect=(float)width/height;
+            Reflow();Canvas.ForceUpdateCanvases();
             foreach(var preview in FindObjectsByType<SpherePreview>())if(preview.PreviewCamera)preview.PreviewCamera.Render();
             view.Render();var previous=RenderTexture.active;RenderTexture.active=target;
-            var image=new Texture2D(900,1600,TextureFormat.RGB24,false);image.ReadPixels(new Rect(0,0,900,1600),0,0);image.Apply();
+            var image=new Texture2D(width,height,TextureFormat.RGB24,false);image.ReadPixels(new Rect(0,0,width,height),0,0);image.Apply();
             System.IO.File.WriteAllBytes(System.IO.Path.Combine(Application.dataPath,"../Logs/"+name+".png"),image.EncodeToPNG());
             RenderTexture.active=previous;view.targetTexture=null;view.aspect=aspect;target.Release();Destroy(target);Destroy(image);
         }

@@ -75,6 +75,7 @@ MonoBehaviour:
   transmuteSound: {fileID: 0}
   meltSeconds: 0.7
   elementFactor: 0
+  resolveSound: {fileID: 8300000, guid: 2e5d2708cd48987489a4a12a2a0d4f50, type: 3}
   ammoGlowColor: {r: 1, g: 0.88235295, b: 0.15686275, a: 1}
   ammoGlowStrength: 0.9
   ammoGlowWidth: 1.8

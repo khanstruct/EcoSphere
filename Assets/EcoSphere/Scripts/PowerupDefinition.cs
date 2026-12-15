@@ -150,6 +150,8 @@ namespace EcoSphere
         [Range(-1, 4), Tooltip("Times the elements the shot's matches and breakaways earn (1: unchanged; Amplify 2, Suppress 0; Siphon -1 " +
             "takes them away instead, each element's total stopping at zero). Points and awards stay as they are.")]
         public float elementFactor = 1;
+        [Tooltip("Played in place of the match and breakaway sounds when the shot makes a match while it lasts (Amplify: amplify, " +
+            "Suppress: suppress, Siphon: siphon). None: the usual sounds.")] public AudioClip resolveSound;
         public bool ChangesElements => !Mathf.Approximately(elementFactor, 1);
         [Tooltip("The loaded sphere's glow while it lasts, and the shot's in flight, in place of the sphere's own (Amplify green, " +
             "Suppress yellow, Siphon purple). Clear (alpha 0): none.")] public Color ammoGlowColor = Color.clear;
@@ -203,7 +205,7 @@ namespace EcoSphere
             if (Lasts && !ActsWhenUsed) throw new InvalidOperationException("Only an Event or Gear lasts turns: " + id);
             if (freezesLevel && category != PowerupCategory.Events) throw new InvalidOperationException("Only an Event freezes the level: " + id);
             if ((RaisesTargeting || stacks) && (!Lasts || category != PowerupCategory.Gear)) throw new InvalidOperationException("Only a lasting Gear raises the targeting or stacks: " + id);
-            if ((ShrinksShot || shootSound || shotOverlay || TransmutesTarget || ChangesElements || GlowsAmmo || PullsToOwnType || GathersMotes) && (!Lasts || category != PowerupCategory.Gear)) throw new InvalidOperationException("Only a lasting Gear changes the shot's size, sound, look or what it meets: " + id);
+            if ((ShrinksShot || shootSound || resolveSound || shotOverlay || TransmutesTarget || ChangesElements || GlowsAmmo || PullsToOwnType || GathersMotes) && (!Lasts || category != PowerupCategory.Gear)) throw new InvalidOperationException("Only a lasting Gear changes the shot's size, sound, look or what it meets: " + id);
             if (TransmutesTarget && !transmuteSound) throw new InvalidOperationException("A power-up that transmutes needs its transmute sound: " + id);
             if (activeLoop && !Lasts) throw new InvalidOperationException("Only a lasting power-up loops a sound while it lasts: " + id);
             if (shotOverlayMaterial && !shotOverlay) throw new InvalidOperationException("An overlay material needs the overlay sprite: " + id);

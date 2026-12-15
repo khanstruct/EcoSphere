@@ -53,6 +53,15 @@ namespace EcoSphere
         public bool TryGet(int id,out SphereDefinition sphere){EnsureIndexes();return byId.TryGetValue(id,out sphere);}
         public SphereDefinition Get(int id) => TryGet(id,out var sphere) ? sphere : throw new InvalidOperationException("Unknown sphere ID: "+id);
         public string ElementName(ElementId element)=>element.ToString();
+        // A sphere's elements on one line for players, in its own order: "Sunlight ×2, Fire ×1". Its unallocated share (Null) isn't
+        // an element and isn't listed; a sphere contributing nothing gives an empty line.
+        public string ContributionLine(SphereDefinition sphere)
+        {
+            if(!sphere || !sphere.Contributes)return "";
+            var parts=new System.Collections.Generic.List<string>();
+            foreach(var entry in sphere.contributions)parts.Add(ElementName(entry.element)+" ×"+entry.amount);
+            return string.Join(", ",parts);
+        }
         // Whether a sphere counts as the same type as another: the same sphere, or either is a wildcard (the Prismatic Shot).
         public bool IsWildcard(int id)=>TryGet(id,out var sphere) && sphere.MatchesAnyType;
         public bool SameType(int a,int b)=>a==b || IsWildcard(a) || IsWildcard(b);

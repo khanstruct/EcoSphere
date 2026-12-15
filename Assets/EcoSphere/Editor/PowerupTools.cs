@@ -139,14 +139,15 @@ namespace EcoSphere.Editor
         static readonly int[] TransmuteAwardedBy = { SphereIds.Magic };
         // Amplify, Suppress and Siphon: Gear lasting one shot, changing the elements it earns (elementFactor) while the loaded
         // sphere glows in the power-up's colour. Awarded as the sphere catalog's Powerups sheet lists.
-        static readonly (string id, string name, string icon, float factor, Color glow, string text, int[] awardedBy)[] ElementPowerups =
+        // `sound`: played in place of the match and breakaway sounds when its shot matches.
+        static readonly (string id, string name, string icon, float factor, Color glow, string text, int[] awardedBy, string sound)[] ElementPowerups =
         {
             ("amplify", "Amplify", "Assets/EcoSphere/Art/Powerups/amplify-gear-v1.png", 2, new Color32(70, 255, 110, 255),
-                "Your next shot earns twice the elements from its matches and breakaways.", new[] { SphereIds.Mining, SphereIds.LeyLines }),
+                "Your next shot earns twice the elements from its matches and breakaways.", new[] { SphereIds.Mining, SphereIds.LeyLines }, "Assets/EcoSphere/Audio/amplify.mp3"),
             ("suppress", "Suppress", "Assets/EcoSphere/Art/Powerups/suppress-gear-v1.png", 0, new Color32(255, 225, 40, 255),
-                "Your next shot earns no elements from its matches or breakaways.", new[] { SphereIds.Void, SphereIds.Obsidian }),
+                "Your next shot earns no elements from its matches or breakaways.", new[] { SphereIds.Void, SphereIds.Obsidian }, "Assets/EcoSphere/Audio/suppress.mp3"),
             ("siphon", "Siphon", "Assets/EcoSphere/Art/Powerups/siphon-gear-v1.png", -1, new Color32(175, 70, 255, 255),
-                "Your next shot takes away the elements its matches and breakaways would earn.", new[] { SphereIds.UFO, SphereIds.Beast }),
+                "Your next shot takes away the elements its matches and breakaways would earn.", new[] { SphereIds.UFO, SphereIds.Beast }, "Assets/EcoSphere/Audio/siphon.mp3"),
         };
         const int ElementShotRounds = 1;
         // The Magnetic Shot: Gear lasting one shot; spheres of the shot's type pull it as Gravity does, while pale dots are drawn
@@ -427,7 +428,7 @@ namespace EcoSphere.Editor
 
         static void SeedElementShots(PowerupCatalog catalog)
         {
-            foreach (var (id, name, icon, factor, glow, text, awardedBy) in ElementPowerups)
+            foreach (var (id, name, icon, factor, glow, text, awardedBy, sound) in ElementPowerups)
             {
                 AnomalyTools.ImportImage(icon);   // a 256 px transparent sprite
                 var powerup = AssetDatabase.LoadAssetAtPath<PowerupDefinition>(Folder + id + ".asset");
@@ -439,6 +440,7 @@ namespace EcoSphere.Editor
                     AssetDatabase.CreateAsset(powerup, Folder + id + ".asset");
                 }
                 if (!powerup.icon) { powerup.icon = AssetDatabase.LoadAssetAtPath<Sprite>(icon); EditorUtility.SetDirty(powerup); }
+                if (!powerup.resolveSound) { powerup.resolveSound = AssetDatabase.LoadAssetAtPath<AudioClip>(sound); EditorUtility.SetDirty(powerup); }
                 Register(catalog, powerup, awardedBy);
             }
         }
@@ -742,9 +744,10 @@ namespace EcoSphere.Editor
             Expect(magnetic.icon && magnetic.icon.texture.name == "magnetic-shot-gear-v1" && Mathf.Max(magnetic.icon.texture.width, magnetic.icon.texture.height) <= 256 &&
                 magnetic.activeLoop && magnetic.activeLoop.name == "powerup-hum" && magnetic.GathersMotes, "the Magnetic Shot shows its 256 px gear icon, gathers its dots and hums");
             foreach (int source in MagneticAwardedBy) Expect(SphereCatalog.Current.Get(source).powerup == magnetic, SphereCatalog.Current.Get(source).displayName + " awards the Magnetic Shot");
-            foreach (var (id, name, icon, factor, glow, _, awardedBy) in ElementPowerups)
+            foreach (var (id, name, icon, factor, glow, _, awardedBy, sound) in ElementPowerups)
             {
                 var shot = catalog.Get(id);
+                Expect(shot && shot.resolveSound && AssetDatabase.GetAssetPath(shot.resolveSound) == sound, name + " plays " + sound + " in place of the match sound");
                 Expect(shot && shot.category == PowerupCategory.Gear && shot.ActsWhenUsed && shot.activeTurns == ElementShotRounds && Mathf.Approximately(shot.elementFactor, factor) &&
                     !shot.stacks && !shot.ShrinksShot && !shot.TransmutesTarget && !shot.RaisesTargeting && !shot.HasEventEffect && !shot.ammo && string.IsNullOrEmpty(shot.confirmPrompt),
                     name + " is Gear lasting one shot when clicked, its elements times " + factor);

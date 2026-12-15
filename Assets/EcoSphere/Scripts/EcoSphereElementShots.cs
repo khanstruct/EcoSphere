@@ -27,6 +27,17 @@ namespace EcoSphere
             }
         }
 
+        // The sound the shot's match plays in place of the match and breakaway sounds, if a lasting power-up brings one (null: the usual).
+        internal AudioClip ShotResolveSound
+        {
+            get
+            {
+                if (!shotEarning) return null;
+                foreach (var entry in lasting) if (entry.powerup.resolveSound) return entry.powerup.resolveSound;
+                return null;
+            }
+        }
+
         internal const string AmmoGlowName = "Power-up glow";
         readonly Dictionary<GameObject, (PowerupDefinition source, Transform glow)> ammoGlows = new Dictionary<GameObject, (PowerupDefinition, Transform)>();
         readonly List<GameObject> glowTargets = new List<GameObject>(), glowGone = new List<GameObject>();
