@@ -41,8 +41,9 @@ namespace EcoSphere
             var game=FindAnyObjectByType<EcoSpherePrototype>();
             if(SceneManager.GetActiveScene().name!="Tutorial1" || !game || game.levelLayout!=EcoSpherePrototype.LevelLayout.FirstTutorial || game.CellCount!=GameplayGeometry.CellCount(WorldLevels.Get(1,0).rules.clusterRings) || Time.timeScale!=0)
                 throw new System.Exception("Begin did not launch the playable first tutorial");
-            if (!GameObject.Find("Tutorial message").GetComponent<TMPro.TMP_Text>().text.Equals("Your goal is to match and release elements to create a new planet."))
-                throw new System.Exception("Genesis Alpha did not start its welcome lesson after setup");
+            // Genesis Alpha opens on its one aim-and-fire lesson (the lesson's own wording, for this device's controls).
+            if (!GameObject.Find("Tutorial message").GetComponent<TMPro.TMP_Text>().text.Equals(EcoSpherePrototype.TutorialMessage(EcoSpherePrototype.AimLesson)))
+                throw new System.Exception("Genesis Alpha did not start its aim lesson after setup");
             if (!GameObject.Find("Title").GetComponent<TMPro.TMP_Text>().text.Contains("GENESIS ALPHA") || game.RecipesEnabled != WorldLevels.Get(1,0).rules.recipeDiscoveries)
                 throw new System.Exception("Genesis Alpha did not apply its authored name and rules");
             if(FindAnyObjectByType<MenuMusic>())throw new System.Exception("Menu music continued into Tutorial 1 gameplay");

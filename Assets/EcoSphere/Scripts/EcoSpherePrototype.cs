@@ -32,6 +32,8 @@ namespace EcoSphere
         [Min(1)] public int abundanceGoal = ElementScoring.Abundance;
         // Whether this world can award recipe discoveries (its flares and threshold guides follow the same rule).
         public bool RecipesEnabled => preparedWorld == null || preparedWorld.rules.recipeDiscoveries;
+        // The world this level plays (null for a level without one).
+        internal WorldRecord PreparedWorld => preparedWorld;
         int score;
         readonly HashSet<int> releasedNaturalSpheres=new HashSet<int>();
         bool stoneReleased=>releasedNaturalSpheres.Contains(StoneType);

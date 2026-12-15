@@ -35,10 +35,15 @@ namespace EcoSphere
             DontDestroyOnLoad(gameObject);
             yield return new WaitForSecondsRealtime(.3f);
             LevelPrepView.SystemNumber = 2; LevelPrepView.PlanetIndex = 1;
-            foreach(var natural in WorldLevels.Get(1,1).naturalSpheres)WorldLevels.Get(2,1).naturalSpheres.Add(natural.Copy());
             var game = FindAnyObjectByType<EcoSpherePrototype>();
             if (game.RecipesEnabled || game.abundanceGoal < 3000000)
                 throw new Exception("Genesis Beta must award no recipes and keep its raised excess threshold");
+            // The level is recorded as System 2's second world, so that world takes the traits of the world the level plays: its
+            // natural spheres, its recipe rule (no recipe awards) and its terrain, which Results draws from the record.
+            var level = game.PreparedWorld; var recorded = WorldLevels.Get(2,1);
+            foreach(var natural in level.naturalSpheres)recorded.naturalSpheres.Add(natural.Copy());
+            recorded.rules.recipeDiscoveries = level.rules.recipeDiscoveries;
+            recorded.terrainStyleId = level.terrainStyleId; recorded.seed = level.seed;
             var expectedMaterial = game.receivingPlanetMaterial;
             var announcements = game.GetComponent<LevelAudio>();
             announcements.AnnounceResources(LevelAudio.SphereVoiceMinimumPoints, 0);
@@ -223,9 +228,11 @@ namespace EcoSphere
             var globe=results.Root.Find("Completed world globe");
             var preview=globe ? globe.GetComponent<SpherePreview>() : null;
             var stored=GameServices.Progress.Pending.world;
+            // Each world's globe uses its own terrain style, resolved the way gameplay resolves it (the level's material otherwise).
+            var style=PlanetVisualStyle.Current; var terrain=style ? style.Terrain(stored.terrainStyleId,expectedMaterial) : expectedMaterial;
             var climate=stored.planetStats ?? PlanetStats.Legacy(stored.stoneRuggedness,stored.iceCoverage,stored.fireHeat,stored.atmosphereColor,stored.atmosphereStrength,stored.atmosphereWidth);
             if(results.TemperatureLabel.text!=PlanetTemperatureDisplay.Average(climate.TemperatureFahrenheit))throw new Exception("Results lost saved average temperature");
-            if(!preview || preview.surfaceMaterial!=expectedMaterial || preview.seaLevel!=stored.seaLevel ||
+            if(!preview || preview.surfaceMaterial!=terrain || preview.seaLevel!=stored.seaLevel ||
                 preview.initialRotation!=stored.rotation || preview.stoneRuggedness!=stored.stoneRuggedness || preview.iceCoverage!=stored.iceCoverage || !globe.GetComponent<RawImage>().texture ||
                 preview.fireHeat!=stored.fireHeat || preview.atmosphereColor!=stored.atmosphereColor || preview.atmosphereStrength!=stored.atmosphereStrength || preview.atmosphereWidth!=stored.atmosphereWidth ||
                 preview.planetStats!=stored.planetStats ||
