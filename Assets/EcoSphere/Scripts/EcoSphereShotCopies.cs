@@ -3,11 +3,11 @@ using UnityEngine;
 
 namespace EcoSphere
 {
-    // Ammo power-ups that copy the cannon's ammo (PowerupDefinition.CopiesAmmo: the Mirror Shot). Loaded from its slot like any
+    // Gear power-ups that copy the cannon's ammo (PowerupDefinition.CopiesAmmo: the Mirror Shot). Loaded from its slot like any
     // power-up (spent from storage, returned by an empty slot or by choosing another power-up), it displaces nothing: the ammo stays
     // in the cannon, drawn as shotCopies smaller copies side by side (cannonCopyScale). A chamber swap still works: the ammo changes
     // and the copies with it. Firing sends the copies out at full size, conjoined (a formation, below); on limited-ammo worlds they
-    // are one shot.
+    // are one shot. With a lasting Needle Shot they fly at its smaller size, side by side.
     public sealed partial class EcoSpherePrototype
     {
         // For the checks: the copies drawn in the cannon.
@@ -71,11 +71,11 @@ namespace EcoSphere
             if (copies <= 1) return;
             formationType = loadedType;
             Vector3 centre = projectile.transform.position;
-            Vector3 across = new Vector2(projectileDirection.y, -projectileDirection.x) * Radius * 2;
+            Vector3 across = new Vector2(projectileDirection.y, -projectileDirection.x) * ShotRadius * 2;
             for (int i = 0; i < copies; i++)
             {
                 var copy = i == 0 ? projectile : MakeSphere("Copied " + Definition(loadedType).displayName, loadedType, transform, Vector3.zero);
-                copy.transform.position = centre + across * (i - (copies - 1) * .5f);
+                copy.transform.position = centre + across * (i - (copies - 1) * .5f); copy.transform.localScale = projectile.transform.localScale;
                 formation.Add(copy);
             }
             FormationsFired++;
@@ -88,7 +88,7 @@ namespace EcoSphere
                 foreach (var member in formation)
                 {
                     if (!member || member == projectile) continue;
-                    var other = ProjectileSimulation.Sweep(member.transform.position, projectileDirection, remaining, bounds, collisionSnapshot.Centers, Radius * 2, DroneBlockers(Radius), Portals);
+                    var other = ProjectileSimulation.Sweep(member.transform.position, projectileDirection, remaining, bounds, collisionSnapshot.Centers, ShotReach, DroneBlockers(ShotRadius), Portals);
                     if (other.Distance < contact.Distance) { contact = other; projectile = member; }
                 }
             formationLeader = projectile;
@@ -115,7 +115,7 @@ namespace EcoSphere
                     }
                 if (!found) continue;
                 member.transform.SetParent(cluster, false);
-                member.transform.localPosition = BoardRules.Position(best);
+                member.transform.localPosition = BoardRules.Position(best); SettleAtFullSize(member);
                 board.Cells.Add(best, formationType); visuals.Add(best, member);
                 landed.Add(best); settled.Add(best); formation.Remove(member);
             }

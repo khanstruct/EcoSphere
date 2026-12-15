@@ -10,7 +10,7 @@ namespace EcoSphere
     // moves into the first ammo chamber, every chamber moving one place back, so it is the next shot. Power-ups never enter the
     // chambers: choosing another while one is loaded returns the loaded one to its slot (and storage), and the chamber won't swap it.
     // Clicking an empty slot while one is loaded puts it back there (and in storage), and the ammo it displaced returns to the cannon.
-    // A power-up that rides on the ammo (PowerupDefinition.RidesAmmo: the Mirror Shot copying it, EcoSphereShotCopies; the Seed growing
+    // A Gear power-up that rides on the ammo (PowerupDefinition.RidesAmmo: the Mirror Shot copying it, EcoSphereShotCopies; the Seed growing
     // roots from it, EcoSphereSeed) displaces nothing and lets the chamber swap the ammo it rides on. Unused assignments simply stay in storage. Power-ups earned during the level (the top voiced
     // sphere's SphereDefinition.powerup, or the infestation's on the alien breakaway voice) go to storage, not the slots.
     public sealed partial class EcoSpherePrototype
@@ -96,6 +96,7 @@ namespace EcoSphere
                     powerupSpheres[i] = face.gameObject;
                 }
             }
+            ForgetHeldColors();
         }
 
         int PowerupSlotAt(Vector2 world)
@@ -116,6 +117,7 @@ namespace EcoSphere
             if (slotPowerups[slot] == null) return PowerupLoaded && PutBackPowerup(slot);
             var powerup = powerupCatalog.Get(slotPowerups[slot]);
             if (!powerup || !SuitsLevel(powerup)) return false;   // e.g. the Wormhole on a Starfall world
+            if (!RoundAllows(powerup)) return false;   // one activation a round (EcoSphereRoundActivation)
             if (powerup.ActsWhenUsed) return TryUseEvent(slot, powerup);   // an Event or Gear happens, rather than loading (EcoSphereTimeWarp)
             if (!GameServices.Profile.SpendPowerup(powerup.id)) return false;
             FinishRingTurn();   // like firing: snap a ring still sliding into place
@@ -126,6 +128,7 @@ namespace EcoSphere
             if (powerup.RidesAmmo)
             {
                 slotPowerups[slot] = null; loadedPowerup = powerup.id; loadedPowerupSlot = slot; RefreshPowerupSlots();   // the ammo stays, shown copied or rooted
+                MarkActivation(true);
                 if (levelAudio) levelAudio.AmmoSwap();
                 return true;
             }
@@ -133,7 +136,7 @@ namespace EcoSphere
             {
                 ReturnLoadedPowerup(loadedPowerupSlot);
                 slotPowerups[slot] = null; RefreshPowerupSlots();
-                loadedType = powerup.ammo.id; loadedPowerup = powerup.id; loadedPowerupSlot = slot;
+                loadedType = powerup.ammo.id; loadedPowerup = powerup.id; loadedPowerupSlot = slot; MarkActivation(true);
                 var swapped = new List<GameObject> { null }; swapped.AddRange(chamberSpheres);
                 StartCoroutine(ShrinkAway(loaded));
                 ArrangeRing(swapped);
@@ -143,7 +146,7 @@ namespace EcoSphere
             }
             slotPowerups[slot] = null; RefreshPowerupSlots();
             ammoRing.Push(loadedType);
-            loadedType = powerup.ammo.id; loadedPowerup = powerup.id; loadedPowerupSlot = slot;
+            loadedType = powerup.ammo.id; loadedPowerup = powerup.id; loadedPowerupSlot = slot; MarkActivation(true);
             // The power-up grows in the cannon (a null slot is spawned), the cannon's sphere slides into chamber 1, each chamber's
             // sphere slides back one place, and the last chamber's sphere, now waiting behind the line, shrinks away.
             var order = new List<GameObject> { null };
@@ -175,6 +178,7 @@ namespace EcoSphere
         void ReturnLoadedPowerup(int slot)
         {
             GameServices.Profile.ReturnPowerup(loadedPowerup);
+            ReleaseActivation();
             slotPowerups[slot] = loadedPowerup;
             loadedPowerup = null; loadedPowerupSlot = -1;
             RefreshPowerupSlots();

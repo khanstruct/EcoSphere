@@ -145,7 +145,7 @@ namespace EcoSphere
         }
 
         Vector3 SlotLocal(int slot) => slot == 0 ? LoadedLocal : (Vector3)chamberStyle.ChamberOffset(slot - 1, ChamberCount) + new Vector3(0, 0, -.1f);
-        float SlotScale(int slot) => slot == 0 ? 1 : chamberStyle.sphereScale * chamberStyle.ChamberScale(ChamberCount);
+        float SlotScale(int slot) => slot == 0 ? ShotScale : chamberStyle.sphereScale * chamberStyle.ChamberScale(ChamberCount);
 
         IEnumerator TurnRing(List<GameObject> order)
         {
@@ -167,7 +167,7 @@ namespace EcoSphere
 
         void SnapRing()
         {
-            if (loaded) { loaded.transform.localPosition = LoadedLocal; loaded.transform.localScale = Vector3.one; }
+            if (loaded) { loaded.transform.localPosition = LoadedLocal; loaded.transform.localScale = Vector3.one * SlotScale(0); }
             for (int i = 0; i < chamberSpheres.Count; i++) if (chamberSpheres[i])
             {
                 chamberSpheres[i].transform.localPosition = SlotLocal(i + 1);

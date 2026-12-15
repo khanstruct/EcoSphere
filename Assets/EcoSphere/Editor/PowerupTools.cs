@@ -106,6 +106,19 @@ namespace EcoSphere.Editor
         static readonly Vector2 ScopeTurnsCenter = new Vector2(.16f, -.16f);   // the lens's lower-right quarter, clear of the crosshair
         static readonly Color ScopeTurnsColor = new Color32(196, 250, 255, 255);   // the crosshair's glow
         static readonly int[] ScopeAwardedBy = { SphereIds.Bird, SphereIds.Navigation };
+        // The Needle Shot: Gear lasting three rounds that shrinks the shot in flight (and in the cannon) so it slips into openings in
+        // the cluster, firing to its own needle-shoot sound.
+        const string NeedleIcon = "Assets/EcoSphere/Art/Powerups/needle-shot-gear-v1.png", NeedleSound = "Assets/EcoSphere/Audio/needle-shoot.mp3";
+        // A needle on a ring around the sphere (102 x 256 px): the ring's centre, the sphere's, is its pivot, and its 81 px hole fits the sphere.
+        const string NeedleOverlay = "Assets/EcoSphere/Art/Effects/sphere-needle-overlay-v1.png";
+        static readonly Vector2 NeedleOverlayPivot = new Vector2(50.5f / 102, 1 - 138f / 256);
+        const float NeedleOverlayDiameters = 102f / 81;
+        const string NeedleText = "Shrinks your shots for three rounds, so they slip into gaps in the cluster.";
+        const int NeedleRounds = 3;
+        const float NeedleShotScale = .5f;   // half a sphere across: through a one-cell gap at a slant, where a full-size shot catches
+        static readonly Vector2 NeedleTurnsCenter = new Vector2(.2f, -.2f);   // the disc's lower right, clear of the needle
+        static readonly Color NeedleTurnsColor = new Color32(150, 240, 255, 255);   // the needle's trail
+        static readonly int[] NeedleAwardedBy = { SphereIds.Cactus, SphereIds.Insect };
 
         static void SeedTimeWarp(PowerupCatalog catalog)
         {
@@ -202,14 +215,15 @@ namespace EcoSphere.Editor
             if (!powerup)
             {
                 powerup = ScriptableObject.CreateInstance<PowerupDefinition>();
-                powerup.id = "seed"; powerup.displayName = "Seed"; powerup.category = PowerupCategory.Ammo;
+                powerup.id = "seed"; powerup.displayName = "Seed"; powerup.category = PowerupCategory.Gear;
                 powerup.rootConversions = SeedConversions; powerup.rootAttraction = SeedAttraction;
                 powerup.rootSecondsPerStep = SeedSecondsPerStep; powerup.rootsOverlayDiameters = SeedRootsDiameters;
                 AssetDatabase.CreateAsset(powerup, Folder + "seed.asset");
             }
             var loop = AssetDatabase.LoadAssetAtPath<AudioClip>(SeedLoop);   // added by hand; the roots grow silently until it is there
-            if (!powerup.icon || !powerup.rootsOverlay || powerup.rootsLoop != loop && loop)
+            if (!powerup.icon || !powerup.rootsOverlay || powerup.rootsLoop != loop && loop || powerup.category != PowerupCategory.Gear)
             {
+                powerup.category = PowerupCategory.Gear;   // it rides on the ammo, leaving its type as it is
                 powerup.icon = AssetDatabase.LoadAssetAtPath<Sprite>(SeedIcon);
                 powerup.rootsOverlay = AssetDatabase.LoadAssetAtPath<Sprite>(SeedRoots);
                 powerup.rootsLoop = loop;
@@ -285,6 +299,41 @@ namespace EcoSphere.Editor
             Register(catalog, powerup, ScopeAwardedBy);
         }
 
+        static void SeedNeedleShot(PowerupCatalog catalog)
+        {
+            AnomalyTools.ImportImage(NeedleIcon);   // a 256 px transparent sprite
+            ImportPivoted(NeedleOverlay, NeedleOverlayPivot);
+            var powerup = AssetDatabase.LoadAssetAtPath<PowerupDefinition>(Folder + "needle-shot.asset");
+            if (!powerup)
+            {
+                powerup = ScriptableObject.CreateInstance<PowerupDefinition>();
+                powerup.id = "needle-shot"; powerup.displayName = "Needle Shot"; powerup.category = PowerupCategory.Gear; powerup.description = NeedleText;
+                powerup.activeTurns = NeedleRounds; powerup.shotScale = NeedleShotScale;
+                powerup.turnsCenter = NeedleTurnsCenter; powerup.turnsColor = NeedleTurnsColor; powerup.turnsSize = 10;
+                AssetDatabase.CreateAsset(powerup, Folder + "needle-shot.asset");
+            }
+            if (!powerup.icon || !powerup.shootSound || !powerup.shotOverlay)
+            {
+                powerup.shotOverlay = AssetDatabase.LoadAssetAtPath<Sprite>(NeedleOverlay); powerup.shotOverlayDiameters = NeedleOverlayDiameters;
+                powerup.icon = AssetDatabase.LoadAssetAtPath<Sprite>(NeedleIcon);
+                powerup.shootSound = AssetDatabase.LoadAssetAtPath<AudioClip>(NeedleSound);
+                EditorUtility.SetDirty(powerup);
+            }
+            Register(catalog, powerup, NeedleAwardedBy);
+        }
+
+        // A transparent sprite of at most 256 px whose pivot isn't its middle (an overlay centred on the sphere it surrounds).
+        static void ImportPivoted(string path, Vector2 pivot)
+        {
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path) ?? throw new Exception("Missing image " + path);
+            importer.textureType = TextureImporterType.Sprite; importer.spriteImportMode = SpriteImportMode.Single; importer.alphaIsTransparency = true;
+            importer.mipmapEnabled = false; importer.maxTextureSize = 256; importer.textureCompression = TextureImporterCompression.Uncompressed;
+            var settings = new TextureImporterSettings(); importer.ReadTextureSettings(settings);
+            settings.spriteAlignment = (int)SpriteAlignment.Custom; settings.spritePivot = pivot; importer.SetTextureSettings(settings);
+            importer.textureShape = TextureImporterShape.Texture2D;   // a fresh import's settings may carry another shape
+            importer.SaveAndReimport();
+        }
+
         public static void Seed(InfestationModifierDefinition aliens)
         {
             System.IO.Directory.CreateDirectory(Folder);
@@ -311,9 +360,9 @@ namespace EcoSphere.Editor
                     powerup.id = id; powerup.displayName = name; powerup.shotCopies = copies;
                     AssetDatabase.CreateAsset(powerup, Folder + id + ".asset");
                 }
-                if (!powerup.icon || powerup.category != PowerupCategory.Ammo)
+                if (!powerup.icon || powerup.category != PowerupCategory.Gear)   // Gear: it copies the ammo, leaving its type as it is
                 {
-                    powerup.icon = AssetDatabase.LoadAssetAtPath<Sprite>(icon); powerup.category = PowerupCategory.Ammo;
+                    powerup.icon = AssetDatabase.LoadAssetAtPath<Sprite>(icon); powerup.category = PowerupCategory.Gear;
                     EditorUtility.SetDirty(powerup);
                 }
                 Register(catalog, powerup, awardedBy);
@@ -326,6 +375,7 @@ namespace EcoSphere.Editor
             SeedWormhole(catalog);
             SeedIlluminate(catalog);
             SeedScope(catalog);
+            SeedNeedleShot(catalog);
             var laser = catalog.Get("laser");
             AnomalyTools.ImportImage(EmptySlot); AnomalyTools.ImportImage(FullSlot);   // 256px transparent sprites
             if (!catalog.emptySlot || !catalog.fullSlot)
@@ -467,13 +517,13 @@ namespace EcoSphere.Editor
             foreach (var (id, name, icon, copies, awardedBy) in CopyingPowerups)
             {
                 var powerup = catalog.Get(id);
-                Expect(powerup && powerup.category == PowerupCategory.Ammo && powerup.CopiesAmmo && !powerup.ammo && powerup.shotCopies == copies,
-                    "the " + name + " is Ammo with no sphere of its own, firing " + copies + " conjoined copies of the cannon's ammo");
+                Expect(powerup && powerup.category == PowerupCategory.Gear && !powerup.ActsWhenUsed && powerup.CopiesAmmo && !powerup.ammo && powerup.shotCopies == copies,
+                    "the " + name + " is Gear with no sphere of its own, loading onto the cannon's ammo to fire " + copies + " conjoined copies of it");
                 Expect(powerup.icon && AssetDatabase.GetAssetPath(powerup.icon) == icon && Mathf.Max(powerup.icon.texture.width, powerup.icon.texture.height) <= 256, "the " + name + " shows its 256 px icon");
                 Expect(powerup.cannonCopyScale * copies <= 1.1f, "the " + name + "'s copies fit side by side in the cannon");
                 foreach (int source in awardedBy) Expect(SphereCatalog.Current.Get(source).powerup == powerup, SphereCatalog.Current.Get(source).displayName + " awards the " + name);
             }
-            foreach (var powerup in catalog.powerups) Expect(powerup.CopiesAmmo == (powerup.shotCopies > 1), powerup.displayName + ": only Ammo without a sphere of its own copies shots");
+            foreach (var powerup in catalog.powerups) Expect(powerup.CopiesAmmo == (powerup.shotCopies > 1), powerup.displayName + ": only a power-up without a sphere of its own copies shots");
             var timeWarp = catalog.Get("time-warp");
             Expect(timeWarp && timeWarp.category == PowerupCategory.Events && timeWarp.rewindsShot && !timeWarp.ammo && timeWarp.cooldownShots == 1,
                 "Time Warp is an Event that undoes the last shot; after one, a shot must be taken before another");
@@ -506,9 +556,9 @@ namespace EcoSphere.Editor
                 "the sun starts on top and the sun and moon swap places each round");
             foreach (int source in OrbitAwardedBy) Expect(SphereCatalog.Current.Get(source).powerup == orbit, SphereCatalog.Current.Get(source).displayName + " awards Orbit");
             var seed = catalog.Get("seed");
-            Expect(seed && seed.category == PowerupCategory.Ammo && !seed.ammo && seed.RidesAmmo && seed.GrowsRoots && !seed.CopiesAmmo &&
+            Expect(seed && seed.category == PowerupCategory.Gear && !seed.ActsWhenUsed && !seed.ammo && seed.RidesAmmo && seed.GrowsRoots && !seed.CopiesAmmo &&
                 seed.rootConversions == SeedConversions && seed.rootAttraction == SeedAttraction && Mathf.Approximately(seed.rootSecondsPerStep, SeedSecondsPerStep),
-                "the Seed is Ammo riding on the cannon's ammo, its roots converting " + SeedConversions + " spheres, one a second, drawn to its type " + SeedAttraction + " spheres away");
+                "the Seed is Gear riding on the cannon's ammo, its roots converting " + SeedConversions + " spheres, one a second, drawn to its type " + SeedAttraction + " spheres away");
             Expect(seed.icon && seed.icon.texture.name == "seed-event-v1" && seed.rootsOverlay && seed.rootsOverlay.texture.name == "sphere-roots-overlay-v1" &&
                 Mathf.Max(seed.rootsOverlay.texture.width, seed.rootsOverlay.texture.height) <= 256, "the Seed shows its seedling and wraps its sphere in the 256 px roots overlay");
             Expect(seed.rootsLoop == AssetDatabase.LoadAssetAtPath<AudioClip>(SeedLoop), "the Seed's roots play seed-roots while they grow (once it is in Audio)");
@@ -538,6 +588,15 @@ namespace EcoSphere.Editor
                 "Scope shows its 256 px gear icon and plays scope when used");
             foreach (int source in ScopeAwardedBy) Expect(SphereCatalog.Current.Get(source).powerup == scope, SphereCatalog.Current.Get(source).displayName + " awards Scope");
             Expect(TargetingLevel.HighestBuilt == TargetingLevel.Full, "the full targeting line is built");
+            var needle = catalog.Get("needle-shot");
+            Expect(needle && needle.category == PowerupCategory.Gear && needle.ActsWhenUsed && needle.activeTurns == NeedleRounds && Mathf.Approximately(needle.shotScale, NeedleShotScale) &&
+                !needle.stacks && !needle.RaisesTargeting && !needle.HasEventEffect && !needle.ammo && string.IsNullOrEmpty(needle.confirmPrompt),
+                "the Needle Shot is Gear lasting " + NeedleRounds + " rounds when clicked, shrinking the shot to " + NeedleShotScale + " of a sphere");
+            Expect(needle.icon && needle.icon.texture.name == "needle-shot-gear-v1" && Mathf.Max(needle.icon.texture.width, needle.icon.texture.height) <= 256 &&
+                needle.shootSound && needle.shootSound.name == "needle-shoot", "the Needle Shot shows its 256 px gear icon and fires to needle-shoot");
+            Expect(needle.shotOverlay && needle.shotOverlay.texture.name == "sphere-needle-overlay-v1" && Mathf.Max(needle.shotOverlay.texture.width, needle.shotOverlay.texture.height) <= 256 &&
+                Vector2.Distance(needle.shotOverlay.pivot / needle.shotOverlay.rect.size, NeedleOverlayPivot) < .01f, "the Needle Shot draws its needle on a ring, centred on the sphere");
+            foreach (int source in NeedleAwardedBy) Expect(SphereCatalog.Current.Get(source).powerup == needle, SphereCatalog.Current.Get(source).displayName + " awards the Needle Shot");
             foreach (int source in WormholeAwardedBy) Expect(SphereCatalog.Current.Get(source).powerup == wormhole, SphereCatalog.Current.Get(source).displayName + " awards the Wormhole");
             var laser = catalog.Get("laser");
             var aliens = WorldCatalog.Current.Modifier("alien-infestation") as InfestationModifierDefinition;

@@ -37,6 +37,7 @@ namespace EcoSphere
         {
             if (!GameServices.Profile.SpendPowerup(powerup.id)) return;
             lasting.Add(new LastingEvent { powerup = powerup, slot = slot, turns = powerup.activeTurns });
+            MarkActivation(false);
             if (levelAudio && powerup.useSound) levelAudio.PlayEffect(powerup.useSound);
             RefreshPowerupSlots();
         }

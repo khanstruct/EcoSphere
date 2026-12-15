@@ -15,6 +15,7 @@ namespace EcoSphere
         void UseAtOnce(int slot, PowerupDefinition powerup)
         {
             if (!GameServices.Profile.SpendPowerup(powerup.id)) return;
+            MarkActivation(false);
             if (!powerup.passesRound) { slotPowerups[slot] = null; RefreshPowerupSlots(); }   // an Orbit leaves once its round has passed
             if (levelAudio && powerup.useSound) levelAudio.PlayEffect(powerup.useSound);
             if (powerup.rerollsAmmo) RerollAmmo();

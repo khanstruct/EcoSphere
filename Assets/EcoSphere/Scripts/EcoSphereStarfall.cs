@@ -23,7 +23,8 @@ namespace EcoSphere
         // The world y of the ceiling row's centres (shots that reach it stick there).
         float CeilingRowY=>cluster.position.y+BoardRules.Position(StarfallLayout.Cell(ceilingRow,0)).y;
         float CeilingLineY=>Mathf.Min(starfall.ceilingTop,CeilingRowY+Radius);
-        ShotBounds PlayBounds=>starfall ? new ShotBounds(Left+Radius,Right-Radius,CeilingRowY,Bottom,true) : new ShotBounds(Left+Radius,Right-Radius,Top-Radius,Bottom);
+        // The walls meet the shot's edge, so its centre stays a shot radius inside (smaller for the Needle Shot).
+        ShotBounds PlayBounds=>starfall ? new ShotBounds(Left+ShotRadius,Right-ShotRadius,CeilingRowY,Bottom,true) : new ShotBounds(Left+ShotRadius,Right-ShotRadius,Top-ShotRadius,Bottom);
         Vector2? CoreCenter=>starfall ? (Vector2?)null : center;
 
         // Builds the Starfall board in place of the cluster; false on a world without Starfall.

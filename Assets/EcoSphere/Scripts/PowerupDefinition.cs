@@ -7,17 +7,18 @@ namespace EcoSphere
     // Ammo loads a sphere into the cannon (the Laser); Gear changes the cannon or its shots; Events change the level.
     public enum PowerupCategory { Ammo = 0, Gear = 1, Events = 2 }
 
-    // A power-up the player can hold and spend: clicking it loads its sphere into the cannon (e.g. the Laser), or, for an Ammo power-up
-    // without a sphere of its own (RidesAmmo), rides on the cannon's ammo: as more copies of it (CopiesAmmo: the Mirror Shot) or
-    // growing roots where it lands (GrowsRoots: the Seed). An Event
+    // A power-up the player can hold and spend: clicking an Ammo power-up loads its sphere into the cannon (e.g. the Laser). A Gear
+    // power-up without a sphere of its own may instead ride on the cannon's ammo (RidesAmmo), loading onto it without changing its
+    // type: as more copies of it (CopiesAmmo: the Mirror Shot) or growing roots where it lands (GrowsRoots: the Seed). An Event
     // happens when clicked (after confirmPrompt, if it has one): RewindsShot (Time Warp) undoes the last shot; one that Lasts stays
     // in its slot for activeTurns turns, counting down on its activeIcon, and while it lasts FreezesLevel (Stasis) holds the level still;
     // the others happen at once: RerollsAmmo draws new ammo for the cannon and chambers and RestoresShots gives shots on a level
     // with limited shots (Resupply), and PassesRound moves the level on a round without a shot (Orbit). While one that OpensPortals
     // lasts (the Wormhole) two linked portals stand in the play area; one that lights the level (Illuminate) lifts the world's
     // targeting penalty (RestoresTargeting), keeps the eclipse light (HoldsOffEclipse) and shows spheres under smog (RevealsSmog).
-    // Gear also happens when clicked rather than loading (ActsWhenUsed): a lasting Gear that RaisesTargeting (Scope) lifts the
-    // level's targeting a step while it lasts, and stacks: another used while it lasts adds its own step. An icon may carry watch hands (Time Warp) or a body orbiting
+    // Other Gear happens when clicked rather than loading (ActsWhenUsed): a lasting Gear that RaisesTargeting (Scope) lifts the
+    // level's targeting a step while it lasts, and stacks: another used while it lasts adds its own step; one that ShrinksShot (the
+    // Needle Shot) makes the shot smaller while it lasts. An icon may carry watch hands (Time Warp) or a body orbiting
     // it (Orbit), both turning a step each round. A power-up doesn't work on a world with any of its unsuitedModifiers.
     [CreateAssetMenu(menuName = "EcoSphere/Powerup")]
     public sealed class PowerupDefinition : ScriptableObject
@@ -39,11 +40,11 @@ namespace EcoSphere
             if (modifiers != null) foreach (var modifier in modifiers) if (modifier && unsuitedModifiers.Contains(modifier.id)) return false;
             return true;
         }
-        [Header("Copying the cannon's ammo (an Ammo power-up without a sphere of its own: the Mirror Shot)")]
+        [Header("Copying the cannon's ammo (Gear riding on it: the Mirror Shot)")]
         [Min(1), Tooltip("Conjoined copies of the loaded ammo the shot fires, side by side (the Mirror Shot: 2). On limited-ammo worlds they are one shot.")]
         public int shotCopies = 1;
         [Range(.2f, 1), Tooltip("Each copy's size in the cannon, so they fit side by side; they fire at full size.")] public float cannonCopyScale = .5f;
-        [Header("Growing roots (an Ammo power-up without a sphere of its own: the Seed)")]
+        [Header("Growing roots (Gear riding on the cannon's ammo: the Seed)")]
         [Min(0), Tooltip("Spheres the shot's roots turn into its own type where it lands, growing toward the core (the Seed: 3). 0: none.")]
         public int rootConversions;
         [Range(0, 3), Tooltip("Steps away a sphere of the shot's type draws the roots toward it, off their way to the core.")] public int rootAttraction = 2;
@@ -52,8 +53,8 @@ namespace EcoSphere
         [Min(.1f), Tooltip("The roots overlay's width, in sphere diameters.")] public float rootsOverlayDiameters = 2;
         [Tooltip("Looped while the roots grow, stopped the moment they stop.")] public AudioClip rootsLoop;
         public bool GrowsRoots => rootConversions > 0;
-        // Rides on the cannon's ammo instead of loading a sphere of its own.
-        public bool RidesAmmo => category == PowerupCategory.Ammo && !ammo && (shotCopies > 1 || GrowsRoots);
+        // Rides on the cannon's ammo instead of loading a sphere of its own (Gear: it leaves the ammo's type as it is).
+        public bool RidesAmmo => !ammo && (shotCopies > 1 || GrowsRoots);
         // Loads beside the cannon's ammo as more copies of it.
         public bool CopiesAmmo => RidesAmmo && shotCopies > 1;
         [Header("Using it (Events)")]
@@ -121,9 +122,19 @@ namespace EcoSphere
         public int targetingSteps;
         [Tooltip("Can be used again while an earlier one still lasts, each adding its effect (Scope).")] public bool stacks;
         public bool RaisesTargeting => targetingSteps > 0;
-        public bool HasGearEffect => RaisesTargeting;
-        // Gear and Events happen when clicked in a level; Ammo loads into the cannon.
-        public bool ActsWhenUsed => category != PowerupCategory.Ammo;
+        [Header("A smaller shot while it lasts (lasting Gear: the Needle Shot)")]
+        [Range(.2f, 1), Tooltip("The shot's size while it lasts, as a share of a sphere's (1: unchanged; the Needle Shot: .5). The loaded sphere " +
+            "shows at this size; it flies at it, so it slips between spheres a full-size shot would catch on, and settles back at full size.")]
+        public float shotScale = 1;
+        [Tooltip("Played instead of the cannon's firing sound for each shot while it lasts (the Needle Shot: needle-shoot).")] public AudioClip shootSound;
+        public bool ShrinksShot => shotScale < 1;
+        [Tooltip("Drawn over the loaded sphere while it lasts, and over the shot in flight, turned to face the way it moves (the Needle " +
+            "Shot: a needle on a ring around the sphere). Its sprite's pivot is the sphere's centre. 256 px at most.")] public Sprite shotOverlay;
+        [Min(.1f), Tooltip("The overlay's width, in sphere diameters (the Needle Shot's ring fits around the sphere).")] public float shotOverlayDiameters = 1.26f;
+        [Min(1), Tooltip("Degrees a second the overlay turns to face the shot's new heading after a bounce.")] public float overlayTurnDegrees = 1080;
+        public bool HasGearEffect => RaisesTargeting || ShrinksShot || RidesAmmo;
+        // Gear and Events happen when clicked in a level; Ammo loads into the cannon, and so does Gear that rides on the cannon's ammo.
+        public bool ActsWhenUsed => category != PowerupCategory.Ammo && !RidesAmmo;
         [Header("A body orbiting its icon (Orbit)")]
         [Tooltip("Drawn behind the icon, turning about orbiterCenter a step each round (the sun and moon behind Orbit's planet). 256 px at most.")]
         public Sprite orbiter;
@@ -140,10 +151,12 @@ namespace EcoSphere
                 throw new InvalidOperationException("Power-up " + id + ": a description of 1 to " + SphereDefinition.MaximumDescriptionLength + " characters is required");
             if (category == PowerupCategory.Ammo ? !ammo && !RidesAmmo : !ammo && !icon)
                 throw new InvalidOperationException("Power-up " + id + (category == PowerupCategory.Ammo ? " needs an ammo sphere, shot copies or roots" : " needs an icon or an ammo sphere"));
-            if (GrowsRoots && (!RidesAmmo || shotCopies != 1)) throw new InvalidOperationException("Only an Ammo power-up without a sphere of its own, firing one sphere, grows roots: " + id);
+            if (GrowsRoots && (!RidesAmmo || shotCopies != 1)) throw new InvalidOperationException("Only a power-up without a sphere of its own, firing one sphere, grows roots: " + id);
+            if (RidesAmmo && category != PowerupCategory.Gear) throw new InvalidOperationException("A power-up riding on the cannon's ammo leaves its type as it is, so it is Gear: " + id);
+            if (RidesAmmo && Lasts) throw new InvalidOperationException("A power-up riding on the cannon's ammo is spent with its shot, not over turns: " + id);
             if (rootsOverlay && Mathf.Max(rootsOverlay.texture.width, rootsOverlay.texture.height) > 256) throw new InvalidOperationException("Power-up roots overlay exceeds 256 px: " + id);
             if (!ammo && !icon) throw new InvalidOperationException("Power-up " + id + " needs an icon (it has no sphere to show)");
-            if (shotCopies != 1 && !CopiesAmmo) throw new InvalidOperationException("Only an Ammo power-up without a sphere of its own copies shots: " + id);
+            if (shotCopies != 1 && !CopiesAmmo) throw new InvalidOperationException("Only a power-up without a sphere of its own copies shots: " + id);
             if (icon && Mathf.Max(icon.texture.width, icon.texture.height) > 256) throw new InvalidOperationException("Power-up icon exceeds 256 px: " + id);
             if (category == PowerupCategory.Events && !HasEventEffect) throw new InvalidOperationException("Event power-up " + id + " has no effect");
             if (rewindsShot && category != PowerupCategory.Events) throw new InvalidOperationException("Only an Event rewinds a shot: " + id);
@@ -151,6 +164,8 @@ namespace EcoSphere
             if (Lasts && !ActsWhenUsed) throw new InvalidOperationException("Only an Event or Gear lasts turns: " + id);
             if (freezesLevel && category != PowerupCategory.Events) throw new InvalidOperationException("Only an Event freezes the level: " + id);
             if ((RaisesTargeting || stacks) && (!Lasts || category != PowerupCategory.Gear)) throw new InvalidOperationException("Only a lasting Gear raises the targeting or stacks: " + id);
+            if ((ShrinksShot || shootSound || shotOverlay) && (!Lasts || category != PowerupCategory.Gear)) throw new InvalidOperationException("Only a lasting Gear changes the shot's size, sound or look: " + id);
+            if (shotOverlay && Mathf.Max(shotOverlay.texture.width, shotOverlay.texture.height) > 256) throw new InvalidOperationException("Power-up shot overlay exceeds 256 px: " + id);
             if ((rerollsAmmo || restoresShots > 0 || passesRound) && category != PowerupCategory.Events) throw new InvalidOperationException("Only an Event resupplies or passes a round: " + id);
             if (orbiter && !icon) throw new InvalidOperationException("Power-up " + id + " needs an icon for its orbiting body");
             if (orbiter && Mathf.Max(orbiter.texture.width, orbiter.texture.height) > 256) throw new InvalidOperationException("Power-up orbiting body exceeds 256 px: " + id);

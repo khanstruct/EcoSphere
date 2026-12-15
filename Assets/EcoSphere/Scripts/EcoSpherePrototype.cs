@@ -364,7 +364,7 @@ namespace EcoSphere
                 var path=Definition(loadedType).FiresBeam ? BeamPath(muzzle,direction)   // a beam goes straight, through spheres and drones
                     : Targeting>=TargetingLevel.Full ? TraceFullAim(muzzle,direction)   // Scope: the shot's whole way, to where it lands or leaves
                     : ProjectileSimulation.Trace(muzzle,direction,(Right-Left)*.75f,
-                    PlayBounds,collisionSnapshot.Centers,Radius*2,aimPoints,FieldFor(loadedType),DroneBlockers(Radius),Portals,aimBeyondPoints);
+                    PlayBounds,collisionSnapshot.Centers,ShotReach,aimPoints,FieldFor(loadedType),DroneBlockers(ShotRadius),Portals,aimBeyondPoints);
                 aim.positionCount = path.Count;
                 for (int i = 0; i < path.Count; i++) aim.SetPosition(i, new Vector3(path[i].x, path[i].y, -2));
                 // A multicolor sphere (Rainbow) runs its gradient along the line; others use their color.
@@ -382,7 +382,9 @@ namespace EcoSphere
                 aimBeyond.colorGradient = aim.colorGradient;
             }
             ShowLandingOutline();   // Scope: where the shot will settle
+            FitLoadedToShot();   // the Needle Shot: the loaded sphere at the shot's size
             if (projectile) AdvanceProjectile(Mathf.Min(Time.deltaTime, .1f) * shotSpeed);
+            SyncShotOverlays();   // the Needle Shot: its needle over the loaded sphere and the shot in flight
             UpdateEclipse();
             UpdateDefenseGrid();
             UpdateStarfall();
@@ -420,9 +422,12 @@ namespace EcoSphere
             ready = false; shots++; SpendShot(); MarkSupernovaShot(); ClearLoadedPowerup();
             shotRicochets = 0; shotHasElementCallout = false; struckThisShot.Clear();
             if (Definition(loadedType).FiresBeam) { StartCoroutine(FireBeam()); StartCoroutine(ReleaseArms()); return; }   // the Plasma Beam stays in the cannon
-            if (levelAudio) levelAudio.Shoot();
+            if (levelAudio) levelAudio.Shoot(ShotSound);   // e.g. the Needle Shot's own sound
             projectile = loaded; loaded = null;
+            float cannonScale = projectile.transform.localScale.x;
             projectile.transform.SetParent(transform, true);
+            // The Needle Shot: it flies at the shot's size, however far the cannon's easing had got.
+            if (cannonScale > 0 && !Mathf.Approximately(cannonScale, ShotScale)) projectile.transform.localScale *= ShotScale / cannonScale;
             projectileDirection = direction.normalized;
             LaunchFormation(copies); TrackShotCopies();
             status.text = "SHOT IN FLIGHT";
@@ -450,7 +455,7 @@ namespace EcoSphere
             for(int iteration=0;iteration<ProjectileSimulation.MaximumContacts && remaining>.00001f && projectile;iteration++)
             {
                 Vector2 origin=projectile.transform.position;
-                var contact=ProjectileSimulation.Sweep(origin,projectileDirection,remaining,bounds,collisionSnapshot.Centers,Radius*2,DroneBlockers(Radius),Portals);
+                var contact=ProjectileSimulation.Sweep(origin,projectileDirection,remaining,bounds,collisionSnapshot.Centers,ShotReach,DroneBlockers(ShotRadius),Portals);
                 contact=LeadFormation(contact,remaining,bounds);origin=projectile.transform.position;   // conjoined copies: the first to meet something leads
                 float nearest=contact.Distance;
                 bool hit=contact.Kind!=ShotContactKind.None,sphereHit=contact.Kind==ShotContactKind.Sphere,bottomHit=contact.Kind==ShotContactKind.Bottom;
@@ -525,6 +530,8 @@ namespace EcoSphere
         // The free cell beside `hit` that the shot would settle into (nearest to the impact, never through another sphere). The
         // struck sphere itself only blocks cells on its far side: the shot slides around its near side into any neighbouring cell
         // within AttachSlideDegrees of the impact (needed where the nearest cell is off the board, e.g. past a Starfall wall).
+        // The path is swept with the shot's own size (ShotReach): a smaller shot (the Needle Shot) meets spheres closer in, and a
+        // full-size sweep from there would find every path blocked and bounce it off instead.
         const float AttachSlideDegrees = 125;
         bool TryChooseAttachCell(Vector2Int hit, out Vector2Int chosen) => TryChooseAttachCell(hit, projectile.transform.position, out chosen);
         // The same, for a shot meeting the sphere at `impact` (the full targeting line's prediction).
@@ -532,6 +539,7 @@ namespace EcoSphere
         {
             Vector2 hitCenter = hit == Vector2Int.zero ? center : (Vector2)cluster.TransformPoint(BoardRules.Position(hit));
             bool found = false; float best = float.PositiveInfinity; chosen = default;
+            float clearance = ShotReach - .025f;
             foreach (var offset in BoardRules.Directions)
             {
                 var cell = hit + offset;
@@ -541,7 +549,7 @@ namespace EcoSphere
                 Vector2 segment = point - impact; float length = segment.magnitude;
                 var core = CoreCenter;   // none on Starfall: the hidden core's old spot blocks nothing
                 bool blocked = length > .0001f && core.HasValue && BoardRules.Sweep(impact + segment.normalized * .002f,
-                    segment.normalized, core.Value, Radius * 2 - .025f, length, out _);
+                    segment.normalized, core.Value, clearance, length, out _);
                 bool slides = Vector2.Angle(impact - hitCenter, point - hitCenter) <= AttachSlideDegrees;
                 foreach (var other in board.Cells)
                 {
@@ -549,7 +557,7 @@ namespace EcoSphere
                     if (other.Key == hit && slides) continue;
                     Vector2 otherPos = cluster.TransformPoint(BoardRules.Position(other.Key));
                     if (length > .0001f && BoardRules.Sweep(impact + segment.normalized * .002f,
-                        segment.normalized, otherPos, Radius * 2 - .025f, length, out _)) blocked = true;
+                        segment.normalized, otherPos, clearance, length, out _)) blocked = true;
                 }
                 if (blocked) continue;
                 float distance = (point - impact).sqrMagnitude;
@@ -569,7 +577,7 @@ namespace EcoSphere
         {
             LastLandingCell = chosen;   // for the checks (the full targeting line's prediction)
             projectile.transform.SetParent(cluster, false);
-            projectile.transform.localPosition = BoardRules.Position(chosen);
+            projectile.transform.localPosition = BoardRules.Position(chosen); SettleAtFullSize(projectile);   // the Needle Shot grows back
             board.Cells.Add(chosen, loadedType); visuals.Add(chosen, projectile); projectile = null;
             if (IsBomb(loadedType)) { ResolveBlast(chosen); return; }   // a bomb explodes on attaching, before anything else it touches reacts
             if (IsMorph(loadedType) && !ResolveMorph(chosen)) return;   // a morph becomes what it touches, then plays on as that sphere

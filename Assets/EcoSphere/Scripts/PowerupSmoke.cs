@@ -455,11 +455,11 @@ namespace EcoSphere
         // still; Depletion is switched on with a known count.)
         // 1. Before any shot the watches show 12 o'clock, dimmed: there is nothing to undo, and clicking one asks nothing.
         // 2. A Fire shot matches two Fires and cuts an Ice loose while the cluster turns; the hour hands move on an hour. The Laser
-        //    is then loaded (spent from storage).
+        //    is then loaded (spent from storage): that is the round's power-up, so the watches dim. Put back, the round is free again.
         // 3. Clicking a Time Warp asks "Activate Time Warp?" with the clock ticking (the game paused); Cancel changes nothing.
         // 4. Confirmed: the time-warp sound plays, the minute hand turns backwards and the hour hand back while the shot plays out in
         //    reverse, and the level is as it was when the shot was fired: board, score, elements, shots, Depletion, the cluster's
-        //    turn, the cannon, chambers, slots and storage (the Laser back in its slot). The Time Warp is spent.
+        //    turn, the cannon, chambers, slots and storage. The Time Warp is spent.
         // 5. The other Time Warp can't rewind again at once; after the next shot it can, undoing that shot.
         internal IEnumerator CheckTimeWarp()
         {
@@ -503,6 +503,16 @@ namespace EcoSphere
             yield return new WaitForSeconds(chamberStyle.turnDuration+.1f);
             Expect(loadedType==SphereIds.Laser && profile.PowerupCount("laser")==stored.FindAll(id=>id=="laser").Count-1,"the Laser loads, spent from storage");
             CaptureGameplay("TimeWarp-before.png");
+            yield return null;
+            Expect(ActivatedThisRound && face.color==catalog.unavailableTint,"with the Laser loaded this round, the watches dim: one power-up a round");
+            yield return ClickWorld(powerupFrames[first].transform.position);
+            Expect(!LevelPopupOpen && slotPowerups[first]=="time-warp","clicking one asks nothing");
+            yield return ClickWorld(powerupFrames[laserSlot].transform.position);
+            yield return new WaitForSeconds(chamberStyle.turnDuration+.1f);
+            yield return null;
+            Expect(!PowerupLoaded && slotPowerups[laserSlot]=="laser" && profile.PowerupCount("laser")==stored.FindAll(id=>id=="laser").Count && !ActivatedThisRound && face.color==Color.white,
+                "the Laser put back goes to storage and frees the round: the watch is bright again");
+            int typeAfter=loadedType;
 
             // 3. Asked, and cancelled.
             int shotsAfter=shots;
@@ -516,7 +526,7 @@ namespace EcoSphere
             CaptureGameplay("TimeWarp-confirm.png");
             yield return PointerTestInput.ClickUI(null,ConfirmPopup.CancelButton.transform,"Time Warp Cancel");
             Expect(!LevelPopupOpen && levelAudio.Looping==null && Time.timeScale>0,"Cancel closes it; the ticking stops and the game goes on");
-            Expect(slotPowerups[first]=="time-warp" && shots==shotsAfter && loadedType==SphereIds.Laser && Rewinds==0,"nothing is undone or spent");
+            Expect(slotPowerups[first]=="time-warp" && shots==shotsAfter && loadedType==typeAfter && Rewinds==0,"nothing is undone or spent");
 
             // 4. Confirmed.
             var played=new List<AudioClip>();levelAudio.EffectPlayed+=played.Add;
@@ -559,7 +569,7 @@ namespace EcoSphere
             Expect(Mathf.Approximately(spinAngle,spinBefore) && Quaternion.Angle(cluster.rotation,Quaternion.Euler(0,0,spinBefore))<.01f,"the cluster has turned back");
             Expect(loadedType==typeBefore && loaded && loaded.transform.parent==gun && Vector3.Distance(loaded.transform.localPosition,LoadedLocal)<1e-3f && System.Linq.Enumerable.SequenceEqual(ammoRing.Line,line),
                 "the fired "+Definition(typeBefore).displayName+" is back in the cannon, the chambers as they were");
-            Expect(slotPowerups[laserSlot]=="laser" && powerupSpheres[laserSlot] && !PowerupLoaded,"the Laser loaded since is back in its slot");
+            Expect(slotPowerups[laserSlot]=="laser" && powerupSpheres[laserSlot] && !PowerupLoaded,"the Laser is in its slot");
             var spent=new List<string>(stored);spent.Remove("time-warp");
             Expect(System.Linq.Enumerable.SequenceEqual(profile.Powerups,spent),"storage is as it was, less the Time Warp");
             Expect(slotPowerups[first]==null && powerupFrames[first].sprite==catalog.emptySlot,"the Time Warp is spent from its slot");
@@ -606,7 +616,7 @@ namespace EcoSphere
             var catalog=PowerupCatalog.Current;var mirror=catalog.Get("mirror-shot");var profile=GameServices.Profile;
             int first=Array.IndexOf(slotPowerups,"mirror-shot"),second=Array.LastIndexOf(slotPowerups,"mirror-shot"),beam=Array.IndexOf(slotPowerups,"plasma-beam");
             Expect(first>=0 && second>first && beam>=0,"setup's two Mirror Shots and Plasma Beam are in the slots");
-            Expect(mirror.category==PowerupCategory.Ammo && mirror.CopiesAmmo,"the Mirror Shot is Ammo that copies the cannon's ammo");
+            Expect(mirror.category==PowerupCategory.Gear && mirror.CopiesAmmo,"the Mirror Shot is Gear that copies the cannon's ammo");
             var held=powerupSpheres[first].GetComponent<SpriteRenderer>();
             Expect(held && held.sprite==mirror.icon && powerupFrames[first].sprite==catalog.fullSlot,"its slot shows its icon in the green frame");
             Expect(held.bounds.size.x<=powerupFrames[first].bounds.size.x,"the icon fits its frame");
@@ -1076,10 +1086,12 @@ namespace EcoSphere
             int mirrorTile=-1,beamTile=-1;
             for(int i=0;i<prep.PowerupTileIds.Count;i++){if(prep.PowerupTileIds[i]=="mirror-shot")mirrorTile=i;if(prep.PowerupTileIds[i]=="plasma-beam")beamTile=i;}
             Expect(mirrorTile>=0 && beamTile>=0,"the list shows the stored Mirror Shots and Plasma Beam");
+            yield return ClickTab(prep,"Gear");
+            Expect(prep.PowerupTiles[mirrorTile].gameObject.activeInHierarchy && !prep.PowerupTiles[beamTile].gameObject.activeInHierarchy,"the Gear tab lists the Mirror Shots, not the Plasma Beam");
+            yield return Click(prep,prep.PowerupTiles[mirrorTile].transform,"Mirror Shot tile");
+            yield return Click(prep,prep.PowerupTiles[mirrorTile].transform,"Mirror Shot tile");
             yield return ClickTab(prep,"Ammo");
-            Expect(prep.PowerupTiles[mirrorTile].gameObject.activeInHierarchy && prep.PowerupTiles[beamTile].gameObject.activeInHierarchy,"the Ammo tab lists both");
-            yield return Click(prep,prep.PowerupTiles[mirrorTile].transform,"Mirror Shot tile");
-            yield return Click(prep,prep.PowerupTiles[mirrorTile].transform,"Mirror Shot tile");
+            Expect(!prep.PowerupTiles[mirrorTile].gameObject.activeInHierarchy && prep.PowerupTiles[beamTile].gameObject.activeInHierarchy,"the Ammo tab lists the Plasma Beam, not the Mirror Shots");
             yield return Click(prep,prep.PowerupTiles[beamTile].transform,"Plasma Beam tile");
             Expect(prep.AssignedPowerups[0]=="mirror-shot" && prep.AssignedPowerups[1]=="mirror-shot" && prep.AssignedPowerups[2]=="plasma-beam","both Mirror Shots and the Plasma Beam go in the slots");
             CapturePrep(prep,"MirrorShot-setup.png");
@@ -1218,13 +1230,33 @@ namespace EcoSphere
             yield return FindAnyObjectByType<EcoSpherePrototype>().CheckScope();
             yield return BackToSystem();
 
+            // 2o. Choose a Needle Shot and a Mirror Shot in setup (the Gear tab); in the level the needle shrinks the shot so it slips into
+            // a gap in the cluster, and a Mirror Shot used in a later round of it fires two needle-sized copies.
+            profile.Active.powerups.Clear();Expect(profile.GrantPowerup(PowerupCatalog.Current.Get("needle-shot")),"storage takes a Needle Shot");
+            Expect(profile.GrantPowerup(PowerupCatalog.Current.Get("mirror-shot")),"storage takes a Mirror Shot");
+            stasisWorld.modifiers.Clear();WorldModifierRules.Apply(stasisWorld,WorldCatalog.Current);
+            yield return OpenSetup(3);prep=FindAnyObjectByType<LevelPrepView>();
+            yield return Click(prep,prep.ViewToggle.transform,"View Powerups");
+            yield return ClickTab(prep,"Gear");
+            int needleTile=-1,copiesTile=-1;
+            for(int i=0;i<prep.PowerupTileIds.Count;i++){if(prep.PowerupTileIds[i]=="needle-shot")needleTile=i;if(prep.PowerupTileIds[i]=="mirror-shot")copiesTile=i;}
+            Expect(prep.PowerupTileIds.Count==2 && needleTile>=0 && copiesTile>=0 && prep.PowerupTiles[needleTile].gameObject.activeInHierarchy &&
+                prep.PowerupTiles[copiesTile].gameObject.activeInHierarchy,"the Gear tab lists the stored Needle Shot and Mirror Shot");
+            yield return Click(prep,prep.PowerupTiles[needleTile].transform,"Needle Shot tile");
+            yield return Click(prep,prep.PowerupTiles[copiesTile].transform,"Mirror Shot tile");
+            Expect(prep.AssignedPowerups[0]=="needle-shot" && prep.AssignedPowerups[1]=="mirror-shot","the Needle Shot goes in the first slot, the Mirror Shot in the second");
+            CapturePrep(prep,"Needle-setup.png");
+            yield return Begin(prep);
+            yield return FindAnyObjectByType<EcoSpherePrototype>().CheckNeedleShot();
+            yield return BackToSystem();
+
             // 2j. Choose a Seed in setup, on a world with Smog and Ice Age; in the level its roots convert three spheres to the shot's type.
             profile.Active.powerups.Clear();Expect(profile.GrantPowerup(PowerupCatalog.Current.Get("seed")),"storage takes a Seed");
             stasisWorld.modifiers.Clear();stasisWorld.modifiers.AddRange(new[]{"smog","ice-age"});WorldModifierRules.Apply(stasisWorld,WorldCatalog.Current);
             yield return OpenSetup(3);prep=FindAnyObjectByType<LevelPrepView>();
             yield return Click(prep,prep.ViewToggle.transform,"View Powerups");
-            yield return ClickTab(prep,"Ammo");
-            Expect(prep.PowerupTileIds.Count==1 && prep.PowerupTileIds[0]=="seed" && prep.PowerupTiles[0].gameObject.activeInHierarchy,"the Ammo tab lists the stored Seed");
+            yield return ClickTab(prep,"Gear");
+            Expect(prep.PowerupTileIds.Count==1 && prep.PowerupTileIds[0]=="seed" && prep.PowerupTiles[0].gameObject.activeInHierarchy,"the Gear tab lists the stored Seed");
             yield return Click(prep,prep.PowerupTiles[0].transform,"Seed tile");
             Expect(prep.AssignedPowerups[0]=="seed","the Seed goes in the first slot");
             CapturePrep(prep,"Seed-setup.png");

@@ -9,11 +9,14 @@ namespace EcoSphere
     {
         // Real clicks and real shots on a Dark Matter world: setup put a Scope in each of the three slots.
         // 1. No targeting line.
-        // 2. The first Scope plays the scope sound and lasts 3 rounds: the normal line is back (normal length, no outline).
-        // 3. The second, used while the first lasts, gives the full line and the landing outline; the third can't be used (dimmed).
+        // 2. The first Scope plays the scope sound and lasts 3 rounds: the normal line is back (normal length, no outline). The others
+        //    can't be used in the same round (dimmed: one power-up a round); a shot passes the round.
+        // 3. The second, used in the next round while the first lasts, gives the full line and the landing outline; the third can't be
+        //    used (dimmed: the line is already full).
         // 4. Three real shots (straight at a sphere, off a wall, into a deflecting Crystal): each settles exactly where the outline
-        //    showed, and the line ends at the shot's contact.
-        // 5. After the third round both Scopes end together: no line again.
+        //    showed, and the line ends at the shot's contact. After the second the first Scope ends (its third round) and the line is
+        //    normal again; the third Scope, usable now, brings the full line back for the third shot.
+        // 5. After it the second Scope ends too; the third lasts on, with the normal line.
         internal IEnumerator CheckScope()
         {
             void Expect(bool value,string message){if(!value)throw new Exception("Scope: "+message);}
@@ -39,8 +42,18 @@ namespace EcoSphere
             Expect(Targeting==TargetingLevel.Normal && aim.enabled,"the normal targeting line is back");
             Expect(LineLength(aim)<=(Right-Left)*.75f+.01f && (!LandingOutline || !LandingOutline.enabled),"at its normal length, with no landing outline");
             CaptureGameplay("Scope-normal.png");
+            Expect(ActivatedThisRound && powerupSpheres[1].GetComponent<SpriteRenderer>().color==catalog.unavailableTint &&
+                powerupSpheres[2].GetComponent<SpriteRenderer>().color==catalog.unavailableTint,"in the same round the other Scopes are dimmed: one power-up a round");
+            yield return ClickWorld(powerupFrames[1].transform.position);yield return null;
+            Expect(TurnsLeftIn(1)==0 && slotPowerups[1]=="scope" && profile.PowerupCount("scope")==stored-1 && Targeting==TargetingLevel.Normal,"clicking the second in the same round does nothing");
+            yield return AimRealShotAt(F,()=>visuals[new Vector2Int(1,0)].transform.position);yield return ClickToFire();
+            while(projectile)yield return null;
+            while(!ready || armBusy || ringTurn!=null)yield return null;
+            Expect(!ActivatedThisRound && TurnsLeftIn(0)==scope.activeTurns-1 && powerupSpheres[1].GetComponent<SpriteRenderer>().color==Color.white,"a shot passes the round: the second Scope can be used");
+            SetTestBoard("Scope test",(0,-1,W,false),(1,-1,W,false),(-1,0,W,false),(1,0,W,false),(-1,1,W,false),(0,1,W,false),(-1,-1,C,false),(-2,1,W,false));
+            yield return null;
 
-            // 3. A second Scope while the first lasts: the full line.
+            // 3. A second Scope, the next round, while the first lasts: the full line.
             played.Clear();
             yield return ClickWorld(powerupFrames[1].transform.position);yield return null;yield return null;
             Expect(played.Contains(scope.useSound) && TurnsLeftIn(1)==scope.activeTurns && profile.PowerupCount("scope")==stored-2,"the second plays the scope sound and lasts its own 3 rounds");
@@ -64,6 +77,12 @@ namespace EcoSphere
             };
             for(int i=0;i<aims.Length;i++)
             {
+                if(i==2)
+                {
+                    Expect(slotPowerups[0]==null && TurnsLeftIn(1)==1 && Targeting==TargetingLevel.Normal,"after its third round the first Scope ends: the normal line");
+                    yield return ClickWorld(powerupFrames[2].transform.position);yield return null;
+                    Expect(TurnsLeftIn(2)==scope.activeTurns && profile.PowerupCount("scope")==stored-3,"the third Scope, usable now, lasts its own 3 rounds");
+                }
                 yield return AimRealShotAt(F,aims[i].point);
                 while(ringTurn!=null)yield return null;   // the chambers slide along after a shot; the line waits for them
                 yield return null;
@@ -94,12 +113,15 @@ namespace EcoSphere
                 if(i==2)Expect(SphereDamage.HitsOn(crystal)>0 || predicted.HasValue,"into the Crystal: the shot met the Crystal");
             }
 
-            // 5. Both end after their third round.
-            Expect(slotPowerups[0]==null && slotPowerups[1]==null && TurnsLeftIn(0)==0 && TurnsLeftIn(1)==0 && slotPowerups[2]=="scope","both used Scopes leave their slots after 3 rounds");
-            Expect(Targeting==TargetingLevel.None && !aim.enabled && !LandingOutline.enabled,"no targeting line again");
+            // 5. The second ends after its third round; the third lasts on.
+            Expect(slotPowerups[0]==null && slotPowerups[1]==null && TurnsLeftIn(0)==0 && TurnsLeftIn(1)==0,"the first two Scopes leave their slots after 3 rounds each");
+            while(ringTurn!=null)yield return null;
+            yield return null;
+            Expect(TurnsLeftIn(2)==scope.activeTurns-1 && Targeting==TargetingLevel.Normal && aim.enabled && !LandingOutline.enabled,
+                $"the third lasts on, with the normal line (turns {TurnsLeftIn(2)}, {Targeting}, line {aim.enabled}, outline {LandingOutline.enabled})");
             levelAudio.EffectPlayed-=played.Add;
-            Debug.Log("ECOSPHERE_SCOPE: on Dark Matter one Scope brought the normal line back, a second the full line with its landing outline (the third dimmed); "+
-                "three real shots (direct, off a wall, off a Crystal) settled where the outline showed; both ended after 3 rounds");
+            Debug.Log("ECOSPHERE_SCOPE: on Dark Matter one Scope brought the normal line back (the others dimmed for the round), a second the next round the full line with its landing outline (the third dimmed); "+
+                "three real shots (direct, off a wall, off a Crystal) settled where the outline showed, the third Scope used when the first ended; each ended after its 3 rounds");
         }
 
         static float LineLength(LineRenderer line)

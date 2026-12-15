@@ -77,16 +77,21 @@ namespace EcoSphere
         {
             return GameServices.Audio.CreateSource(gameObject,label,channel,volume);
         }
-        public void Shoot()
+        // For the checks: the clip the last shot fired with.
+        public AudioClip LastShootClip { get; private set; }
+        // `instead`: a power-up's own firing sound (the Needle Shot), played at its own pitch in place of the cannon's.
+        public void Shoot(AudioClip instead = null)
         {
-            if (!shoot || !shootSource) return;
+            var clip = instead ? instead : shoot;
+            if (!clip || !shootSource) return;
+            LastShootClip = clip;
             shootSource.volume = GameServices.Audio.Gain(AudioChannel.Effects,shootVolume);
-            shootSource.pitch = shootPitch;
+            shootSource.pitch = instead ? 1 : shootPitch;
             // Briefly make room for the attack; other sounds continue instead of being interrupted.
             shootEmphasisUntil = Time.unscaledTime + .22f;
             backgroundGain = .4f;
             ApplyVolumes();
-            shootSource.PlayOneShot(shoot);
+            shootSource.PlayOneShot(clip);
         }
         public void Ricochet() => PlayEffect(ricochet);
         public void AmmoSwap() { if (Settings.ammoSwap && effectsSource) effectsSource.PlayOneShot(Settings.ammoSwap, Settings.ammoSwapVolume); }

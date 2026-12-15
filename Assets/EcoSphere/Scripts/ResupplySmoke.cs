@@ -9,10 +9,11 @@ namespace EcoSphere
     {
         // Real clicks on a Depletion world: setup put a Resupply and a Laser in the slots. The board holds only Fire, and the cannon
         // and chambers are given Water (which the line would only replace at the next load).
-        // 1. The Laser is loaded, its displaced Water waiting in chamber 0.
+        // 1. The Laser is loaded, its displaced Water waiting in chamber 0. That is the round's power-up: the Resupply is dimmed and
+        //    clicking it does nothing. Put back, the Laser frees the round and the Water returns to the cannon.
         // 2. Clicking the Resupply asks nothing: its sound plays, it is spent from its slot and storage, the counter gains 5 shots with
-        //    a "+5", and every chamber is drawn again (all Fire, growing into place) while the Laser stays in the cannon.
-        // 3. With plain ammo in the cannon a second Resupply (granted for the check) redraws the cannon too.
+        //    a "+5", and the cannon and every chamber are drawn again (all Fire, growing into place).
+        // 3. Now the Laser is dimmed for the round, and clicking it does nothing.
         internal IEnumerator CheckResupply()
         {
             void Expect(bool value,string message){if(!value)throw new Exception("Resupply: "+message);}
@@ -41,6 +42,14 @@ namespace EcoSphere
             Expect(loadedType==SphereIds.Laser && ammoRing.Line[0]==W,"the Laser loads, its Water waiting in chamber 0");
             ShotsLeft=10;ShotsGivenBack=0;ShowShots();
             CaptureGameplay("Resupply-before.png");
+            yield return null;
+            Expect(face.color==catalog.unavailableTint,"with the Laser loaded this round, the Resupply is dimmed: one power-up a round");
+            yield return ClickWorld(powerupFrames[slot].transform.position);
+            Expect(Rerolls==0 && slotPowerups[slot]=="resupply" && ShotsLeft==10,"clicking it does nothing");
+            yield return ClickWorld(powerupFrames[laserSlot].transform.position);   // its empty slot takes the Laser back
+            yield return new WaitForSeconds(chamberStyle.turnDuration+.1f);
+            yield return null;
+            Expect(!PowerupLoaded && loadedType==W && face.color==Color.white,"put back, the Laser frees the round: Water in the cannon, the Resupply bright");
 
             // 2. Resupplied.
             var played=new List<AudioClip>();levelAudio.EffectPlayed+=played.Add;
@@ -50,7 +59,7 @@ namespace EcoSphere
             Expect(played.Contains(resupply.useSound) && resupply.useSound.name=="resupply" && !played.Contains(depletion.reloadSound),"the resupply sound plays (alone)");
             Expect(slotPowerups[slot]==null && !powerupSpheres[slot] && powerupFrames[slot].sprite==catalog.emptySlot && profile.PowerupCount("resupply")==stored-1,"it is spent from its slot and storage");
             Expect(ShotsLeft==15 && ShotsGivenBack==5 && shotCounter.text=="15","the counter gains "+resupply.restoresShots+" shots ("+ShotsLeft+")");
-            Expect(loadedType==SphereIds.Laser && loaded && loaded.transform.parent==gun,"the Laser stays in the cannon");
+            Expect(loadedType==F,"the cannon's sphere is drawn again too ("+Definition(loadedType).displayName+")");
             foreach(int type in ammoRing.Line)Expect(type==F,"every chamber is drawn again, from the board's Fire ("+Definition(type).displayName+")");
             yield return new WaitForSeconds(chamberStyle.turnDuration*.4f);
             CaptureGameplay("Resupply-arriving.png");
@@ -63,17 +72,13 @@ namespace EcoSphere
             }
             CaptureGameplay("Resupply-after.png");
 
-            // 3. Plain ammo in the cannon is drawn again too.
-            Expect(profile.GrantPowerup(resupply),"storage takes another Resupply");
-            slotPowerups[slot]="resupply";RefreshPowerupSlots();
-            yield return ClickWorld(powerupFrames[laserSlot].transform.position);   // its empty slot takes the Laser back
-            yield return new WaitForSeconds(chamberStyle.turnDuration+.1f);
-            if(loaded)Destroy(loaded);loadedType=W;loaded=MakeSphere("Loaded "+Definition(W).displayName,W,gun,LoadedLocal);
-            Expect(!PowerupLoaded,"the Laser is back in its slot, Water in the cannon");
-            yield return ClickWorld(powerupFrames[slot].transform.position);
-            Expect(Rerolls==2 && loadedType==F && ShotsLeft==20,"a second Resupply draws the cannon's sphere again too ("+Definition(loadedType).displayName+")");
-            yield return new WaitForSeconds(chamberStyle.turnDuration+.1f);
             Expect(loaded && loaded.transform.parent==gun && loaded.name=="Loaded "+Definition(F).displayName && Vector3.Distance(loaded.transform.localPosition,LoadedLocal)<1e-3f,"the new Fire sits in the cannon");
+
+            // 3. The Laser, dimmed for the round.
+            Expect(ActivatedThisRound,"the Resupply was the round's power-up");
+            yield return ClickWorld(powerupFrames[laserSlot].transform.position);
+            yield return new WaitForSeconds(chamberStyle.turnDuration+.1f);
+            Expect(!PowerupLoaded && loadedType==F && slotPowerups[laserSlot]=="laser","clicking the Laser does nothing: one power-up a round");
             levelAudio.EffectPlayed-=played.Add;
             Debug.Log($"ECOSPHERE_RESUPPLY: {ammoRing.ChamberCount} chambers and the cannon drawn again, {ShotsGivenBack} shots given");
         }

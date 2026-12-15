@@ -47,11 +47,11 @@ namespace EcoSphere
         {
             aimPoints.Clear(); aimBeyondPoints.Clear(); aimPassed.Clear(); PredictedLanding = null;
             var line = aimPoints;
-            var field = FieldFor(loadedType); var blockers = DroneBlockers(Radius); var portals = Portals; var bounds = PlayBounds;
+            var field = FieldFor(loadedType); var blockers = DroneBlockers(ShotRadius); var portals = Portals; var bounds = PlayBounds;
             CollectAimSpheres();
             for (int leg = 0; leg < FullAimContacts; leg++)
             {
-                ProjectileSimulation.Trace(origin, heading, FullAimLength, bounds, aimCenters, Radius * 2, aimSegment, field, blockers, portals, aimSegmentBeyond, aimEnd, FullAimContacts);
+                ProjectileSimulation.Trace(origin, heading, FullAimLength, bounds, aimCenters, ShotReach, aimSegment, field, blockers, portals, aimSegmentBeyond, aimEnd, FullAimContacts);
                 Append(line, aimSegment);
                 if (aimSegmentBeyond.Count > 0) { line = aimBeyondPoints; Append(line, aimSegmentBeyond); }
                 var contact = aimEnd.Contact; Vector2 impact = line[line.Count - 1];

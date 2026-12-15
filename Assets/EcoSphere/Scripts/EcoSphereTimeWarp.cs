@@ -68,7 +68,7 @@ namespace EcoSphere
             LevelPopup.Confirm(powerup.confirmPrompt, () =>
             {
                 Closed();
-                if (CanUsePowerup && slotPowerups[slot] == powerup.id && EventAvailable(powerup)) UseEvent(slot, powerup);
+                if (CanUsePowerup && slotPowerups[slot] == powerup.id && EventAvailable(powerup) && RoundAllows(powerup)) UseEvent(slot, powerup);
             }, Closed);
             if (levelAudio) levelAudio.Loop(powerup.promptLoop);
             return true;
@@ -162,12 +162,13 @@ namespace EcoSphere
             dialRewind = -1; rewindingSlot = -1;
             if (slotPowerups[slot] == powerup.id) { slotPowerups[slot] = null; GameServices.Profile.SpendPowerup(powerup.id); RefreshPowerupSlots(); }
             rewindsAllowedFromShot = shots + powerup.cooldownShots;
+            MarkActivation(false);   // the round it went back to has had its activation (EcoSphereRoundActivation)
             Rewinds++;
             ready = true; status.text = AimStatus;
         }
 
         // The hands on watch-faced slots: the hour hand an hour on per round (rolling back with a rewind, the minute hand spinning
-        // backwards meanwhile), and orbiting bodies a step on per round (EcoSphereOrbit). An Event that can't be used yet is dimmed.
+        // backwards meanwhile), and orbiting bodies a step on per round (EcoSphereOrbit). A power-up that can't be used now is dimmed.
         void UpdatePowerupDials()
         {
             if (!powerupCatalog) return;
@@ -177,12 +178,7 @@ namespace EcoSphere
                 var held = powerupSpheres[i];
                 var powerup = slotPowerups[i] != null ? powerupCatalog.Get(slotPowerups[i]) : null;
                 if (!held || !powerup) continue;
-                if (powerup.ActsWhenUsed || !SuitsLevel(powerup))
-                {
-                    bool usable = powerup.ActsWhenUsed ? EventAvailable(powerup) : SuitsLevel(powerup);
-                    var tint = usable || i == rewindingSlot || LastingIn(i) ? Color.white : powerupCatalog.unavailableTint;
-                    foreach (var part in held.GetComponentsInChildren<SpriteRenderer>()) part.color = tint;
-                }
+                TintHeld(held, SlotUsable(i, powerup));   // e.g. a Time Warp with no shot to undo, or any once the round's power-up is used
                 TurnOrbiter(held, powerup);
                 if (!powerup.HasDial) continue;
                 var hour = held.transform.Find(HourHandName);

@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace EcoSphere
 {
-    // The Seed (PowerupDefinition.GrowsRoots): an Ammo power-up that rides on the cannon's ammo (RidesAmmo) instead of replacing it.
+    // The Seed (PowerupDefinition.GrowsRoots): a Gear power-up that rides on the cannon's ammo (RidesAmmo) instead of replacing it.
     // While it is loaded, its roots overlay wraps the loaded sphere and leaves with the shot. When the seeded shot attaches beside
     // another sphere, roots grow from it along RootRules' path, one sphere per rootSecondsPerStep: each sphere they convert is slowly
     // taken over by the seed's type, growing in from the side the roots came from. Smog over a converted sphere is released (it is
