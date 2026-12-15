@@ -43,3 +43,4 @@ MonoBehaviour:
   deflectedHits: 0
   deflectSound: {fileID: 0}
   breakSound: {fileID: 0}
+  powerup: {fileID: 11400000, guid: 7e3dad912631ea7489a9c93c5da7eb02, type: 2}

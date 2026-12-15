@@ -119,6 +119,24 @@ namespace EcoSphere.Editor
         static readonly Vector2 NeedleTurnsCenter = new Vector2(.2f, -.2f);   // the disc's lower right, clear of the needle
         static readonly Color NeedleTurnsColor = new Color32(150, 240, 255, 255);   // the needle's trail
         static readonly int[] NeedleAwardedBy = { SphereIds.Cactus, SphereIds.Insect };
+        // Transmute: Gear lasting three rounds; a settling shot melts into the spheres it touches instead, turning them to its type.
+        // Over the shot, a silver ring whose three channels glow with a cyan-to-violet gradient turning clockwise (EcoSphere/Channel
+        // Gradient over sphere-transmute-neutral, its channels from sphere-transmute-channel-mask, lined up by TransmuteMaskScale and
+        // TransmuteMaskOffset: fitted against sphere-transmute-overlay, the look it aims for).
+        const string TransmuteIcon = "Assets/EcoSphere/Art/Powerups/transmute-gear-v2.png", TransmuteSound = "Assets/EcoSphere/Audio/transmute.mp3";
+        const string TransmuteRing = "Assets/EcoSphere/Art/Effects/sphere-transmute-neutral-v1.png", TransmuteMask = "Assets/EcoSphere/Art/Effects/sphere-transmute-channel-mask-v1.png";
+        const string TransmuteMaterialPath = "Assets/EcoSphere/Art/Effects/transmute-ring.mat";
+        static readonly Vector2 TransmuteRingCentre = new Vector2(130.5f / 256, 1 - 129.5f / 256);   // the middle of the ring's hole
+        const float TransmuteRingDiameters = 256f / 176;   // the hole (about 177 px) fits around the sphere
+        const float TransmuteMaskScale = 1.015f;
+        static readonly Vector2 TransmuteMaskOffset = new Vector2(.5f, -.5f);   // texels, right and up
+        static readonly Color TransmuteCyan = new Color32(51, 242, 255, 255), TransmuteViolet = new Color32(140, 38, 242, 255);
+        const float TransmuteTurnsPerSecond = .25f, TransmuteCycles = 3;   // one gradient per channel
+        const string TransmuteText = "For three rounds, your shots melt into the spheres they land against, turning them into the shot's type.";
+        const int TransmuteRounds = 3;
+        static readonly Vector2 TransmuteTurnsCenter = new Vector2(.02f, -.2f);   // on the large sphere's blue side
+        static readonly Color TransmuteTurnsColor = new Color32(225, 245, 255, 255);
+        static readonly int[] TransmuteAwardedBy = { SphereIds.Magic };
 
         static void SeedTimeWarp(PowerupCatalog catalog)
         {
@@ -322,6 +340,50 @@ namespace EcoSphere.Editor
             Register(catalog, powerup, NeedleAwardedBy);
         }
 
+        static void SeedTransmute(PowerupCatalog catalog)
+        {
+            AnomalyTools.ImportImage(TransmuteIcon);   // a 256 px transparent sprite
+            ImportPivoted(TransmuteRing, TransmuteRingCentre);
+            var maskImporter = (TextureImporter)AssetImporter.GetAtPath(TransmuteMask) ?? throw new Exception("Missing image " + TransmuteMask);
+            if (maskImporter.textureType != TextureImporterType.Default || maskImporter.sRGBTexture || maskImporter.wrapMode != TextureWrapMode.Clamp || maskImporter.maxTextureSize > 256)
+            {
+                maskImporter.textureType = TextureImporterType.Default; maskImporter.textureShape = TextureImporterShape.Texture2D; maskImporter.sRGBTexture = false;
+                maskImporter.wrapMode = TextureWrapMode.Clamp; maskImporter.mipmapEnabled = false; maskImporter.maxTextureSize = 256;
+                maskImporter.textureCompression = TextureImporterCompression.Uncompressed; maskImporter.SaveAndReimport();
+            }
+            var shader = Shader.Find("EcoSphere/Channel Gradient");
+            if (!shader || ShaderUtil.ShaderHasError(shader)) throw new Exception("Channel gradient shader failed");
+            var ring = AssetDatabase.LoadAssetAtPath<Material>(TransmuteMaterialPath);
+            if (!ring)
+            {
+                ring = new Material(shader) { name = "Transmute ring" };
+                ring.SetTexture("_ChannelMask", AssetDatabase.LoadAssetAtPath<Texture2D>(TransmuteMask));
+                ring.SetFloat("_MaskScale", TransmuteMaskScale); ring.SetVector("_MaskOffset", TransmuteMaskOffset);
+                ring.SetVector("_Center", TransmuteRingCentre);
+                ring.SetColor("_ColorA", TransmuteCyan); ring.SetColor("_ColorB", TransmuteViolet);
+                ring.SetFloat("_TurnsPerSecond", TransmuteTurnsPerSecond); ring.SetFloat("_Cycles", TransmuteCycles);
+                AssetDatabase.CreateAsset(ring, TransmuteMaterialPath);
+            }
+            var powerup = AssetDatabase.LoadAssetAtPath<PowerupDefinition>(Folder + "transmute.asset");
+            if (!powerup)
+            {
+                powerup = ScriptableObject.CreateInstance<PowerupDefinition>();
+                powerup.id = "transmute"; powerup.displayName = "Transmute"; powerup.category = PowerupCategory.Gear; powerup.description = TransmuteText;
+                powerup.activeTurns = TransmuteRounds; powerup.transmutesTarget = true; powerup.overlayFacesHeading = false;
+                powerup.turnsCenter = TransmuteTurnsCenter; powerup.turnsColor = TransmuteTurnsColor; powerup.turnsSize = 10;
+                AssetDatabase.CreateAsset(powerup, Folder + "transmute.asset");
+            }
+            if (!powerup.icon || !powerup.transmuteSound || !powerup.shotOverlay || !powerup.shotOverlayMaterial)
+            {
+                powerup.icon = AssetDatabase.LoadAssetAtPath<Sprite>(TransmuteIcon);
+                powerup.transmuteSound = AssetDatabase.LoadAssetAtPath<AudioClip>(TransmuteSound);
+                powerup.shotOverlay = AssetDatabase.LoadAssetAtPath<Sprite>(TransmuteRing); powerup.shotOverlayDiameters = TransmuteRingDiameters;
+                powerup.shotOverlayMaterial = ring;
+                EditorUtility.SetDirty(powerup);
+            }
+            Register(catalog, powerup, TransmuteAwardedBy);
+        }
+
         // A transparent sprite of at most 256 px whose pivot isn't its middle (an overlay centred on the sphere it surrounds).
         static void ImportPivoted(string path, Vector2 pivot)
         {
@@ -376,6 +438,7 @@ namespace EcoSphere.Editor
             SeedIlluminate(catalog);
             SeedScope(catalog);
             SeedNeedleShot(catalog);
+            SeedTransmute(catalog);
             var laser = catalog.Get("laser");
             AnomalyTools.ImportImage(EmptySlot); AnomalyTools.ImportImage(FullSlot);   // 256px transparent sprites
             if (!catalog.emptySlot || !catalog.fullSlot)
@@ -597,6 +660,19 @@ namespace EcoSphere.Editor
             Expect(needle.shotOverlay && needle.shotOverlay.texture.name == "sphere-needle-overlay-v1" && Mathf.Max(needle.shotOverlay.texture.width, needle.shotOverlay.texture.height) <= 256 &&
                 Vector2.Distance(needle.shotOverlay.pivot / needle.shotOverlay.rect.size, NeedleOverlayPivot) < .01f, "the Needle Shot draws its needle on a ring, centred on the sphere");
             foreach (int source in NeedleAwardedBy) Expect(SphereCatalog.Current.Get(source).powerup == needle, SphereCatalog.Current.Get(source).displayName + " awards the Needle Shot");
+            var transmute = catalog.Get("transmute");
+            Expect(transmute && transmute.category == PowerupCategory.Gear && transmute.ActsWhenUsed && transmute.activeTurns == TransmuteRounds && transmute.TransmutesTarget &&
+                !transmute.stacks && !transmute.ShrinksShot && !transmute.RaisesTargeting && !transmute.HasEventEffect && !transmute.ammo && string.IsNullOrEmpty(transmute.confirmPrompt),
+                "Transmute is Gear lasting " + TransmuteRounds + " rounds when clicked, melting the shot into what it touches");
+            Expect(transmute.icon && transmute.icon.texture.name == "transmute-gear-v2" && Mathf.Max(transmute.icon.texture.width, transmute.icon.texture.height) <= 256 &&
+                transmute.transmuteSound && transmute.transmuteSound.name == "transmute" && !transmute.shootSound, "Transmute shows its 256 px gear icon and plays the transmute sound");
+            Expect(transmute.shotOverlay && transmute.shotOverlay.texture.name == "sphere-transmute-neutral-v1" && Mathf.Max(transmute.shotOverlay.texture.width, transmute.shotOverlay.texture.height) <= 256 &&
+                Vector2.Distance(transmute.shotOverlay.pivot / transmute.shotOverlay.rect.size, TransmuteRingCentre) < .01f && !transmute.overlayFacesHeading,
+                "Transmute draws its ring upright, centred on the sphere");
+            var ringMaterial = transmute.shotOverlayMaterial;
+            Expect(ringMaterial && ringMaterial.shader.name == "EcoSphere/Channel Gradient" && ringMaterial.GetTexture("_ChannelMask") is Texture2D channels && channels.name == "sphere-transmute-channel-mask-v1" &&
+                Mathf.Max(channels.width, channels.height) <= 256 && ringMaterial.GetFloat("_TurnsPerSecond") > 0, "its ring's channels carry the gradient, turning clockwise");
+            foreach (int source in TransmuteAwardedBy) Expect(SphereCatalog.Current.Get(source).powerup == transmute, SphereCatalog.Current.Get(source).displayName + " awards Transmute");
             foreach (int source in WormholeAwardedBy) Expect(SphereCatalog.Current.Get(source).powerup == wormhole, SphereCatalog.Current.Get(source).displayName + " awards the Wormhole");
             var laser = catalog.Get("laser");
             var aliens = WorldCatalog.Current.Modifier("alien-infestation") as InfestationModifierDefinition;

@@ -160,7 +160,7 @@ namespace EcoSphere
             int copiesLanded=0;
             foreach(var sphere in visuals.Values)if(sphere && sphere.name.StartsWith("Copied"))copiesLanded++;
             bool bareSettled=true;
-            foreach(var worn2 in shotOverlays.Keys)if(worn2!=loaded)bareSettled=false;
+            foreach(var worn2 in OverlaidSpheres)if(worn2!=loaded)bareSettled=false;
             Expect(shotRicochets==0 && lost==lostBefore && board.Cells.Count==cellsBefore+copies.shotCopies,"fired head-on at the cluster's face, both copies attached without bouncing off ("+shotRicochets+" bounces)");
             Expect(bareSettled && TurnsLeftIn(0)==1,"the copies settled without needles; the needle has one round left");
 

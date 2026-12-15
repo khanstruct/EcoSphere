@@ -584,6 +584,7 @@ namespace EcoSphere
             var seed = TakeSeed(chosen);   // the Seed riding on this shot, if any: its roots grow before anything matches
             // Conjoined copies (a Mirror Shot) land beside it in the same moment, so they touch things and match together.
             var landed = new List<Vector2Int> { chosen }; SettleFormationBeside(landed);   // adds the copies' cells to landed
+            if (TryMelt(landed)) { DropRoots(); return; }   // Transmute: the shot melts into what it touches instead (EcoSphereTransmute)
             var mines = new List<Vector2Int>();
             foreach (var cell in landed) foreach (var mine in LandminesTouching(cell)) if (!mines.Contains(mine)) mines.Add(mine);
             if (mines.Count > 0) { DropRoots(); ready = false; StartCoroutine(ResolveLandmines(mines)); return; }   // the shot sets off the landmines it touches
@@ -611,16 +612,17 @@ namespace EcoSphere
             ResolveAttached(chosen, cleansedInfestation, clearedSmog);
         }
 
-        // The attached shot's matches, breakaways, smog, audio and awards, then the end of the turn.
-        void ResolveAttached(Vector2Int chosen, HashSet<Vector2Int> cleansedInfestation, bool clearedSmog)
+        // The attached shot's matches, breakaways, smog, audio and awards, then the end of the turn. With no `chosen` (a Transmute
+        // shot melted into what it touched, staying nowhere) nothing matches and nothing erodes; the rest resolves as usual.
+        void ResolveAttached(Vector2Int? chosen, HashSet<Vector2Int> cleansedInfestation, bool clearedSmog)
         {
             resolutionSpherePoints.Clear();
-            var matches = board.MatchFrom(chosen,cleansedInfestation);
+            var matches = chosen.HasValue ? board.MatchFrom(chosen.Value,cleansedInfestation) : new HashSet<Vector2Int>();
             lastMatch = matches.Count; matchedCount += matches.Count;
             HashSet<Vector2Int> released;
             RemoveCells(matches, ElementScoring.MatchRate(matches.Count),matchOrigin:chosen,voicePoints:resolutionSpherePoints);
             // No match: an eroding sphere disappears first, so what it held joins this shot's breakaway.
-            if (matches.Count == 0) ErodeAfterMiss(board.Cells[chosen]);
+            if (matches.Count == 0 && chosen.HasValue) ErodeAfterMiss(board.Cells[chosen.Value]);
             released = FallingAfterBreak(); lastRelease = released.Count;
             RecordResolution(lastMatch, lastRelease, shotRicochets);
             AdvanceTutorial(released);

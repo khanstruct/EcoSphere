@@ -38,6 +38,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: cb33c832e7f6f544cbca2a6ddd502636, type: 2}
   - {fileID: 11400000, guid: ac83906931e43ca4b87773456f1bfbad, type: 2}
   - {fileID: 11400000, guid: b44ae3a883cf28b43b8c3f9f7bac59bd, type: 2}
+  - {fileID: 11400000, guid: 7e3dad912631ea7489a9c93c5da7eb02, type: 2}
   emptySlot: {fileID: 21300000, guid: fd31d720e69210a4abc747166f2a0145, type: 3}
   fullSlot: {fileID: 21300000, guid: 432f26a381f52984fb2b51b12eb236b5, type: 3}
   firstSlotOffset: {x: -1.75, y: 0}

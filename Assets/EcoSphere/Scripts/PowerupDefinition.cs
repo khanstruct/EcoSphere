@@ -18,7 +18,8 @@ namespace EcoSphere
     // targeting penalty (RestoresTargeting), keeps the eclipse light (HoldsOffEclipse) and shows spheres under smog (RevealsSmog).
     // Other Gear happens when clicked rather than loading (ActsWhenUsed): a lasting Gear that RaisesTargeting (Scope) lifts the
     // level's targeting a step while it lasts, and stacks: another used while it lasts adds its own step; one that ShrinksShot (the
-    // Needle Shot) makes the shot smaller while it lasts. An icon may carry watch hands (Time Warp) or a body orbiting
+    // Needle Shot) makes the shot smaller while it lasts; one that TransmutesTarget (Transmute) melts the shot into the spheres it would settle
+    // against, turning them into its type without a match. An icon may carry watch hands (Time Warp) or a body orbiting
     // it (Orbit), both turning a step each round. A power-up doesn't work on a world with any of its unsuitedModifiers.
     [CreateAssetMenu(menuName = "EcoSphere/Powerup")]
     public sealed class PowerupDefinition : ScriptableObject
@@ -128,11 +129,24 @@ namespace EcoSphere
         public float shotScale = 1;
         [Tooltip("Played instead of the cannon's firing sound for each shot while it lasts (the Needle Shot: needle-shoot).")] public AudioClip shootSound;
         public bool ShrinksShot => shotScale < 1;
-        [Tooltip("Drawn over the loaded sphere while it lasts, and over the shot in flight, turned to face the way it moves (the Needle " +
-            "Shot: a needle on a ring around the sphere). Its sprite's pivot is the sphere's centre. 256 px at most.")] public Sprite shotOverlay;
-        [Min(.1f), Tooltip("The overlay's width, in sphere diameters (the Needle Shot's ring fits around the sphere).")] public float shotOverlayDiameters = 1.26f;
+        [Tooltip("Drawn over the loaded sphere while it lasts, and over the shot in flight (the Needle Shot: a needle on a ring around the " +
+            "sphere; Transmute: a ring with three glowing channels). Its sprite's pivot is the sphere's centre. 256 px at most.")] public Sprite shotOverlay;
+        [Tooltip("Draws the overlay (empty: as a plain sprite). Transmute: EcoSphere/Channel Gradient, its cyan-to-violet gradient turning " +
+            "through the ring's channels.")] public Material shotOverlayMaterial;
+        [Min(.1f), Tooltip("The overlay's width, in sphere diameters (the ring fits around the sphere).")] public float shotOverlayDiameters = 1.26f;
+        [Tooltip("The overlay points along the aim, and in flight turns to face the way the shot moves (the Needle Shot's needle). " +
+            "Off: it stays upright (Transmute's ring).")] public bool overlayFacesHeading = true;
         [Min(1), Tooltip("Degrees a second the overlay turns to face the shot's new heading after a bounce.")] public float overlayTurnDegrees = 1080;
-        public bool HasGearEffect => RaisesTargeting || ShrinksShot || RidesAmmo;
+        [Header("Melting the shot into what it touches while it lasts (lasting Gear: Transmute)")]
+        [Tooltip("Where a shot would settle, it melts into every sphere it touches instead, turning them into its type, and stays nowhere: " +
+            "it never matches. Only ordinary ammo melts (a power-up shot acts as usual). Every sphere but the core changes, natural and " +
+            "power-up spheres too; aliens, smog and frost stay on the spheres they cover.")]
+        public bool transmutesTarget;
+        [Tooltip("Played as the shot melts into the spheres it touches.")] public AudioClip transmuteSound;
+        [Range(.2f, 2), Tooltip("Seconds the shot takes to melt into the spheres it touches, each overtaken by its type from the side it flows in.")]
+        public float meltSeconds = .7f;
+        public bool TransmutesTarget => transmutesTarget;
+        public bool HasGearEffect => RaisesTargeting || ShrinksShot || TransmutesTarget || RidesAmmo;
         // Gear and Events happen when clicked in a level; Ammo loads into the cannon, and so does Gear that rides on the cannon's ammo.
         public bool ActsWhenUsed => category != PowerupCategory.Ammo && !RidesAmmo;
         [Header("A body orbiting its icon (Orbit)")]
@@ -164,7 +178,9 @@ namespace EcoSphere
             if (Lasts && !ActsWhenUsed) throw new InvalidOperationException("Only an Event or Gear lasts turns: " + id);
             if (freezesLevel && category != PowerupCategory.Events) throw new InvalidOperationException("Only an Event freezes the level: " + id);
             if ((RaisesTargeting || stacks) && (!Lasts || category != PowerupCategory.Gear)) throw new InvalidOperationException("Only a lasting Gear raises the targeting or stacks: " + id);
-            if ((ShrinksShot || shootSound || shotOverlay) && (!Lasts || category != PowerupCategory.Gear)) throw new InvalidOperationException("Only a lasting Gear changes the shot's size, sound or look: " + id);
+            if ((ShrinksShot || shootSound || shotOverlay || TransmutesTarget) && (!Lasts || category != PowerupCategory.Gear)) throw new InvalidOperationException("Only a lasting Gear changes the shot's size, sound, look or what it meets: " + id);
+            if (TransmutesTarget && !transmuteSound) throw new InvalidOperationException("A power-up that transmutes needs its transmute sound: " + id);
+            if (shotOverlayMaterial && !shotOverlay) throw new InvalidOperationException("An overlay material needs the overlay sprite: " + id);
             if (shotOverlay && Mathf.Max(shotOverlay.texture.width, shotOverlay.texture.height) > 256) throw new InvalidOperationException("Power-up shot overlay exceeds 256 px: " + id);
             if ((rerollsAmmo || restoresShots > 0 || passesRound) && category != PowerupCategory.Events) throw new InvalidOperationException("Only an Event resupplies or passes a round: " + id);
             if (orbiter && !icon) throw new InvalidOperationException("Power-up " + id + " needs an icon for its orbiting body");

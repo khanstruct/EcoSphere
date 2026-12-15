@@ -1250,6 +1250,20 @@ namespace EcoSphere
             yield return FindAnyObjectByType<EcoSpherePrototype>().CheckNeedleShot();
             yield return BackToSystem();
 
+            // 2p. Choose Transmute in setup (the Gear tab); in the level each sphere a shot meets becomes the shot's type.
+            profile.Active.powerups.Clear();Expect(profile.GrantPowerup(PowerupCatalog.Current.Get("transmute")),"storage takes a Transmute");
+            stasisWorld.modifiers.Clear();WorldModifierRules.Apply(stasisWorld,WorldCatalog.Current);
+            yield return OpenSetup(3);prep=FindAnyObjectByType<LevelPrepView>();
+            yield return Click(prep,prep.ViewToggle.transform,"View Powerups");
+            yield return ClickTab(prep,"Gear");
+            Expect(prep.PowerupTileIds.Count==1 && prep.PowerupTileIds[0]=="transmute" && prep.PowerupTiles[0].gameObject.activeInHierarchy,"the Gear tab lists the stored Transmute");
+            yield return Click(prep,prep.PowerupTiles[0].transform,"Transmute tile");
+            Expect(prep.AssignedPowerups[0]=="transmute","Transmute goes in the first slot");
+            CapturePrep(prep,"Transmute-setup.png");
+            yield return Begin(prep);
+            yield return FindAnyObjectByType<EcoSpherePrototype>().CheckTransmute();
+            yield return BackToSystem();
+
             // 2j. Choose a Seed in setup, on a world with Smog and Ice Age; in the level its roots convert three spheres to the shot's type.
             profile.Active.powerups.Clear();Expect(profile.GrantPowerup(PowerupCatalog.Current.Get("seed")),"storage takes a Seed");
             stasisWorld.modifiers.Clear();stasisWorld.modifiers.AddRange(new[]{"smog","ice-age"});WorldModifierRules.Apply(stasisWorld,WorldCatalog.Current);
