@@ -32,6 +32,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: b4ce7023ccfe0514db863825ff33ef9a, type: 2}
   - {fileID: 11400000, guid: 496b58a4224e9ce438b5241b7a34e144, type: 2}
   - {fileID: 11400000, guid: bb751628ea4d25e4b8611a2d5bffa8dd, type: 2}
+  - {fileID: 11400000, guid: 5cdf9ea296971e140b8fa53dadf5bc0b, type: 2}
   anomalies:
   - {fileID: 11400000, guid: 32f146d02c6152544968dd9397785759, type: 2}
   - {fileID: 11400000, guid: 5bcfc81469e7c264ab9afea9c0dfb801, type: 2}
@@ -48,6 +49,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 18911fa2b72dee34e8750e1e75582bbc, type: 2}
   - {fileID: 11400000, guid: ca9ab6fa7abbbd84db20e5968be4b75a, type: 2}
   - {fileID: 11400000, guid: 0e24be7c03a5114439b3de2c64242fdb, type: 2}
+  - {fileID: 11400000, guid: 5f6bdc614cb3eda48914c2a389b64e1d, type: 2}
   ratingStar: {fileID: 21300000, guid: ca6f1238cc9e45cd9cb6d4970e383018, type: 3}
   defaultSunTypeId: yellow-star
   defaultTerrainStyleId: barren-v1
@@ -78,6 +80,8 @@ MonoBehaviour:
       often: []
       rarely: []
       never: []
+    oftenChanceScale: 2
+    rarelyChanceScale: 0.5
   - id: black-hole
     displayName: Black Hole
     sprite: {fileID: 21300000, guid: 9a42fcd0709aa164d9acdb0c466fce02, type: 3}
@@ -103,7 +107,10 @@ MonoBehaviour:
       always: 
       often: []
       rarely: []
-      never: []
+      never:
+      - {fileID: 11400000, guid: 5cdf9ea296971e140b8fa53dadf5bc0b, type: 2}
+    oftenChanceScale: 2
+    rarelyChanceScale: 0.5
   - id: red-star
     displayName: Red Star
     sprite: {fileID: 21300000, guid: c85be22486e08754eb88e7885d05bac1, type: 3}
@@ -130,6 +137,8 @@ MonoBehaviour:
       often: []
       rarely: []
       never: []
+    oftenChanceScale: 2
+    rarelyChanceScale: 0.5
   - id: green-star
     displayName: Green Star
     sprite: {fileID: 21300000, guid: a4f8d5985498e484ea0643df4915a154, type: 3}
@@ -156,6 +165,8 @@ MonoBehaviour:
       often: []
       rarely: []
       never: []
+    oftenChanceScale: 2
+    rarelyChanceScale: 0.5
   - id: blue-star
     displayName: Blue Star
     sprite: {fileID: 21300000, guid: a74aa804723836446ad5004cf402099f, type: 3}
@@ -182,6 +193,8 @@ MonoBehaviour:
       often: []
       rarely: []
       never: []
+    oftenChanceScale: 2
+    rarelyChanceScale: 0.5
   - id: white-star
     displayName: White Star
     sprite: {fileID: 21300000, guid: d9668395b909e1c42afee4acc242acd9, type: 3}
@@ -208,6 +221,8 @@ MonoBehaviour:
       often: []
       rarely: []
       never: []
+    oftenChanceScale: 2
+    rarelyChanceScale: 0.5
   - id: purple-star
     displayName: Purple Star
     sprite: {fileID: 21300000, guid: 29eb0a14b3762c043865681cae8ac47c, type: 3}
@@ -234,6 +249,8 @@ MonoBehaviour:
       often: []
       rarely: []
       never: []
+    oftenChanceScale: 2
+    rarelyChanceScale: 0.5
   - id: neutron-star
     displayName: Neutron Star
     sprite: {fileID: 21300000, guid: 35d80ac7a6ded9a4bbe9edc9ca709ec0, type: 3}
@@ -257,9 +274,12 @@ MonoBehaviour:
     info:
       flavor: A collapsed star no bigger than a city, spinning fast and sweeping its beams across the dark.
       always: 
-      often: []
+      often:
+      - {fileID: 11400000, guid: 5cdf9ea296971e140b8fa53dadf5bc0b, type: 2}
       rarely: []
       never: []
+    oftenChanceScale: 2
+    rarelyChanceScale: 0.5
   sunStructures:
   - id: dyson-sphere
     displayName: Dyson Sphere
@@ -278,6 +298,7 @@ MonoBehaviour:
       - {fileID: 11400000, guid: d852c3dfe8e39ae458a3af4ab6d09179, type: 2}
       - {fileID: 11400000, guid: e3973a45fd861844d981d6abee7ff0ab, type: 2}
       - {fileID: 11400000, guid: bb53451c70110ac49a5d5b73e52989ef, type: 2}
+      - {fileID: 11400000, guid: 5cdf9ea296971e140b8fa53dadf5bc0b, type: 2}
     oftenChanceScale: 2
     rarelyChanceScale: 0.5
     yields:

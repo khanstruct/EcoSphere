@@ -87,7 +87,7 @@ namespace EcoSphere
             lastShot = null;
             if (!powerupCatalog || !HoldsRewinder) return;
             var snapshot = new ShotSnapshot();
-            foreach (var part in new[] { CaptureBoard(), CaptureLevelCounts(), CaptureCannon(), CaptureDepletion(), CaptureHive(), CaptureStarfall(), CaptureBloom(), CaptureChaos(), CaptureLasting() })
+            foreach (var part in new[] { CaptureBoard(), CaptureLevelCounts(), CaptureCannon(), CaptureDepletion(), CaptureSupernova(), CaptureHive(), CaptureStarfall(), CaptureBloom(), CaptureChaos(), CaptureLasting() })
                 if (part != null) snapshot.restore.Add(part);
             foreach (var entry in visuals) if (entry.Value) snapshot.cells[snapshot.recording.Track(entry.Value)] = entry.Key;
             if (loaded) snapshot.shot = snapshot.recording.Track(loaded);

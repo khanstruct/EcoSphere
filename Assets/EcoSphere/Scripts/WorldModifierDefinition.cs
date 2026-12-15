@@ -51,7 +51,9 @@ namespace EcoSphere
         public List<WorldModifierDefinition> excludes = new List<WorldModifierDefinition>();
         [Tooltip("Scales this modifier's chance on a world that already has another modifier (0: never together; 1.5: half as likely again). A modifier with any of these rolls after the others, once they're settled, on its own random stream.")]
         public List<ModifierChanceScale> chanceWith = new List<ModifierChanceScale>();
-        public bool RollsAfterOthers => chanceWith != null && chanceWith.Count > 0;
+        [Tooltip("Rolls on its own random stream once the other modifiers are settled, so adding it (or tuning it) never shifts any other roll on the world. On for modifiers added after worlds were already being generated (e.g. Supernova).")]
+        public bool ownRollStream;
+        public bool RollsAfterOthers => ownRollStream || (chanceWith != null && chanceWith.Count > 0);
         public float ChanceScaleWith(ICollection<string> modifierIds)
         {
             float scale = 1;

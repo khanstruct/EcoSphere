@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e628dbf07b7502246b9a26093ba2e1ac, type: 3}
+  m_Name: supernova
+  m_EditorClassIdentifier: Assembly-CSharp::EcoSphere.SupernovaModifierDefinition
+  id: supernova
+  displayName: Supernova
+  description: This world's core is unstable. Every shot that makes no match cracks it further. After five, it explodes and the world is lost.
+  icon: {fileID: 21300000, guid: 05eeb6b1044d13f46aff985d00b60414, type: 3}
+  proceduralChance: 0.08
+  guaranteedSystem: 0
+  guaranteedSlot: 0
+  placement: 0
+  requiresStar: 0
+  placementSlots: 2
+  requiresCluster: 1
+  excludes:
+  - {fileID: 11400000, guid: f29dbca316edd0d4dbb54bf51026bd31, type: 2}
+  chanceWith: []
+  ownRollStream: 1
+  unlockedBy: {fileID: 11400000, guid: 5f6bdc614cb3eda48914c2a389b64e1d, type: 2}
+  unmatchedShotsToExplode: 5
+  rumbleSound: {fileID: 8300000, guid: 7f01a6ae9929c0248ab2ba60a3b7d143, type: 3}
+  shakePerStage: 0.04
+  shakeSeconds: 0.9
+  tremblePerStage: 0.008
+  shakeFrequency: 38
+  cracksPerStage: 2
+  branchChance: 0.5
+  crackSegments: 6
+  crackJag: 38
+  crackWidth: 0.08
+  crackWidthPerStage: 0.02
+  crackEdgeColor: {r: 0.12, g: 0.03, b: 0.01, a: 0.95}
+  crackGlowColor: {r: 1, g: 0.55, b: 0.15, a: 1}
+  crackHotColor: {r: 1, g: 0.96, b: 0.8, a: 1}
+  explosion: {fileID: 11400000, guid: b058c60bca47eff4a9f71a923fe8d3e5, type: 2}
+  explosionSound: {fileID: 8300000, guid: d51d1854cbbbe104c81f141970e83278, type: 3}
+  explosionDiameters: 6
+  flingSpeed: {x: 9, y: 16}
+  flingSpin: 540
+  flingSeconds: 1.6
+  failMessage: "SUPERNOVA \xB7 NO REWARDS \xB7 R TO RESTART"

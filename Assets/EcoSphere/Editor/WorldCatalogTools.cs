@@ -36,6 +36,7 @@ namespace EcoSphere.Editor
             DefenseGridTools.PrepareAssets();
             BloomTools.PrepareAssets();
             DepletionTools.PrepareAssets();
+            SupernovaTools.PrepareAssets();
             EclipseTools.Seed(catalog);
             BlackHoleTools.Seed(catalog);
             NeutronStarTools.Seed(catalog);   // after the Black Hole: sun types roll in list order
@@ -60,6 +61,7 @@ namespace EcoSphere.Editor
             BloomTools.Seed(catalog);   // Bloom, unlocked by the Bloom anomaly (after Ice Age and Alien Hive, which it excludes)
             DepletionTools.Seed(catalog);   // Depletion, unlocked by the Depletion anomaly (after the modifiers it scales with, before Dyson systems list it as often)
             DysonTools.Configure(catalog);   // Dyson Sphere systems, unlocked by the Dyson Sphere anomaly
+            SupernovaTools.Seed(catalog);   // after the Dyson Sphere and the sun types, whose lists it joins
             EclipseTools.Validate();
             HiveTools.Validate();
             SmogTools.Validate();
@@ -84,6 +86,7 @@ namespace EcoSphere.Editor
             OutlinedTextTools.Validate();
             PlayAreaTools.Validate();
             DysonTools.Validate();
+            SupernovaTools.Validate();
             SystemGenerationTools.Validate();
             catalog.ratingStar=AssetDatabase.LoadAssetAtPath<Sprite>("Assets/EcoSphere/Art/UI/world-rating-star-v1.png");
             if(string.IsNullOrWhiteSpace(catalog.proceduralGameplayScene))catalog.proceduralGameplayScene=WorldLevels.ProceduralSceneName;

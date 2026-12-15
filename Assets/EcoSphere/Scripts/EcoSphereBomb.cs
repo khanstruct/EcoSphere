@@ -169,9 +169,9 @@ namespace EcoSphere
 
         // Plays the explosion once on the board, in front of the spheres; the sound may run on after the last frame. It is drawn at
         // its set size for each ring of reach (a range-2 blast twice as wide).
-        IEnumerator PlayBlast(BlastEffect effect, Vector3 localCenter, int range)
+        IEnumerator PlayBlast(BlastEffect effect, Vector3 localCenter, int range, bool withSound = true)
         {
-            if (levelAudio) levelAudio.PlayEffect(effect.sound);
+            if (levelAudio && withSound) levelAudio.PlayEffect(effect.sound);
             var frames = effect.Frames;
             var blast = SpritePart("Bomb blast", frames[0], cluster, new Vector3(localCenter.x, localCenter.y, -Radius * 2), effect.diameters * Radius * 2 * range, 20);
             blast.gameObject.layer = cluster.gameObject.layer;

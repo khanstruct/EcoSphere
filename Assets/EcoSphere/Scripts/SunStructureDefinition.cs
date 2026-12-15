@@ -21,9 +21,8 @@ namespace EcoSphere
         public SunBandStyle bands = new SunBandStyle();
 
         public bool IsAvailableTo(PlayerProfile profile, int system) => unlockedBy && systemChance > 0 && system >= minimumSystem && ProfileService.OwnsAnomaly(profile, unlockedBy.id);
-        public bool Allows(WorldModifierDefinition modifier) => !info.never.Contains(modifier);
-        public float ChanceScale(WorldModifierDefinition modifier) =>
-            info.often.Contains(modifier) ? oftenChanceScale : info.rarely.Contains(modifier) ? rarelyChanceScale : 1;
+        public bool Allows(WorldModifierDefinition modifier) => info.Allows(modifier);
+        public float ChanceScale(WorldModifierDefinition modifier) => info.ChanceScale(modifier, oftenChanceScale, rarelyChanceScale);
         public float YieldScale(ElementId element)
         {
             foreach (var entry in yields) if (entry.element == element) return entry.scale;

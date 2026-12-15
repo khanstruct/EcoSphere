@@ -170,8 +170,8 @@ namespace EcoSphere
                     // The roll is always taken so locked or placeholder modifiers never shift the rest of generation; only modifiers
                     // with gameplay whose anomaly is unlocked (IsAvailableTo) apply.
                     // A structure scales its Often and Rarely modifiers' chances and excludes its Never ones (still only once unlocked).
-                    if (!modifier.RollsAfterOthers && modifier.proceduralChance>0 && random.NextDouble() < modifier.proceduralChance*(structure!=null ? structure.ChanceScale(modifier) : 1) && modifier.IsAvailableTo(save) &&
-                        modifier.AllowsSlot(slot, slots.Length) && modifier.AllowsSun(sun) && (structure==null || structure.Allows(modifier))) world.modifiers.Add(modifier.id);
+                    if (!modifier.RollsAfterOthers && modifier.proceduralChance>0 && random.NextDouble() < modifier.proceduralChance*SystemChanceScale(sun, structure, modifier) && modifier.IsAvailableTo(save) &&
+                        modifier.AllowsSlot(slot, slots.Length) && SystemAllows(sun, structure, modifier)) world.modifiers.Add(modifier.id);
                 slots[slot] = world;
             }
             // Sun-distance modifiers fill inward from their edge: once a slot in the chain lacks one, no slot past it keeps it.
@@ -185,7 +185,7 @@ namespace EcoSphere
                 }
             }
             foreach(var modifier in catalog.proceduralModifiers)
-                if(modifier.IsAvailableTo(save) && modifier.AllowsSun(sun) && (structure==null || structure.Allows(modifier)) && modifier.guaranteedSystem==number && !slots[modifier.guaranteedSlot].modifiers.Contains(modifier.id))
+                if(modifier.IsAvailableTo(save) && SystemAllows(sun, structure, modifier) && modifier.guaranteedSystem==number && !slots[modifier.guaranteedSlot].modifiers.Contains(modifier.id))
                     slots[modifier.guaranteedSlot].modifiers.Add(modifier.id);
             // Modifiers whose chance depends on others (chanceWith, e.g. Ice Age with Close/Far From the Sun) roll once the rest
             // are settled, each on its own stream, so adding one never shifts any other roll.
@@ -196,9 +196,9 @@ namespace EcoSphere
                 foreach (var modifier in catalog.proceduralModifiers)
                 {
                     if (!modifier.RollsAfterOthers || modifier.proceduralChance <= 0 || world.modifiers.Contains(modifier.id)) continue;
-                    double chance = modifier.proceduralChance * modifier.ChanceScaleWith(world.modifiers) * (structure != null ? structure.ChanceScale(modifier) : 1);
+                    double chance = modifier.proceduralChance * modifier.ChanceScaleWith(world.modifiers) * SystemChanceScale(sun, structure, modifier);
                     if (modifier.RollStream(world.seed).NextDouble() < chance && modifier.IsAvailableTo(save) && modifier.AllowsSlot(slot, slots.Length) &&
-                        modifier.AllowsSun(sun) && (structure == null || structure.Allows(modifier))) world.modifiers.Add(modifier.id);
+                        SystemAllows(sun, structure, modifier)) world.modifiers.Add(modifier.id);
                 }
             }
             foreach (var world in slots) if (world.IsProcedural) WorldModifierRules.Apply(world, catalog);   // e.g. Starfall drops Alien Hive
@@ -217,6 +217,13 @@ namespace EcoSphere
                 slots[slot] = world; placed.Add(definition.id); names.Add(world.displayName);
             }
         }
+
+        // What the system's sun and any structure around it say about a level modifier on its worlds: whether it may appear
+        // (star-only modifiers need a star; Never lists exclude), and how its chance is scaled (Often and Rarely lists).
+        public static bool SystemAllows(SunTypeDefinition sun, SunStructureDefinition structure, WorldModifierDefinition modifier) =>
+            (sun != null ? sun.Allows(modifier) : modifier.AllowsSun(null)) && (structure == null || structure.Allows(modifier));
+        public static float SystemChanceScale(SunTypeDefinition sun, SunStructureDefinition structure, WorldModifierDefinition modifier) =>
+            (sun != null ? sun.ChanceScale(modifier) : 1) * (structure != null ? structure.ChanceScale(modifier) : 1);
 
         static bool Eligible(PlayerProfile save, PredefinedWorld definition)
         {

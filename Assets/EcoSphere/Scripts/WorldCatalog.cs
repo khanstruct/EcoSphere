@@ -23,8 +23,12 @@ namespace EcoSphere
         // Whether a new system with this number may roll this sun for the profile (shared ownership: DEV owns every anomaly).
         public bool IsAvailableTo(PlayerProfile profile,int system)=>unlockedBy && systemChance>0 && system>=minimumSystem && ProfileService.OwnsAnomaly(profile,unlockedBy.id);
         public SunAppearance appearance=new SunAppearance();
-        [Tooltip("What the sun info popup says about this type (Galaxy map and System screen). Empty parts are left out.")]
+        [Tooltip("What the sun info popup says about this type (Galaxy map and System screen), and the modifier rules: Often and Rarely scale a level modifier's chance on its worlds, Never excludes it.")]
         public SunInfo info=new SunInfo();
+        [Min(1),Tooltip("Chance multiplier for its Often modifiers (they still need to be unlocked).")] public float oftenChanceScale=2;
+        [Range(0,1),Tooltip("Chance multiplier for its Rarely modifiers.")] public float rarelyChanceScale=.5f;
+        public bool Allows(WorldModifierDefinition modifier)=>modifier.AllowsSun(this) && info.Allows(modifier);
+        public float ChanceScale(WorldModifierDefinition modifier)=>info.ChanceScale(modifier,oftenChanceScale,rarelyChanceScale);
         // Level modifiers worlds around this sun never get: the authored list plus every catalog modifier this sun's own rules
         // exclude (AllowsSun, e.g. star-only modifiers around a black hole). Only modifiers with gameplay are listed.
         public List<WorldModifierDefinition> NeverModifiers(WorldCatalog catalog)
@@ -38,7 +42,8 @@ namespace EcoSphere
     }
 
     // The sun info popup's content. Certainties (Always, Never) and tendencies (Often, Rarely) are words, never percentages.
-    // Gameplay that makes these true (signature traits, modifier weighting) is defined elsewhere; this is only what is shown.
+    // The modifier lists are also the rules: new worlds around the sun (or structure) weight Often and Rarely modifiers and never
+    // get Never ones (WorldGeneration.SystemAllows / SystemChanceScale). The signature trait (Always) is defined elsewhere.
     [System.Serializable] public sealed class SunInfo
     {
         [Tooltip("One line of flavor under the sun's name.")] public string flavor;
@@ -46,6 +51,8 @@ namespace EcoSphere
         [Tooltip("Level modifiers that often appear around this sun.")] public List<WorldModifierDefinition> often=new List<WorldModifierDefinition>();
         [Tooltip("Level modifiers that rarely appear around this sun.")] public List<WorldModifierDefinition> rarely=new List<WorldModifierDefinition>();
         [Tooltip("Level modifiers that never appear around this sun, in addition to those the sun's own rules exclude.")] public List<WorldModifierDefinition> never=new List<WorldModifierDefinition>();
+        public bool Allows(WorldModifierDefinition modifier)=>!never.Contains(modifier);
+        public float ChanceScale(WorldModifierDefinition modifier,float oftenScale,float rarelyScale)=>often.Contains(modifier) ? oftenScale : rarely.Contains(modifier) ? rarelyScale : 1;
     }
 
     // Per-sun look, applied to the shared animated sun shader or a type's own material (black hole, neutron star).
