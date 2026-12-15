@@ -2,6 +2,8 @@
 
 Reserve chambers sit in a connected row beside the cannon. `WorldRules.ammoChambers` sets the count per world (0–4, validated by the world catalog). It defaults to 0, so Genesis Alpha and Beta have none; `WorldCatalog.proceduralRules.ammoChambers` is 1, so chambers appear from the first procedural world (level 3) on.
 
+**Ammo Chamber upgrades** add more: two upgrades (pair unlocks, see Powerups.md, *Upgrades*) each add one chamber, in any order: **Civilization + Civilization** (`Data/Upgrades/ammo-chamber-civilization.asset`) and **Industry + Tools** (`ammo-chamber-industry.asset`). `ProfileService.AmmoChambers` is the one rule for a level's count: the world's own, plus each owned upgrade's `ammoChambers`, on worlds that have chambers (a world authored with none, such as Genesis Alpha and Beta, stays without), at most 4. DEV owns both, so DEV procedural levels have three. They chain to the right of the original, each connector tucked under the one before. A right-hand row that would reach past `AmmoChamberStyle.rowRightLimit` (4.8 from the cannon, just past the right wall) shrinks evenly so it fits on a phone: frames, held spheres, spacing and click/tap targets all scale together (`ChamberScale`). One or two chambers keep full size; three are drawn at about 70%. Then, if the row still ends farther out than the full power-up slot row does on the left (`mirrorPowerupSlots`; `PowerupCatalog.SlotRowLeftEdge`, from `maximumSlots`), the chambers tuck their pipes further into each other, sharing the difference across the joints between chambers (`ChamberJoin`, at most `maxConnectorOverlap`), so both rows end the same distance from their screen edges.
+
 ## Behavior
 
 - **Swap:** Spacebar, clicking a chamber, or tapping one turns the ring one step: cannon → last chamber, chamber 1 → cannon, each other chamber moves one place toward the cannon. Swaps are free. They are ignored while a shot is in flight, the arms are moving, a tutorial is open, or the level has ended. Each swap plays `Audio/ammo-swap.mp3` (`GameAudioSettings.ammoSwap`).
@@ -18,7 +20,7 @@ Reserve chambers sit in a connected row beside the cannon. `WorldRules.ammoChamb
 
 - `AmmoRing` — pure ring logic (fill, advance, rotate, replace).
 - `EcoSphereAmmoChamber.cs` — chamber visuals, turn animation and shooter input (partial of `EcoSpherePrototype`).
-- `Resources/AmmoChamberStyle.asset` — frame sprite (`Art/Cannon/ammo-chamber.png`, 256×234), frame width, sphere scale, first chamber offset (used without a cradle and for the left-hand row), connector overlap, chambers per side, turn duration, and the cradle settings below. A missing sprite falls back to a generated placeholder ring.
+- `Resources/AmmoChamberStyle.asset` — frame sprite (`Art/Cannon/ammo-chamber.png`, 256×234), frame width, sphere scale, first chamber offset (used without a cradle and for the left-hand row), connector overlap, chambers per side (`rowLength` 3, so all three sit on the right), the row's right limit, turn duration, and the cradle settings below. A missing sprite falls back to a generated placeholder ring.
 
 ## Cannon cradle
 

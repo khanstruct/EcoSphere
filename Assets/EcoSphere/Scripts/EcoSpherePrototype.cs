@@ -362,6 +362,7 @@ namespace EcoSphere
                 Vector2 muzzle = (Vector2)loaded.transform.position + direction * (.55f * VisualScale);
                 collisionSnapshot.Refresh(board.Cells.Keys,cluster.localToWorldMatrix,CoreCenter);
                 var path=Definition(loadedType).FiresBeam ? BeamPath(muzzle,direction)   // a beam goes straight, through spheres and drones
+                    : Targeting>=TargetingLevel.Full ? TraceFullAim(muzzle,direction)   // Scope: the shot's whole way, to where it lands or leaves
                     : ProjectileSimulation.Trace(muzzle,direction,(Right-Left)*.75f,
                     PlayBounds,collisionSnapshot.Centers,Radius*2,aimPoints,FieldFor(loadedType),DroneBlockers(Radius),Portals,aimBeyondPoints);
                 aim.positionCount = path.Count;
@@ -380,6 +381,7 @@ namespace EcoSphere
                 for (int i = 0; i < aimBeyondPoints.Count; i++) aimBeyond.SetPosition(i, new Vector3(aimBeyondPoints[i].x, aimBeyondPoints[i].y, -2));
                 aimBeyond.colorGradient = aim.colorGradient;
             }
+            ShowLandingOutline();   // Scope: where the shot will settle
             if (projectile) AdvanceProjectile(Mathf.Min(Time.deltaTime, .1f) * shotSpeed);
             UpdateEclipse();
             UpdateDefenseGrid();
@@ -395,10 +397,19 @@ namespace EcoSphere
 
 
         readonly Gradient aimSolid = new Gradient();
-        // The level's targeting (TargetingLevel): 0 no line, 1 the normal line. A lasting Event that restoresTargeting (Illuminate)
-        // lifts the world's penalty (Dark Matter) while it lasts, without raising it past normal.
+        // The level's targeting (TargetingLevel): 0 no line, 1 the normal line, 2 the full line with the landing outline. A lasting
+        // Event that restoresTargeting (Illuminate) lifts the world's penalty (Dark Matter) while it lasts, without raising it past
+        // normal; each lasting power-up that raisesTargeting (Scope, one entry per use) then adds its steps, up to Full.
         int worldTargeting = TargetingLevel.Normal;
-        internal int Targeting => LastingWith(powerup => powerup.restoresTargeting) ? Mathf.Max(worldTargeting, TargetingLevel.Normal) : worldTargeting;
+        internal int Targeting
+        {
+            get
+            {
+                int level = LastingWith(powerup => powerup.restoresTargeting) ? Mathf.Max(worldTargeting, TargetingLevel.Normal) : worldTargeting;
+                foreach (var entry in lasting) level += entry.powerup.targetingSteps;
+                return Mathf.Clamp(level, TargetingLevel.None, TargetingLevel.HighestBuilt);
+            }
+        }
         void Fire()
         {
             if (tutorialPaused || !ready || !loaded || armBusy) return;
@@ -452,28 +463,30 @@ namespace EcoSphere
                 if (contact.Kind==ShotContactKind.Ceiling && TryAttachToCeiling()) return;   // Starfall: the shot sticks to the ceiling
                 AudioClip bounceSound=null;
                 if (contact.Kind==ShotContactKind.Blocker) bounceSound=StrikeBlocker(contact.SphereIndex,projectile.transform.position);   // Defense Grid: bounces off, nudging the drone
-                if (sphereHit && CrumblesAgainst(hitCell)) { CrumbleShot(); return; }   // Dust: falls apart against anything but its own type
-                if (sphereHit && SmashesOnHit(hitCell)) { Smash(hitCell); Place(hitCell); return; }   // Brick: smashes the sphere and takes its cell
-                if (sphereHit && IsSnowball(hitCell))
-                {
-                    // Ice Age: the shot shatters the snowball and flies on through its place (and through any snowball behind it).
-                    ShatterSnowball(hitCell);
-                    collisionSnapshot.Refresh(board.Cells.Keys,cluster.localToWorldMatrix,CoreCenter);
-                    MoveShot(projectileDirection * .0001f);
-                    remaining = Mathf.Max(0, remaining - .0001f);
-                    continue;
-                }
-                if (sphereHit && StrikesIsolated(loadedType)) { StartCoroutine(StrikeArcs(hitCell, projectile.transform.position)); return; }   // Arc Beam: never attaches
                 if (sphereHit)
                 {
-                    var target=hitCell==Vector2Int.zero ? null : Definition(board.Cells[hitCell]);
-                    var impact=ShotDeflection.Resolve(target,loadedType,SphereDamage.HitsOn(visuals.TryGetValue(hitCell,out var struck) ? struck : null));
-                    if (impact==ShotImpact.Attach) { Attach(hitCell, projectileDirection); return; }
-                    if (impact==ShotImpact.Break) { BreakDeflector(hitCell); Place(hitCell); return; }
+                    // What the sphere does to the shot (ResolveHit, the rule the full targeting line also follows).
+                    var outcome=ResolveHit(hitCell,projectile.transform.position,out var landing);
+                    if (outcome==ShotHit.Crumbles) { CrumbleShot(); return; }   // Dust: falls apart against anything but its own type
+                    if (outcome==ShotHit.Smashes) { Smash(hitCell); Place(hitCell); return; }   // Brick: smashes the sphere and takes its cell
+                    if (outcome==ShotHit.PassesThrough)
+                    {
+                        // Ice Age: the shot shatters the snowball and flies on through its place (and through any snowball behind it).
+                        ShatterSnowball(hitCell);
+                        collisionSnapshot.Refresh(board.Cells.Keys,cluster.localToWorldMatrix,CoreCenter);
+                        MoveShot(projectileDirection * .0001f);
+                        remaining = Mathf.Max(0, remaining - .0001f);
+                        continue;
+                    }
+                    if (outcome==ShotHit.Strikes) { StartCoroutine(StrikeArcs(hitCell, projectile.transform.position)); return; }   // Arc Beam: never attaches
+                    if (outcome==ShotHit.Attaches) { Attach(hitCell, projectileDirection); return; }
+                    if (outcome==ShotHit.Breaks) { BreakDeflector(hitCell); Place(hitCell); return; }
                     // Matches count before reflections: if settling beside the deflector makes a match, the shot stays and
                     // the deflector takes its hit as an attached neighbour instead.
-                    if (TryChooseAttachCell(hitCell, out var matchCell) && WouldMatch(matchCell, loadedType)) { Place(matchCell); return; }
+                    if (outcome==ShotHit.Stays) { Place(landing); return; }
                     // A deflecting sphere bounces the shot like a boundary, and it counts as a ricochet.
+                    var target=hitCell==Vector2Int.zero ? null : Definition(board.Cells[hitCell]);
+                    visuals.TryGetValue(hitCell,out var struck);
                     TryStrikeOnce(struck);SphereDamage.Strike(struck);ShowDamage(struck,target);
                     normal=(origin+projectileDirection*nearest-collisionSnapshot.Centers[contact.SphereIndex]).normalized;
                     bounceSound=target.deflectSound;
@@ -513,9 +526,10 @@ namespace EcoSphere
         // struck sphere itself only blocks cells on its far side: the shot slides around its near side into any neighbouring cell
         // within AttachSlideDegrees of the impact (needed where the nearest cell is off the board, e.g. past a Starfall wall).
         const float AttachSlideDegrees = 125;
-        bool TryChooseAttachCell(Vector2Int hit, out Vector2Int chosen)
+        bool TryChooseAttachCell(Vector2Int hit, out Vector2Int chosen) => TryChooseAttachCell(hit, projectile.transform.position, out chosen);
+        // The same, for a shot meeting the sphere at `impact` (the full targeting line's prediction).
+        bool TryChooseAttachCell(Vector2Int hit, Vector2 impact, out Vector2Int chosen)
         {
-            Vector2 impact = projectile.transform.position;
             Vector2 hitCenter = hit == Vector2Int.zero ? center : (Vector2)cluster.TransformPoint(BoardRules.Position(hit));
             bool found = false; float best = float.PositiveInfinity; chosen = default;
             foreach (var offset in BoardRules.Directions)
@@ -553,6 +567,7 @@ namespace EcoSphere
         // Seats the projectile in a board cell and resolves matches, breakaways and audio for the shot.
         void Place(Vector2Int chosen)
         {
+            LastLandingCell = chosen;   // for the checks (the full targeting line's prediction)
             projectile.transform.SetParent(cluster, false);
             projectile.transform.localPosition = BoardRules.Position(chosen);
             board.Cells.Add(chosen, loadedType); visuals.Add(chosen, projectile); projectile = null;

@@ -121,10 +121,19 @@ namespace EcoSphere
         public static int PowerupSlots(PlayerProfile profile)
         {
             var catalog=PowerupCatalog.Current;int slots=catalog.startingSlots;
-            foreach(var upgrade in catalog.slotUpgrades)if(upgrade && upgrade.IsOwnedBy(profile))slots+=upgrade.powerupSlots;
+            foreach(var upgrade in catalog.upgrades)if(upgrade && upgrade.IsOwnedBy(profile))slots+=upgrade.powerupSlots;
             return Mathf.Min(slots,catalog.maximumSlots);
         }
         public int PowerupSlots()=>PowerupSlots(Active);
+        // The ammo chambers beside the cannon on a world: its own, plus each owned upgrade's, on worlds that have chambers
+        // (a world authored with none, such as a tutorial, stays without), at most AmmoRing.MaximumChambers.
+        public static int AmmoChambers(PlayerProfile profile,WorldRules rules)
+        {
+            int chambers=rules?.ammoChambers ?? 0;if(chambers<=0)return 0;
+            foreach(var upgrade in PowerupCatalog.Current.upgrades)if(upgrade && upgrade.IsOwnedBy(profile))chambers+=upgrade.ammoChambers;
+            return Mathf.Min(chambers,AmmoRing.MaximumChambers);
+        }
+        public int AmmoChambers(WorldRules rules)=>AmmoChambers(Active,rules);
         // Stored power-ups, kept between levels and systems, up to the storage slots (RecipeProgress.StorageSlots).
         public IReadOnlyList<string> Powerups=>Active.powerups;
         public int PowerupStorage=>RecipeProgress.StorageSlots(Active);

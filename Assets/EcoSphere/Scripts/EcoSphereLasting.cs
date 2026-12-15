@@ -5,10 +5,11 @@ using UnityEngine;
 
 namespace EcoSphere
 {
-    // Lasting Events (PowerupDefinition.Lasts): holding the level still (freezesLevel: Stasis), opening wormholes (OpensPortals).
+    // Lasting Events and Gear (PowerupDefinition.Lasts): holding the level still (freezesLevel: Stasis), opening wormholes
+    // (OpensPortals), raising the targeting (RaisesTargeting: Scope).
     // Used, a lasting Event is spent from storage but stays in its slot on its activeIcon with the turns left drawn over it, one
     // fewer as each turn resolves; when they run out it leaves the slot to its endSound. Different Events can last together; the
-    // same one can't be started again while it lasts.
+    // same one can't be started again while it lasts unless it stacks (Scope, from another slot: each lasts on its own).
     // While one that freezes the level lasts (LevelFrozen) the turn's own activity is skipped (FinishTurn: the rotation or
     // Starfall's descent, Ice Age, Chaos, Frozen Cluster, Bloom, countdown spheres, the Hive), and so are a shot's knock-on effects
     // on the level (smog spreading, erosion); the eclipse stays as it is and counts only the shots that moved the level on

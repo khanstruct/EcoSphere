@@ -21,6 +21,12 @@ namespace EcoSphere.Editor
         // id, the element pair (a self-pair: that element must hold a clear majority), discovered on Results as an upgrade.
         const string SlotUpgradeImage = "Assets/EcoSphere/Art/Anomalies/powerup-chamber-discovery-v1.png", SlotUpgradeText = "Additional Powerup Slot Added";
         static readonly (string id, ElementId element)[] SlotUpgrades = { ("powerup-slot-tools", ElementId.Tools), ("powerup-slot-technology", ElementId.Technology) };
+        // Each adds one ammo chamber beside the cannon, shown on Results with the chamber's own frame (AmmoChamberStyle.frame).
+        const string ChamberUpgradeText = "Additional Ammo Chamber Added";
+        static readonly (string id, ElementId first, ElementId second)[] ChamberUpgrades =
+            { ("ammo-chamber-civilization", ElementId.Civilization, ElementId.Civilization), ("ammo-chamber-industry", ElementId.Industry, ElementId.Tools) };
+        static System.Collections.Generic.List<UpgradeDefinition> SlotUpgradesIn(PowerupCatalog catalog) => catalog.upgrades.FindAll(u => u && u.powerupSlots > 0);
+        static System.Collections.Generic.List<UpgradeDefinition> ChamberUpgradesIn(PowerupCatalog catalog) => catalog.upgrades.FindAll(u => u && u.ammoChambers > 0);
         // Ammo power-ups: id, name, the sphere loaded into the cannon, and the spheres whose voiced match or breakaway awards it
         // (the catalog blueprint). The Laser's award is the alien breakaway's (InfestationModifierDefinition.breakawayPowerup).
         static readonly (string id, string name, int sphere, int[] awardedBy)[] AmmoPowerups =
@@ -92,6 +98,14 @@ namespace EcoSphere.Editor
         const float IlluminateTurnsSize = 9;   // small enough to sit on the base
         static readonly Color IlluminateTurnsColor = new Color32(46, 52, 64, 255);   // the base's darkest seams
         static readonly int[] IlluminateAwardedBy = { SphereIds.Firefly, SphereIds.Starlight };
+        // Scope: Gear lasting three rounds that lifts the targeting a step (Dark Matter's none to normal, normal to the full line
+        // with its landing outline); a second used while one lasts adds another step.
+        const string ScopeIcon = "Assets/EcoSphere/Art/Powerups/scope-gear-v1.png", ScopeSound = "Assets/EcoSphere/Audio/scope.mp3";
+        const string ScopeText = "Extends the targeting line for three rounds.";
+        const int ScopeRounds = 3;
+        static readonly Vector2 ScopeTurnsCenter = new Vector2(.16f, -.16f);   // the lens's lower-right quarter, clear of the crosshair
+        static readonly Color ScopeTurnsColor = new Color32(196, 250, 255, 255);   // the crosshair's glow
+        static readonly int[] ScopeAwardedBy = { SphereIds.Bird, SphereIds.Navigation };
 
         static void SeedTimeWarp(PowerupCatalog catalog)
         {
@@ -250,6 +264,27 @@ namespace EcoSphere.Editor
             Register(catalog, powerup, IlluminateAwardedBy);
         }
 
+        static void SeedScope(PowerupCatalog catalog)
+        {
+            AnomalyTools.ImportImage(ScopeIcon);   // a 256 px transparent sprite
+            var powerup = AssetDatabase.LoadAssetAtPath<PowerupDefinition>(Folder + "scope.asset");
+            if (!powerup)
+            {
+                powerup = ScriptableObject.CreateInstance<PowerupDefinition>();
+                powerup.id = "scope"; powerup.displayName = "Scope"; powerup.category = PowerupCategory.Gear; powerup.description = ScopeText;
+                powerup.activeTurns = ScopeRounds; powerup.targetingSteps = 1; powerup.stacks = true;
+                powerup.turnsCenter = ScopeTurnsCenter; powerup.turnsColor = ScopeTurnsColor; powerup.turnsSize = 10;
+                AssetDatabase.CreateAsset(powerup, Folder + "scope.asset");
+            }
+            if (!powerup.icon || !powerup.useSound)
+            {
+                powerup.icon = AssetDatabase.LoadAssetAtPath<Sprite>(ScopeIcon);
+                powerup.useSound = AssetDatabase.LoadAssetAtPath<AudioClip>(ScopeSound);
+                EditorUtility.SetDirty(powerup);
+            }
+            Register(catalog, powerup, ScopeAwardedBy);
+        }
+
         public static void Seed(InfestationModifierDefinition aliens)
         {
             System.IO.Directory.CreateDirectory(Folder);
@@ -290,6 +325,7 @@ namespace EcoSphere.Editor
             SeedSeed(catalog);
             SeedWormhole(catalog);
             SeedIlluminate(catalog);
+            SeedScope(catalog);
             var laser = catalog.Get("laser");
             AnomalyTools.ImportImage(EmptySlot); AnomalyTools.ImportImage(FullSlot);   // 256px transparent sprites
             if (!catalog.emptySlot || !catalog.fullSlot)
@@ -299,7 +335,7 @@ namespace EcoSphere.Editor
             }
             if (aliens && !aliens.breakawayPowerup) { aliens.breakawayPowerup = laser; EditorUtility.SetDirty(aliens); }
             // One starting slot; each slot upgrade adds one (any order), up to three.
-            if (catalog.slotUpgrades.Count == 0) { catalog.startingSlots = 1; catalog.maximumSlots = 3; EditorUtility.SetDirty(catalog); }
+            if (catalog.upgrades.Count == 0) { catalog.startingSlots = 1; catalog.maximumSlots = 3; EditorUtility.SetDirty(catalog); }
             System.IO.Directory.CreateDirectory(UpgradeFolder);
             AnomalyTools.ImportImage(SlotUpgradeImage); var chamber = AssetDatabase.LoadAssetAtPath<Sprite>(SlotUpgradeImage);
             foreach (var (id, element) in SlotUpgrades)
@@ -314,7 +350,21 @@ namespace EcoSphere.Editor
                 }
                 if (upgrade.discoveryText != SlotUpgradeText || upgrade.image != chamber)
                 { upgrade.discoveryText = SlotUpgradeText; upgrade.image = chamber; EditorUtility.SetDirty(upgrade); }
-                if (!catalog.slotUpgrades.Contains(upgrade)) { catalog.slotUpgrades.Add(upgrade); EditorUtility.SetDirty(catalog); }
+                if (!catalog.upgrades.Contains(upgrade)) { catalog.upgrades.Add(upgrade); EditorUtility.SetDirty(catalog); }
+            }
+            var chamberFrame = AmmoChamberStyle.Current.frame;
+            foreach (var (id, first, second) in ChamberUpgrades)
+            {
+                string path = UpgradeFolder + id + ".asset";
+                var upgrade = AssetDatabase.LoadAssetAtPath<UpgradeDefinition>(path);
+                if (!upgrade)
+                {
+                    upgrade = ScriptableObject.CreateInstance<UpgradeDefinition>();
+                    upgrade.id = id; upgrade.displayName = "Ammo Chamber"; upgrade.first = first; upgrade.second = second;
+                    upgrade.powerupSlots = 0; upgrade.ammoChambers = 1; upgrade.discoveryText = ChamberUpgradeText; upgrade.image = chamberFrame;
+                    AssetDatabase.CreateAsset(upgrade, path);
+                }
+                if (!catalog.upgrades.Contains(upgrade)) { catalog.upgrades.Add(upgrade); EditorUtility.SetDirty(catalog); }
             }
             var audio = GameAudioSettings.Current;
             if (!audio.upgrade) { audio.upgrade = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/EcoSphere/Audio/Voice/upgrade.mp3"); EditorUtility.SetDirty(audio); }
@@ -342,13 +392,21 @@ namespace EcoSphere.Editor
             void Expect(bool value, string message) { if (!value) throw new Exception("Power-ups: " + message); }
             var catalog = PowerupCatalog.Current; catalog.Validate();
             Expect(catalog.startingSlots == 1 && catalog.maximumSlots == 3, "players start with one power-up slot and can reach three");
-            Expect(catalog.slotUpgrades.Count == 2 && catalog.slotUpgrades.Exists(u => u.first == ElementId.Tools && u.second == ElementId.Tools) &&
-                catalog.slotUpgrades.Exists(u => u.first == ElementId.Technology && u.second == ElementId.Technology) && catalog.slotUpgrades.TrueForAll(u => u.powerupSlots == 1),
+            var slotUpgrades = SlotUpgradesIn(catalog); var chamberUpgrades = ChamberUpgradesIn(catalog);
+            Expect(slotUpgrades.Count == 2 && slotUpgrades.Exists(u => u.first == ElementId.Tools && u.second == ElementId.Tools) &&
+                slotUpgrades.Exists(u => u.first == ElementId.Technology && u.second == ElementId.Technology) && slotUpgrades.TrueForAll(u => u.powerupSlots == 1 && u.ammoChambers == 0),
                 "Tools + Tools and Technology + Technology each add one slot");
+            Expect(chamberUpgrades.Count == 2 && chamberUpgrades.Exists(u => u.first == ElementId.Civilization && u.second == ElementId.Civilization) &&
+                chamberUpgrades.Exists(u => u.first == ElementId.Industry && u.second == ElementId.Tools) && chamberUpgrades.TrueForAll(u => u.ammoChambers == 1 && u.powerupSlots == 0),
+                "Civilization + Civilization and Industry + Tools each add one ammo chamber");
+            Expect(chamberUpgrades.TrueForAll(u => u.displayName == "Ammo Chamber" && u.discoveryText == ChamberUpgradeText && u.image && u.image == AmmoChamberStyle.Current.frame &&
+                u.image.texture.width <= 256 && u.image.texture.height <= 256 && u.DiscoveryTitle == "Upgrade"),
+                "chamber upgrades show the chamber's frame, headed Upgrade, with Additional Ammo Chamber Added beneath");
+            Expect(AmmoChamberStyle.Current.rowLength >= 3, "the original chamber and both added ones sit in one row to the right of the cannon");
             PairUnlocks.Validate();
             Expect(catalog.Get("laser") && catalog.Get("laser").category == PowerupCategory.Ammo, "the Laser is an Ammo power-up");
             Expect(GameAudioSettings.Current.upgrade && GameAudioSettings.Current.upgrade.name == "upgrade", "upgrades play the upgrade voice");
-            Expect(catalog.slotUpgrades.TrueForAll(u => u.image && u.image.name == "powerup-chamber-discovery-v1" && u.discoveryText == SlotUpgradeText && u.DiscoveryTitle == "Upgrade" && u.DiscoveryName == null),
+            Expect(slotUpgrades.TrueForAll(u => u.image && u.image.name == "powerup-chamber-discovery-v1" && u.discoveryText == SlotUpgradeText && u.DiscoveryTitle == "Upgrade" && u.DiscoveryName == null),
                 "slot upgrades show the power-up chamber image, headed Upgrade, with Additional Powerup Slot Added beneath");
             Expect(GameAudioSettings.Current.newRecipe && GameAudioSettings.Current.newRecipe.name == "new-recipe", "New Recipe Found plays the new-recipe voice");
             // Slots follow owned upgrades, in any order (outside DEV); DEV owns every upgrade.
@@ -358,10 +416,19 @@ namespace EcoSphere.Editor
                 settings.devModeEnabled = false;
                 var player = new PlayerProfile();
                 Expect(ProfileService.PowerupSlots(player) == 1, "a new player has one slot");
-                player.unlockedUpgrades.Add(catalog.slotUpgrades[1].id);
+                player.unlockedUpgrades.Add(slotUpgrades[1].id);
                 Expect(ProfileService.PowerupSlots(player) == 2, "either slot upgrade alone gives a second slot");
-                player.unlockedUpgrades.Add(catalog.slotUpgrades[0].id);
+                player.unlockedUpgrades.Add(slotUpgrades[0].id);
                 Expect(ProfileService.PowerupSlots(player) == 3, "both give three");
+                // Chambers: the world's own, plus one per owned chamber upgrade, only on worlds that have chambers.
+                var withChamber = new WorldRules { ammoChambers = 1 }; var withNone = new WorldRules { ammoChambers = 0 };
+                var builder = new PlayerProfile();
+                Expect(ProfileService.AmmoChambers(builder, withChamber) == 1 && ProfileService.AmmoChambers(player, withChamber) == 1, "no chamber upgrade: the world's one chamber (slot upgrades add none)");
+                builder.unlockedUpgrades.Add(chamberUpgrades[1].id);
+                Expect(ProfileService.AmmoChambers(builder, withChamber) == 2 && ProfileService.PowerupSlots(builder) == 1, "either chamber upgrade alone adds a chamber, and no slot");
+                builder.unlockedUpgrades.Add(chamberUpgrades[0].id);
+                Expect(ProfileService.AmmoChambers(builder, withChamber) == 3, "both add two");
+                Expect(ProfileService.AmmoChambers(builder, withNone) == 0, "a world authored with no chambers (a tutorial) stays without");
                 settings.devModeEnabled = true;
                 // Recipe circles and storage (outside DEV): a starting sphere no recipe makes (Void) starts complete; one that a
                 // recipe makes (Fire, from Spark + Oil) starts with that circle empty. So a new player stores 1 until Fire's recipe is found.
@@ -383,7 +450,7 @@ namespace EcoSphere.Editor
                 // -noDevMode forces DEV off whatever the setting says; only check DEV's slots when DEV is really on.
                 if (DevelopmentMode.Enabled)
                 {
-                    Expect(ProfileService.PowerupSlots(new PlayerProfile()) == 3, "DEV owns every slot upgrade");
+                    Expect(ProfileService.PowerupSlots(new PlayerProfile()) == 3 && ProfileService.AmmoChambers(new PlayerProfile(), new WorldRules { ammoChambers = 1 }) == 3, "DEV owns every upgrade");
                     int all = 0; foreach (var sphere in SphereCatalog.Current.spheres) if (sphere && sphere.AmmoEligible) all++;
                     Expect(RecipeProgress.StorageSlots(new PlayerProfile()) == all && RecipeProgress.GreenFilled(new PlayerProfile(), fire), "DEV fills every circle (one storage slot per sphere)");
                 }
@@ -464,6 +531,13 @@ namespace EcoSphere.Editor
             Expect(illuminate.icon && illuminate.icon.texture.name == "illuminate-off-v1" && illuminate.activeIcon && illuminate.activeIcon.texture.name == "illuminate-on-v1",
                 "Illuminate shows the bulb off, then lit while it lasts");
             foreach (int source in IlluminateAwardedBy) Expect(SphereCatalog.Current.Get(source).powerup == illuminate, SphereCatalog.Current.Get(source).displayName + " awards Illuminate");
+            var scope = catalog.Get("scope");
+            Expect(scope && scope.category == PowerupCategory.Gear && scope.ActsWhenUsed && scope.activeTurns == ScopeRounds && scope.targetingSteps == 1 && scope.stacks &&
+                !scope.HasEventEffect && !scope.ammo && string.IsNullOrEmpty(scope.confirmPrompt), "Scope is Gear lasting " + ScopeRounds + " rounds when clicked, raising the targeting a step, stacking");
+            Expect(scope.icon && scope.icon.texture.name == "scope-gear-v1" && Mathf.Max(scope.icon.texture.width, scope.icon.texture.height) <= 256 && scope.useSound && scope.useSound.name == "scope",
+                "Scope shows its 256 px gear icon and plays scope when used");
+            foreach (int source in ScopeAwardedBy) Expect(SphereCatalog.Current.Get(source).powerup == scope, SphereCatalog.Current.Get(source).displayName + " awards Scope");
+            Expect(TargetingLevel.HighestBuilt == TargetingLevel.Full, "the full targeting line is built");
             foreach (int source in WormholeAwardedBy) Expect(SphereCatalog.Current.Get(source).powerup == wormhole, SphereCatalog.Current.Get(source).displayName + " awards the Wormhole");
             var laser = catalog.Get("laser");
             var aliens = WorldCatalog.Current.Modifier("alien-infestation") as InfestationModifierDefinition;
@@ -485,7 +559,7 @@ namespace EcoSphere.Editor
             int minimum = LevelAudio.SphereVoiceMinimumPoints;
             Expect(LevelAudio.TopVoicedSphere(new Dictionary<int, int> { { SphereIds.Fire, minimum * 2 }, { SphereIds.Water, minimum } }) == SphereIds.Fire, "the top voiced sphere decides the power-up");
             Expect(LevelAudio.TopVoicedSphere(new Dictionary<int, int> { { SphereIds.Fire, minimum - 1 } }) == -1, "below the voice minimum, no power-up");
-            Debug.Log("ECOSPHERE_POWERUP_DATA_PASSED: 1 starting slot, +1 each from Tools + Tools and Technology + Technology (any order, up to 3); Laser from the alien breakaway; top voiced sphere decides");
+            Debug.Log("ECOSPHERE_POWERUP_DATA_PASSED: 1 starting slot, +1 each from Tools + Tools and Technology + Technology (any order, up to 3); +1 ammo chamber each from Civilization + Civilization and Industry + Tools; Laser from the alien breakaway; top voiced sphere decides");
         }
         // Run with -powerupSmoke (DEV mode).
         public static void Smoke() { WorldCatalogTools.Configure(); UnityEditor.SceneManagement.EditorSceneManager.OpenScene(SystemSceneTools.ScenePath); EditorApplication.isPlaying = true; }

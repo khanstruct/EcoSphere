@@ -6,7 +6,7 @@ namespace EcoSphere
 {
     // A discovery unlocked by two elements leading a completed world, by the same rule as sphere recipes
     // (ElementRecipeBook.Qualifies), and announced on Results after any sphere discoveries with its image and text.
-    // Anomalies (new world modifiers and suns) and upgrades (more power-up slots) are the kinds; PairUnlocks lists them all.
+    // Anomalies (new world modifiers and suns) and upgrades (more power-up slots or ammo chambers) are the kinds; PairUnlocks lists them all.
     [Serializable]
     public struct ElementPairEntry { public ElementId first, second; }
 
@@ -55,7 +55,7 @@ namespace EcoSphere
         }
     }
 
-    // Every pair unlock in the game, wherever its kind is listed (anomalies on WorldCatalog, slot upgrades on PowerupCatalog).
+    // Every pair unlock in the game, wherever its kind is listed (anomalies on WorldCatalog, upgrades on PowerupCatalog).
     public static class PairUnlocks
     {
         public static IEnumerable<PairUnlockDefinition> All
@@ -63,7 +63,7 @@ namespace EcoSphere
             get
             {
                 foreach (var anomaly in WorldCatalog.Current.anomalies) if (anomaly) yield return anomaly;
-                foreach (var upgrade in PowerupCatalog.Current.slotUpgrades) if (upgrade) yield return upgrade;
+                foreach (var upgrade in PowerupCatalog.Current.upgrades) if (upgrade) yield return upgrade;
             }
         }
         public static PairUnlockDefinition Find(string id)

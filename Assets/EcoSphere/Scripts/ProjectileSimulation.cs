@@ -54,6 +54,9 @@ namespace EcoSphere
         // The sphere's index for a Sphere contact, the blocker's for a Blocker contact, the portal's for a Portal contact.
         public ShotContact(ShotContactKind kind,float distance,Vector2 normal,int index=-1){Kind=kind;Distance=distance;Normal=normal;SphereIndex=index;}
     }
+    // How a traced path ended (Trace): the contact that stopped it (None when its length ran out) and the heading it arrived with.
+    public sealed class ShotTraceEnd { public ShotContact Contact; public Vector2 Direction; }
+
     // Scene-independent swept collision shared by the live projectile and its aim prediction.
     public static class ProjectileSimulation
     {
@@ -86,18 +89,22 @@ namespace EcoSphere
         }
         // A shot field (Gravity, Magnet) bends the traced path in ShotField.StepLength steps, exactly as it bends the live shot.
         // Walls and blockers bounce the path; it ends at a sphere, the bottom or a sticking ceiling. Through a portal it goes on in
-        // `beyond` (from the exit), if given; a second portal ends it.
-        public static List<Vector2> Trace(Vector2 origin,Vector2 direction,float length,ShotBounds bounds,IReadOnlyList<Vector2> spheres,float radius,List<Vector2> points,ShotField field=null,IReadOnlyList<ShotBlocker> blockers=null,IReadOnlyList<ShotPortal> portals=null,List<Vector2> beyond=null)
+        // `beyond` (from the exit), if given; a second portal ends it. `end`, if given, reports how it ended; `contacts` caps the
+        // bounces and portals followed (the full targeting line follows more than the normal one).
+        public static List<Vector2> Trace(Vector2 origin,Vector2 direction,float length,ShotBounds bounds,IReadOnlyList<Vector2> spheres,float radius,List<Vector2> points,ShotField field=null,IReadOnlyList<ShotBlocker> blockers=null,IReadOnlyList<ShotPortal> portals=null,List<Vector2> beyond=null,ShotTraceEnd end=null,int contacts=MaximumContacts)
         {
-            points.Clear();points.Add(origin);beyond?.Clear();direction.Normalize();if(direction.sqrMagnitude<.5f)return points;
+            points.Clear();points.Add(origin);beyond?.Clear();direction.Normalize();
+            if(end!=null){end.Contact=new ShotContact(ShotContactKind.None,0,Vector2.zero,-1);end.Direction=direction;}
+            if(direction.sqrMagnitude<.5f)return points;
             var line=points;
             bool bending=field!=null && !field.IsEmpty;
-            for(int bounce=0;bounce<MaximumContacts && length>.00001f;)
+            for(int bounce=0;bounce<contacts && length>.00001f;)
             {
                 float step=bending ? Mathf.Min(length,ShotField.StepLength) : length;
                 if(bending)direction=field.Bend(direction,origin,step);
                 var contact=Sweep(origin,direction,step,bounds,spheres,radius,blockers,portals);
                 origin+=direction*contact.Distance;line.Add(origin);length-=contact.Distance;
+                if(end!=null){end.Contact=contact;end.Direction=direction;}
                 if(contact.Kind==ShotContactKind.None)continue;
                 if(contact.Kind==ShotContactKind.Portal)
                 {

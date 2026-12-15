@@ -4,14 +4,15 @@ using UnityEngine;
 namespace EcoSphere
 {
     // Every power-up and how they are used: stored on the profile in any number (kept between levels and systems), assigned
-    // in setup to the level's slots, shown left of the cannon. Players start with startingSlots; each owned slot upgrade
-    // (an UpgradeDefinition discovered from an element pair) adds more, up to maximumSlots.
+    // in setup to the level's slots, shown left of the cannon. Players start with startingSlots; each owned upgrade (an
+    // UpgradeDefinition discovered from an element pair) adds its slots, up to maximumSlots, and its ammo chambers.
     [CreateAssetMenu(menuName = "EcoSphere/Powerup Catalog")]
     public sealed class PowerupCatalog : ScriptableObject
     {
         [Min(1), Tooltip("Power-up slots every player has.")] public int startingSlots = 1;
         [Min(1), Tooltip("The most slots a player can have (the slots drawn left of the cannon).")] public int maximumSlots = 3;
-        [Tooltip("Upgrades that each add power-up slots, in any order.")] public List<UpgradeDefinition> slotUpgrades = new List<UpgradeDefinition>();
+        [UnityEngine.Serialization.FormerlySerializedAs("slotUpgrades"), Tooltip("Upgrades that each add power-up slots or ammo chambers, in any order.")]
+        public List<UpgradeDefinition> upgrades = new List<UpgradeDefinition>();
         public List<PowerupDefinition> powerups = new List<PowerupDefinition>();
         [Header("Slots left of the cannon")]
         [Tooltip("Frame of an empty slot (red light).")] public Sprite emptySlot;
@@ -23,6 +24,8 @@ namespace EcoSphere
         [Tooltip("Space between neighbouring frames, in world units; 0 = flush.")] public float slotGap = 0;
         // Centre-to-centre distance: the visible frame width plus the gap, so frames touch when the gap is 0.
         public float SlotSpacing => slotWidth * frameVisibleFraction + slotGap;
+        // The visible left edge of the full slot row (maximumSlots), from the cannon pivot; the ammo chambers mirror it on the right.
+        public float SlotRowLeftEdge => firstSlotOffset.x - (maximumSlots - 1) * SlotSpacing - slotWidth * frameVisibleFraction * .5f;
         [Range(.1f, 1.5f), Tooltip("A held power-up's sphere, relative to a board sphere.")] public float sphereScale = .8f;
         [Tooltip("An Event in its slot that can't be used yet (Time Warp with no shot to undo) is tinted this.")] public Color unavailableTint = new Color(.42f, .42f, .48f, 1);
 
@@ -35,9 +38,9 @@ namespace EcoSphere
         {
             if (startingSlots < 1 || maximumSlots < startingSlots || !emptySlot || !fullSlot) throw new InvalidOperationException("Power-ups need at least one slot and both slot frames");
             int reachable = startingSlots;
-            foreach (var upgrade in slotUpgrades)
+            foreach (var upgrade in upgrades)
             {
-                if (!upgrade) throw new InvalidOperationException("Missing slot upgrade in the power-up catalog");
+                if (!upgrade) throw new InvalidOperationException("Missing upgrade in the power-up catalog");
                 upgrade.Validate(); reachable += upgrade.powerupSlots;
             }
             if (reachable != maximumSlots) throw new InvalidOperationException("Starting slots plus every slot upgrade must reach exactly the maximum (" + reachable + " vs " + maximumSlots + ")");

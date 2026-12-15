@@ -90,15 +90,20 @@ namespace EcoSphere
         // A shot that reaches the ceiling settles in the nearest free ceiling cell.
         bool TryAttachToCeiling()
         {
-            Vector2 local=cluster.InverseTransformPoint(projectile.transform.position);
-            bool found=false;float best=float.PositiveInfinity;Vector2Int chosen=default;
+            if(!TryCeilingCell(projectile.transform.position,out var chosen))return false;
+            Place(chosen);return true;
+        }
+        // The free ceiling cell nearest a shot meeting the ceiling at `impact` (also the full targeting line's landing).
+        bool TryCeilingCell(Vector2 impact,out Vector2Int chosen)
+        {
+            Vector2 local=cluster.InverseTransformPoint(impact);
+            bool found=false;float best=float.PositiveInfinity;chosen=default;
             foreach(var cell in StarfallLayout.Row(ceilingRow))
             {
                 if(board.Cells.ContainsKey(cell))continue;
                 float distance=(BoardRules.Position(cell)-local).sqrMagnitude;
                 if(distance<best){best=distance;chosen=cell;found=true;}
             }
-            if(found)Place(chosen);
             return found;
         }
 

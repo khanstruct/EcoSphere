@@ -6,8 +6,8 @@ namespace EcoSphere
     public static class TargetingLevel
     {
         public const int None = 0, Normal = 1, Full = 2;
-        // Level 2 (full line and landing outline) arrives with its power-up; until then the scale stops at Normal.
-        public const int HighestBuilt = Normal;
+        // Level 2 (full line and landing outline) comes from the Scope power-up (PowerupDefinition.targetingSteps).
+        public const int HighestBuilt = Full;
         public static int For(WorldRecord world)
         {
             int level = Normal;

@@ -15,7 +15,9 @@ namespace EcoSphere
     // the others happen at once: RerollsAmmo draws new ammo for the cannon and chambers and RestoresShots gives shots on a level
     // with limited shots (Resupply), and PassesRound moves the level on a round without a shot (Orbit). While one that OpensPortals
     // lasts (the Wormhole) two linked portals stand in the play area; one that lights the level (Illuminate) lifts the world's
-    // targeting penalty (RestoresTargeting), keeps the eclipse light (HoldsOffEclipse) and shows spheres under smog (RevealsSmog). An icon may carry watch hands (Time Warp) or a body orbiting
+    // targeting penalty (RestoresTargeting), keeps the eclipse light (HoldsOffEclipse) and shows spheres under smog (RevealsSmog).
+    // Gear also happens when clicked rather than loading (ActsWhenUsed): a lasting Gear that RaisesTargeting (Scope) lifts the
+    // level's targeting a step while it lasts, and stacks: another used while it lasts adds its own step. An icon may carry watch hands (Time Warp) or a body orbiting
     // it (Orbit), both turning a step each round. A power-up doesn't work on a world with any of its unsuitedModifiers.
     [CreateAssetMenu(menuName = "EcoSphere/Powerup")]
     public sealed class PowerupDefinition : ScriptableObject
@@ -113,6 +115,15 @@ namespace EcoSphere
         [Tooltip("Spheres under smog show; the smog stays, drawn behind them.")] public bool revealsSmog;
         public bool LightsLevel => restoresTargeting || holdsOffEclipse || revealsSmog;
         public bool HasEventEffect => rewindsShot || freezesLevel || rerollsAmmo || restoresShots > 0 || passesRound || OpensPortals || LightsLevel;
+        [Header("Aiming help while it lasts (lasting Gear: Scope)")]
+        [Range(0, 2), Tooltip("Steps it adds to the level's targeting while it lasts (0 none, 1 normal, 2 the full line with a landing outline; " +
+            "Scope: 1). Each one lasting adds its own, so on a Dark Matter world one Scope brings the normal line back and a second the full one.")]
+        public int targetingSteps;
+        [Tooltip("Can be used again while an earlier one still lasts, each adding its effect (Scope).")] public bool stacks;
+        public bool RaisesTargeting => targetingSteps > 0;
+        public bool HasGearEffect => RaisesTargeting;
+        // Gear and Events happen when clicked in a level; Ammo loads into the cannon.
+        public bool ActsWhenUsed => category != PowerupCategory.Ammo;
         [Header("A body orbiting its icon (Orbit)")]
         [Tooltip("Drawn behind the icon, turning about orbiterCenter a step each round (the sun and moon behind Orbit's planet). 256 px at most.")]
         public Sprite orbiter;
@@ -136,7 +147,10 @@ namespace EcoSphere
             if (icon && Mathf.Max(icon.texture.width, icon.texture.height) > 256) throw new InvalidOperationException("Power-up icon exceeds 256 px: " + id);
             if (category == PowerupCategory.Events && !HasEventEffect) throw new InvalidOperationException("Event power-up " + id + " has no effect");
             if (rewindsShot && category != PowerupCategory.Events) throw new InvalidOperationException("Only an Event rewinds a shot: " + id);
-            if ((Lasts || freezesLevel) && category != PowerupCategory.Events) throw new InvalidOperationException("Only an Event lasts turns: " + id);
+            if (category == PowerupCategory.Gear && !HasGearEffect) throw new InvalidOperationException("Gear power-up " + id + " has no effect");
+            if (Lasts && !ActsWhenUsed) throw new InvalidOperationException("Only an Event or Gear lasts turns: " + id);
+            if (freezesLevel && category != PowerupCategory.Events) throw new InvalidOperationException("Only an Event freezes the level: " + id);
+            if ((RaisesTargeting || stacks) && (!Lasts || category != PowerupCategory.Gear)) throw new InvalidOperationException("Only a lasting Gear raises the targeting or stacks: " + id);
             if ((rerollsAmmo || restoresShots > 0 || passesRound) && category != PowerupCategory.Events) throw new InvalidOperationException("Only an Event resupplies or passes a round: " + id);
             if (orbiter && !icon) throw new InvalidOperationException("Power-up " + id + " needs an icon for its orbiting body");
             if (orbiter && Mathf.Max(orbiter.texture.width, orbiter.texture.height) > 256) throw new InvalidOperationException("Power-up orbiting body exceeds 256 px: " + id);

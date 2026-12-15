@@ -30,7 +30,7 @@ namespace EcoSphere
         void BuildChambers()
         {
             chamberStyle = AmmoChamberStyle.Current;
-            ammoRing = new AmmoRing(preparedWorld?.rules.ammoChambers ?? 0);
+            ammoRing = new AmmoRing(GameServices.Profile.AmmoChambers(preparedWorld?.rules));
             // Stationary mount at the cannon pivot: holds the cradle and the chambers; it never rotates with aiming.
             chamberRoot = new GameObject("Cannon mount").transform;
             chamberRoot.position = CannonBaseWorld;
@@ -46,7 +46,7 @@ namespace EcoSphere
             {
                 // Each chamber sits behind the piece before it, so its left connector tucks under that piece's connector.
                 var part = SpritePart("Ammo chamber " + (i + 1), frame, chamberRoot,
-                    (Vector3)chamberStyle.ChamberOffset(i) + new Vector3(0, 0, -.7f + .02f * i), chamberStyle.frameWidth,
+                    (Vector3)chamberStyle.ChamberOffset(i, ammoRing.ChamberCount) + new Vector3(0, 0, -.7f + .02f * i), chamberStyle.ChamberWidth(ammoRing.ChamberCount),
                     chamberStyle.cradleSortingOrder - 1 - i);
                 chamberFrames.Add(part);
             }
@@ -144,8 +144,8 @@ namespace EcoSphere
             ringTurn = StartCoroutine(TurnRing(order));
         }
 
-        Vector3 SlotLocal(int slot) => slot == 0 ? LoadedLocal : (Vector3)chamberStyle.ChamberOffset(slot - 1) + new Vector3(0, 0, -.1f);
-        float SlotScale(int slot) => slot == 0 ? 1 : chamberStyle.sphereScale;
+        Vector3 SlotLocal(int slot) => slot == 0 ? LoadedLocal : (Vector3)chamberStyle.ChamberOffset(slot - 1, ChamberCount) + new Vector3(0, 0, -.1f);
+        float SlotScale(int slot) => slot == 0 ? 1 : chamberStyle.sphereScale * chamberStyle.ChamberScale(ChamberCount);
 
         IEnumerator TurnRing(List<GameObject> order)
         {
@@ -171,7 +171,7 @@ namespace EcoSphere
             for (int i = 0; i < chamberSpheres.Count; i++) if (chamberSpheres[i])
             {
                 chamberSpheres[i].transform.localPosition = SlotLocal(i + 1);
-                chamberSpheres[i].transform.localScale = Vector3.one * chamberStyle.sphereScale;
+                chamberSpheres[i].transform.localScale = Vector3.one * SlotScale(i + 1);
             }
         }
 
@@ -186,7 +186,7 @@ namespace EcoSphere
         {
             if (chamberRoot == null) return -1;
             for (int i = 0; i < chamberFrames.Count; i++)
-                if (((Vector2)chamberFrames[i].transform.position - world).magnitude <= chamberStyle.frameWidth * .5f) return i;
+                if (((Vector2)chamberFrames[i].transform.position - world).magnitude <= chamberStyle.ChamberWidth(ChamberCount) * .5f) return i;
             return -1;
         }
 

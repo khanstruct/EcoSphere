@@ -39,7 +39,7 @@ namespace EcoSphere
         {
             powerupCatalog = PowerupCatalog.Current; powerupCatalog.Validate();
             // Level with the ammo chamber row on the right, running left from the cradle; only the player's owned slots.
-            float rowHeight = chamberStyle.ChamberOffset(0).y;
+            float rowHeight = chamberStyle.ChamberOffset(0, 1).y;
             int slots = GameServices.Profile.PowerupSlots();
             for (int i = 0; i < slots; i++)
             {
@@ -116,7 +116,7 @@ namespace EcoSphere
             if (slotPowerups[slot] == null) return PowerupLoaded && PutBackPowerup(slot);
             var powerup = powerupCatalog.Get(slotPowerups[slot]);
             if (!powerup || !SuitsLevel(powerup)) return false;   // e.g. the Wormhole on a Starfall world
-            if (powerup.category == PowerupCategory.Events) return TryUseEvent(slot, powerup);   // it happens, rather than loading (EcoSphereTimeWarp)
+            if (powerup.ActsWhenUsed) return TryUseEvent(slot, powerup);   // an Event or Gear happens, rather than loading (EcoSphereTimeWarp)
             if (!GameServices.Profile.SpendPowerup(powerup.id)) return false;
             FinishRingTurn();   // like firing: snap a ring still sliding into place
             // A loaded rider goes back to its slot, leaving the ammo it rode on; a rider chosen sends a loaded power-up back the way

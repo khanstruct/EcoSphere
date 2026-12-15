@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0cc161ed86f5db2449f168327ffe9c75, type: 3}
+  m_Name: ammo-chamber-industry
+  m_EditorClassIdentifier: Assembly-CSharp::EcoSphere.UpgradeDefinition
+  id: ammo-chamber-industry
+  displayName: Ammo Chamber
+  discoveryText: Additional Ammo Chamber Added
+  image: {fileID: 21300000, guid: 93a98db6930240143a6ac6fce35c9559, type: 3}
+  first: 67
+  second: 58
+  alsoUnlockedBy: []
+  powerupSlots: 0
+  ammoChambers: 1

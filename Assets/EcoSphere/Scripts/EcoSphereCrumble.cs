@@ -12,12 +12,13 @@ namespace EcoSphere
         internal int CrumbledShots { get; private set; }
         internal ParticleSystem LastCrumbleBurst { get; private set; }
 
-        bool CrumblesAgainst(Vector2Int hitCell)
+        bool CrumblesAgainst(Vector2Int hitCell) => CrumblesAgainst(hitCell, projectile.transform.position);
+        bool CrumblesAgainst(Vector2Int hitCell, Vector2 impact)
         {
             if (loadedType < 0 || !Definition(loadedType).crumblesOnOtherContact) return false;
             if (hitCell != Vector2Int.zero && board.Cells.TryGetValue(hitCell, out int type) && SphereCatalog.Current.SameType(type, loadedType)) return false;
             // It struck another type (or the core): it survives if the cell it would settle into also touches its own type.
-            if (!TryChooseAttachCell(hitCell, out var landing)) return true;
+            if (!TryChooseAttachCell(hitCell, impact, out var landing)) return true;
             return !TouchesOwnType(landing, loadedType);
         }
 

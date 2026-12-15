@@ -58,7 +58,7 @@ namespace EcoSphere
             for(int i=0;i<ammoRing.ChamberCount;i++)
             {
                 var sphere=chamberSpheres[i];
-                Expect(sphere && sphere.name.Contains(Definition(F).displayName) && Mathf.Abs(sphere.transform.localScale.x-chamberStyle.sphereScale)<1e-3f &&
+                Expect(sphere && sphere.name.Contains(Definition(F).displayName) && Mathf.Abs(sphere.transform.localScale.x-SlotScale(i+1))<1e-3f &&
                     Vector3.Distance(sphere.transform.localPosition,SlotLocal(i+1))<1e-3f,"chamber "+(i+1)+" shows its new Fire, in place");
             }
             CaptureGameplay("Resupply-after.png");

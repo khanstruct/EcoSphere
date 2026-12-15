@@ -17,7 +17,10 @@ MonoBehaviour:
   sphereScale: 0.85
   firstOffset: {x: 2.0735052, y: -0.17466879}
   connectorOverlap: 0.061708987
-  rowLength: 2
+  rowLength: 3
+  rowRightLimit: 4.8
+  mirrorPowerupSlots: 1
+  maxConnectorOverlap: 0.3
   turnDuration: 0.16
   cannonScale: 0.9
   pivotHeight: 0.49247995

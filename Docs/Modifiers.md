@@ -253,6 +253,6 @@ The planned order of work:
 
 ## Targeting level
 
-Each level has a targeting level (`TargetingLevel`): 0 means no targeting line, 1 the normal line (the default), and 2 the full line plus an outline where the sphere will land. A `TargetingModifierDefinition` shifts it by its `targetingShift` (Dark Matter: −1), and the sum is clamped. A planned power-up will shift it +1. On a Dark Matter level that restores the normal line, and on a normal level it gives level 2. Level 2 isn't built yet, so the scale currently stops at 1 (`TargetingLevel.HighestBuilt`).
+Each level has a targeting level (`TargetingLevel`): 0 means no targeting line, 1 the normal line (the default), and 2 the full line plus an outline where the sphere will land. A `TargetingModifierDefinition` shifts it by its `targetingShift` (Dark Matter: −1), and the sum is clamped. Illuminate lifts the world's penalty back to 1 while it lasts, and each lasting **Scope** power-up adds +1 (`PowerupDefinition.targetingSteps`), up to 2 (`TargetingLevel.HighestBuilt`; see Powerups.md, *Scope*). So on a Dark Matter level one Scope restores the normal line and a second gives level 2; on a normal level one Scope gives level 2.
 
 `DarkMatterTools.Smoke -darkMatterSmoke` checks a Dark Matter world: setup lists the modifier, no line shows while aiming with the real mouse or after shots, and real shots still fire (`Logs/DarkMatter-aiming.png`).

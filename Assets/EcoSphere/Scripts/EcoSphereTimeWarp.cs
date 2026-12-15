@@ -52,7 +52,9 @@ namespace EcoSphere
         // There is a finished shot to undo, and it isn't one of the shots after the last Time Warp.
         bool CanRewind => lastShot != null && lastShot.recording.Finished && shots >= rewindsAllowedFromShot;
         // A lasting Event can't be started again while it lasts (EcoSphereLasting).
-        bool EventAvailable(PowerupDefinition powerup) => SuitsLevel(powerup) && (!powerup.rewindsShot || CanRewind) && (!powerup.Lasts || !IsLasting(powerup));
+        // A stacking one (Scope) can be used again while it lasts, but not once the targeting is already at its fullest.
+        bool EventAvailable(PowerupDefinition powerup) => SuitsLevel(powerup) && (!powerup.rewindsShot || CanRewind) && (!powerup.Lasts || powerup.stacks || !IsLasting(powerup)) &&
+            (!powerup.RaisesTargeting || Targeting < TargetingLevel.HighestBuilt);
         // Whether a power-up works on this level's world (PowerupDefinition.unsuitedModifiers: the Wormhole on a Starfall world).
         bool SuitsLevel(PowerupDefinition powerup) => preparedWorld == null || powerup.SuitsWorld(preparedWorld.ModifierDefinitions);
 
@@ -175,9 +177,9 @@ namespace EcoSphere
                 var held = powerupSpheres[i];
                 var powerup = slotPowerups[i] != null ? powerupCatalog.Get(slotPowerups[i]) : null;
                 if (!held || !powerup) continue;
-                if (powerup.category == PowerupCategory.Events || !SuitsLevel(powerup))
+                if (powerup.ActsWhenUsed || !SuitsLevel(powerup))
                 {
-                    bool usable = powerup.category == PowerupCategory.Events ? EventAvailable(powerup) : SuitsLevel(powerup);
+                    bool usable = powerup.ActsWhenUsed ? EventAvailable(powerup) : SuitsLevel(powerup);
                     var tint = usable || i == rewindingSlot || LastingIn(i) ? Color.white : powerupCatalog.unavailableTint;
                     foreach (var part in held.GetComponentsInChildren<SpriteRenderer>()) part.color = tint;
                 }
@@ -288,7 +290,7 @@ namespace EcoSphere
                 for (int i = 0; i < ammoRing.ChamberCount && i < ammoRing.Chambers.Count; i++)
                 {
                     var sphere = MakeSphere("Chamber " + Definition(ammoRing.Chambers[i]).displayName, ammoRing.Chambers[i], chamberRoot, SlotLocal(i + 1));
-                    sphere.transform.localScale = Vector3.one * chamberStyle.sphereScale;
+                    sphere.transform.localScale = Vector3.one * SlotScale(i + 1);
                     chamberSpheres.Add(sphere);
                 }
             };

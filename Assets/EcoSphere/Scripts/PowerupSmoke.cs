@@ -20,6 +20,7 @@ namespace EcoSphere
             Expect(powerupFrames.Count==profile.PowerupSlots() && profile.Powerups.Count==0,"one frame per owned slot, nothing stored yet");
             foreach(var frame in powerupFrames)Expect(frame.transform.position.x<gun.position.x && frame.sprite==catalog.emptySlot,"slots sit left of the cannon, empty (red) when setup assigned nothing");
             CaptureGameplay("Powerup-empty.png");
+            CheckAddedChambers();
             while(!ready || projectile || armBusy)yield return null;
             // A Fire match cuts loose a Void and two infested Voids hanging from it, well away from where the shot lands (so its
             // attachment knocks no alien off): the Xenosphere breakaway awards the Laser. (Void awards nothing itself; Ice would
@@ -31,6 +32,36 @@ namespace EcoSphere
             foreach(var frame in powerupFrames)Expect(frame.sprite==catalog.emptySlot,"an earned power-up goes to storage, not this level's slots");
             for(int i=0;i<3;i++)profile.GrantPowerup(laser);
             Expect(profile.PowerupCount("laser")==4,"storage holds any number of power-ups");
+        }
+
+        // Owned chamber upgrades (DEV owns both) add chambers to the world's one, in a single row to the right of the cannon that
+        // shrinks evenly to stay inside rowRightLimit; each held sphere sits in its frame at the row's scale.
+        void CheckAddedChambers()
+        {
+            void Expect(bool value,string message){if(!value)throw new Exception("Ammo chambers: "+message);}
+            int expected=GameServices.Profile.AmmoChambers(preparedWorld.rules);
+            Expect(preparedWorld.rules.ammoChambers==1 && expected==3 && ChamberCount==3 && chamberFrames.Count==3 && chamberSpheres.Count==3,
+                "DEV owns both chamber upgrades: the world's chamber plus two ("+ChamberCount+" built, "+expected+" expected)");
+            float baseX=chamberRoot.position.x,scale=chamberStyle.ChamberScale(3);
+            Expect(scale<1 && scale>.5f,"three chambers shrink to fit ("+scale.ToString("0.00")+")");
+            for(int i=0;i<3;i++)
+            {
+                var frame=chamberFrames[i];
+                Expect(frame.transform.position.x>gun.position.x && (i==0 || frame.transform.position.x>chamberFrames[i-1].transform.position.x),"chamber "+(i+1)+" sits right of the one before it");
+                Expect(Mathf.Abs(frame.bounds.size.x-chamberStyle.ChamberWidth(3))<.01f,"chamber "+(i+1)+" is drawn at the row's width");
+                Expect(((Vector2)chamberSpheres[i].transform.position-(Vector2)frame.transform.position).magnitude<.05f &&
+                    Mathf.Abs(chamberSpheres[i].transform.localScale.x-chamberStyle.sphereScale*scale)<1e-3f,"chamber "+(i+1)+"'s sphere sits in its frame at the row's scale");
+                float join=chamberStyle.ChamberJoin(3);
+                if(i>0)Expect(Mathf.Abs(frame.transform.position.x-chamberFrames[i-1].transform.position.x-(chamberStyle.ChamberWidth(3)-join))<.01f &&
+                    join>chamberStyle.connectorOverlap*scale && join<=chamberStyle.maxConnectorOverlap*scale+1e-4f,"chamber "+(i+1)+"'s pipe tucks further into the one before it");
+            }
+            Expect(chamberFrames[2].bounds.max.x<=baseX+chamberStyle.rowRightLimit+.01f && chamberStyle.rowRightLimit<=GameplayGeometry.Right+.2f,"the row ends inside the right edge");
+            // The full slot row (DEV owns every slot) ends as far left of the cannon as the chamber row ends right of it.
+            Expect(powerupFrames.Count==PowerupCatalog.Current.maximumSlots,"every slot is shown");
+            float slotsLeft=float.MaxValue;foreach(var slot in powerupFrames)slotsLeft=Mathf.Min(slotsLeft,slot.bounds.center.x-slot.bounds.size.x*PowerupCatalog.Current.frameVisibleFraction*.5f);
+            float leftGap=baseX-slotsLeft,rightGap=chamberFrames[2].bounds.max.x-baseX;
+            Expect(Mathf.Abs(leftGap-rightGap)<.02f,"the chamber row ends as far right ("+rightGap.ToString("0.00")+") as the slot row ends left ("+leftGap.ToString("0.00")+")");
+            CaptureGameplay("Chambers-three-phone.png");CaptureGameplay("Chambers-three-wide.png",1600,900);
         }
 
         // Real clicks: setup put two Lasers in the first two slots. Clicking the first loads it and spends one from storage, leaving
@@ -1172,6 +1203,21 @@ namespace EcoSphere
             yield return FindAnyObjectByType<EcoSpherePrototype>().CheckIlluminate();
             yield return BackToSystem();
 
+            // 2n. Choose three Scopes in setup (the Gear tab), on a Dark Matter world; in the level they raise the targeting a step each.
+            profile.Active.powerups.Clear();
+            for(int i=0;i<3;i++)Expect(profile.GrantPowerup(PowerupCatalog.Current.Get("scope")),"storage takes a Scope");
+            stasisWorld.modifiers.Clear();stasisWorld.modifiers.Add("dark-matter");WorldModifierRules.Apply(stasisWorld,WorldCatalog.Current);
+            yield return OpenSetup(3);prep=FindAnyObjectByType<LevelPrepView>();
+            yield return Click(prep,prep.ViewToggle.transform,"View Powerups");
+            yield return ClickTab(prep,"Gear");
+            Expect(prep.PowerupTileIds.Count==1 && prep.PowerupTileIds[0]=="scope" && prep.PowerupTiles[0].gameObject.activeInHierarchy,"the Gear tab lists the stored Scopes");
+            for(int i=0;i<3;i++)yield return Click(prep,prep.PowerupTiles[0].transform,"Scope tile");
+            Expect(prep.AssignedPowerups[0]=="scope" && prep.AssignedPowerups[1]=="scope" && prep.AssignedPowerups[2]=="scope","the three Scopes go in the slots");
+            CapturePrep(prep,"Scope-setup.png");
+            yield return Begin(prep);
+            yield return FindAnyObjectByType<EcoSpherePrototype>().CheckScope();
+            yield return BackToSystem();
+
             // 2j. Choose a Seed in setup, on a world with Smog and Ice Age; in the level its roots convert three spheres to the shot's type.
             profile.Active.powerups.Clear();Expect(profile.GrantPowerup(PowerupCatalog.Current.Get("seed")),"storage takes a Seed");
             stasisWorld.modifiers.Clear();stasisWorld.modifiers.AddRange(new[]{"smog","ice-age"});WorldModifierRules.Apply(stasisWorld,WorldCatalog.Current);
@@ -1218,7 +1264,7 @@ namespace EcoSphere
 
             // 3. Tools + Tools discovers a power-up slot upgrade (outside DEV), adding a slot; Results announces it as an upgrade.
             var settings=Resources.Load<DevelopmentSettings>("DevelopmentSettings");bool previousDev=settings.devModeEnabled;
-            var tools=PowerupCatalog.Current.slotUpgrades.Find(u=>u.first==ElementId.Tools);
+            var tools=PowerupCatalog.Current.upgrades.Find(u=>u.first==ElementId.Tools);
             try
             {
                 settings.devModeEnabled=false;profile.Active.unlockedUpgrades.Clear();
