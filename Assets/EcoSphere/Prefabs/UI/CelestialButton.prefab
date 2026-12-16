@@ -210,6 +210,9 @@ MonoBehaviour:
   phase: 0
   cycleSeconds: 9
   intensity: 1
+  shape: {fileID: 6364823056964791637}
+  edgeInset: 20.5
+  arcSteps: 32
 --- !u!1 &6732857827099298345
 GameObject:
   m_ObjectHideFlags: 0

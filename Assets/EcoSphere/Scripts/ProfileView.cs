@@ -10,10 +10,12 @@ namespace EcoSphere
     // The Profiles screen, built from ProfileSettings with the title's shared look (TitleSettings). Along the top: each of the
     // device's profiles (its sphere and name), then a black New sphere. New opens the picker (Icons and Textures tabs, Cancel and
     // Apply in its heading); the New sphere shows the look as it is picked. Apply opens the naming window (a text field, Back
-    // and Create); Create adds the profile, makes it current and puts a fresh New sphere to its right.
+    // and Create, which Enter in the field also presses); Create adds the profile, makes it current and puts a fresh New sphere to its right, until the device holds
+    // ProfileSettings.maxProfiles. Below the row: the current profile's stats (ProfileStatsPanel). Back sits lower left and
+    // Delete Profile lower right; deleting asks for the profile's exact name, then for a final confirmation.
     public sealed class ProfileView : MonoBehaviour
     {
-        public enum Mode { Browsing, Picking, Naming }
+        public enum Mode { Browsing, Picking, Naming, DeletingName, ConfirmingDelete }
         public enum Tab { Icons, Textures }
         public sealed class Entry
         {
@@ -27,9 +29,21 @@ namespace EcoSphere
         public Tab ShownTab { get; private set; }
         public ProfileSettings Settings { get; private set; }
         public Camera View { get; private set; }
-        // The row along the top, oldest profile first; the New sphere is last.
+        // The row along the top, oldest profile first; the New sphere is last, while another profile fits.
         public IReadOnlyList<Entry> Entries => entries;
-        public Entry New => entries[entries.Count - 1];
+        public Entry New => entries.Count > 0 && entries[entries.Count - 1].profile == null ? entries[entries.Count - 1] : null;
+        // The current profile's stats (hidden without one, and while a window is open).
+        public ProfileStatsPanel Stats { get; private set; }
+        public Button DeleteButton { get; private set; }
+        public RectTransform DeletePrompt { get; private set; }
+        public RectTransform DeleteConfirm { get; private set; }
+        public TMP_Text DeletePromptHeading { get; private set; }
+        public TMP_Text DeleteConfirmHeading { get; private set; }
+        public TMP_InputField DeleteNameField { get; private set; }
+        public Button DeleteCancelButton { get; private set; }
+        public Button DeleteContinueButton { get; private set; }
+        public Button ConfirmCancelButton { get; private set; }
+        public Button ConfirmDeleteButton { get; private set; }
         // The look being picked (a copy); empty while browsing.
         public ProfileLook Draft => draft.Copy();
         public RectTransform Picker { get; private set; }
@@ -53,6 +67,8 @@ namespace EcoSphere
         RectTransform safeRoot, heading, row, rowContent, window, grid;
         SpaceBackground backdrop;
         ProfileLook draft = new ProfileLook();
+        // Each prompt page's height, so its window fits it (the picker takes the full window).
+        readonly Dictionary<RectTransform, float> pageHeights = new Dictionary<RectTransform, float>();
         Vector2 previousSize; Rect previousSafe;
 
         void Awake()
@@ -73,11 +89,11 @@ namespace EcoSphere
             Build();
             BuildRow();
             GameServices.DeviceProfiles.Changed += BuildRow;
-            Show(Mode.Browsing);
-            Relayout();
+            GameServices.Profile.Changed += ShowStats;
+            Show(Mode.Browsing);   // lays the screen out
         }
 
-        void OnDestroy() => GameServices.DeviceProfiles.Changed -= BuildRow;
+        void OnDestroy() { GameServices.DeviceProfiles.Changed -= BuildRow; GameServices.Profile.Changed -= ShowStats; }
 
         void Update() { if (previousSize != new Vector2(Screen.width, Screen.height) || previousSafe != Screen.safeArea) Relayout(); }
 
@@ -99,8 +115,13 @@ namespace EcoSphere
             rowContent.gameObject.AddComponent<ContentSizeFitter>().horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
             scroll.content = rowContent; scroll.viewport = row;
 
+            Stats = ProfileStatsPanel.Create(safeRoot, Settings, look.font, look.textColor);
+
+            // Back lower left, Delete Profile lower right.
             LeaveButton = CelestialButton(safeRoot, Settings.leaveLabel, Settings.footerButtonSize, GameServices.UI.ShowTitle);
-            var leave = (RectTransform)LeaveButton.transform; leave.anchorMin = leave.anchorMax = leave.pivot = new Vector2(.5f, 0);
+            var leave = (RectTransform)LeaveButton.transform; leave.anchorMin = leave.anchorMax = leave.pivot = Vector2.zero;
+            DeleteButton = CelestialButton(safeRoot, Settings.deleteLabel, Settings.footerButtonSize, StartDelete);
+            var delete = (RectTransform)DeleteButton.transform; delete.anchorMin = delete.anchorMax = delete.pivot = Vector2.right;
 
             window = Stretch("Profile Window", safeRoot); window.anchorMin = window.anchorMax = new Vector2(.5f, 1); window.pivot = new Vector2(.5f, 1);
             var fill = window.gameObject.AddComponent<Image>(); fill.sprite = UIShapes.RoundedPanel; fill.type = Image.Type.Sliced; fill.color = Settings.windowColor;
@@ -129,17 +150,39 @@ namespace EcoSphere
             choiceScroll.content = grid; choiceScroll.viewport = choices;
 
             // The naming window: its heading, the name field, then Back and Create.
-            Naming = Stretch("Naming", window);
-            var nameHeading = Text("Naming Heading", Naming, Settings.nameHeading, Settings.tabSize).rectTransform;
-            nameHeading.anchorMin = new Vector2(0, 1); nameHeading.anchorMax = Vector2.one; nameHeading.pivot = new Vector2(.5f, 1);
-            nameHeading.offsetMin = new Vector2(pad, -pad - bar); nameHeading.offsetMax = new Vector2(-pad, -pad);
-            NameField = InputField(Naming, new Vector2(0, -(pad * 2 + bar)), pad);
-            BackButton = CelestialButton(Naming, Settings.backLabel, Settings.headingButtonSize, Back);
-            CreateButton = CelestialButton(Naming, Settings.createLabel, Settings.headingButtonSize, Create);
-            float buttonsTop = -(pad * 3 + bar + Settings.fieldSize * 2.2f);
-            Pin(BackButton, new Vector2(.5f, 1), new Vector2(-(Settings.headingButtonSize.x * .5f + pad), buttonsTop));
-            Pin(CreateButton, new Vector2(.5f, 1), new Vector2(Settings.headingButtonSize.x * .5f + pad, buttonsTop));
-            NameField.onValueChanged.AddListener(_ => RefreshButtons());
+            Naming = Prompt("Naming", Settings.nameHeading, true, Settings.backLabel, Back, Settings.createLabel, Create, out _, out var nameField, out var back, out var create);
+            NameField = nameField; BackButton = back; CreateButton = create;
+            // Deleting: the profile's exact name first (Cancel, Continue), then a last confirmation (Cancel, Delete).
+            DeletePrompt = Prompt("Delete Prompt", "", true, Settings.cancelLabel, CancelDelete, Settings.continueLabel, ContinueDelete,
+                out var deleteHeading, out var deleteField, out var deleteCancel, out var deleteContinue);
+            DeletePromptHeading = deleteHeading; DeleteNameField = deleteField; DeleteCancelButton = deleteCancel; DeleteContinueButton = deleteContinue;
+            DeleteNameField.placeholder.GetComponent<TMP_Text>().text = "";
+            DeleteConfirm = Prompt("Delete Confirmation", "", false, Settings.cancelLabel, CancelDelete, Settings.deleteConfirmLabel, Delete,
+                out var confirmHeading, out _, out var confirmCancel, out var confirmDelete);
+            DeleteConfirmHeading = confirmHeading; ConfirmCancelButton = confirmCancel; ConfirmDeleteButton = confirmDelete;
+        }
+
+        // A window page: its heading (wrapping onto two lines), an optional text field, then two buttons side by side.
+        RectTransform Prompt(string name, string headingText, bool withField, string left, Action leftClicked, string right, Action rightClicked,
+            out TMP_Text pageHeading, out TMP_InputField field, out Button leftButton, out Button rightButton)
+        {
+            var page = Stretch(name, window);
+            float bar = Settings.headingButtonSize.y, pad = 24, headingHeight = bar * 1.4f;
+            pageHeading = Text(name + " Heading", page, headingText, Settings.tabSize);
+            var headingRect = pageHeading.rectTransform; headingRect.anchorMin = new Vector2(0, 1); headingRect.anchorMax = Vector2.one; headingRect.pivot = new Vector2(.5f, 1);
+            headingRect.offsetMin = new Vector2(pad, -pad - headingHeight); headingRect.offsetMax = new Vector2(-pad, -pad);
+            pageHeading.textWrappingMode = TextWrappingModes.Normal; pageHeading.enableAutoSizing = true; pageHeading.fontSizeMin = Settings.tabSize * .6f; pageHeading.fontSizeMax = Settings.tabSize;
+            float top = pad * 2 + headingHeight;
+            field = null;
+            if (withField) { field = InputField(page, new Vector2(0, -top), pad); field.onValueChanged.AddListener(_ => RefreshButtons()); top += Settings.fieldSize * 2.2f + pad; }
+            leftButton = CelestialButton(page, left, Settings.headingButtonSize, leftClicked);
+            rightButton = CelestialButton(page, right, Settings.headingButtonSize, rightClicked);
+            Pin(leftButton, new Vector2(.5f, 1), new Vector2(-(Settings.headingButtonSize.x * .5f + pad), -top));
+            Pin(rightButton, new Vector2(.5f, 1), new Vector2(Settings.headingButtonSize.x * .5f + pad, -top));
+            // Enter in the field presses the page's forward button (Create, Continue).
+            if (field) UIInput.SubmitPresses(field, rightButton);
+            pageHeights[page] = top + Settings.headingButtonSize.y + pad * 1.5f;
+            return page;
         }
 
         // One profile per entry, oldest first, then New.
@@ -149,9 +192,9 @@ namespace EcoSphere
             foreach (Transform child in rowContent) { child.gameObject.SetActive(false); Destroy(child.gameObject); }
             entries.Clear();
             foreach (var profile in GameServices.DeviceProfiles.Profiles) entries.Add(MakeEntry(profile));
-            entries.Add(MakeEntry(null));
-            if (Current == Mode.Picking || Current == Mode.Naming) New.sphere.Show(draft);
-            RefreshButtons();
+            if (GameServices.DeviceProfiles.CanAdd) entries.Add(MakeEntry(null));
+            if ((Current == Mode.Picking || Current == Mode.Naming) && New != null) New.sphere.Show(draft);
+            ShowStats(); RefreshButtons();
         }
 
         Entry MakeEntry(DeviceProfile profile)
@@ -217,7 +260,7 @@ namespace EcoSphere
         // ---- Flow ----
         void StartNew()
         {
-            if (Current != Mode.Browsing) return;
+            if (Current != Mode.Browsing || !GameServices.DeviceProfiles.CanAdd) return;
             draft = new ProfileLook();
             Show(Mode.Picking); ShowTab(Tab.Icons);
         }
@@ -225,10 +268,10 @@ namespace EcoSphere
         void Pick(Tab tab, string id)
         {
             if (tab == Tab.Icons) draft.iconId = id; else draft.textureId = id;
-            New.sphere.Show(draft); RefreshOptions(); RefreshButtons();
+            New?.sphere.Show(draft); RefreshOptions(); RefreshButtons();
         }
 
-        void Cancel() { draft = new ProfileLook(); New.sphere.Show(null); Show(Mode.Browsing); }
+        void Cancel() { draft = new ProfileLook(); Show(Mode.Browsing); }
         void Apply() { if (!Settings.Resolves(draft)) return; NameField.text = ""; Show(Mode.Naming); }
         void Back() { Show(Mode.Picking); ShowTab(ShownTab); }
         void Create()
@@ -239,28 +282,70 @@ namespace EcoSphere
             GameServices.DeviceProfiles.Create(NameField.text, made);   // Changed rebuilds the row with a fresh New sphere
         }
 
+        // Deleting the current profile: its exact name, then a last confirmation.
+        void StartDelete()
+        {
+            var profile = GameServices.DeviceProfiles.Current;
+            if (Current != Mode.Browsing || profile == null) return;
+            DeletePromptHeading.text = string.Format(Settings.deleteNameHeading, profile.name);
+            DeleteNameField.text = "";
+            Show(Mode.DeletingName);
+        }
+        void ContinueDelete()
+        {
+            var profile = GameServices.DeviceProfiles.Current;
+            if (!DeviceProfileService.NameMatches(profile, DeleteNameField.text)) return;
+            DeleteConfirmHeading.text = string.Format(Settings.deleteConfirmHeading, profile.name);
+            Show(Mode.ConfirmingDelete);
+        }
+        void CancelDelete() => Show(Mode.Browsing);
+        void Delete()
+        {
+            var profile = GameServices.DeviceProfiles.Current;
+            if (Current != Mode.ConfirmingDelete || profile == null) return;
+            Show(Mode.Browsing);
+            GameServices.DeviceProfiles.Delete(profile.id);   // Changed rebuilds the row and the stats
+        }
+
         void Show(Mode mode)
         {
             Current = mode;
             window.gameObject.SetActive(mode != Mode.Browsing);
             Picker.gameObject.SetActive(mode == Mode.Picking);
             Naming.gameObject.SetActive(mode == Mode.Naming);
-            LeaveButton.gameObject.SetActive(mode == Mode.Browsing);
+            DeletePrompt.gameObject.SetActive(mode == Mode.DeletingName);
+            DeleteConfirm.gameObject.SetActive(mode == Mode.ConfirmingDelete);
             foreach (var entry in entries) entry.button.interactable = mode == Mode.Browsing;
-            if (mode == Mode.Browsing) New.sphere.Show(null);
-            if (mode == Mode.Naming)
-            {
-                // Focusing the field brings up the device keyboard on touchscreens.
-                EventSystem.current.SetSelectedGameObject(NameField.gameObject);
-                NameField.ActivateInputField();
-            }
-            RefreshButtons();
+            if (mode == Mode.Browsing && New != null) New.sphere.Show(null);
+            // Focusing a text field brings up the device keyboard on touchscreens.
+            var field = mode == Mode.Naming ? NameField : mode == Mode.DeletingName ? DeleteNameField : null;
+            if (field) { EventSystem.current.SetSelectedGameObject(field.gameObject); field.ActivateInputField(); }
+            RefreshVisibility(); RefreshButtons();
+            if (backdrop) Relayout();
+        }
+
+        // The current profile's stats, whenever the profiles or the played progress change.
+        void ShowStats()
+        {
+            var current = GameServices.DeviceProfiles.Current;
+            if (current != null) Stats.Show(GameServices.DeviceProfiles.Progress(current));
+            RefreshVisibility();
+        }
+
+        // The stats and the footer show only while browsing; the stats and Delete Profile need a current profile.
+        void RefreshVisibility()
+        {
+            bool browsing = Current == Mode.Browsing, chosen = GameServices.DeviceProfiles.Current != null;
+            Stats.gameObject.SetActive(browsing && chosen);
+            LeaveButton.gameObject.SetActive(browsing);
+            DeleteButton.gameObject.SetActive(browsing); DeleteButton.interactable = chosen;
         }
 
         void RefreshButtons()
         {
             if (ApplyButton) ApplyButton.interactable = Settings.Resolves(draft);
             if (CreateButton) CreateButton.interactable = DeviceProfileService.CanCreate(NameField.text, draft, Settings);
+            if (DeleteContinueButton) DeleteContinueButton.interactable = DeviceProfileService.NameMatches(GameServices.DeviceProfiles.Current, DeleteNameField.text);
         }
 
         void RefreshOptions()
@@ -278,9 +363,15 @@ namespace EcoSphere
             heading.sizeDelta = new Vector2(metrics.width, headingHeight); heading.anchoredPosition = new Vector2(0, -Settings.top);
             float rowTop = Settings.top + headingHeight + 8;
             row.sizeDelta = new Vector2(0, rowHeight); row.anchoredPosition = new Vector2(0, -rowTop);
-            ((RectTransform)LeaveButton.transform).anchoredPosition = new Vector2(0, Settings.bottomMargin);
+            float side = Mathf.Max(Settings.bottomMargin, 24);
+            ((RectTransform)LeaveButton.transform).anchoredPosition = new Vector2(side, Settings.bottomMargin);
+            ((RectTransform)DeleteButton.transform).anchoredPosition = new Vector2(-side, Settings.bottomMargin);
             float windowTop = rowTop + rowHeight + 20, room = metrics.height - windowTop - Settings.bottomMargin;
-            window.sizeDelta = new Vector2(Mathf.Min(Settings.windowSize.x, metrics.width - 48), Mathf.Min(Settings.windowSize.y, room));
+            Stats.Fit(Mathf.Min(Settings.statsWidth, metrics.width - 48));
+            ((RectTransform)Stats.transform).anchoredPosition = new Vector2(0, -windowTop);
+            float height = Settings.windowSize.y;
+            foreach (var page in pageHeights) if (page.Key.gameObject.activeSelf) height = page.Value;
+            window.sizeDelta = new Vector2(Mathf.Min(Settings.windowSize.x, metrics.width - 48), Mathf.Min(height, room));
             window.anchoredPosition = new Vector2(0, -windowTop);
             backdrop.RefreshLayout();
         }

@@ -54,6 +54,7 @@ MonoBehaviour:
     texture: {fileID: 2800000, guid: 82067473b677f994dae27c395a30c234, type: 3}
   emptySphereColor: {r: 0, g: 0, b: 0, a: 1}
   maxNameLength: 16
+  maxProfiles: 3
   heading: Profiles
   newLabel: New
   iconsTab: Icons
@@ -71,13 +72,35 @@ MonoBehaviour:
   newSize: 34
   tabSize: 30
   fieldSize: 40
+  spheresStat: Spheres unlocked
+  systemStat: System
+  worldsStat: Worlds completed
+  storageLabel: 'Powerup Storage:'
+  storageHint: Gain more storage by finding all recipes for elemental spheres
+  modifiersHeading: Level Modifiers Unlocked
+  noModifiers: None unlocked yet
+  statValueSize: 44
+  statLabelSize: 20
+  storageSize: 30
+  hintSize: 20
+  modifierNameSize: 16
+  hintCircleSize: 18
+  modifierIconSize: 72
+  modifierItemWidth: 124
+  statsWidth: 820
+  statLabelColor: {r: 0.72, g: 0.76, b: 0.84, a: 1}
+  deleteLabel: Delete Profile
+  continueLabel: Continue
+  deleteConfirmLabel: Delete
+  deleteNameHeading: Type {0} to delete this profile
+  deleteConfirmHeading: Permanently delete {0} and all of its progress?
   top: 40
   sphereSize: 190
   entrySpacing: 24
   windowSize: {x: 820, y: 900}
   optionSize: 150
   optionSpacing: 18
-  headingButtonSize: {x: 230, y: 96}
+  headingButtonSize: {x: 260, y: 110}
   footerButtonSize: {x: 300, y: 110}
   bottomMargin: 40
   windowColor: {r: 0.015, g: 0.025, b: 0.045, a: 0.96}

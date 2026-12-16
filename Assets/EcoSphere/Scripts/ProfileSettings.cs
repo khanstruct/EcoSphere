@@ -20,11 +20,24 @@ namespace EcoSphere
         [Header("Sphere")]
         [Tooltip("The New sphere's disc, and a profile sphere's body before a texture is picked.")] public Color emptySphereColor = Color.black;
         [Min(1)] public int maxNameLength = 16;
+        [Min(1), Tooltip("Profiles one device can hold (each takes a place along the top of the Profiles screen).")] public int maxProfiles = 3;
         [Header("Text")]
         public string heading = "Profiles", newLabel = "New", iconsTab = "Icons", texturesTab = "Textures";
         public string pickHeading = "New Profile", nameHeading = "Name your profile", namePlaceholder = "Name";
         public string cancelLabel = "Cancel", applyLabel = "Apply", createLabel = "Create", backLabel = "Back", leaveLabel = "Back";
         [Min(8)] public float headingSize = 46, nameSize = 28, newSize = 34, tabSize = 30, fieldSize = 40;
+        [Header("Selected profile's stats")]
+        public string spheresStat = "Spheres unlocked", systemStat = "System", worldsStat = "Worlds completed";
+        public string storageLabel = "Powerup Storage:", storageHint = "Gain more storage by finding all recipes for elemental spheres";
+        public string modifiersHeading = "Level Modifiers Unlocked", noModifiers = "None unlocked yet";
+        [Min(8)] public float statValueSize = 44, statLabelSize = 20, storageSize = 30, hintSize = 20, modifierNameSize = 16;
+        [Min(8)] public float hintCircleSize = 18, modifierIconSize = 72, modifierItemWidth = 124;
+        [Min(100)] public float statsWidth = 820;
+        public Color statLabelColor = new Color(.72f, .76f, .84f);
+        [Header("Deleting a profile")]
+        public string deleteLabel = "Delete Profile", continueLabel = "Continue", deleteConfirmLabel = "Delete";
+        [Tooltip("{0} is the profile's name.")] public string deleteNameHeading = "Type {0} to delete this profile";
+        [Tooltip("{0} is the profile's name.")] public string deleteConfirmHeading = "Permanently delete {0} and all of its progress?";
         [Header("Layout (reference canvas 900 x 1600 portrait, 1600 x 900 wide)")]
         [Min(0)] public float top = 40;
         [Min(40), Tooltip("A profile sphere's box; the globe fills SpherePreview.SphereFraction of it.")] public float sphereSize = 190;
@@ -32,7 +45,8 @@ namespace EcoSphere
         [Min(200)] public Vector2 windowSize = new Vector2(820, 900);
         [Min(40)] public float optionSize = 150;
         [Min(0)] public float optionSpacing = 18;
-        public Vector2 headingButtonSize = new Vector2(230, 96), footerButtonSize = new Vector2(300, 110);
+        [Tooltip("Celestial button sizes (CelestialButton draws its art smaller as a whole below the art's own height).")]
+        public Vector2 headingButtonSize = new Vector2(260, 110), footerButtonSize = new Vector2(300, 110);
         [Min(0)] public float bottomMargin = 40;
         public Color windowColor = new Color(.015f, .025f, .045f, .96f), windowEdgeColor = new Color(1, .79f, .36f, .45f), selectedColor = new Color(1, .79f, .36f, .9f), tabColor = new Color(1, 1, 1, .08f);
 

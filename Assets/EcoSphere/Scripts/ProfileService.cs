@@ -18,9 +18,9 @@ namespace EcoSphere
             {
                 if(active==null)
                 {
-                    active=PersistenceEnabled ? WorldSaveStore.Load(SavePath) : new PlayerProfile{universeSeed=Application.isPlaying && !SmokeRun ? Guid.NewGuid().GetHashCode()&int.MaxValue :3187};
+                    if(PersistenceEnabled){active=WorldSaveStore.Load(SavePath);StockDevelopmentPowerups(active);}
+                    else active=NewProgress();
                     foreach(var system in active.systems)systems.Add(system.number,system);
-                    StockDevelopmentPowerups(active);
                 }
                 return active;
             }
@@ -67,13 +67,25 @@ namespace EcoSphere
             Active.candidates.Clear();Active.currentSystem=chosen.number;Save();
             return chosen;
         }
-        // Swaps in another profile as if it had just been loaded (used to check reloads without touching disk saves).
-        public void ReplaceForReload(PlayerProfile profile)
+        // Fresh progress for a new player: a new universe (a fixed one in checks), and DEV's starting power-ups.
+        public static PlayerProfile NewProgress()
         {
-            active=profile;systems.Clear();
+            var profile=new PlayerProfile{universeSeed=Application.isPlaying && !LaunchFlags.IsSmokeRun ? Guid.NewGuid().GetHashCode()&int.MaxValue :3187};
+            StockDevelopmentPowerups(profile);return profile;
+        }
+        // Makes this the progress the game plays and shows (the current device profile's, see DeviceProfileService).
+        public void Use(PlayerProfile profile)
+        {
+            active=profile ?? throw new ArgumentNullException(nameof(profile));systems.Clear();
             foreach(var system in active.systems)systems.Add(system.number,system);
             Changed?.Invoke();
         }
+        // Swaps in another profile as if it had just been loaded (used to check reloads without touching disk saves).
+        public void ReplaceForReload(PlayerProfile profile)=>Use(profile);
+        // The system a profile is on (System 1 before it visits one).
+        public static int CurrentSystem(PlayerProfile profile)=>Mathf.Max(1,profile.currentSystem);
+        // How many worlds a profile has completed.
+        public static int CompletedWorlds(PlayerProfile profile){int count=0;foreach(var _ in profile.CompletedPlanets)count++;return count;}
         public bool TryGetSystem(int number,out SystemRecord system){_=Active;return systems.TryGetValue(number,out system);}
         public CompletedWorld FindCompletion(int system,int planet)
         {

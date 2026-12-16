@@ -8,7 +8,7 @@ using UnityEngine.InputSystem.LowLevel;
 
 namespace EcoSphere
 {
-    // For checks: real Input System mouse clicks on UI, after confirming the target is the topmost raycast hit there.
+    // For checks: real Input System mouse clicks on UI, after confirming the target is the topmost raycast hit there, and key presses.
     public static class PointerTestInput
     {
         public static Mouse PrepareMouse()
@@ -41,6 +41,15 @@ namespace EcoSphere
             InputSystem.QueueStateEvent(mouse, new MouseState { position = point }); yield return null; yield return null;
             InputSystem.QueueStateEvent(mouse, new MouseState { position = point, buttons = 1 }); yield return null; yield return null;
             InputSystem.QueueStateEvent(mouse, new MouseState { position = point }); yield return null; yield return null;
+        }
+
+        // A real Input System key press and release, read by the UI input module as it reads a player's keyboard (Enter is Submit).
+        public static IEnumerator PressKey(Key key)
+        {
+            PrepareMouse();
+            var keyboard = Keyboard.current ?? InputSystem.AddDevice<Keyboard>();
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(key)); yield return null; yield return null;
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState()); yield return null; yield return null;
         }
     }
 }

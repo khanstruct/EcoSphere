@@ -14,7 +14,31 @@ namespace EcoSphere
         public float phase;
         Button button;
         bool hovered, focused;
-        void Awake() { button = GetComponent<Button>(); ButtonClickSound.Attach(button); }
+        Image[] art; float[] artMultipliers;
+        void Awake()
+        {
+            button = GetComponent<Button>(); ButtonClickSound.Attach(button);
+            art = new[] { GetComponent<Image>(), glow, highlight };
+            artMultipliers = System.Array.ConvertAll(art, image => image ? image.pixelsPerUnitMultiplier : 1);
+            FitArt();
+        }
+        void OnRectTransformDimensionsChange() { if (art != null) FitArt(); }
+
+        // The capsule art is 9-sliced: wider than its art it stretches its straight middle, but shorter than the art (or narrower
+        // than its ends) its slices would squeeze and pinch the round ends. There each layer is drawn smaller as a whole, so the
+        // ends stay round and the edge highlight, which follows the body's slicing, stays on the drawn edge.
+        void FitArt()
+        {
+            var size = ((RectTransform)transform).rect.size;
+            if (size.x <= 0 || size.y <= 0) return;
+            for (int i = 0; i < art.Length; i++)
+            {
+                var image = art[i]; var sprite = image ? image.sprite : null;
+                if (!sprite || image.pixelsPerUnit <= 0) continue;
+                float needed = Mathf.Max(sprite.rect.height / size.y, (sprite.border.x + sprite.border.z) / size.x) / image.pixelsPerUnit;
+                image.pixelsPerUnitMultiplier = Mathf.Max(artMultipliers[i], needed);
+            }
+        }
         void Update()
         {
             bool active = button.IsInteractable();
