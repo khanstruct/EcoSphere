@@ -41,8 +41,9 @@ namespace EcoSphere
             Expect(view && GameServices.Session.Phase == GamePhase.Catalogue, "the Collection button did not open the Catalogue");
             yield return null; Canvas.ForceUpdateCanvases();
 
-            var book = SphereCatalog.Current.recipeBook.recipes;
-            int found = 0; foreach (var recipe in book) if (RecipeProgress.Found(profile, recipe)) found++;
+            var book = CatalogueRecipe.All;
+            int found = 0; foreach (var recipe in book) if (recipe.Found(profile)) found++;
+            Expect(book.Exists(recipe => recipe.IsUnlock && !recipe.Found(profile)), "anomalies are listed with the recipes");
             Expect(found > 0, "the rules left a discovered recipe");
             Expect(view.TotalText.text == string.Format(view.Settings.totalLabel, found, book.Count), "total reads " + view.TotalText.text);
             Expect(view.StarText.text == string.Format(view.Settings.starLabel, RecipeHints.StarsTowardNext(profile), perHint), "star counter reads " + view.StarText.text);
@@ -100,10 +101,10 @@ namespace EcoSphere
             Expect(profile.recipeHintsAwarded == 1 && RecipeHints.StarsTowardNext(profile) == 1, "four stars pay one hint and leave one");
             Expect(revealed.Count == 1 && profile.revealedRecipeParts.Contains(revealed[0]), "the hint revealed a part");
             // Every revealed part is allowed: an unlocked ingredient or an owned result.
-            foreach (var recipe in SphereCatalog.Current.recipeBook.recipes)
+            foreach (var recipe in CatalogueRecipe.All)
                 foreach (var part in RecipeHints.Parts)
                     if (profile.revealedRecipeParts.Contains(RecipeHints.PartKey(recipe, part)))
-                        Expect(part == RecipeHints.Part.Result ? ProfileService.Owns(profile, recipe.output.id) : RecipeHints.ElementUnlocked(profile, RecipeHints.Ingredient(recipe, part)),
+                        Expect(part == RecipeHints.Part.Result ? recipe.ResultOwned(profile) : RecipeHints.ElementUnlocked(profile, RecipeHints.Ingredient(recipe, part)),
                             "revealed a part the player has not unlocked: " + RecipeHints.PartKey(recipe, part));
             // With nothing left to reveal, a hint is still spent and the counter still starts over.
             foreach (var (recipe, part) in RecipeHints.Eligible(profile)) profile.revealedRecipeParts.Add(RecipeHints.PartKey(recipe, part));
@@ -112,12 +113,12 @@ namespace EcoSphere
             Expect(RecipeHints.Award(profile).Count == 0 && profile.recipeHintsAwarded == 2 && profile.revealedRecipeParts.Count == parts && RecipeHints.StarsTowardNext(profile) == 0,
                 "a hint with nothing to reveal is spent without revealing anything");
             // A locked element is never revealed, even when it is the only hidden part left.
-            foreach (var recipe in SphereCatalog.Current.recipeBook.recipes)
+            foreach (var recipe in CatalogueRecipe.All)
                 foreach (var part in RecipeHints.Parts)
                     if (!RecipeHints.IsRevealed(profile, recipe, part)) Expect(!RecipeHints.CanReveal(profile, recipe, part), "an allowed part was left hidden");
             // A discovered recipe shows every part.
-            var first = SphereCatalog.Current.recipeBook.recipes.Find(recipe => recipe.output);
-            Expect(GameServices.Profile.RecordRecipe(first), "recording a recipe");
+            var first = CatalogueRecipe.All.Find(recipe => !recipe.IsUnlock);
+            Expect(GameServices.Profile.RecordRecipe(first.recipe), "recording a recipe");
             foreach (var part in RecipeHints.Parts) Expect(RecipeHints.IsRevealed(profile, first, part), "a discovered recipe hides its " + part);
             GameServices.Profile.Save();
         }

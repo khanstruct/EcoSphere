@@ -3,10 +3,44 @@ using System.Collections.Generic;
 
 namespace EcoSphere
 {
+    // One line of the Catalogue: two elements and what they make, either a sphere (a recipe-book recipe) or a pair unlock (an
+    // anomaly or upgrade, PairUnlocks; one line per element pair that unlocks it). Keys are RecipeProgress.Key, unique across both
+    // (PairUnlocks.Validate), so saved hints keep working.
+    public sealed class CatalogueRecipe
+    {
+        public readonly ElementId first, second;
+        public readonly ElementRecipe recipe;          // the sphere recipe, or null
+        public readonly PairUnlockDefinition unlock;   // the anomaly or upgrade, or null
+        CatalogueRecipe(ElementId first, ElementId second, ElementRecipe recipe, PairUnlockDefinition unlock)
+        { this.first = first; this.second = second; this.recipe = recipe; this.unlock = unlock; }
+
+        public bool IsUnlock => unlock != null;
+        public SphereDefinition Sphere => recipe?.output;
+        public string Key => RecipeProgress.Key(first, second);
+        public string ResultName => IsUnlock ? unlock.displayName : recipe.output.displayName;
+        // Found: the recipe was made (RecipeProgress.Found), or the unlock is owned (any of its pairs counts).
+        public bool Found(PlayerProfile profile) => IsUnlock ? unlock.IsOwnedBy(profile) : RecipeProgress.Found(profile, recipe);
+        public bool ResultOwned(PlayerProfile profile) => IsUnlock ? unlock.IsOwnedBy(profile) : ProfileService.Owns(profile, recipe.output.id);
+
+        // Every line: the recipe book's sphere recipes in book order, then each pair unlock's pairs (anomalies, then upgrades).
+        public static List<CatalogueRecipe> All
+        {
+            get
+            {
+                var all = new List<CatalogueRecipe>();
+                foreach (var recipe in SphereCatalog.Current.recipeBook.recipes)
+                    if (recipe != null && recipe.output) all.Add(new CatalogueRecipe(recipe.first, recipe.second, recipe, null));
+                foreach (var unlock in PairUnlocks.All)
+                    foreach (var (a, b) in unlock.Pairs) all.Add(new CatalogueRecipe(a, b, null, unlock));
+                return all;
+            }
+        }
+    }
+
     // The catalogue's hint rule, shared by world completion (which pays hints out) and the Catalogue screen (which shows them).
     // Every WorldCatalog.starsPerRecipeHint stars the player earns, across all worlds, pays one hint: the star counter starts
     // over and one hidden part of an undiscovered recipe is revealed. A part is an ingredient (shown only if its element's
-    // sphere is owned) or the result (shown only if the result sphere is owned). When nothing qualifies, the hint is spent with
+    // sphere is owned) or the result (shown only if the result is owned, so never an undiscovered anomaly). When nothing qualifies, the hint is spent with
     // nothing revealed. A discovered recipe (RecipeProgress.Found) shows every part, so hints never go to one.
     public static class RecipeHints
     {
@@ -14,7 +48,7 @@ namespace EcoSphere
         public static readonly Part[] Parts = { Part.First, Part.Second, Part.Result };
 
         public static int StarsPerHint => WorldCatalog.Current.starsPerRecipeHint;
-        public static string PartKey(ElementRecipe recipe, Part part) => RecipeProgress.Key(recipe) + "#" + (int)part;
+        public static string PartKey(CatalogueRecipe recipe, Part part) => recipe.Key + "#" + (int)part;
 
         // Stars earned on every world (each world's best rating, WorldRecord.EarnedStars).
         public static int TotalStars(PlayerProfile profile)
@@ -32,22 +66,22 @@ namespace EcoSphere
             var sphere = SphereCatalog.Current.ElementAppearance(element);
             return sphere && ProfileService.Owns(profile, sphere.id);
         }
-        public static ElementId Ingredient(ElementRecipe recipe, Part part) => part == Part.Second ? recipe.second : recipe.first;
+        public static ElementId Ingredient(CatalogueRecipe recipe, Part part) => part == Part.Second ? recipe.second : recipe.first;
 
-        public static bool IsRevealed(PlayerProfile profile, ElementRecipe recipe, Part part) =>
-            RecipeProgress.Found(profile, recipe) || profile.revealedRecipeParts.Contains(PartKey(recipe, part));
+        public static bool IsRevealed(PlayerProfile profile, CatalogueRecipe recipe, Part part) =>
+            recipe.Found(profile) || profile.revealedRecipeParts.Contains(PartKey(recipe, part));
 
         // Whether a hint may reveal this part now.
-        public static bool CanReveal(PlayerProfile profile, ElementRecipe recipe, Part part)
+        public static bool CanReveal(PlayerProfile profile, CatalogueRecipe recipe, Part part)
         {
-            if (!recipe.output || IsRevealed(profile, recipe, part)) return false;
-            return part == Part.Result ? ProfileService.Owns(profile, recipe.output.id) : ElementUnlocked(profile, Ingredient(recipe, part));
+            if (IsRevealed(profile, recipe, part)) return false;
+            return part == Part.Result ? recipe.ResultOwned(profile) : ElementUnlocked(profile, Ingredient(recipe, part));
         }
 
-        public static List<(ElementRecipe recipe, Part part)> Eligible(PlayerProfile profile)
+        public static List<(CatalogueRecipe recipe, Part part)> Eligible(PlayerProfile profile)
         {
-            var eligible = new List<(ElementRecipe, Part)>();
-            foreach (var recipe in SphereCatalog.Current.recipeBook.recipes)
+            var eligible = new List<(CatalogueRecipe, Part)>();
+            foreach (var recipe in CatalogueRecipe.All)
                 foreach (var part in Parts)
                     if (CanReveal(profile, recipe, part)) eligible.Add((recipe, part));
             return eligible;

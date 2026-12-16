@@ -11,12 +11,13 @@ namespace EcoSphere
     // or ticked), then a scrolling list with one row per recipe: ingredient + ingredient = result. A revealed part is its sphere,
     // turning as it does in setup (SpherePreview); a hidden sphere is a light gray circle with a white question mark, and a hidden
     // non-sphere (a flat badge, such as an anomaly) is a light gray silhouette of its icon under the question mark. Hints reveal
-    // single parts; a discovered recipe shows every part and moves to the top of the list. Back returns to the System screen.
+    // single parts. Anomalies and upgrades (pair unlocks) are listed too: hidden, their image's silhouette; revealed, the image.
+    // A discovered recipe shows every part and moves to the top of the list. Back returns to the System screen.
     public sealed class CatalogueView : MonoBehaviour
     {
         public sealed class Row
         {
-            public ElementRecipe recipe;
+            public CatalogueRecipe recipe;
             public bool discovered;
             public RectTransform rect;
             // Each part's revealed state as shown, in RecipeHints.Parts order.
@@ -159,9 +160,9 @@ namespace EcoSphere
         // Rebuilds the counters and the rows from the profile (on opening, and whenever the profile changes).
         public void Refresh()
         {
-            var book = SphereCatalog.Current.recipeBook.recipes;
+            var book = CatalogueRecipe.All;
             int found = 0;
-            foreach (var recipe in book) if (RecipeProgress.Found(Profile, recipe)) found++;
+            foreach (var recipe in book) if (recipe.Found(Profile)) found++;
             TotalText.text = string.Format(Settings.totalLabel, found, book.Count);
             StarText.text = string.Format(Settings.starLabel, RecipeHints.StarsTowardNext(Profile), RecipeHints.StarsPerHint);
             PlaceStar();
@@ -172,16 +173,16 @@ namespace EcoSphere
             ApplyFilter();
         }
 
-        // Discovered recipes first (by result, then ingredients, as players read them), then the rest in recipe-book order, so a
-        // hidden recipe's place gives nothing away.
-        public static List<ElementRecipe> Ordered(PlayerProfile profile)
+        // Discovered recipes first (spheres by result, then anomalies and upgrades by name; then by ingredients, as players read
+        // them), then the rest in catalogue order (CatalogueRecipe.All), so a hidden recipe's place gives nothing away.
+        public static List<CatalogueRecipe> Ordered(PlayerProfile profile)
         {
-            var discovered = new List<ElementRecipe>(); var hidden = new List<ElementRecipe>();
-            foreach (var recipe in SphereCatalog.Current.recipeBook.recipes)
-                if (recipe != null && recipe.output) (RecipeProgress.Found(profile, recipe) ? discovered : hidden).Add(recipe);
+            var discovered = new List<CatalogueRecipe>(); var hidden = new List<CatalogueRecipe>();
+            foreach (var recipe in CatalogueRecipe.All) (recipe.Found(profile) ? discovered : hidden).Add(recipe);
             discovered.Sort((a, b) =>
             {
-                int byResult = SphereCatalog.Current.CompareForDisplay(a.output.id, b.output.id);
+                if (a.IsUnlock != b.IsUnlock) return a.IsUnlock ? 1 : -1;
+                int byResult = a.IsUnlock ? string.CompareOrdinal(a.ResultName, b.ResultName) : SphereCatalog.Current.CompareForDisplay(a.Sphere.id, b.Sphere.id);
                 if (byResult != 0) return byResult;
                 int byFirst = string.CompareOrdinal(Name(a.first), Name(b.first));
                 return byFirst != 0 ? byFirst : string.CompareOrdinal(Name(a.second), Name(b.second));
@@ -197,10 +198,10 @@ namespace EcoSphere
             EmptyMessage.gameObject.SetActive(shown == 0);
         }
 
-        Row BuildRow(ElementRecipe recipe)
+        Row BuildRow(CatalogueRecipe recipe)
         {
-            var row = new Row { recipe = recipe, discovered = RecipeProgress.Found(Profile, recipe) };
-            row.rect = new GameObject("Recipe " + RecipeProgress.Key(recipe), typeof(RectTransform), typeof(Image)).GetComponent<RectTransform>();
+            var row = new Row { recipe = recipe, discovered = recipe.Found(Profile) };
+            row.rect = new GameObject("Recipe " + recipe.Key, typeof(RectTransform), typeof(Image)).GetComponent<RectTransform>();
             row.rect.SetParent(content, false);
             var back = row.rect.GetComponent<Image>(); back.sprite = UIShapes.RoundedPanel; back.type = Image.Type.Sliced;
             back.color = row.discovered ? Settings.discoveredRowColor : Settings.rowColor;
@@ -216,7 +217,8 @@ namespace EcoSphere
                 float size = part == RecipeHints.Part.Result ? r : c;
                 row.revealed[i] = RecipeHints.IsRevealed(Profile, recipe, part);
                 var slot = Box("Part " + part, row.rect, size, new Vector2(x + size * .5f, y));
-                if (part == RecipeHints.Part.Result) row.unknown[i] = Part(slot, recipe.output, default, row.revealed[i]);
+                if (part == RecipeHints.Part.Result)
+                    row.unknown[i] = recipe.IsUnlock ? UnlockImage(slot, recipe.unlock, row.revealed[i]) : Part(slot, recipe.Sphere, default, row.revealed[i]);
                 else
                 {
                     var element = RecipeHints.Ingredient(recipe, part);
@@ -224,7 +226,7 @@ namespace EcoSphere
                 }
                 if (row.revealed[i])
                 {
-                    string name = part == RecipeHints.Part.Result ? recipe.output.displayName : Name(RecipeHints.Ingredient(recipe, part));
+                    string name = part == RecipeHints.Part.Result ? recipe.ResultName : Name(RecipeHints.Ingredient(recipe, part));
                     var label = Text("Name", row.rect, name, Settings.nameSize, TextAlignmentOptions.Center);
                     Place(label.rectTransform, new Vector2(size + s, nameRoom), new Vector2(x + size * .5f, y - size * .5f - nameRoom * .5f));
                     label.enableAutoSizing = true; label.fontSizeMin = Settings.nameSize * .6f; label.fontSizeMax = Settings.nameSize;
@@ -256,6 +258,14 @@ namespace EcoSphere
             }
             if (sphere && sphere.flatBadge && sphere.icon) Icon(slot, sphere.icon, 1, Settings.silhouetteColor, silhouette);
             else { var disc = slot.gameObject.AddComponent<Image>(); disc.sprite = UIShapes.Circle; disc.color = Settings.unknownColor; disc.raycastTarget = false; }
+            return Unknown(slot);
+        }
+
+        // An anomaly or upgrade: its image, or hidden, the image's light gray silhouette under a question mark.
+        TMP_Text UnlockImage(RectTransform slot, PairUnlockDefinition unlock, bool revealed)
+        {
+            if (revealed) { Icon(slot, unlock.image, 1, Color.white, null); return null; }
+            Icon(slot, unlock.image, 1, Settings.silhouetteColor, silhouette);
             return Unknown(slot);
         }
 

@@ -13,6 +13,7 @@ The Catalogue lists every recipe in the game. The System screen's **Collection**
   - A revealed part (ingredient or result) is its sphere, turning as in setup (`SpherePreview`), with its name beneath. Each sphere is rendered once and shared by every row that shows it. An element with no namesake sphere is a shaded orb of its colour.
   - A hidden sphere is a light gray circle with a white question mark.
   - A hidden non-sphere (a flat badge, such as an anomaly) is a light gray silhouette of its icon (the whitening Discovery Sphere material) under the question mark.
+  - Anomalies and upgrades (`PairUnlocks`) are listed too, one row per element pair that unlocks them (`CatalogueRecipe`). Hidden, the result is a light gray silhouette of the discovery image under the question mark; found (owned), the image itself.
 - **Order:** discovered recipes come first, sorted by result name and then ingredient names. Undiscovered recipes follow in recipe-book order, so a hidden recipe's position gives nothing away.
 
 ## Stars and hints
@@ -34,7 +35,7 @@ DEV mode finds every recipe, so the whole Catalogue shows as discovered there.
 
 ## Building and checks
 
-**EcoSphere > Build Catalogue Scene** (`CatalogueTools.Configure`) creates `CatalogueSettings`, assigns its art, builds `Scenes/Catalogue.unity` and adds it to the build. The scene keeps the System screen's music playing.
+`CatalogueTools` builds the Catalogue by itself after a recompile whenever its settings, scene or build entry are missing, or the scene is older than `CatalogueTools.Version` (raise it when the scene or settings change). It builds in a scene of its own beside the open one, which it leaves alone. **EcoSphere > Build Catalogue Scene** (`CatalogueTools.Configure`) does the same on demand: it creates `CatalogueSettings`, assigns its art, builds `Scenes/Catalogue.unity` and adds it to the build. The scene keeps the System screen's music playing.
 
 `CatalogueTools.Smoke` with `-catalogueSmoke -noDevMode` (`CatalogueSmoke`) runs from the System scene. It checks the hint rule:
 

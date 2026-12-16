@@ -37,6 +37,9 @@ namespace EcoSphere
         public Color rowColor = new Color(1, 1, 1, .05f), discoveredRowColor = new Color(1, .79f, .36f, .1f);
         public Color symbolColor = new Color(.72f, .76f, .84f), starTextColor = new Color(1, .83f, .43f);
 
+        [HideInInspector, Tooltip("The CatalogueTools build that last made the Catalogue scene; an older one is rebuilt on its own.")]
+        public int builtVersion;
+
         static CatalogueSettings current;
         public static CatalogueSettings Current
         {
