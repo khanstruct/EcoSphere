@@ -109,7 +109,6 @@ namespace EcoSphere
             Title = Text("Planet",root,world.displayName,44,new Vector2(760,65),new Vector2(0,700));
             Image("Arch",root,arch,new Vector2(500,167),new Vector2(0,653));
             var collection = Frame("Discovered Spheres",root,new Vector2(570,940),new Vector2(-140,120));
-            Text("Collection heading",collection.transform,"Discovered Spheres",29,new Vector2(510,60),new Vector2(0,405));
             BuildCollection(collection.transform);
             var loadout = Frame("Your Spheres",root,new Vector2(280,940),new Vector2(290,120));
             Text("Loadout heading",loadout.transform,"Chosen Spheres",28,new Vector2(245,60),new Vector2(0,405));

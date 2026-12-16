@@ -63,8 +63,6 @@ namespace EcoSphere
         void BuildCategoryTabs(Transform panel)
         {
             collectionScroll=panel.GetComponent<ScrollRect>();collectionPanel=(RectTransform)panel;
-            // The tabs are the panel's header, in place of a heading.
-            panel.Find("Collection heading").gameObject.SetActive(false);
             foreach(var (view,title) in ViewTabTitles)viewTabs[view]=TabButton(title+" view tab",panel,title,ViewTabFontSize,()=>ShowCollection(view));
             categoryViewport=Rect("Category tabs",panel,new Vector2(500,58),Vector2.zero);
             categoryViewport.gameObject.AddComponent<RectMask2D>();
