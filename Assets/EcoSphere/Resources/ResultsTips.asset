@@ -34,3 +34,5 @@ MonoBehaviour:
     text: Some element combinations unlock new ways to play.
   - id: big-scores-powerups
     text: Big scores with certain elements earn you powerups.
+  - id: star-hints
+    text: Earn stars to unlock combination hints.
