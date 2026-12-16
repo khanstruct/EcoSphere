@@ -8,8 +8,9 @@ namespace EcoSphere
 {
     // The title screen, built from TitleSettings. Behind the UI: the level's starfield, the catalog's animated sun rising from
     // behind a slowly turning globe that fills the bottom of the screen. In front: the logo, Play with the profile circle beside
-    // it, and a row of icon buttons. Play opens the Galaxy, the profile circle the Profiles screen and Exit leaves the game;
-    // buttons whose screens aren't built yet only report their id through Selected.
+    // it, and a row of icon buttons. Play opens the Galaxy, the profile circle the Profiles screen and Exit leaves the game.
+    // A bottom button with a notice (screens not built yet) shows it in a popup; one with a confirmation asks No / Yes first
+    // (Exit). Every click reports its id through Selected.
     public sealed class TitleView : MonoBehaviour
     {
         public const string PlayId = "play", ProfileId = "profile";
@@ -29,6 +30,8 @@ namespace EcoSphere
         public SpriteRenderer Sun => sun;
         public float SunRadius { get; private set; }
         public Camera View => view;
+        // The centred popup for the bottom row's notices and confirmations.
+        public TutorialPopup Popup { get; private set; }
 
         readonly Dictionary<string, Button> buttons = new Dictionary<string, Button>();
         readonly List<RectTransform> bottomRow = new List<RectTransform>();
@@ -52,6 +55,8 @@ namespace EcoSphere
             BuildBackdrop();
             safeRoot = Stretch("Safe Layout", transform);
             BuildInterface();
+            Popup = new GameObject("Title popup").AddComponent<TutorialPopup>();
+            Popup.Initialize(Settings.popupFrame, Settings.buttonPrefab, Settings.font); Popup.Centered = true;
             Relayout();
             GameServices.DeviceProfiles.Changed += ShowProfile;
         }
@@ -205,6 +210,15 @@ namespace EcoSphere
         void Choose(string id)
         {
             Selected?.Invoke(id);
+            var entry = Settings.Entry(id);
+            // The title has nothing to pause, so its popups leave the globe turning.
+            if (entry != null && entry.HasNotice) Popup.Show(entry.notice, null, null, pause: false, buttonLabel: Settings.noticeCloseLabel);
+            else if (entry != null && entry.AsksFirst) Popup.Confirm(entry.confirm, () => Act(id), null, Settings.confirmYesLabel, Settings.confirmNoLabel, false);
+            else Act(id);
+        }
+
+        void Act(string id)
+        {
             if (id == PlayId) GameServices.UI.ShowGalaxy();   // saved progress will load here once profiles do
             else if (id == ProfileId) GameServices.UI.ShowProfiles();
             else if (id == TitleMenuEntry.ExitId) GameServices.UI.Quit();

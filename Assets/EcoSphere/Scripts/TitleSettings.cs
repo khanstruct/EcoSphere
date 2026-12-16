@@ -5,12 +5,17 @@ using UnityEngine;
 
 namespace EcoSphere
 {
-    // One icon button along the bottom of the title screen. The id names what it opens; screens not built yet only report it.
+    // One icon button along the bottom of the title screen. The id names what it opens. A notice (for screens not built yet)
+    // shows in a popup instead; a confirmation question asks No / Yes before the button acts.
     [Serializable] public sealed class TitleMenuEntry
     {
         public string id, label;
         public Sprite icon;
         [Tooltip("Optional ring drawn around the icon so it stands out against the backdrop (empty for none).")] public Sprite frame;
+        [Tooltip("Shown in a popup instead of acting (empty for none).")] public string notice;
+        [Tooltip("Asked in a popup with No and Yes before acting; Yes acts (empty to act at once).")] public string confirm;
+        public bool HasNotice => !string.IsNullOrWhiteSpace(notice);
+        public bool AsksFirst => !string.IsNullOrWhiteSpace(confirm);
         public const string ExitId = "exit", HomeWorldId = "home-world", SettingsId = "settings";
     }
 
@@ -60,6 +65,12 @@ namespace EcoSphere
         [Range(.3f, 1), Tooltip("A framed icon's size as a share of its frame (the frame fills the button).")] public float framedIconScale = .8f;
         [Min(0), Tooltip("Gap between the safe area's bottom and the buttons.")] public float bottomMargin = 50;
 
+        [Header("Popups (bottom-row notices and confirmations)")]
+        public Sprite popupFrame;
+        public string noticeCloseLabel = "OK", confirmNoLabel = "No", confirmYesLabel = "Yes";
+
+        public TitleMenuEntry Entry(string id) => bottomButtons.Find(entry => entry != null && entry.id == id);
+
         // The user authorized the title globe's surface map above the 256 px rule: it fills most of the screen.
         // GameArtImportRules imports it at this size; every other title image stays within 256 px, except the logo.
         public const int PlanetSurfaceMaxSize = 1024;
@@ -80,7 +91,8 @@ namespace EcoSphere
         public void Validate()
         {
             void Expect(bool value, string message) { if (!value) throw new InvalidOperationException("Title settings: " + message); }
-            Expect(starfield && logo && planetSurface && buttonPrefab && profileFrame && font, "the starfield, logo, planet surface, button prefab, profile frame and font are set");
+            Expect(starfield && logo && planetSurface && buttonPrefab && profileFrame && popupFrame && font, "the starfield, logo, planet surface, button prefab, profile frame, popup frame and font are set");
+            Expect(!string.IsNullOrWhiteSpace(noticeCloseLabel) && !string.IsNullOrWhiteSpace(confirmNoLabel) && !string.IsNullOrWhiteSpace(confirmYesLabel), "the popup buttons have labels");
             Expect(bottomButtons.Count > 0, "the bottom row has buttons");
             var ids = new HashSet<string>();
             foreach (var entry in bottomButtons)
@@ -89,7 +101,7 @@ namespace EcoSphere
             // Runtime art stays within 256 px (the starfield, the globe's surface and the logo keep their authorized exceptions).
             Expect(Mathf.Max(planetSurface.width, planetSurface.height) <= PlanetSurfaceMaxSize, planetSurface.name + " exceeds " + PlanetSurfaceMaxSize + " px");
             Expect(Mathf.Max(logo.texture.width, logo.texture.height) <= LogoMaxSize, logo.texture.name + " exceeds " + LogoMaxSize + " px");
-            var art = new List<Texture>(); art.Add(profileFrame.texture);
+            var art = new List<Texture>(); art.Add(profileFrame.texture); art.Add(popupFrame.texture);
             if (twinkleStar) art.Add(twinkleStar.texture);
             foreach (var entry in bottomButtons) { art.Add(entry.icon.texture); if (entry.frame) art.Add(entry.frame.texture); }
             foreach (var texture in art) Expect(Mathf.Max(texture.width, texture.height) <= 256, texture.name + " exceeds 256 px");

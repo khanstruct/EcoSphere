@@ -12,7 +12,8 @@ namespace EcoSphere
 {
     // Run with -titleSmoke -noDevMode (TitleTools.Smoke). The title opens first in the build; its logo, Play, profile circle and
     // bottom row sit where they should; the globe turns with the sun rising from behind it; real mouse clicks on Home World and
-    // Settings report their ids, Exit asks to quit, and Play opens the Galaxy. Captures the screen portrait and wide.
+    // Settings show their notices (OK closes them), Exit asks "Exit the Game?" (No stays, Yes quits), and Play opens the Galaxy.
+    // Captures the screen portrait and wide, and each popup.
     public sealed class TitleSmoke : MonoBehaviour
     {
         [RuntimeInitializeOnLoadMethod]
@@ -92,15 +93,36 @@ namespace EcoSphere
             Capture(title, "Title-portrait.png", 900, 1600);
             Capture(title, "Title-wide.png", 1600, 900);
 
-            // Real clicks. Screens not built yet only report their ids; Exit asks to quit; Play opens the Galaxy.
+            // Real clicks. Home World and Settings show their notices; Exit asks first; Play opens the Galaxy.
             var chosen = new List<string>(); title.Selected += chosen.Add;
             int quits = 0; GameServices.UI.QuitHandler = () => quits++;
-            yield return Click(title.Buttons[TitleMenuEntry.HomeWorldId]);
-            yield return Click(title.Buttons[TitleMenuEntry.SettingsId]);
-            Expect(chosen.Count == 2 && chosen[0] == TitleMenuEntry.HomeWorldId && chosen[1] == TitleMenuEntry.SettingsId && FindAnyObjectByType<TitleView>() == title,
-                "Home World and Settings report their ids and stay on the title");
+            var popup = title.Popup;
+            Expect(popup && !popup.IsOpen, "the title's popup starts closed");
+            foreach (var (id, text, file) in new[] { (TitleMenuEntry.HomeWorldId, "Home World Feature Coming Soon", "Title-home-world-popup.png"),
+                (TitleMenuEntry.SettingsId, "Settings Not Yet Available", "Title-settings-popup.png") })
+            {
+                yield return Click(title.Buttons[id]);
+                Expect(chosen[chosen.Count - 1] == id && settings.Entry(id).notice == text, id + " reports its id and has its notice");
+                Expect(popup.IsOpen && popup.Message == text && !popup.CancelButton.gameObject.activeSelf && Label(popup.ContinueButton) == settings.noticeCloseLabel,
+                    id + " says \"" + text + "\" with one " + settings.noticeCloseLabel + " button");
+                Expect(Blocked(title.PlayButton), "the popup keeps clicks off the title behind it");
+                Capture(title, file, 900, 1600);
+                yield return Click(popup.ContinueButton);
+                Expect(!popup.IsOpen && FindAnyObjectByType<TitleView>() == title && quits == 0, settings.noticeCloseLabel + " closes the " + id + " notice and stays on the title");
+            }
             yield return Click(title.Buttons[TitleMenuEntry.ExitId]);
-            Expect(quits == 1, "Exit quits the game");
+            Rect no = ScreenRect((RectTransform)popup.CancelButton.transform), yes = ScreenRect((RectTransform)popup.ContinueButton.transform);
+            Expect(popup.IsOpen && popup.Message == "Exit the Game?" && quits == 0, "Exit asks \"Exit the Game?\" before quitting");
+            Expect(Label(popup.CancelButton) == "No" && Label(popup.ContinueButton) == "Yes" && no.xMax < yes.xMin && Mathf.Abs(no.center.y - yes.center.y) < 1,
+                "No sits lower left and Yes lower right");
+            Expect(no.center.y < ScreenRect(popup.Box).center.y && yes.center.y < ScreenRect(popup.Box).center.y, "both buttons sit in the window's lower half");
+            Capture(title, "Title-exit-popup.png", 900, 1600);
+            Capture(title, "Title-exit-popup-wide.png", 1600, 900);
+            yield return Click(popup.CancelButton);
+            Expect(!popup.IsOpen && quits == 0 && FindAnyObjectByType<TitleView>() == title, "No closes the question and keeps playing");
+            yield return Click(title.Buttons[TitleMenuEntry.ExitId]);
+            yield return Click(popup.ContinueButton);
+            Expect(quits == 1 && !popup.IsOpen, "Yes quits the game");
             yield return Click(title.PlayButton);
             GalaxyView galaxy = null;
             float end = Time.realtimeSinceStartup + 5;
@@ -108,10 +130,20 @@ namespace EcoSphere
             Expect(GameServices.Session.Phase == GamePhase.Galaxy, "the Galaxy phase begins");
 
             Debug.Log("ECOSPHERE_TITLE_PASSED: opens first; logo top centre, Play below centre with the profile circle left of it, Exit / Home World / Settings evenly along the bottom; " +
-                "the globe turns with the animated sun rising behind it; real clicks report Home World and Settings, quit on Exit and open the Galaxy on Play");
+                "the globe turns with the animated sun rising behind it; real clicks show the Home World and Settings notices, ask \"Exit the Game?\" (No stays, Yes quits) and open the Galaxy on Play");
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.Exit(0);
 #endif
+        }
+
+        static string Label(Button button) => button.GetComponent<CelestialButton>().label.text;
+
+        // Whether something else takes a click at the middle of this button.
+        static bool Blocked(Button button)
+        {
+            Canvas.ForceUpdateCanvases();
+            var hits = new List<RaycastResult>(); EventSystem.current.RaycastAll(new PointerEventData(EventSystem.current) { position = ScreenRect((RectTransform)button.transform).center }, hits);
+            return hits.Count > 0 && !hits[0].gameObject.transform.IsChildOf(button.transform);
         }
 
         static Rect ScreenRect(RectTransform rect)
@@ -138,11 +170,15 @@ namespace EcoSphere
             var canvas = title.GetComponent<Canvas>(); var mode = canvas.renderMode;
             canvas.renderMode = RenderMode.ScreenSpaceCamera; canvas.worldCamera = camera; canvas.planeDistance = 1;
             title.Relayout(camera);
+            // An open popup draws in front of the title.
+            var popup = title.Popup.IsOpen ? title.Popup.DialogCanvas : null;
+            if (popup) { popup.renderMode = RenderMode.ScreenSpaceCamera; popup.worldCamera = camera; popup.planeDistance = 1; title.Popup.RefreshLayout(camera); }
             Canvas.ForceUpdateCanvases(); camera.Render();
             RenderTexture.active = target;
             var image = new Texture2D(width, height, TextureFormat.RGB24, false); image.ReadPixels(new Rect(0, 0, width, height), 0, 0); image.Apply();
             Directory.CreateDirectory("Logs"); File.WriteAllBytes("Logs/" + file, image.EncodeToPNG());
             RenderTexture.active = null; camera.targetTexture = null; canvas.renderMode = mode; title.Relayout();
+            if (popup) { popup.renderMode = RenderMode.ScreenSpaceOverlay; title.Popup.RefreshLayout(); }
             target.Release(); Destroy(target); Destroy(image);
         }
     }

@@ -48,14 +48,24 @@ MonoBehaviour:
     label: Exit
     icon: {fileID: 21300000, guid: bfd24b66b94570d48a8bc00ea739640c, type: 3}
     frame: {fileID: 0}
+    notice: 
+    confirm: Exit the Game?
   - id: home-world
     label: Home World
     icon: {fileID: 21300000, guid: 8be1cd4c03117584ca16fee8b8bece1c, type: 3}
     frame: {fileID: 21300000, guid: b1022e6ec9165034883ffd5f16a5cd21, type: 3}
+    notice: Home World Feature Coming Soon
+    confirm: 
   - id: settings
     label: Settings
     icon: {fileID: 21300000, guid: ed38a505a40d71a42bb29a9c9af47c86, type: 3}
     frame: {fileID: 0}
+    notice: Settings Not Yet Available
+    confirm: 
   bottomButtonSize: 130
   framedIconScale: 0.8
   bottomMargin: 50
+  popupFrame: {fileID: 21300000, guid: dfb41c8b962732f46affc4a0d1f4ae7a, type: 3}
+  noticeCloseLabel: OK
+  confirmNoLabel: No
+  confirmYesLabel: Yes

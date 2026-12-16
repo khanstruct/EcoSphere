@@ -24,8 +24,9 @@ The game opens on the Title scene (`Assets/EcoSphere/Scenes/Title.unity`). `Buil
 
 - **Play** opens the Galaxy (`SceneNavigation.ShowGalaxy`). Loading saved progress will happen here once profiles do.
 - **The profile circle** opens the Profiles screen (`SceneNavigation.ShowProfiles`).
-- **Exit** calls `SceneNavigation.Quit`, which quits the player or stops play mode in the editor. Checks replace `QuitHandler`.
-- **Home World** and **Settings** have no screens yet. Like the System screen's corner buttons, they only report their id through `TitleView.Selected`.
+- **Popups.** A bottom-row entry can carry a `notice` or a `confirm` question (`TitleMenuEntry`). A notice shows in a centred popup with one button (`noticeCloseLabel`, "OK") instead of acting. A question asks first, with No lower left and Yes lower right (`confirmNoLabel`, `confirmYesLabel`), and only Yes acts. The popup is the shared `TutorialPopup` with `popupFrame` (the Galaxy's panel frame). It blocks clicks on the title behind it and leaves the globe turning. Every click still reports its id through `TitleView.Selected`.
+- **Exit** asks "Exit the Game?". Yes calls `SceneNavigation.Quit`, which quits the player or stops play mode in the editor. Checks replace `QuitHandler`.
+- **Home World** and **Settings** have no screens yet. They show "Home World Feature Coming Soon" and "Settings Not Yet Available".
 
 ## Art
 
@@ -42,6 +43,6 @@ The game opens on the Title scene (`Assets/EcoSphere/Scenes/Title.unity`). `Buil
 - The logo, Play, the profile circle with "Create a Profile" above it, and the evenly spaced bottom row are where they should be. ProfileSmoke covers the circle's click and a named profile.
 - The globe's centre is on the bottom edge and it turns.
 - The animated sun is partly hidden behind it.
-- Real mouse clicks: Home World and Settings report their ids and stay on the title, Exit asks to quit, and Play opens the Galaxy.
+- Real mouse clicks: Home World and Settings show their notices, which OK closes, staying on the title. Exit asks "Exit the Game?" with No left of Yes: No keeps playing and Yes quits. Play opens the Galaxy. Each popup is captured (`Title-home-world-popup.png`, `Title-settings-popup.png`, `Title-exit-popup.png`, `Title-exit-popup-wide.png`).
 
 It captures `Logs/Title-portrait.png` and `Logs/Title-wide.png`.

@@ -69,13 +69,14 @@ namespace EcoSphere
             cancelButton.SetActive(false);
             root.gameObject.SetActive(false);
         }
-        public void Show(string message,RectTransform target,Action next,bool allowTarget=false,bool pause=true)
+        // buttonLabel names the one button (Continue by default).
+        public void Show(string message,RectTransform target,Action next,bool allowTarget=false,bool pause=true,string buttonLabel="Continue")
         {
             if(pause && !paused) GameServices.Pause.Acquire(this);
             else if(!pause && paused) GameServices.Pause.Release(this);
             paused=pause;
             this.target=target; this.next=next; this.allowTarget=allowTarget; cancel=null;
-            continueLabel.text="Continue"; CancelButton.gameObject.SetActive(false);
+            continueLabel.text=buttonLabel; CancelButton.gameObject.SetActive(false);
             text.text=message; IsOpen=true; root.gameObject.SetActive(true);  RefreshLayout();
         }
         // A question: the right button (confirmLabel) calls confirm, the left (cancelLabel) calls cancel; either closes it.

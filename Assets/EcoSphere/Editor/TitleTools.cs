@@ -19,6 +19,7 @@ namespace EcoSphere.Editor
         const string UI = "Assets/EcoSphere/Art/UI/";
         const string LogoPath = UI + "ecosphere-logo-1024.png", SurfacePath = UI + "solendri-surface.png", ProfilePath = UI + "profile-frame-v1.png";
         const string PowerPath = UI + "power-button-v1.png", HomeWorldPath = UI + "homeworld-button-v1.png", SettingsIconPath = UI + "settings-icon.png";
+        const string PopupFramePath = UI + "Frames/panel-frame-v1.png";
         const string StarfieldPath = "Assets/EcoSphere/Art/Backgrounds/starfield-v2.png", TwinklePath = "Assets/EcoSphere/Art/Backgrounds/twinkle-star-v1.png";
 
         [MenuItem("EcoSphere/Build Title Scene")]
@@ -33,13 +34,15 @@ namespace EcoSphere.Editor
             if (!settings.logo) settings.logo = AssetDatabase.LoadAssetAtPath<Sprite>(LogoPath);
             if (!settings.profileFrame) settings.profileFrame = AssetDatabase.LoadAssetAtPath<Sprite>(ProfilePath);
             if (!settings.buttonPrefab) settings.buttonPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(CelestialButtonTools.PrefabPath);
+            if (!settings.popupFrame) settings.popupFrame = AssetDatabase.LoadAssetAtPath<Sprite>(PopupFramePath);
             if (!settings.font) settings.font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontTools.FontAssetPath);
             if (settings.bottomButtons.Count == 0)
                 settings.bottomButtons = new List<TitleMenuEntry>
                 {
-                    new TitleMenuEntry { id = TitleMenuEntry.ExitId, label = "Exit", icon = AssetDatabase.LoadAssetAtPath<Sprite>(PowerPath) },
-                    new TitleMenuEntry { id = TitleMenuEntry.HomeWorldId, label = "Home World", icon = AssetDatabase.LoadAssetAtPath<Sprite>(HomeWorldPath), frame = AssetDatabase.LoadAssetAtPath<Sprite>(ProfilePath) },
-                    new TitleMenuEntry { id = TitleMenuEntry.SettingsId, label = "Settings", icon = AssetDatabase.LoadAssetAtPath<Sprite>(SettingsIconPath) },
+                    new TitleMenuEntry { id = TitleMenuEntry.ExitId, label = "Exit", icon = AssetDatabase.LoadAssetAtPath<Sprite>(PowerPath), confirm = "Exit the Game?" },
+                    new TitleMenuEntry { id = TitleMenuEntry.HomeWorldId, label = "Home World", icon = AssetDatabase.LoadAssetAtPath<Sprite>(HomeWorldPath), frame = AssetDatabase.LoadAssetAtPath<Sprite>(ProfilePath),
+                        notice = "Home World Feature Coming Soon" },
+                    new TitleMenuEntry { id = TitleMenuEntry.SettingsId, label = "Settings", icon = AssetDatabase.LoadAssetAtPath<Sprite>(SettingsIconPath), notice = "Settings Not Yet Available" },
                 };
             EditorUtility.SetDirty(settings);
             AssetDatabase.SaveAssets();
