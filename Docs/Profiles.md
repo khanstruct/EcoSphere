@@ -1,6 +1,6 @@
 # Player profiles
 
-A device holds up to three profiles, each with its own game progress. Profiles and their progress last only while the game runs: saving them comes later.
+A device holds up to three profiles, each with its own game progress. Builds save them on disk; Editor play keeps them only while it runs (see [Autosave.md](Autosave.md)).
 
 ## Data
 
@@ -11,15 +11,11 @@ There are two kinds of profile data, each in one place:
 
 Each device profile has its own `PlayerProfile`, with the same id (`DeviceProfileService.Progress`). Making a profile current switches `GameServices.Profile` to its progress (`ProfileService.Use`), so the game plays and shows that profile. The first profile created keeps the progress played before any profile existed. Each later profile starts fresh (`ProfileService.NewProgress`).
 
-`DeviceProfileRoster` is the one record a save store will write: the profiles in the order they were made, plus the current one's id. To add saving:
-
-1. Load the roster with `DeviceProfileService.Restore`.
-2. Write it whenever `Changed` fires.
-3. Keep each profile's `PlayerProfile` under its device profile's id.
+`DeviceProfileRoster` is the device's saved record: the profiles in the order they were made, plus the current one's id. `ProfileSaveStore` keeps it in `roster.json` and each profile's `PlayerProfile` in a file named by its id. `DeviceProfileService.Load` reads them at startup, creating, choosing and deleting a profile writes the roster, and `ProfileService.Save` writes the progress being played. Progress played before any profile is kept as `unclaimed.json` until the first profile adopts it.
 
 `DeviceProfileService.Create` checks the name and look against `ProfileSettings`. It trims the name and cuts it to `maxNameLength`, and it needs an icon and a texture from the catalog. It refuses a profile beyond `maxProfiles` (3); `CanAdd` says whether another fits. The new profile becomes the current one. Tapping a profile on the Profiles screen also makes it current.
 
-`DeviceProfileService.Delete` removes a profile and its progress. If it was the current profile, the first remaining one takes over. With none left, the game plays fresh progress without a profile.
+`DeviceProfileService.Delete` removes a profile and its progress, including its save file. If it was the current profile, the first remaining one takes over. With none left, the game plays fresh progress without a profile.
 
 ## Art and settings
 

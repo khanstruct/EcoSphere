@@ -9,17 +9,16 @@ namespace EcoSphere
         PlayerProfile active;
         readonly Dictionary<int,SystemRecord> systems=new Dictionary<int,SystemRecord>();
         public event Action Changed;
-        bool SmokeRun=>LaunchFlags.IsSmokeRun;
-        public bool PersistenceEnabled=>Application.isPlaying && WorldCatalog.Current.persistProgressBetweenSessions && !SmokeRun;
-        public string SavePath=>System.IO.Path.Combine(Application.persistentDataPath,"worlds-v1.json");
+        // Whether progress is kept on disk (ProfileSaveStore.Enabled); where is up to the device profiles (DeviceProfileService.Load).
+        public bool PersistenceEnabled=>ProfileSaveStore.Enabled;
+        public string SavePath=>ProfileSaveStore.RosterPath;
         public PlayerProfile Active
         {
             get
             {
                 if(active==null)
                 {
-                    if(PersistenceEnabled){active=WorldSaveStore.Load(SavePath);StockDevelopmentPowerups(active);}
-                    else active=NewProgress();
+                    active=NewProgress();   // until DeviceProfileService.Load hands over the saved progress
                     foreach(var system in active.systems)systems.Add(system.number,system);
                 }
                 return active;
@@ -97,7 +96,7 @@ namespace EcoSphere
             var record=GetSystem(system);if(index<0 || index>=record.worlds.Count)throw new ArgumentOutOfRangeException(nameof(index));return record.worlds[index];
         }
         // DEV begins every session with at least one of each power-up in storage.
-        static void StockDevelopmentPowerups(PlayerProfile profile)
+        internal static void StockDevelopmentPowerups(PlayerProfile profile)
         {
             if(!DevelopmentMode.Enabled)return;
             foreach(var powerup in PowerupCatalog.Current.powerups)if(powerup && !profile.powerups.Contains(powerup.id))profile.powerups.Add(powerup.id);
@@ -196,6 +195,7 @@ namespace EcoSphere
             Active.unlockedSpheres.Add(id);return true;
         }
         public void VisitSystem(int number){Active.currentSystem=Mathf.Max(1,number);GetSystem(Active.currentSystem);Save();}
-        public void Save(){if(PersistenceEnabled)WorldSaveStore.Save(SavePath,Active);Changed?.Invoke();}
+        // Writes the progress being played to its profile's file (DeviceProfileService.SaveId) when saving is on.
+        public void Save(){if(PersistenceEnabled)ProfileSaveStore.SaveProgress(GameServices.DeviceProfiles.SaveId(Active),Active);Changed?.Invoke();}
     }
 }

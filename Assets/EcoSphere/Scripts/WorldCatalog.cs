@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace EcoSphere
 {
@@ -76,9 +77,11 @@ namespace EcoSphere
     [CreateAssetMenu(menuName = "EcoSphere/World Catalog")]
     public sealed class WorldCatalog : ScriptableObject
     {
-        [Header("Development")]
-        [Tooltip("Leave disabled during development: each game session starts fresh and disk saves are ignored.")]
-        public bool persistProgressBetweenSessions;
+        [Header("Saving")]
+        [Tooltip("Builds keep each profile and its progress on disk (ProfileSaveStore).")]
+        public bool persistInBuilds=true;
+        [FormerlySerializedAs("persistProgressBetweenSessions"),Tooltip("Also keep them when playing in the Editor. Leave off during development: each Play starts fresh and disk saves are ignored.")]
+        public bool persistInEditor;
         public List<PredefinedWorld> predefinedWorlds = new List<PredefinedWorld>();
         public List<WorldModifierDefinition> proceduralModifiers = new List<WorldModifierDefinition>();
         [Min(1),Tooltip("The most level modifiers any one world may have. A world that rolls more keeps the ones rolled first " +

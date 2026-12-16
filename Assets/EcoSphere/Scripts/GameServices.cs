@@ -84,6 +84,6 @@ namespace EcoSphere
             Pause.Reset();Profile=new ProfileService();DeviceProfiles=new DeviceProfileService();Session=new GameSession();Progress=new PlanetProgressService();UI=new SceneNavigation();Audio=new AudioService();
         }
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-        static void Bootstrap(){var root=new GameObject("Game services");UnityEngine.Object.DontDestroyOnLoad(root);root.AddComponent<GameServicesHost>();}
+        static void Bootstrap(){DeviceProfiles.Load();var root=new GameObject("Game services");UnityEngine.Object.DontDestroyOnLoad(root);root.AddComponent<GameServicesHost>();}
     }
 }

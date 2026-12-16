@@ -1,6 +1,6 @@
 # Results and completed worlds
 
-Completed System worlds now reopen their existing Results directly, bypassing preparation and gameplay. Reopening has no discovery overlay or discovery voice and does not award rewards again. The original completed-world appearance is retained; duplicate completion calls cannot replace it. During development, all progress is session-only by default; the future disk-persistence option in the [world catalog](Worlds.md) is disabled.
+Completed System worlds now reopen their existing Results directly, bypassing preparation and gameplay. Reopening has no discovery overlay or discovery voice and does not award rewards again. The original completed-world appearance is retained; duplicate completion calls cannot replace it. Builds save it per profile; Editor play is session-only (see [Autosave.md](Autosave.md)).
 
 Successful First Light clears now lead to Results after all queued announcements, including World Complete, finish actual playback. Losses do not award discoveries or completed worlds. The current Stone tutorial temporarily uses inclusion/excess thresholds of 1,000,000 / 3,000,000 to keep threshold-based rewards out of this demonstration; match and breakaway scoring rates are unchanged. This remains the existing level, intended to become tutorial two when the introductory half-Ice/half-Sunlight level is built later.
 
@@ -8,9 +8,9 @@ Results uses the existing Outfit font, gold frames, heading ornaments, and Celes
 
 The modal supports zero to three discoveries. With discoveries, it shows rotating element spheres with names beside them and plays `Audio/Voice/element-discovered.mp3` once on entry. Ok disables itself and animates the same sphere previews down to 100-unit collection slots over 0.8 seconds. Continue stays disabled until the animation finishes. Without discoveries, the modal and discovery sound are skipped and Continue is immediately available. UI button-click audio is reused.
 
-Natural discoveries are authored planet placements, awarded only when released during a successful level and not already owned. Recipe and natural discoveries use the same ownership service, including DEV availability. Completion and discovery history live under each planet in the active PlayerProfile. Persistence remains disabled for development; see Architecture.md and Autosave.md.
+Natural discoveries are authored planet placements, awarded only when released during a successful level and not already owned. Recipe and natural discoveries use the same ownership service, including DEV availability. Completion and discovery history live under each planet in the active PlayerProfile. Builds save it per profile; Editor play does not (see Autosave.md).
 
-Continue returns to the completed world's system. Completed planet buttons display a rotating sphere using the same barren-planet material, heightmap, and saved sea level as gameplay. Uncompleted slots remain empty rings. Completed worlds, unlocks, appearance, and the current system persist between scenes only; they reset on a new game session. See Autosave.md. Completed planet clicks open their existing results; unfinished planets open preparation.
+Continue returns to the completed world's system. Completed planet buttons display a rotating sphere using the same barren-planet material, heightmap, and saved sea level as gameplay. Uncompleted slots remain empty rings. Completed worlds, unlocks, appearance, and the current system are saved with the profile in builds, and last only for the run in the Editor. See Autosave.md. Completed planet clicks open their existing results; unfinished planets open preparation.
 
 `ResultsTools.Build` creates Results, registers it in build settings, assigns the completed-world material to System, and raises First Light's temporary thresholds without rebuilding either existing scene. TestLevelTools/SystemSceneTools preserve these assignments on future rebuilds.
 

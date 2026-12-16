@@ -21,7 +21,7 @@ namespace EcoSphere
             DontDestroyOnLoad(gameObject);
             yield return null; yield return null;
             FindAnyObjectByType<SystemView>().DismissIntroductionForSmoke(); yield return null;
-            if (WorldCatalog.Current.persistProgressBetweenSessions || GameServices.Progress.PersistenceEnabled)
+            if (WorldCatalog.Current.persistInEditor || GameServices.Progress.PersistenceEnabled)
                 throw new Exception("Development session enabled cross-session persistence");
             byte[] diskBefore = File.Exists(GameServices.Progress.SavePath) ? File.ReadAllBytes(GameServices.Progress.SavePath) : null;
             if (GameServices.Progress.Find(1,0) != null || GameServices.Progress.IsSphereAvailable(SphereIds.Sunlight))

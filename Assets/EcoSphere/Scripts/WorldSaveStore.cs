@@ -98,11 +98,7 @@ namespace EcoSphere
                 completion.discoveries=completion.discoveries ?? new List<int>();completion.discoveryDetails=completion.discoveryDetails ?? new List<DiscoveryRecord>();completion.anomalyDiscoveries=completion.anomalyDiscoveries ?? new List<string>();
             }
         }
-        public static void Save(string path,PlayerProfile data)
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path)));string temporary=path+".tmp";
-            File.WriteAllText(temporary,JsonUtility.ToJson(data,true));
-            if(File.Exists(path))File.Replace(temporary,path,null);else File.Move(temporary,path);
-        }
+        public static string Serialize(PlayerProfile data)=>JsonUtility.ToJson(data,true);
+        public static void Save(string path,PlayerProfile data)=>ProfileSaveStore.Write(path,Serialize(data));
     }
 }

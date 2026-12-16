@@ -108,6 +108,8 @@ namespace EcoSphere.Editor
         }
 
         // Run with -profileSmoke (and -noDevMode): plays from the Title scene.
+        // Run twice with the same -saveFolder and -noDevMode: first -profileSaveWrite, then -profileSaveRead (ProfileSaveCheck).
+        public static void SaveCheck() { EditorSceneManager.OpenScene(TitleTools.ScenePath); EditorApplication.isPlaying = true; }
         public static void Smoke() { TitleTools.Configure(); Configure(); EditorSceneManager.OpenScene(TitleTools.ScenePath); EditorApplication.isPlaying = true; }
     }
 }

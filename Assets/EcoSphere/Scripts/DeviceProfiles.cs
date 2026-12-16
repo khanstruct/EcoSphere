@@ -17,7 +17,7 @@ namespace EcoSphere
     }
 
     // One player's identity on this device: who they are and how their sphere looks. Their game progress is a separate
-    // PlayerProfile (ProfileService), which will be saved under this id once progress is kept per profile.
+    // PlayerProfile (ProfileService), saved under this id (ProfileSaveStore).
     [Serializable]
     public sealed class DeviceProfile
     {
@@ -26,7 +26,7 @@ namespace EcoSphere
         public ProfileLook look = new ProfileLook();
     }
 
-    // Everything a save store will write for the device: its profiles in the order they were made, and the current one.
+    // The device's roster, as ProfileSaveStore keeps it: its profiles in the order they were made, and the current one.
     [Serializable]
     public sealed class DeviceProfileRoster
     {
@@ -36,9 +36,9 @@ namespace EcoSphere
     }
 
     // Owns the device's profiles (GameServices.DeviceProfiles) and which one is playing: each profile has its own progress (a
-    // PlayerProfile with the same id), and the current profile's is the one GameServices.Profile plays and shows. For now all
-    // of it lives for the running session only; a save store will load the roster through Restore, write it whenever Changed
-    // fires, and keep each profile's progress under its id.
+    // PlayerProfile with the same id), and the current profile's is the one GameServices.Profile plays and shows. When saving
+    // is on (ProfileSaveStore.Enabled), Load reads the roster at startup, every change writes it, and each profile's progress
+    // is read from and written to its own file (ProfileService.Save writes the one being played).
     public sealed class DeviceProfileService
     {
         DeviceProfileRoster roster = new DeviceProfileRoster();
@@ -47,6 +47,7 @@ namespace EcoSphere
         public IReadOnlyList<DeviceProfile> Profiles => roster.profiles;
         public DeviceProfile Current => Find(roster.currentId);
         public DeviceProfileRoster Roster => roster;
+        static bool Saving => ProfileSaveStore.Enabled;
         // Whether another profile fits on this device (ProfileSettings.maxProfiles).
         public bool CanAdd => roster.profiles.Count < ProfileSettings.Current.maxProfiles;
 
@@ -61,8 +62,23 @@ namespace EcoSphere
         public PlayerProfile Progress(DeviceProfile profile)
         {
             if (profile == null || Find(profile.id) != profile) throw new ArgumentException("Not a profile on this device");
-            if (!progress.TryGetValue(profile.id, out var found)) { found = ProfileService.NewProgress(); found.id = profile.id; progress[profile.id] = found; }   // a restored profile before its save loads
+            if (!progress.TryGetValue(profile.id, out var found)) { found = Load(profile.id); found.id = profile.id; progress[profile.id] = found; }
             return found;
+        }
+
+        // The file this progress is saved under: its profile's id, or unclaimed (played before any profile existed).
+        public string SaveId(PlayerProfile played)
+        {
+            foreach (var entry in progress) if (ReferenceEquals(entry.Value, played)) return entry.Key;
+            return ProfileSaveStore.UnclaimedId;
+        }
+
+        // Saved progress (when saving is on), or fresh progress.
+        static PlayerProfile Load(string saveId)
+        {
+            var loaded = Saving ? ProfileSaveStore.LoadProgress(saveId) : null;
+            if (loaded == null) return ProfileService.NewProgress();
+            ProfileService.StockDevelopmentPowerups(loaded); return loaded;
         }
 
         // The name as it will be kept: trimmed and cut to the settings' limit; empty when there is nothing to keep.
@@ -85,9 +101,11 @@ namespace EcoSphere
             if (!CanAdd) throw new InvalidOperationException("This device already has " + settings.maxProfiles + " profiles");
             var profile = new DeviceProfile { name = CleanName(name, settings), look = look.Copy() };
             var played = GameServices.Profile.Active;
-            var own = progress.ContainsValue(played) ? ProfileService.NewProgress() : played;
+            bool adopts = !progress.ContainsValue(played);
+            var own = adopts ? played : ProfileService.NewProgress();
             own.id = profile.id; progress[profile.id] = own;
             roster.profiles.Add(profile);
+            if (Saving) { ProfileSaveStore.SaveProgress(profile.id, own); if (adopts) ProfileSaveStore.DeleteProgress(ProfileSaveStore.UnclaimedId); }
             MakeCurrent(profile);
             return profile;
         }
@@ -105,20 +123,38 @@ namespace EcoSphere
         {
             var profile = Find(id) ?? throw new ArgumentException("No profile " + id);
             roster.profiles.Remove(profile); progress.Remove(id);
-            if (roster.currentId != id) { Changed?.Invoke(); return; }
+            if (Saving) ProfileSaveStore.DeleteProgress(id);
+            if (roster.currentId != id) { Commit(); return; }
             if (roster.profiles.Count > 0) { MakeCurrent(roster.profiles[0]); return; }
-            roster.currentId = ""; GameServices.Profile.Use(ProfileService.NewProgress());
-            Changed?.Invoke();
+            roster.currentId = "";
+            if (Saving) ProfileSaveStore.DeleteProgress(ProfileSaveStore.UnclaimedId);
+            GameServices.Profile.Use(ProfileService.NewProgress());
+            Commit();
         }
 
         void MakeCurrent(DeviceProfile profile)
         {
             roster.currentId = profile.id;
             GameServices.Profile.Use(Progress(profile));
+            Commit();
+        }
+
+        // Saves the roster (when saving is on), then tells the screens.
+        void Commit()
+        {
+            if (Saving) ProfileSaveStore.SaveRoster(roster);
             Changed?.Invoke();
         }
 
-        // Takes a roster a save store loaded (or a check made); a missing current profile falls back to none.
+        // Startup (GameServices): the saved roster and the current profile's progress, or the progress played without a profile.
+        public void Load()
+        {
+            if (!Saving) return;
+            Restore(ProfileSaveStore.LoadRoster());
+            if (Current == null) GameServices.Profile.Use(Load(ProfileSaveStore.UnclaimedId));
+        }
+
+        // Takes a roster that was saved (or that a check made); a missing current profile falls back to none.
         public void Restore(DeviceProfileRoster loaded)
         {
             roster = loaded ?? new DeviceProfileRoster();
