@@ -48,6 +48,8 @@ namespace EcoSphere
             foreach (var move in moves) if (map.TryGetValue(move.Key, out var value)) { moved.Add(new KeyValuePair<Vector2Int, T>(move.Value, value)); map.Remove(move.Key); }
             foreach (var entry in moved) map[entry.Key] = entry.Value;
         }
+        // Which ring around the core a cell is on (the core is ring 0, its neighbours ring 1): the one hex distance rule.
+        public static int Ring(Vector2Int cell) => Mathf.Max(Mathf.Abs(cell.x), Mathf.Max(Mathf.Abs(cell.y), Mathf.Abs(cell.x + cell.y)));
         public const float Spacing = GameplayGeometry.CellSpacing;
         public static Vector2 Position(Vector2Int c) =>
             new Vector2(Spacing * (c.x + c.y * .5f), Spacing * .8660254f * c.y);

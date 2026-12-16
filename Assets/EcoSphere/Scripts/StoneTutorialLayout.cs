@@ -14,7 +14,7 @@ namespace EcoSphere
             foreach(int type in types) if(type!=SphereIds.Stone)return type;
             throw new InvalidOperationException("Stone tutorial needs an ordinary supporting sphere");
         }
-        public static int Ring(Vector2Int cell) => Mathf.Max(Mathf.Abs(cell.x),Mathf.Abs(cell.y),Mathf.Abs(cell.x+cell.y));
+        public static int Ring(Vector2Int cell) => BoardRules.Ring(cell);
         public static void Populate(BoardRules board,IReadOnlyList<int> types,int rings)
         {
             if(rings<3 || types.Count<2) throw new InvalidOperationException("Stone tutorial needs an outer ring and a mixed interior");

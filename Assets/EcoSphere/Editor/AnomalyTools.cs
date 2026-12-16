@@ -73,6 +73,15 @@ namespace EcoSphere.Editor
             return anomaly;
         }
 
+        // Adds a modifier to a sun's or structure's Often, Rarely or Never list once, dropping dead entries (a modifier asset
+        // that was rebuilt leaves one behind).
+        public static void JoinList(System.Collections.Generic.List<WorldModifierDefinition> list, WorldModifierDefinition modifier)
+        {
+            if (list == null) return;
+            list.RemoveAll(entry => !entry);
+            if (!list.Contains(modifier)) list.Add(modifier);
+        }
+
         // Discovery images are 256px transparent sprites.
         public static void ImportImage(string path)
         {

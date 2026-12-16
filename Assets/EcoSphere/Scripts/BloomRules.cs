@@ -9,7 +9,7 @@ namespace EcoSphere
     public static class BloomRules
     {
         static Vector2Int D(int k)=>BoardRules.Directions[((k%6)+6)%6];
-        public static int Ring(Vector2Int cell)=>Mathf.Max(Mathf.Abs(cell.x),Mathf.Max(Mathf.Abs(cell.y),Mathf.Abs(cell.x+cell.y)));
+        public static int Ring(Vector2Int cell)=>BoardRules.Ring(cell);
 
         // The wedge (0-5, along BoardRules.Directions) a cell belongs to; -1 for the core.
         public static int Wedge(Vector2Int cell)

@@ -104,6 +104,7 @@ namespace EcoSphere
             ApplyHive();
             ApplySmog();
             ApplyChaos();
+            ApplySingularity();
             ApplyFrozenCluster();
             ApplyContinuousRotation();
             ApplyIceAge();
@@ -792,6 +793,7 @@ namespace EcoSphere
         {
             yield return IceAgeTurn(matched);   // a round with no match frosts a sphere or freezes one into a snowball
             yield return ChaosTurn();   // Chaos shuffles before the rotation
+            yield return SingularityTurn();   // Singularity pulls spheres inward, one at a time
             if (starfall) yield return StarfallTurn();   // rows descend instead of the cluster rotating
             else if (!Mathf.Approximately(rotationDegrees, 0))
             {

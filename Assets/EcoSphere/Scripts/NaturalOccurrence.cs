@@ -17,7 +17,7 @@ namespace EcoSphere
         // Ring 1 touches the core: a natural sphere there could never break away, and it can't be matched (it is never ammo).
         public const int InnermostRing = 2;
 
-        public static int Ring(Vector2Int cell) => Mathf.Max(Mathf.Abs(cell.x), Mathf.Abs(cell.y), Mathf.Abs(cell.x + cell.y));
+        public static int Ring(Vector2Int cell) => BoardRules.Ring(cell);
         // Where any natural sphere, rolled or authored, may sit: inside the cluster and never attached to the core.
         public static bool IsAllowedCell(Vector2Int cell, int rings) => Ring(cell) >= InnermostRing && Ring(cell) <= rings;
         // A cell touching the core, where no natural sphere may sit or be moved (e.g. by Chaos).

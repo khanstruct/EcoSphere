@@ -37,6 +37,7 @@ namespace EcoSphere.Editor
             BloomTools.PrepareAssets();
             DepletionTools.PrepareAssets();
             SupernovaTools.PrepareAssets();
+            SingularityTools.PrepareAssets();
             ContinuousRotationTools.PrepareAssets();
             EclipseTools.Seed(catalog);
             BlackHoleTools.Seed(catalog);
@@ -63,6 +64,7 @@ namespace EcoSphere.Editor
             DepletionTools.Seed(catalog);   // Depletion, unlocked by the Depletion anomaly (after the modifiers it scales with, before Dyson systems list it as often)
             DysonTools.Configure(catalog);   // Dyson Sphere systems, unlocked by the Dyson Sphere anomaly
             SupernovaTools.Seed(catalog);   // after the Dyson Sphere and the sun types, whose lists it joins
+            SingularityTools.Seed(catalog);   // Singularity, unlocked by Gravity + Sunlight (also joins the sun and Dyson lists)
             EclipseTools.Validate();
             HiveTools.Validate();
             SmogTools.Validate();
@@ -89,6 +91,7 @@ namespace EcoSphere.Editor
             PlayAreaTools.Validate();
             DysonTools.Validate();
             SupernovaTools.Validate();
+            SingularityTools.Validate();
             SystemGenerationTools.Validate();
             catalog.ratingStar=AssetDatabase.LoadAssetAtPath<Sprite>("Assets/EcoSphere/Art/UI/world-rating-star-v1.png");
             if(string.IsNullOrWhiteSpace(catalog.proceduralGameplayScene))catalog.proceduralGameplayScene=WorldLevels.ProceduralSceneName;

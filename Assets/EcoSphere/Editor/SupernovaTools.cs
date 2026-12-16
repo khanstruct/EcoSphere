@@ -43,21 +43,13 @@ namespace EcoSphere.Editor
                 if (catalog.Modifier("alien-hive") is WorldModifierDefinition hive) supernova.excludes.Add(hive);
                 AssetDatabase.CreateAsset(supernova, ModifierPath);
                 // Where it is likelier or never appears: the sun types' and the Dyson Sphere's own lists (shown in their info popups too).
-                Join(catalog.Sun(NeutronStarTools.Id)?.info.often, supernova);
-                Join(catalog.Sun(BlackHoleTools.SunId)?.info.never, supernova);
-                Join(catalog.Structure(DysonTools.Id)?.info.never, supernova);
+                AnomalyTools.JoinList(catalog.Sun(NeutronStarTools.Id)?.info.often, supernova);
+                AnomalyTools.JoinList(catalog.Sun(BlackHoleTools.SunId)?.info.never, supernova);
+                AnomalyTools.JoinList(catalog.Structure(DysonTools.Id)?.info.never, supernova);
             }
             if (!supernova.unlockedBy) { supernova.unlockedBy = anomaly; EditorUtility.SetDirty(supernova); }   // also gates one seeded before the anomaly
             if (!catalog.proceduralModifiers.Contains(supernova)) catalog.proceduralModifiers.Add(supernova);
             EditorUtility.SetDirty(catalog); AssetDatabase.SaveAssets();
-        }
-
-        // Adds it once, dropping dead entries (a modifier asset that was rebuilt leaves one behind).
-        static void Join(System.Collections.Generic.List<WorldModifierDefinition> list, WorldModifierDefinition modifier)
-        {
-            if (list == null) return;
-            list.RemoveAll(entry => !entry);
-            if (!list.Contains(modifier)) list.Add(modifier);
         }
 
         public static void Validate()
