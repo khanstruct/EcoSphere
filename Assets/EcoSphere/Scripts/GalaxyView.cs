@@ -20,6 +20,8 @@ namespace EcoSphere
         public IReadOnlyList<GalaxySunNode> Candidates => candidateNodes;
         public IReadOnlyList<GalaxyPathGraphic> CandidatePaths => candidatePaths;
         public bool Busy => revealing || choosing;
+        public TMP_Text Subtitle { get; private set; }
+        public Button ReturnToTitleButton { get; private set; }
         // Seconds since the system-complete voice started (for checks that the paths draw alongside it).
         public float RevealElapsed => Time.unscaledTime - voiceStarted;
         float voiceStarted;
@@ -68,7 +70,15 @@ namespace EcoSphere
             pathLayer = Stretch("Paths", root); pathLayer.anchorMin = pathLayer.anchorMax = new Vector2(.5f, .5f); pathLayer.sizeDelta = Vector2.zero;
             sunLayer = Stretch("Suns", root); sunLayer.anchorMin = sunLayer.anchorMax = new Vector2(.5f, .5f); sunLayer.sizeDelta = Vector2.zero;
             title = HeaderLabel("Title", Settings.title.ToUpperInvariant(), 44, -90);
-            hint = HeaderLabel("Hint", Settings.chooseHint, 28, -150);
+            Subtitle = HeaderLabel("Subtitle", Settings.subtitle, Settings.subtitleSize, -142);
+            hint = HeaderLabel("Hint", Settings.chooseHint, 28, -200);
+            // Back to the title from the lower left, with the title's own button.
+            var made = Instantiate(TitleSettings.Current.buttonPrefab, safeRoot); made.name = "Return to Title Button";
+            made.GetComponent<CelestialButton>().label.text = Settings.returnToTitleLabel;
+            var back = (RectTransform)made.transform; back.anchorMin = back.anchorMax = back.pivot = Vector2.zero;
+            back.sizeDelta = Settings.returnButtonSize; back.anchoredPosition = Settings.returnButtonMargin;
+            ReturnToTitleButton = made.GetComponent<Button>();
+            ReturnToTitleButton.onClick.AddListener(() => { if (!choosing && !PopupOpen) GameServices.UI.ShowTitle(); });
             Relayout();
         }
 

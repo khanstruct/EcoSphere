@@ -10,6 +10,9 @@ namespace EcoSphere
     public sealed class SystemCornerButtons : MonoBehaviour
     {
         readonly Dictionary<string, Button> buttons = new Dictionary<string, Button>();
+        readonly Dictionary<string, TMPro.TMP_Text> captions = new Dictionary<string, TMPro.TMP_Text>();
+        // Entry captions (text above a button), by entry id; entries without one have none.
+        public IReadOnlyDictionary<string, TMPro.TMP_Text> Captions => captions;
         public event Action<string> Selected;
         public IReadOnlyDictionary<string, Button> Buttons => buttons;
 
@@ -49,7 +52,25 @@ namespace EcoSphere
             ButtonClickSound.Attach(button);
             string id = entry.id;
             button.onClick.AddListener(() => Selected?.Invoke(id));
+            if (!string.IsNullOrWhiteSpace(entry.caption)) captions[id] = Caption(entry, rect, right, top, settings);
             return button;
+        }
+
+        // Text just above the button (below it for a top corner), starting at its outer edge so it stays on screen.
+        TMPro.TMP_Text Caption(SystemMenuEntry entry, RectTransform button, bool right, bool top, SystemMenuSettings settings)
+        {
+            var rect = new GameObject(entry.label + " Caption", typeof(RectTransform)).GetComponent<RectTransform>();
+            rect.SetParent(transform, false);
+            rect.anchorMin = rect.anchorMax = button.anchorMin; rect.pivot = new Vector2(right ? 1 : 0, top ? 1 : 0);
+            float height = settings.captionSize * 1.4f, offset = settings.buttonSize + settings.captionGap;
+            rect.sizeDelta = new Vector2(settings.buttonSize * 4, height);
+            rect.anchoredPosition = button.anchoredPosition + new Vector2(0, top ? -offset : offset);
+            var text = rect.gameObject.AddComponent<TMPro.TextMeshProUGUI>();
+            text.font = settings.captionFont; text.fontSize = settings.captionSize; text.color = settings.captionColor; text.text = entry.caption;
+            text.alignment = top ? (right ? TMPro.TextAlignmentOptions.TopRight : TMPro.TextAlignmentOptions.TopLeft)
+                : right ? TMPro.TextAlignmentOptions.BottomRight : TMPro.TextAlignmentOptions.BottomLeft;
+            text.textWrappingMode = TMPro.TextWrappingModes.NoWrap; text.raycastTarget = false;
+            return text;
         }
     }
 }

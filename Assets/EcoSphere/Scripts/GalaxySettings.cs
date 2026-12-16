@@ -26,6 +26,12 @@ namespace EcoSphere
         public Color labelColor = new Color(.9f, .91f, .96f);
         [Min(8)] public float labelSize = 24;
         public string title = "Galaxy", chooseHint = "Choose your next system";
+        [Tooltip("Smaller line just under the title, always shown.")] public string subtitle = "Select a System to Play";
+        [Min(8)] public float subtitleSize = 28;
+        [Tooltip("The lower-left button back to the title (built from the title's button, TitleSettings.buttonPrefab).")]
+        public string returnToTitleLabel = "Return to Title";
+        public Vector2 returnButtonSize = new Vector2(320, 110);
+        [Tooltip("Distance from the safe-area edges to the Return to Title button, in layout units.")] public Vector2 returnButtonMargin = new Vector2(30, 40);
         [Header("Timing (seconds)")]
         [Min(0), Tooltip("Pause after the Galaxy opens before the system-complete voice plays and the new paths start drawing.")] public float revealDelay = .3f;
         [Min(.1f), Tooltip("How long the three new paths take to draw forward from the current sun.")] public float pathDrawDuration = 1.2f;

@@ -46,6 +46,11 @@ namespace EcoSphere
             var galaxy = FindAnyObjectByType<GalaxyView>();
             Expect(galaxy && galaxy.Trail.Count == 1 && galaxy.Candidates.Count == 0, "the game opens on the Galaxy with one sun and no paths");
             Expect(galaxy.Trail[0].Sun.id == WorldCatalog.Current.defaultSunTypeId, "System 1's sun is the yellow star");
+            Canvas.ForceUpdateCanvases();
+            Expect(galaxy.Subtitle.gameObject.activeInHierarchy && galaxy.Subtitle.text == GalaxySettings.Current.subtitle && galaxy.Subtitle.fontSize < 44, "a smaller \"" + GalaxySettings.Current.subtitle + "\" line sits under the title");
+            var titleButton = ScreenRect((RectTransform)galaxy.ReturnToTitleButton.transform);
+            Expect(galaxy.ReturnToTitleButton.gameObject.activeInHierarchy && titleButton.xMin < Screen.width * .2f && titleButton.yMin < Screen.height * .12f &&
+                galaxy.ReturnToTitleButton.GetComponent<CelestialButton>().label.text == GalaxySettings.Current.returnToTitleLabel, "Return to Title sits in the lower left");
             yield return Settle(galaxy);
             Expect(Near(galaxy.ScreenPoint(galaxy.Trail[0].Rect), galaxy.HereScreenPoint), "the current sun sits at the here point");
 
@@ -65,6 +70,13 @@ namespace EcoSphere
             Expect(view.systemNumber == 1, "the sun enters System 1");
             Expect(!view.GetComponentsInChildren<Transform>(true).Any(t => t.name == "Previous System" || t.name == "Next System"), "the System screen has no Previous/Next");
             Expect(view.CornerButtons.Buttons.ContainsKey(SystemMenuEntry.GalaxyId), "the System screen has a Galaxy button");
+            Canvas.ForceUpdateCanvases();
+            var galaxyEntry = SystemMenuSettings.Current.entries.Find(entry => entry.id == SystemMenuEntry.GalaxyId);
+            Expect(view.CornerButtons.Captions.TryGetValue(SystemMenuEntry.GalaxyId, out var caption) && caption.text == galaxyEntry.caption && caption.text == "Return to Galaxy",
+                "the Galaxy button is captioned \"Return to Galaxy\"");
+            Rect galaxyButton = ScreenRect((RectTransform)view.CornerButtons.Buttons[SystemMenuEntry.GalaxyId].transform), captionText = TextBounds(caption);
+            Expect(captionText.yMin >= galaxyButton.yMax && captionText.yMin - galaxyButton.yMax < galaxyButton.height * .5f && captionText.xMin >= 0 && captionText.xMax <= Screen.width &&
+                Mathf.Abs(captionText.xMin - galaxyButton.xMin) < galaxyButton.width * .5f, "the caption sits just above the Galaxy button, on screen");
             yield return Click(view.SunInfoButton);
             Expect(SunInfoPopup.Current.IsOpen && SunInfoPopup.Current.Sun.id == "yellow-star", "the System screen's info button opens the sun popup");
             yield return ClickAt(new Vector2(6, 6), SunInfoPopup.Current.OutsideButton.transform);
@@ -168,14 +180,36 @@ namespace EcoSphere
             yield return Settle(galaxy);
             Expect(Mathf.Abs(galaxy.Place) < .01f && galaxy.Trail.Count == 2, "the map opens on the system last visited");
 
+            // Return to Title, in the lower left, goes back to the title.
+            yield return Click(galaxy.ReturnToTitleButton);
+            yield return Until(() => FindAnyObjectByType<TitleView>() != null, "Return to Title opens the title");
+
             Debug.Log("ECOSPHERE_GALAXY_PASSED: opens on System 1's sun; real clicks enter systems and open sun popups (Galaxy and System); completing a system announces and draws three distinct candidates; " +
-                $"the choice ({chosenSun}, left) saves at once, slides to here, opens its system and survives reloads; wheel, mouse drag and touch swipe scroll back; previous systems revisit");
+                $"the choice ({chosenSun}, left) saves at once, slides to here, opens its system and survives reloads; wheel, mouse drag and touch swipe scroll back; previous systems revisit; the map has its subtitle and Return to Title, the System screen's Galaxy button its caption");
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.Exit(0);
 #endif
         }
 
         static bool Near(Vector2 a, Vector2 b) => Vector2.Distance(a, b) < 3;
+
+        static Rect ScreenRect(RectTransform rect)
+        {
+            var canvas = rect.GetComponentInParent<Canvas>().rootCanvas;
+            var camera = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+            Vector2 min = RectTransformUtility.WorldToScreenPoint(camera, rect.TransformPoint(rect.rect.min)), max = RectTransformUtility.WorldToScreenPoint(camera, rect.TransformPoint(rect.rect.max));
+            return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
+        }
+
+        // Where a text's glyphs actually draw, on screen.
+        static Rect TextBounds(TMPro.TMP_Text text)
+        {
+            text.ForceMeshUpdate();
+            var bounds = text.textBounds; var canvas = text.canvas.rootCanvas;
+            var camera = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+            Vector2 min = RectTransformUtility.WorldToScreenPoint(camera, text.transform.TransformPoint(bounds.min)), max = RectTransformUtility.WorldToScreenPoint(camera, text.transform.TransformPoint(bounds.max));
+            return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
+        }
 
         IEnumerator Reload()
         {
