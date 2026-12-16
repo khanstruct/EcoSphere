@@ -6,7 +6,7 @@ using UnityEngine.UI;
 namespace EcoSphere
 {
     // Builds the System screen's corner icon buttons from SystemMenuSettings.
-    // Destinations aren't built yet: Selected reports the entry id so a screen can be attached later.
+    // Selected reports the entry id; SystemView opens its screen (Galaxy, Catalogue).
     public sealed class SystemCornerButtons : MonoBehaviour
     {
         readonly Dictionary<string, Button> buttons = new Dictionary<string, Button>();

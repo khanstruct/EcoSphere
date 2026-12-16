@@ -43,7 +43,12 @@ namespace EcoSphere
             // Opening a system makes it the one last visited (the Galaxy map reopens on it).
             GameServices.Progress.VisitSystem(systemNumber);
             EnsurePlanetSlots();
-            CornerButtons.Selected += id => { if (!(Dialog && Dialog.IsOpen) && id == SystemMenuEntry.GalaxyId) GameServices.UI.ShowGalaxy(); };
+            CornerButtons.Selected += id =>
+            {
+                if (Dialog && Dialog.IsOpen) return;
+                if (id == SystemMenuEntry.GalaxyId) GameServices.UI.ShowGalaxy();
+                else if (id == SystemMenuEntry.CollectionId) { GameServices.Session.SystemNumber = systemNumber; GameServices.UI.ShowCatalogue(); }
+            };
             CreateSunInfo();
             RefreshSystemHeading();
             for (int i = 0; i < planets.Length; i++)

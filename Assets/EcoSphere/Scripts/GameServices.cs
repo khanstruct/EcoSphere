@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 namespace EcoSphere
 {
-    public enum GamePhase { System, Galaxy, Setup, Playing, Completing, Rating, Results, Failed, Title, Profiles }
+    public enum GamePhase { System, Galaxy, Setup, Playing, Completing, Rating, Results, Failed, Title, Profiles, Catalogue }
     public sealed class GameSession
     {
         public int SystemNumber=1,PlanetIndex;
@@ -39,7 +39,7 @@ namespace EcoSphere
     }
     public sealed class SceneNavigation
     {
-        public const string SystemScene="System",GalaxyScene="Galaxy",TitleScene="Title",ProfilesScene="Profiles";
+        public const string SystemScene="System",GalaxyScene="Galaxy",TitleScene="Title",ProfilesScene="Profiles",CatalogueScene="Catalogue";
         public void ShowTitle(){Load(TitleScene,GamePhase.Title);}
         // The device's profiles: creating one, and later choosing whose game to play.
         public void ShowProfiles(){Load(ProfilesScene,GamePhase.Profiles);}
@@ -47,6 +47,8 @@ namespace EcoSphere
         // Opens a system's System screen (from the Galaxy map).
         public void ShowSystem(int number){GameServices.Session.SystemNumber=number;ShowSystem();}
         public void ShowGalaxy(){Load(GalaxyScene,GamePhase.Galaxy);}
+        // Every recipe in the game (the System screen's Collection button); Back returns to the system it came from.
+        public void ShowCatalogue(){Load(CatalogueScene,GamePhase.Catalogue);}
         // Leaving Results: the Galaxy when a completed system just opened new paths, otherwise back to the system.
         public void LeaveResults(int system){if(GameServices.Session.NewSystemAvailable)ShowGalaxy();else ShowSystem(system);}
         public void ShowSetup(){Load("LevelPrep",GamePhase.Setup);}

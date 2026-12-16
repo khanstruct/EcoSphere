@@ -43,6 +43,7 @@ namespace EcoSphere
                 Vector2 point = (min + max) * .5f;
                 // The Galaxy entry opens another scene, so it is clicked last, after the captures.
                 if (entry.id == SystemMenuEntry.GalaxyId) { galaxyPoint = point; continue; }
+                if (entry.id == SystemMenuEntry.CollectionId) continue;   // opens the Catalogue scene: CatalogueSmoke clicks it
                 var hits = new System.Collections.Generic.List<RaycastResult>();
                 EventSystem.current.RaycastAll(new PointerEventData(EventSystem.current) { position = point }, hits);
                 Expect(hits.Count > 0 && hits[0].gameObject == button.gameObject, entry.id + " is blocked from pointer raycasts");

@@ -64,6 +64,7 @@ namespace EcoSphere
             }
             if(string.IsNullOrEmpty(save.id))save.id=Guid.NewGuid().ToString("N");
             if(save.audio==null)save.audio=new AudioPreferences();
+            if(save.revealedRecipeParts==null)save.revealedRecipeParts=new List<string>();
             var numbers=new HashSet<int>();var ids=new HashSet<string>();
             foreach(var system in save.systems)
             {

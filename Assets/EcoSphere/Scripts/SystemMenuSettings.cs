@@ -13,8 +13,10 @@ namespace EcoSphere
         public Sprite icon;
         public ScreenCorner corner;
         [Tooltip("Optional text above the button (e.g. \"Return to Galaxy\"), aligned to its corner's side.")] public string caption;
-        // The entry that opens the Galaxy map (the other entries' screens are not built yet).
+        // The entry that opens the Galaxy map.
         public const string GalaxyId = "galaxy";
+        // The entry that opens the recipe Catalogue.
+        public const string CollectionId = "collection";
     }
 
     [CreateAssetMenu(menuName = "EcoSphere/System Menu Settings")]

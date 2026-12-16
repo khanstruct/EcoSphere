@@ -23,6 +23,10 @@ namespace EcoSphere
         public List<string> unlockedUpgrades=new List<string>();
         // Recipes this profile has found (RecipeProgress.Key of their element pair): they fill the output sphere's gold circles.
         public List<string> foundRecipes=new List<string>();
+        // Catalogue hints (RecipeHints): how many star milestones have been paid out, and the recipe parts they revealed
+        // (RecipeHints.PartKey: a recipe's first or second ingredient, or its result).
+        public int recipeHintsAwarded;
+        public List<string> revealedRecipeParts=new List<string>();
         // Stored power-up ids, oldest first, up to RecipeProgress.StorageSlots; setup assigns some to the level's slots, and only a fired one is spent.
         public List<string> powerups=new List<string>();
         public List<string> placedPredefinedWorlds=new List<string>();

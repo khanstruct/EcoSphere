@@ -1,0 +1,47 @@
+# Recipe Catalogue
+
+The Catalogue lists every recipe in the game. The System screen's **Collection** button (top right) opens it, and **Back**, pinned to the bottom, returns to the same system.
+
+## Screen
+
+`CatalogueView` builds the screen at runtime from `Resources/CatalogueSettings` (`CatalogueSettings`), with the title's shared look (backdrop, font, button and text colour from `TitleSettings`).
+
+- **Top left:** "Total Recipes: found/all". Found is every recipe `RecipeProgress.Found` reports for the profile; all is the recipe book's count.
+- **Top right**, right-justified: a small world rating star (`WorldCatalog.ratingStar`) and "stars/20", the stars earned toward the next hint (`RecipeHints.StarsTowardNext`).
+- **Hide Completed:** a checkbox (the gold tick is `Art/UI/gold-checkbox-v1.png`) that hides discovered recipes. Its state lasts while the game runs (`CatalogueView.HidesCompleted`). If it hides every row, the list says "Every recipe discovered!".
+- **The list** scrolls vertically. Each row is ingredient + ingredient = result:
+  - A hidden ingredient is a light gray circle with a white question mark.
+  - A revealed ingredient is its element's sphere icon on a disc of the sphere's colour, with the name beneath.
+  - A hidden result is a light gray silhouette of the result sphere's icon (the whitening Discovery Sphere material) under a white question mark.
+  - A revealed result is the sphere's icon with its name beneath.
+- **Order:** discovered recipes come first, sorted by result name and then ingredient names. Undiscovered recipes follow in recipe-book order, so a hidden recipe's position gives nothing away.
+
+## Stars and hints
+
+Each world keeps its best score (`WorldRecord.highestScore`), and its stars (`WorldRecord.EarnedStars`) come from that score and the world's thresholds. `RecipeHints.TotalStars` adds them up across every world.
+
+Every `WorldCatalog.starsPerRecipeHint` stars (20) pays one hint. The counter starts over, and one hidden part of an undiscovered recipe is revealed (`RecipeHints.Award`):
+
+- An ingredient can be revealed only if its element is unlocked, meaning the element's namesake sphere is owned (`RecipeHints.ElementUnlocked`, which uses the shared `ProfileService.Owns`).
+- A result can be revealed only if the result sphere is owned, for example an alternate recipe for a sphere the player already has.
+- When no part qualifies, the hint is still spent and nothing is revealed.
+- The pick is random among the parts that qualify. It is seeded by the profile and the hint's number, so it is repeatable.
+
+A discovered recipe shows every part, so hints never go to one.
+
+Hints are paid when a world is completed (`PlanetProgressService.Complete`, after that world's recipes are recorded) and when the Catalogue opens (for stars earned before hints existed). The profile saves `recipeHintsAwarded` (milestones paid) and `revealedRecipeParts` (`RecipeHints.PartKey`: recipe key plus part).
+
+DEV mode finds every recipe, so the whole Catalogue shows as discovered there.
+
+## Building and checks
+
+**EcoSphere > Build Catalogue Scene** (`CatalogueTools.Configure`) creates `CatalogueSettings`, assigns its art, builds `Scenes/Catalogue.unity` and adds it to the build. The scene keeps the System screen's music playing.
+
+`CatalogueTools.Smoke` with `-catalogueSmoke -noDevMode` (`CatalogueSmoke`) runs from the System scene. It checks the hint rule:
+
+- Stars pay hints, and the counter carries the remainder.
+- Only unlocked ingredients and owned results are revealed.
+- A hint with nothing to reveal is spent.
+- Discovered recipes show whole.
+
+It then uses real mouse clicks. Collection opens the Catalogue, and the counters and rows must match the profile, with discovered rows first. Hide Completed hides only discovered rows, and Back returns to the same system. Renders: `Logs/Catalogue-portrait.png` and `Logs/Catalogue-wide.png`.
