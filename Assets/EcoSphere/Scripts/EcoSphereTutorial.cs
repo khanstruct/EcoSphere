@@ -27,13 +27,17 @@ namespace EcoSphere
         bool TutorialTesting => StoneTutorial && LaunchFlags.Has("-tutorialSmoke");
         // The gameplay lessons. Genesis Alpha: how to aim and fire, then (after the first shot) the visualizer's match and self
         // lines. Genesis Beta: the natural Stone and the finish. Each has its wording on desktop and on touch screens (InputModes),
-        // what it points at, where its box sits, and the lesson its Continue leads to.
-        internal const int AimLesson = 0, NaturalLesson = 1, FinishLesson = 2, MatchLineLesson = 3, SelfLineLesson = 4;
+        // what it points at, where its box sits, and the lesson its Continue leads to. A lesson with a onceId opens the first level
+        // where its opensLevel rule holds, on any world, and is recorded on the profile when dismissed so it never shows again
+        // (the ammo chamber: the first level with one, which is the first after Genesis Beta, since the tutorial worlds have none).
+        internal const int AimLesson = 0, NaturalLesson = 1, FinishLesson = 2, MatchLineLesson = 3, SelfLineLesson = 4, AmmoChamberLesson = 5;
         enum LessonPlacement { BesideTarget, AboveTarget, Below, Centre }
         sealed class Lesson
         {
             public InputText text; public LessonPlacement placement; public int next = -1;
             public Func<EcoSpherePrototype, Vector3?> target = _ => null;
+            public string onceId;
+            public Func<EcoSpherePrototype, bool> opensLevel = _ => false;
         }
         static readonly Lesson[] lessons = {
             new Lesson { text = new InputText("Move the mouse to aim, then click to fire.",
@@ -46,7 +50,20 @@ namespace EcoSphere
                 placement = LessonPlacement.AboveTarget, next = SelfLineLesson, target = game => game.GuideLabelCentre(game.matchLineLabel) },
             new Lesson { text = new InputText("Elements that exceed this line will attempt to match with themselves."),
                 placement = LessonPlacement.AboveTarget, target = game => game.GuideLabelCentre(game.selfLineLabel) },
+            new Lesson { text = new InputText("Press spacebar or click the ammo chamber to swap your current ammo with the upcoming ammo shown inside it.",
+                    "Tap the ammo chamber to swap your current ammo with the upcoming ammo shown inside it."),
+                placement = LessonPlacement.AboveTarget, onceId = "ammo-chamber", opensLevel = game => game.ChamberCount > 0,
+                target = game => game.ChamberCount > 0 ? game.chamberRoot.TransformPoint(game.SlotLocal(1)) : (Vector3?)null },
         };
+        // The once-per-profile lesson this level opens with, if any is due; -1 when none. Other checks never see one.
+        int DueOnceLesson()
+        {
+            if (LaunchFlags.IsSmokeRun && !LaunchFlags.Has("-ammoLessonSmoke")) return -1;
+            for (int i = 0; i < lessons.Length; i++)
+                if (lessons[i].onceId != null && lessons[i].opensLevel(this) && !GameServices.Profile.LessonSeen(lessons[i].onceId)) return i;
+            return -1;
+        }
+
         internal static string TutorialMessage(int lesson) => lessons[lesson].text.Text;
         Vector3? GuideLabelCentre(TMP_Text label) => label && label.gameObject.activeInHierarchy ? label.rectTransform.TransformPoint(label.rectTransform.rect.center) : (Vector3?)null;
         // Genesis Alpha teaches the threshold lines once, after its first shot has put points on the visualizer.
@@ -143,6 +160,7 @@ namespace EcoSphere
             tutorialMessage = message;
             tutorialText.text = TutorialMessage(message);
             tutorialRoot.gameObject.SetActive(true);
+            if (ringTurn != null) FinishRingTurn();   // pausing mid-turn would freeze the ammo half-grown
             if (!tutorialPaused) GameServices.Pause.Acquire(this);
             tutorialPaused = true;
 
@@ -153,6 +171,7 @@ namespace EcoSphere
         void ContinueTutorial()
         {
             if (!tutorialPaused) return;
+            if (lessons[tutorialMessage].onceId != null) GameServices.Profile.MarkLessonSeen(lessons[tutorialMessage].onceId);
             if (lessons[tutorialMessage].next >= 0) { ShowTutorial(lessons[tutorialMessage].next); return; }
             tutorialRoot.gameObject.SetActive(false);
             tutorialPaused = false;

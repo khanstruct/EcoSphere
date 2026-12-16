@@ -42,6 +42,14 @@ Run `EcoSphere.Editor.SphereCatalogTools.TutorialTwoNavigationSmoke` with both `
 
 StoneTutorialTools.Validate checks 192 seeded layouts and alternate loadout orders for outer Stone placement, controlled supports, guaranteed disconnection after the outer match, and surviving mixed interior.
 
+## First ammo chamber
+
+The first level with an ammo chamber opens with a lesson pointing at the chamber: “Press spacebar or click the ammo chamber to swap your current ammo with the upcoming ammo shown inside it.” On touch screens: “Tap the ammo chamber to swap your current ammo with the upcoming ammo shown inside it.” Continue resumes play.
+
+The Genesis worlds have no chamber, so this is the first level after Genesis Beta, whichever world the player picks. It is the gameplay lessons' first once-per-profile lesson. In the `EcoSphereTutorial.cs` table it carries a `onceId` (`ammo-chamber`) and an `opensLevel` rule (the level has a chamber). Any level where the rule holds opens with it until it is dismissed, which records the id with the profile's other one-time lessons (`ProfileService.MarkLessonSeen`), so it is saved with the profile and never shows again. Like the other lessons, it never shows in DEV mode.
+
+`WorldCatalogTools.SystemTutorialSmoke -ammoLessonSmoke -noDevMode` (`AmmoLessonSmoke`) checks that the Genesis worlds have no chamber, and opens the third world of System 1 through setup. It checks that the level opens paused on the lesson, with both wordings and the pointer ending on the chamber. A real click on Continue resumes play, records the lesson, and leaves it never due again. Render: `Logs/AmmoLesson.png`.
+
 ## Touch and desktop wording
 
 Touch and mouse play differently: on a touch screen the player touches and drags to aim, releases to fire, and drags back below the cannon to cancel; with a mouse the aim follows the pointer and a click fires. Text about controls therefore carries both wordings, and `InputModes.Pick` chooses by `InputModes.TouchPrimary` (a phone or tablet, or a touchscreen with no mouse). `InputText` holds a desktop and a touch wording for text in code: the gameplay lessons, the aiming status line (`AimStatus`). A setup lesson in world data has `message` and an optional `touchMessage`; an empty touch wording means the message suits both. `WorldCatalogTools.SystemTutorialSmoke` checks every control message in both modes (`InputModes.Override`).

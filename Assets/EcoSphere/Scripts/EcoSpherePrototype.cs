@@ -118,6 +118,7 @@ namespace EcoSphere
             Action openingTutorial = null;
             if (levelLayout==LevelLayout.FirstTutorial && (!smoke || FirstTutorialTesting)) openingTutorial = () => ShowTutorial(AimLesson);
             else if (StoneTutorial && (!smoke || TutorialTesting)) openingTutorial = () => ShowTutorial(NaturalLesson);
+            else if (DueOnceLesson() is int once && once >= 0) openingTutorial = () => ShowTutorial(once);
             StartLevel(openingTutorial);
             if (CompositionTesting) StartCoroutine(CompositionSmokeRun());
             else if (SphereDataTesting) StartCoroutine(SphereDataSmokeRun());
