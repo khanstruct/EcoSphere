@@ -13,6 +13,9 @@ namespace EcoSphere
         {
             yield return new WaitForSeconds(.3f);
             void Expect(bool value,string message) { if (!value) throw new Exception("Composition: "+message); }
+            // These checks are about the shared self line (ScoringSettings, relative to the bar count). This scene is Genesis Alpha,
+            // whose own line (WorldRules.selfPercent, 75%) would override it, so use the shared one here.
+            preparedWorld.rules.selfPercent=0;
             Expect(!displayedElements.Contains(ElementId.Stone),"unselected natural element has a channel");
             totals[(int)ElementId.Fire]=12; totals[(int)ElementId.Void]=12; totals[(int)ElementId.Stone]=1000;
             UpdateVisualizer();
