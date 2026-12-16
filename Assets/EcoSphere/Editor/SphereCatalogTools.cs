@@ -592,8 +592,8 @@ namespace EcoSphere.Editor
             var lightning=catalog.Get(SphereIds.Lightning);
             Expect(lightning.namesakeElement==ElementId.Lightning && lightning.color==(Color)new Color32(176,200,255,255) && lightning.category==SphereCategory.Weather && lightning.AmmoEligible && !lightning.availableAtStart &&
                 lightning.surface && lightning.surface.name=="lightning-surface-v1" && lightning.icon && lightning.icon.texture.name=="lightning-icon-v1" && lightning.glowStrength>0 &&
-                lightning.ContributionSummary()=="Lightning 50% · Air 25%" && lightning.unallocatedWeight==1 && lightning.resourceVoice && lightning.resourceVoice.name=="electrosphere",
-                "Lightning identity: blue-white, Weather, 2 Lightning / 1 Air / 1 Null, electrosphere");
+                lightning.ContributionSummary()=="Lightning 75%" && lightning.unallocatedWeight==1 && lightning.resourceVoice && lightning.resourceVoice.name=="electrosphere",
+                "Lightning identity: blue-white, Weather, 3 Lightning / 1 Null, electrosphere");
             Expect(catalog.recipeBook.TryCombine(ElementId.Fire,ElementId.Air,out var lightningFromAir) && lightningFromAir==lightning &&
                 catalog.recipeBook.TryCombine(ElementId.Fire,ElementId.Wind,out var lightningFromWind) && lightningFromWind==lightning,"Air + Fire and Wind + Fire must unlock Lightning");
             Expect(catalog.ElementAppearance(ElementId.Lightning)==lightning && !catalog.elementColors.Exists(entry=>entry.element==ElementId.Lightning),"Lightning's sphere must supply its element color");
@@ -658,7 +658,7 @@ namespace EcoSphere.Editor
             foreach(var (id,label,rgb,summary,voice,unallocated) in new[]{
                 (SphereIds.Reptile,"reptile",new Color32(141,184,58,255),"Reptile 50% · Life 25%","biosphere",1),
                 (SphereIds.Mammal,"mammal",new Color32(165,90,42,255),"Mammal 50% · Life 25%","biosphere",1),
-                (SphereIds.Human,"human",new Color32(247,196,165,255),"Human 50% · Life 25% · Mammal 25%","politosphere",0),
+                (SphereIds.Human,"human",new Color32(247,196,165,255),"Human 75%","politosphere",1),
                 (SphereIds.Beast,"beast",new Color32(126,122,120,255),"Beast 50% · Life 25% · Mammal 25%","biosphere",0),
                 (SphereIds.Livestock,"livestock",new Color32(244,239,228,255),"Livestock 50% · Mammal 25%","biosphere",1)})
             {
@@ -685,8 +685,8 @@ namespace EcoSphere.Editor
             var storm=catalog.Get(SphereIds.Storm);
             Expect(storm.namesakeElement==ElementId.Storm && storm.color==(Color)new Color32(112,118,130,255) && storm.category==SphereCategory.Weather && storm.AmmoEligible && !storm.availableAtStart &&
                 storm.surface && storm.surface.name=="storm-surface-v1" && storm.icon && storm.icon.texture.name=="storm-icon-v1" && !storm.HasGradient &&
-                storm.ContributionSummary()=="Storm 50% · Wind 25% · Water 25%" && storm.unallocatedWeight==0 && storm.resourceVoice && storm.resourceVoice.name=="atmosphere" &&
-                catalog.ElementAppearance(ElementId.Storm)==storm,"Storm identity: gray, Weather, 2 Storm / 1 Wind / 1 Water, atmosphere (" + storm.ContributionSummary() + ")");
+                storm.ContributionSummary()=="Storm 50% · Wind 25%" && storm.unallocatedWeight==1 && storm.resourceVoice && storm.resourceVoice.name=="atmosphere" &&
+                catalog.ElementAppearance(ElementId.Storm)==storm,"Storm identity: gray, Weather, 2 Storm / 1 Wind / 1 Null, atmosphere (" + storm.ContributionSummary() + ")");
             Expect(catalog.recipeBook.TryCombine(ElementId.Water,ElementId.Wind,out var stormFromWater) && stormFromWater==storm &&
                 catalog.recipeBook.TryCombine(ElementId.Lightning,ElementId.Wind,out var stormFromLightning) && stormFromLightning==storm,"Wind + Water and Wind + Lightning must unlock Storm");
             var rainbow=catalog.Get(SphereIds.Rainbow);
@@ -725,8 +725,8 @@ namespace EcoSphere.Editor
             var fish=catalog.Get(SphereIds.Fish);var water=catalog.Get(SphereIds.Water);
             Expect(fish.namesakeElement==ElementId.Fish && fish.color==(Color)new Color32(247,107,13,255) && fish.category==SphereCategory.Life && fish.AmmoEligible && !fish.availableAtStart &&
                 fish.surface==water.surface && fish.icon && fish.icon.texture.name=="fish-icon-v2" &&
-                fish.ContributionSummary()=="Fish 50% · Life 25% · Water 25%" && fish.unallocatedWeight==0 && fish.resourceVoice && fish.resourceVoice.name=="biosphere",
-                "Fish identity: orange, Life, Water's surface with the v2 fish icon, 2 Fish / 1 Life / 1 Water, biosphere");
+                fish.ContributionSummary()=="Fish 50% · Life 25%" && fish.unallocatedWeight==1 && fish.resourceVoice && fish.resourceVoice.name=="biosphere",
+                "Fish identity: orange, Life, Water's surface with the v2 fish icon, 2 Fish / 1 Life / 1 Null, biosphere");
             Expect(catalog.recipeBook.TryCombine(ElementId.Plankton,ElementId.Plankton,out var fishFrom) && fishFrom==fish &&
                 catalog.recipeBook.TryCombine(ElementId.Plankton,ElementId.Life,out var fishFromLife) && fishFromLife==fish,"Plankton + Plankton and Plankton + Life must unlock Fish");
             var sand=catalog.Get(SphereIds.Sand);

@@ -86,7 +86,7 @@ namespace EcoSphere.Editor
                 contributions = new[] { C(ElementId.Forest,2), C(ElementId.Plant,1), C(ElementId.Water,1) } },
             new SphereSeed { id = SphereIds.Fish, label = "Fish", element = ElementId.Fish, color = new Color32(247,107,13,255), category = SphereCategory.Life, voice = "biosphere",
                 description = "Shimmering schools that bring the seas to life.",
-                contributions = new[] { C(ElementId.Fish,2), C(ElementId.Life,1), C(ElementId.Water,1) } },   // Fish leads its own sphere
+                contributions = new[] { C(ElementId.Fish,2), C(ElementId.Life,1) }, unallocated = 1 },   // Fish leads its own sphere
             new SphereSeed { id = SphereIds.Sand, label = "Sand", element = ElementId.Sand, color = new Color32(250,222,155,255), voice = "lithosphere",
                 description = "Restless sand that slips away whenever a shot goes astray.",
                 contributions = new[] { C(ElementId.Sunlight,1), C(ElementId.Sand,2) }, unallocated = 1,
@@ -121,7 +121,7 @@ namespace EcoSphere.Editor
                     d.missEruption = AssetDatabase.LoadAssetAtPath<SphereDefinition>("Assets/EcoSphere/Data/Spheres/Lava.asset"); d.eruptSound = Clip("magma.mp3"); } },
             new SphereSeed { id = SphereIds.Lightning, label = "Lightning", element = ElementId.Lightning, color = new Color32(176,200,255,255), category = SphereCategory.Weather, voice = "electrosphere",
                 description = "Bright bolts that split the storm clouds apart.",
-                contributions = new[] { C(ElementId.Lightning,2), C(ElementId.Air,1) }, unallocated = 1,
+                contributions = new[] { C(ElementId.Lightning,3) }, unallocated = 1,
                 extra = d => { d.glowColor = new Color32(140,180,255,255); d.glowStrength = .3f; } },   // crackling blue-white
             new SphereSeed { id = SphereIds.Tools, label = "Tools", element = ElementId.Tools, color = new Color32(170,175,184,255), category = SphereCategory.Technology, voice = "technosphere",
                 description = "Hammers and blades that help builders raise their settlements.",
@@ -138,7 +138,7 @@ namespace EcoSphere.Editor
                 contributions = new[] { C(ElementId.Life,1), C(ElementId.Mammal,2) }, unallocated = 1 },
             new SphereSeed { id = SphereIds.Human, label = "Human", element = ElementId.Human, color = new Color32(247,196,165,255), category = SphereCategory.Life, voice = "politosphere",
                 description = "People who will one day build cities, tools and wonders.",
-                contributions = new[] { C(ElementId.Life,1), C(ElementId.Mammal,1), C(ElementId.Human,2) } },
+                contributions = new[] { C(ElementId.Human,3) }, unallocated = 1 },
             new SphereSeed { id = SphereIds.Gravity, label = "Gravity", element = ElementId.Gravity, color = new Color32(123,63,228,255), category = SphereCategory.Forces, voice = "stellarsphere",
                 description = "A heavy pull that bends passing shots toward it, stronger where it gathers.",
                 contributions = new[] { C(ElementId.Gravity,3), C(ElementId.Void,1) },
@@ -156,7 +156,7 @@ namespace EcoSphere.Editor
                 contributions = new[] { C(ElementId.Mammal,1), C(ElementId.Livestock,2) }, unallocated = 1 },
             new SphereSeed { id = SphereIds.Storm, label = "Storm", element = ElementId.Storm, color = new Color32(112,118,130,255), category = SphereCategory.Weather, voice = "atmosphere",
                 description = "Heavy, dark clouds full of rain and flickering light.",
-                contributions = new[] { C(ElementId.Storm,2), C(ElementId.Wind,1), C(ElementId.Water,1) } },   // Storm leads (the catalog blueprint), so Blizzard and Rainbow can use it
+                contributions = new[] { C(ElementId.Storm,2), C(ElementId.Wind,1) }, unallocated = 1 },   // Storm leads (the catalog blueprint), so Blizzard and Rainbow can use it
             new SphereSeed { id = SphereIds.Rainbow, label = "Rainbow", element = ElementId.Rainbow, color = new Color32(214,150,236,255), category = SphereCategory.Weather, voice = "chromasphere",
                 description = "Sunlight bent into color, arching across the skies.",
                 contributions = new[] { C(ElementId.Magic,1), C(ElementId.Sunlight,1), C(ElementId.Rainbow,2) },
@@ -234,7 +234,7 @@ namespace EcoSphere.Editor
                 contributions = new[] { C(ElementId.Fossil,2), C(ElementId.Stone,1) }, unallocated = 1, naturalWeight = 1.7f },   // blueprint natural chance 0.25 (Spirit's 0.15 = weight 1)
             new SphereSeed { id = SphereIds.Starlight, label = "Starlight", element = ElementId.Starlight, color = new Color32(255,244,194,255), category = SphereCategory.Forces, voice = "heliosphere",
                 description = "The glitter of distant stars across the night sky.",
-                contributions = new[] { C(ElementId.Starlight,2), C(ElementId.Sunlight,1), C(ElementId.Void,1) },
+                contributions = new[] { C(ElementId.Starlight,2), C(ElementId.Sunlight,1) }, unallocated = 1,
                 extra = d => { d.glowColor = new Color32(190,215,255,255); d.glowStrength = .45f; } },   // Void's night sky with a blue-white starglow
             new SphereSeed { id = SphereIds.Constellation, label = "Constellation", element = ElementId.Constellation, color = new Color32(28,42,94,255), category = SphereCategory.Beyond, voice = "stellarsphere",
                 description = "Patterns in the stars that carry the world's oldest legends.",

@@ -26,7 +26,7 @@ Each definition has a stable integer ID, explicit namesake element, category, di
 | Technology | 14 | Civilization: 1, Technology: 2, Null: 1 | Element; electric blue #0D98ED, Technology category, technosphere voice, DEV available, Tools + Lightning recipe |
 | Spirit | 15 | Magic: 1, Spirit: 2, Void: 1 | Element; mint #A8E6C2, Beyond category, ectosphere voice, DEV available, no recipe; occurs naturally (at most one natural sphere per system) |
 | Forest | 16 | Forest: 2, Plant: 1, Water: 1 | Element; forest green #1F6B2A, Life category, florasphere voice, DEV available, Plant + Plant recipe |
-| Fish | 17 | Fish: 2, Life: 1, Water: 1 | Element; orange #F76B0D, Life category, biosphere voice, Water's surface with the v2 fish icon, DEV available, Plankton + Plankton or Plankton + Life recipes |
+| Fish | 17 | Fish: 2, Life: 1, Null: 1 | Element; orange #F76B0D, Life category, biosphere voice, Water's surface with the v2 fish icon, DEV available, Plankton + Plankton or Plankton + Life recipes |
 | Sand | 18 | Sunlight: 1, Sand: 2, Null: 1 | Element; pale yellow #FADE9B, Basic category, lithosphere voice, erodes on a miss (sandfall), DEV available, Wind + Stone, Sunlight + Stone, Dust + Ocean or Dust + Sunlight recipes |
 | Bird | 19 | Bird: 2, Life: 1, Air: 1 | Element; sky blue #78BEF5, Life category, biosphere voice, feather surface with the v2 bird icon, DEV available, Life + Air or Life + Wind recipes |
 | Metal | 20 | Metal: 2, Null: 2 | Element; dark gray #5A6170, Basic category, ferrosphere voice, DEV available, Lava + Stone recipe; occurs naturally |
@@ -35,17 +35,17 @@ Each definition has a stable integer ID, explicit namesake element, category, di
 | Mountain | 23 | Mountain: 2, Stone: 1, Null: 1 | Element; pale purple #A893D6, Basic category, lithosphere voice, Stone's surface tinted pale purple, DEV available, Stone + Stone recipe |
 | Obsidian | 24 | Stone: 2, Void: 2 | Element; near-black #231C2E, Basic category, lithosphere voice, purple glow, no namesake element, DEV available, Lava + Water recipe |
 | Volcano | 25 | Volcano: 2, Mountain: 1, Lava: 0 | Element; amber-orange #F59628, Basic category, lithosphere voice, orange glow, DEV available, Mountain + Lava recipe |
-| Lightning | 26 | Lightning: 2, Air: 1, Null: 1 | Element; blue-white #B0C8FF, Weather category, electrosphere voice, blue glow, DEV available, Air + Fire, Wind + Fire, Spark + Spark or Plasma + Air recipes |
+| Lightning | 26 | Lightning: 3, Null: 1 | Element; blue-white #B0C8FF, Weather category, electrosphere voice, blue glow, DEV available, Air + Fire, Wind + Fire, Spark + Spark or Plasma + Air recipes |
 | Tools | 27 | Tools: 2, Civilization: 1, Metal: 1 | Element; light gray #AAAFB8, Technology category, technosphere voice, DEV available, Human + Metal recipe |
 | Moon | 28 | Moon: 3, Gravity: 1 | Element; pale yellow #E6E08A, Forces category, stellarsphere voice, stays when freed with a strong, wide pale blue freed glow (strength 1, width 2.5), DEV available, Mountain + Void recipe |
 | Reptile | 29 | Reptile: 2, Life: 1, Null: 1 | Element; olive green #8DB83A, Life category, biosphere voice, DEV available, Fish + Stone or Fish + Mud recipes |
 | Mammal | 30 | Mammal: 2, Life: 1, Null: 1 | Element; red-brown #A55A2A, Life category, biosphere voice, DEV available, Reptile + Life recipe |
-| Human | 31 | Human: 2, Life: 1, Mammal: 1 | Element; warm peach #F7C4A5, Life category, politosphere voice, DEV available, Mammal + Fire recipe |
+| Human | 31 | Human: 3, Null: 1 | Element; warm peach #F7C4A5, Life category, politosphere voice, DEV available, Mammal + Fire recipe |
 | Gravity | 32 | Gravity: 3, Void: 1 | Element; violet #7B3FE4, Forces category, stellarsphere voice, pulls shots (stronger in groups), DEV available, Moon + Void recipe |
 | Magnet | 33 | Magnet: 2, Metal: 1, Null: 1 | Element; cobalt #3A4FD0, Forces category, magnetosphere voice, pushes shots without Metal (stronger in groups), aurora, DEV available, Metal + Lightning, Navigation + Metal or Spark + Metal recipes |
 | Beast | 34 | Beast: 2, Life: 1, Mammal: 1 | Element; warm gray #7E7A78, Life category, biosphere voice, DEV available, Mammal + Forest recipe |
 | Livestock | 35 | Livestock: 2, Mammal: 1, Null: 1 | Element; cream white #F4EFE4, Life category, biosphere voice, DEV available, Mammal + Human or Beast + Human recipes |
-| Storm | 36 | Storm: 2, Wind: 1, Water: 1 | Element; gray #707682, Weather category, atmosphere voice, DEV available, Wind + Water or Wind + Lightning recipes |
+| Storm | 36 | Storm: 2, Wind: 1, Null: 1 | Element; gray #707682, Weather category, atmosphere voice, DEV available, Wind + Water or Wind + Lightning recipes |
 | Rainbow | 37 | Rainbow: 2, Magic: 1, Sunlight: 1 | Element; spectrum gradient (representative #D696EC), Weather category, chromasphere voice, DEV available, Sunlight + Storm or Sunlight + Crystal recipes |
 | Glass | 38 | Glass: 2, Sand: 1, Null: 1 | Element; #9ED9E8, Basic, latisphere; Sand + Fire or Sand + Lightning |
 | Blizzard | 39 | Storm: 2, Ice: 2 | Element; booster (no namesake element); #A9C4D8, Weather, cryosphere; Ice + Storm |
@@ -70,7 +70,7 @@ Each definition has a stable integer ID, explicit namesake element, category, di
 | Island | 58 | Island: 2, Stone: 1, Ocean: 1 | Element; #8FCB7A, Basic, lithosphere, Ocean's surface; Lava + Ocean, Mountain + Ocean or Volcano + Water |
 | Cactus | 59 | Cactus: 2, Sand: 1, Sunlight: 1 | Element; #7FA66B, Life, florasphere, Sand's surface; Plant + Sand |
 | Fossil | 60 | Fossil: 2, Stone: 1, Null: 1 | Element; #C2B59B, Basic, lithosphere, Stone's v1 surface; Mammal + Stone or Reptile + Stone; occurs naturally (weight 1.7) |
-| Starlight | 61 | Starlight: 2, Sunlight: 1, Void: 1 | Element; #FFF4C2, Forces, heliosphere, Void's surface with a blue-white glow; Sunlight + Void |
+| Starlight | 61 | Starlight: 2, Sunlight: 1, Null: 1 | Element; #FFF4C2, Forces, heliosphere, Void's surface with a blue-white glow; Sunlight + Void |
 | Constellation | 62 | Constellation: 2, Starlight: 1, Null: 1 | Element; #1C2A5E, Beyond, stellarsphere, Void's surface with a gold glow; Human + Starlight |
 | Coal | 63 | Coal: 2, Null: 2 | Element; #2A2A2A, Technology, lithosphere, Stone's v2 surface; Forest + Time, Forest + Fire or Mining + Stone; occurs naturally (weight 1.3) |
 | Mining | 64 | Mining: 2, Stone: 1, Metal: 1 | Element; #9A6B3F, Technology, ferrosphere, Metal's surface; Human + Tools |
@@ -237,7 +237,7 @@ Element IDs are saved as numbers, so an unused element is retired rather than de
 
 ## Fish sphere
 
-Fish (ID 17) is orange (#F76B0D, from the icon; close to Fire's orange-red) and uses the biosphere voice. It reuses Water's surface texture with its own `fish-icon-v2.png`. It contributes 2 Fish, 1 Life and 1 Water, in the Life category. Life + Water unlocks it.
+Fish (ID 17) is orange (#F76B0D, from the icon; close to Fire's orange-red) and uses the biosphere voice. It reuses Water's surface texture with its own `fish-icon-v2.png`. It contributes 2 Fish, 1 Life and 1 Null, in the Life category. Life + Water unlocks it.
 
 Spheres whose art doesn't follow the `<label>-{surface,icon}-v1.png` pattern are listed in `SphereCatalogTools.ArtOverrides` (Stone's v2 art, Fish borrowing Water's surface). `ImportSphereArt` imports whichever files a folder has. `SphereIntroSmoke` checks each sphere's breakaway yield against its contribution lines.
 
@@ -350,7 +350,7 @@ Volcano **erupts**: `SphereDefinition.missEruption` (Lava) with `eruptSound` (`A
 - a match, an infested Volcano and a lost power-up shot erupt nothing; a lost ordinary shot erupts.
 ## Lightning sphere
 
-Lightning (ID 26, the existing `ElementId.Lightning`) uses `lightning-{surface,icon}-v1.png`, the electrosphere voice (shared with Spark; it was atmosphere until Spark arrived, re-applied by `SphereCatalogTools.ReapplyVoice`) and the Weather category. Its color is blue-white #B0C8FF, bluer than Void's and Wind's near-whites and paler than Bird's sky blue. It has a mild blue glow (strength 0.3). It contributes 2 Lightning, 1 Air and 1 Null. Air + Fire, Wind + Fire, Spark + Spark or Plasma + Air unlocks it. It awards the Arc Beam, with Storm and Spark.
+Lightning (ID 26, the existing `ElementId.Lightning`) uses `lightning-{surface,icon}-v1.png`, the electrosphere voice (shared with Spark; it was atmosphere until Spark arrived, re-applied by `SphereCatalogTools.ReapplyVoice`) and the Weather category. Its color is blue-white #B0C8FF, bluer than Void's and Wind's near-whites and paler than Bird's sky blue. It has a mild blue glow (strength 0.3). It contributes 3 Lightning and 1 Null. Air + Fire, Wind + Fire, Spark + Spark or Plasma + Air unlocks it. It awards the Arc Beam, with Storm and Spark.
 
 Its element's planet profile was already in place: ElectricalActivity 1 and WeatherActivity 0.5. `PlanetStats.CloudLightning` (cloud cover × weather activity × electrical activity) measures lightning inside actual storm clouds. The Air unit supplies cloud cover, so a Lightning world has the clouds the lightning lives in. `SphereIntroSmoke 26` covers it.
 
@@ -443,7 +443,7 @@ The animal chain uses the existing Reptile, Mammal and Human elements and their 
 
 - **Reptile** (ID 29) is olive green #8DB83A, apart from Plant's and Forest's greens. It uses the biosphere voice and contributes 2 Reptile, 1 Life and 1 Null. Fish + Stone or Fish + Mud unlocks it.
 - **Mammal** (ID 30) is red-brown #A55A2A, darker and redder than Mud. It uses the biosphere voice and contributes 1 Life, 2 Mammal and 1 Null. Reptile + Life unlocks it.
-- **Human** (ID 31) is warm peach #F7C4A5. The notes asked for pale pink, but Life already has the rosy pink #F6B7CD, so the warmer peach keeps their bars apart. It uses the politosphere voice and contributes 1 Life, 1 Mammal and 2 Human, with no Null. Mammal + Fire unlocks it.
+- **Human** (ID 31) is warm peach #F7C4A5. The notes asked for pale pink, but Life already has the rosy pink #F6B7CD, so the warmer peach keeps their bars apart. It uses the politosphere voice and contributes 3 Human and 1 Null. Mammal + Fire unlocks it.
 
 **Beast** (ID 34) and **Livestock** (ID 35) branch off the chain, each with a new appended element (`ElementId.Beast`, `ElementId.Livestock`) and its own art (a gray wolf on charcoal fur; a cow on black-and-white hide). Both use the biosphere voice and the Life category.
 
@@ -550,7 +550,7 @@ It then plays a real world record: the level opens with the Natural Element intr
 A new player starts with Fire and Void, discovers Sunlight in Genesis Alpha (Fire + Void), and finds Stone naturally in Genesis Beta. Metal and Spirit can also occur naturally. A pair recipe needs both elements in a world's top two (see Scoring.md), so an element only helps once some owned sphere gives it as its largest contribution.
 
 - **Foundations from the early elements:** Void + Stone → Ice, Fire + Sunlight → Air, Sunlight + Water → Plant (also Life + Sunlight). Water follows from Ice + Fire, and Life, Mud and the rest from there.
-- **Namesakes lead their spheres:** Mountain (2 Mountain, 1 Stone), Wind (2 Wind, 1 Air) and Fish (2 Fish, 1 Life, 1 Water) give their own element most, so Volcano, Moon, Reptile, Sand, Lightning (via Wind), Bird (via Wind) and Storm can be reached.
+- **Namesakes lead their spheres:** Mountain (2 Mountain, 1 Stone), Wind (2 Wind, 1 Air) and Fish (2 Fish, 1 Life) give their own element most, so Volcano, Moon, Reptile, Sand, Lightning (via Wind), Bird (via Wind) and Storm can be reached.
 - **Technology:** Tools + Lightning.
 - **Check:** `ProgressionTools.Validate` (run at the end of `SphereIntroTools.Configure`) walks the recipes from the starting set in rounds and fails if any sphere can't be reached. It also warns about recipes with an ingredient that no sphere leads with. Sunlight + Storm → Rainbow is one: Storm gives 2 Wind, 1 Water, 1 Storm. Rainbow is still reachable through Sunlight + Crystal.
 - **Self-match rule:** if an element has a self-match recipe (X + X), its own sphere must contribute more X than anything else. ``ProgressionTools.Validate`` fails otherwise. Other spheres may lead with a different element on purpose, to boost it in a level (Air, Wind and Storm all add Air), so an ingredient that never leads is only a warning.
@@ -563,7 +563,7 @@ These 29 spheres come from `Docs/EcoSphere Sphere Catalog.xlsx`; the table above
 Changes to existing spheres made with them:
 - **Civilization:** now Brick + Human or Farm + Brick. Human + Livestock moved to Farm, and Human + Tools to Mining.
 - **Fish:** now Plankton + Plankton or Plankton + Life. Life + Water moved to Plankton.
-- **Storm:** now 2 Storm, 1 Wind, 1 Water, so Storm can lead a world. That makes Ice + Storm (Blizzard) and Sunlight + Storm (Rainbow) reachable.
+- **Storm:** now 2 Storm, 1 Wind, 1 Null, so Storm can lead a world. That makes Ice + Storm (Blizzard) and Sunlight + Storm (Rainbow) reachable.
 - **New recipes for existing spheres:** Human + Mining makes Stone, and Navigation + Metal makes Magnet.
 
 Natural occurrence: Oil, Meteor, Fossil, Coal and UFO occur naturally. Their weights are the blueprint's per-world chance divided by Spirit's 0.15. The blueprint's planned natural model isn't built yet: per-sphere absolute chances, a minimum system, and 5% per world.
@@ -573,3 +573,13 @@ New elements have empty planet profiles for now.
 Checks:
 - **Sphere catalog checks:** each blueprint sphere's art (256 px at most), voice, place in setup, namesake leading its own sphere (Blizzard and Algae are boosters with none), and its recipes.
 - **`ProgressionTools.Validate`:** every sphere is reachable in normal play.
+
+## Shared side elements removed
+
+Recipe pairs whose two ingredient spheres both gave the same side element tied in the element standings (ties keep the incumbent), so those recipes were coin flips however the player played. Five mixes drop the shared side element for Null:
+
+- Human: 3 Human + 1 Null (was 2 Human, 1 Life, 1 Mammal). Fixes Farm (Human + Plant, Human + Livestock) and Livestock (Beast + Human, Mammal + Human), and raises Human's share to 75% for all its recipes.
+- Storm: 2 Storm, 1 Wind, 1 Null (was 1 Water). Fixes Blizzard (Ice + Storm).
+- Fish: 2 Fish, 1 Life, 1 Null (was 1 Water). Fixes Reptile (Fish + Mud).
+- Starlight: 2 Starlight, 1 Sunlight, 1 Null (was 1 Void). Fixes Neutron Star (Gravity + Starlight).
+- Lightning: 3 Lightning + 1 Null (was 2 Lightning, 1 Air). Fixes Storm (Wind + Lightning).
