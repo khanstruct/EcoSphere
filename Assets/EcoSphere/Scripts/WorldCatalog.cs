@@ -212,6 +212,10 @@ namespace EcoSphere
             ids.Clear();
             var anomalyIds=new HashSet<string>();
             foreach(var anomaly in anomalies){if(!anomaly || !anomalyIds.Add(anomaly.id))throw new InvalidOperationException("Invalid or duplicate anomaly");anomaly.Validate();}
+            // Sun shaders draw across the whole image (coronas, beams), so a sun sprite must be a full quad: a tight sprite mesh
+            // would cut them off at the art's alpha outline.
+            foreach(var sun in sunTypes)
+                if(sun!=null && sun.sprite && sun.sprite.vertices.Length!=4)throw new InvalidOperationException("Sun sprite "+sun.sprite.name+" ("+sun.id+") must use the Full Rect mesh type");
             var structureIds=new HashSet<string>();
             foreach(var structure in sunStructures){structure.Validate(this);if(!structureIds.Add(structure.id))throw new InvalidOperationException("Duplicate sun structure "+structure.id);}
             foreach (var modifier in proceduralModifiers)

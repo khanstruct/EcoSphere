@@ -9,13 +9,13 @@ namespace EcoSphere
     [DefaultExecutionOrder(100)]   // after PlanetSurface spins the globe, so the ring frame is reset last each frame
     public sealed class PlanetRing : MonoBehaviour
     {
-        static readonly int ColorId=Shader.PropertyToID("_Color");
+        static readonly int ColorId=Shader.PropertyToID("_Color"),GlobeCenterId=Shader.PropertyToID("_GlobeCenter"),GlobeRadiusId=Shader.PropertyToID("_GlobeRadius");
         Renderer band;
         MaterialPropertyBlock properties;
         float target,shown;
         Color tint=Color.white;
         int? seed;
-        internal Quaternion Orientation {get;private set;}=Quaternion.identity;
+        internal Quaternion Orientation {get;set;}=Quaternion.identity;   // set directly only by smokes that need a known tilt
         internal float Opacity=>shown;
         internal float TargetOpacity=>target;
         internal Color Tint=>tint;
@@ -75,7 +75,12 @@ namespace EcoSphere
             transform.rotation=Orientation;   // held still in world space; the parent globe keeps spinning
             if(!band)return;
             band.enabled=shown>.001f;
-            properties.SetColor(ColorId,new Color(tint.r,tint.g,tint.b,shown));band.SetPropertyBlock(properties);
+            properties.SetColor(ColorId,new Color(tint.r,tint.g,tint.b,shown));
+            // The globe's place and size, so the shader keeps the ring's depth no nearer than the globe's front (see Planet Ring):
+            // whatever covers the planet (the cluster, an Eclipse) covers its ring too.
+            var globe=transform.parent;
+            if(globe){properties.SetVector(GlobeCenterId,globe.position);properties.SetFloat(GlobeRadiusId,.5f*globe.lossyScale.x);}
+            band.SetPropertyBlock(properties);
         }
     }
 }

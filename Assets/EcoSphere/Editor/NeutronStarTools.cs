@@ -52,8 +52,17 @@ namespace EcoSphere.Editor
         {
             var importer = (TextureImporter)AssetImporter.GetAtPath(path) ?? throw new Exception("Missing neutron star art " + path);
             var type = sprite ? TextureImporterType.Sprite : TextureImporterType.Default;
-            if (importer.textureType == type && importer.wrapModeU == wrapU && !importer.mipmapEnabled && importer.alphaIsTransparency) return;
-            importer.textureType = type; if (sprite) importer.spriteImportMode = SpriteImportMode.Single;
+            var settings = new TextureImporterSettings(); importer.ReadTextureSettings(settings);
+            // A sun sprite is a full quad like every sun's (SystemSceneTools): the shader draws the beams across the whole image,
+            // and a tight mesh would cut them off at the halo's outline.
+            bool fullRect = !sprite || settings.spriteMeshType == SpriteMeshType.FullRect;
+            if (importer.textureType == type && importer.wrapModeU == wrapU && !importer.mipmapEnabled && importer.alphaIsTransparency && fullRect) return;
+            importer.textureType = type;
+            if (sprite)
+            {
+                importer.spriteImportMode = SpriteImportMode.Single;
+                importer.ReadTextureSettings(settings); settings.spriteMeshType = SpriteMeshType.FullRect; importer.SetTextureSettings(settings);
+            }
             importer.alphaIsTransparency = true; importer.mipmapEnabled = false; importer.maxTextureSize = 256;
             importer.wrapModeU = wrapU; importer.wrapModeV = TextureWrapMode.Clamp; importer.textureCompression = TextureImporterCompression.Uncompressed;
             importer.SaveAndReimport();

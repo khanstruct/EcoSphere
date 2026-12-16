@@ -89,6 +89,13 @@ namespace EcoSphere
             float discTop = game.LevelSunDiscTop, wanted = GameplayGeometry.CannonBase.y - catalog.levelSunTopBelowCannon;
             Expect(Mathf.Abs(discTop - wanted) < .01f, $"the small star still rises to the usual line below the cannon ({discTop:0.00} against {wanted:0.00})");
             game.CaptureGameplay("Neutron-level.png");
+            // The beams sweep across the cluster over the next few seconds; their reach is never cut off at the sprite's outline
+            // (sun sprites are full quads; WorldCatalog.Validate checks it). Reviewed by eye.
+            for (int frame = 1; frame <= 12; frame++)
+            {
+                for (float t = 0; t < .5f; t += Time.deltaTime) yield return null;
+                game.CaptureGameplay("Neutron-level-sweep-" + frame + ".png");
+            }
             Debug.Log("ECOSPHERE_NEUTRON_STAR_PASSED: Plasma + Gravity and Gravity + Starlight discover it (Results panel, real click), unlocking neutron star systems; " +
                 summary + "; the level's sun is the neutron star");
 #if UNITY_EDITOR
