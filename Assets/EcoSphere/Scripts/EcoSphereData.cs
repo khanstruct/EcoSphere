@@ -84,8 +84,9 @@ namespace EcoSphere
 
         void IncludeElements(SphereDefinition definition)
         {
+            // Every listed element shows, 0-unit lines included (they mark an element the sphere brings onto the board).
             foreach (var entry in definition.contributions)
-                if(entry.amount>0 && !displayedElements.Contains(entry.element)) displayedElements.Add(entry.element);
+                if(!displayedElements.Contains(entry.element)) displayedElements.Add(entry.element);
         }
         void UpdateComposition()
         {

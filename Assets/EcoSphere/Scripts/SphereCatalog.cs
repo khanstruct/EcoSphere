@@ -59,7 +59,7 @@ namespace EcoSphere
         {
             if(!sphere || !sphere.Contributes)return "";
             var parts=new System.Collections.Generic.List<string>();
-            foreach(var entry in sphere.contributions)parts.Add(ElementName(entry.element)+" ×"+entry.amount);
+            foreach(var entry in sphere.contributions)if(entry.amount>0)parts.Add(ElementName(entry.element)+" ×"+entry.amount);
             return string.Join(", ",parts);
         }
         // Whether a sphere counts as the same type as another: the same sphere, or either is a wildcard (the Prismatic Shot).

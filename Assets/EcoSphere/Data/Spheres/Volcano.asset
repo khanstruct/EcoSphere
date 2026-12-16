@@ -68,11 +68,11 @@ MonoBehaviour:
   unlit: 0
   contributions:
   - element: 57
-    amount: 1
+    amount: 2
   - element: 56
     amount: 1
   - element: 18
-    amount: 2
+    amount: 0
   unallocatedWeight: 0
   deflectedHits: 0
   deflectSound: {fileID: 0}

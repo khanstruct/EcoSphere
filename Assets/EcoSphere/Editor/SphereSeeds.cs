@@ -44,7 +44,7 @@ namespace EcoSphere.Editor
             new SphereSeed { id = SphereIds.Ice, label = "Ice", element = ElementId.Ice, color = new Color32(55,198,255,255), voice = "cryosphere",
                 contributions = new[] { C(ElementId.Water,1), C(ElementId.Ice,2) }, unallocated = 1 },
             new SphereSeed { id = SphereIds.Sunlight, label = "Sunlight", element = ElementId.Sunlight, color = new Color32(255,194,40,255), voice = "heliosphere",
-                contributions = new[] { C(ElementId.Fire,1), C(ElementId.Sunlight,2) }, unallocated = 1 },
+                contributions = new[] { C(ElementId.Sunlight,3) }, unallocated = 1 },
             new SphereSeed { id = SphereIds.Laser, label = "Laser", element = SphereDefinition.NoNamesake, color = new Color32(255,0,0,255), role = SphereRole.Laser,
                 category = SphereCategory.Technology, contributions = new[] { C(ElementId.Fire,1) } },   // like the other power-up spheres: no element of its own
             new SphereSeed { id = SphereIds.Stone, label = "Stone", element = ElementId.Stone, color = new Color32(208,211,216,255), voice = "lithosphere",
@@ -115,7 +115,7 @@ namespace EcoSphere.Editor
                 extra = d => { d.glowColor = new Color32(150,80,255,255); d.glowStrength = .4f; } },   // purple glow in gameplay
             new SphereSeed { id = SphereIds.Volcano, label = "Volcano", element = ElementId.Volcano, color = new Color32(245,150,40,255), voice = "lithosphere",
                 description = "A rumbling peak that spills fresh lava whenever a shot misses its mark.",
-                contributions = new[] { C(ElementId.Volcano,1), C(ElementId.Mountain,1), C(ElementId.Lava,2) },
+                contributions = new[] { C(ElementId.Volcano,2), C(ElementId.Mountain,1), C(ElementId.Lava,0) },   // 0 Lava: shows the Lava it erupts
                 extra = d => { d.glowColor = new Color32(255,110,30,255); d.glowStrength = .25f;   // its lava cracks glow
                     // A miss makes it erupt Lava beside it (EcoSphereEruption).
                     d.missEruption = AssetDatabase.LoadAssetAtPath<SphereDefinition>("Assets/EcoSphere/Data/Spheres/Lava.asset"); d.eruptSound = Clip("magma.mp3"); } },

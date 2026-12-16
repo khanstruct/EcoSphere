@@ -34,7 +34,7 @@ Each definition has a stable integer ID, explicit namesake element, category, di
 | Lava | 22 | Lava: 2, Fire: 1, Null: 1 | Element; deep red-orange #CC2A14, Basic category, pyrosphere voice, self-lit with an orange glow, DEV available, Fire + Stone recipe |
 | Mountain | 23 | Mountain: 2, Stone: 1, Null: 1 | Element; pale purple #A893D6, Basic category, lithosphere voice, Stone's surface tinted pale purple, DEV available, Stone + Stone recipe |
 | Obsidian | 24 | Stone: 2, Void: 2 | Element; near-black #231C2E, Basic category, lithosphere voice, purple glow, no namesake element, DEV available, Lava + Water recipe |
-| Volcano | 25 | Volcano: 1, Mountain: 1, Lava: 2 | Element; amber-orange #F59628, Basic category, lithosphere voice, orange glow, DEV available, Mountain + Lava recipe |
+| Volcano | 25 | Volcano: 2, Mountain: 1, Lava: 0 | Element; amber-orange #F59628, Basic category, lithosphere voice, orange glow, DEV available, Mountain + Lava recipe |
 | Lightning | 26 | Lightning: 2, Air: 1, Null: 1 | Element; blue-white #B0C8FF, Weather category, electrosphere voice, blue glow, DEV available, Air + Fire, Wind + Fire, Spark + Spark or Plasma + Air recipes |
 | Tools | 27 | Tools: 2, Civilization: 1, Metal: 1 | Element; light gray #AAAFB8, Technology category, technosphere voice, DEV available, Human + Metal recipe |
 | Moon | 28 | Moon: 3, Gravity: 1 | Element; pale yellow #E6E08A, Forces category, stellarsphere voice, stays when freed with a strong, wide pale blue freed glow (strength 1, width 2.5), DEV available, Mountain + Void recipe |
@@ -81,7 +81,7 @@ Each definition has a stable integer ID, explicit namesake element, category, di
 | Diamond | 76 | Diamond: 2, Null: 2 | Element; white #F2F6FC, Basic, lithosphere; Coal + Gravity or Ice + Magic; sparkles on land |
 | Dust | 77 | Dust: 2, Air: 1, Null: 1 | Element; pale purple-gray #C4B8CE, Weather, atmosphere; Stone + Air or Sand + Air; its shot crumbles against anything but Dust; draws the planet ring |
 
-Fire and Void contribute only their namesake elements. Ice contributes Water plus Ice; Sunlight contributes Fire plus Sunlight. All six playable elemental spheres now use four total units including Null. Water now has its own registered sphere definition and matching surface/icon. Its assigned blue is #1464E1, darker than Ice, and its voice is hydrosphere. Laser now contributes its own resource when consumed, while retaining zero total score for the consumed powerup. Core has the same attribute schema but its structural role prevents collection. Its existing halo serves as its artwork icon, while the board keeps its special halo presentation.
+Fire and Void contribute only their namesake elements. Ice contributes Water plus Ice; Sunlight contributes only Sunlight. All six playable elemental spheres now use four total units including Null. Water now has its own registered sphere definition and matching surface/icon. Its assigned blue is #1464E1, darker than Ice, and its voice is hydrosphere. Laser now contributes its own resource when consumed, while retaining zero total score for the consumed powerup. Core has the same attribute schema but its structural role prevents collection. Its existing halo serves as its artwork icon, while the board keeps its special halo presentation.
 
 ## Amounts and colors
 
@@ -128,7 +128,7 @@ Temporary DEV mode exposes the entire selectable collection and skips tutorial m
 
 Ice + Fire → Water is now authored in ElementRecipes.asset and is order-independent. Both ingredients use the shared 35% composition and per-world minimum requirements; successful matches do not bypass recipe qualification.
 
-Current test contribution mixes (four total units each): Fire = 3 Fire + 1 Null; Sunlight = 1 Fire + 2 Sunlight + 1 Null; Water = 3 Water + 1 Null; Ice = 1 Water + 2 Ice + 1 Null; Stone = 3 Stone + 1 Null; Void = 2 Void + 2 Null. Null remains unallocatedWeight. This changes elemental yields, visualizer unit counts and resulting composition/planet stats; total score rates, recipes and thresholds are unchanged. Element voice selection prefers a dedicated single-element definition, then the strongest matching mixed contribution, so Sunlight cannot steal Fire's voice and Ice cannot steal Water's. Large-match voices remain assigned per sphere.
+Current test contribution mixes (four total units each): Fire = 3 Fire + 1 Null; Sunlight = 3 Sunlight + 1 Null; Water = 3 Water + 1 Null; Ice = 1 Water + 2 Ice + 1 Null; Stone = 3 Stone + 1 Null; Void = 2 Void + 2 Null. Null remains unallocatedWeight. This changes elemental yields, visualizer unit counts and resulting composition/planet stats; total score rates, recipes and thresholds are unchanged. Element voice selection prefers a dedicated single-element definition, then the strongest matching mixed contribution, so Sunlight cannot steal Fire's voice and Ice cannot steal Water's. Large-match voices remain assigned per sphere.
 
 Balance consequence: the intended two-shot Genesis Alpha clear still scores 1240, but yields 465 Fire and 310 Void. Both are below its unchanged 500-point minimum, so the normal opening clear no longer guarantees the Sunlight recipe. This is an intentional contribution-test observation pending separate balance decisions.
 
@@ -332,7 +332,7 @@ Obsidian (ID 24) uses `obsidian-{surface,icon}-v1.png`, the lithosphere voice an
 It is black, with a hint of purple (#231C2E) so its streak isn't pure black. Its purple glow (#9650FF, strength 0.4) uses the same `SphereGlow` data as Void and Lava, and it shows on the board, the ammo, the chambers and every preview. Unlike Lava, it isn't self-lit, so its glassy surface still catches the light. `SphereIntroSmoke 24` covers it.
 ## Volcano sphere
 
-Volcano (ID 25) adds the appended `ElementId.Volcano` and uses `volcano-{surface,icon}-v1.png`, the lithosphere voice and the Basic category. It contributes 1 Volcano, 1 Mountain and 2 Lava, with no Null. Mountain + Lava unlocks it.
+Volcano (ID 25) adds the appended `ElementId.Volcano` and uses `volcano-{surface,icon}-v1.png`, the lithosphere voice and the Basic category. It contributes 2 Volcano and 1 Mountain, with no Null, so each gets a third of its points more than a four-unit sphere would. It also lists Lava at 0 units. A 0-unit line adds nothing, but it puts that element on the visualizer whenever the sphere is in the loadout. Volcano erupts Lava, and that Lava gives Lava when it breaks away, so the Lava bar must show even with no Lava sphere in the loadout. Player-facing yield lists leave 0-unit lines out, and a sphere must give at least one unit. Mountain + Lava unlocks it.
 
 Fire (#FF5618), Lava (#CC2A14) and Fish (#F76B0D) already cover red through orange, so Volcano's color is amber-orange #F59628, between Fish and Sunlight, to keep its bars distinct. A mild orange glow (strength 0.25) brings out its lava cracks.
 
@@ -377,7 +377,7 @@ Plasma (ID 75) adds the appended `ElementId.Plasma`: fire driven past its limit 
 - **Look:** pink-violet #BA48E6, between Gravity's blue-violet and Crystal's lighter orchid. Its art is the default `plasma-{surface,icon}-v1.png`.
 - **Category and voice:** Forces, and the pyrosphere voice, which it shares with Fire.
 - **Contribution:** 2 Plasma, 1 Fire and 1 Null, so Plasma leads its own sphere (the self-match rule for Plasma + Plasma).
-- **Made by:** Fire + Lightning, Fire + Fire (Fire's sphere gives 3 Fire) or Sunlight + Sunlight (Sunlight's gives 2 Sunlight). Fire + Fire puts it in the first round of `ProgressionTools`.
+- **Made by:** Fire + Lightning, Fire + Fire (Fire's sphere gives 3 Fire) or Sunlight + Sunlight (Sunlight's gives 3 Sunlight). Fire + Fire puts it in the first round of `ProgressionTools`.
 - **Feeds:** Plasma + Plasma → Sunlight, Plasma + Void → Sunlight, Plasma + Air → Lightning.
 - **Power-up:** its voiced large matches and breakaways award the Plasma Beam, which Technology and Robot no longer award.
 - **Planet profile:** Temperature .15 (slight warming, on top of its Fire unit) and Aurora .15 (a faint aurora), seeded with the secondary effects (`SeedSecondaryEffects`). `PlanetStatChecks` checks both stay small.

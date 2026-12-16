@@ -26,8 +26,6 @@ MonoBehaviour:
   selectable: 1
   unlit: 0
   contributions:
-  - element: 3
-    amount: 1
   - element: 1
-    amount: 2
+    amount: 3
   unallocatedWeight: 1

@@ -584,8 +584,8 @@ namespace EcoSphere.Editor
             var volcano=catalog.Get(SphereIds.Volcano);
             Expect(volcano.namesakeElement==ElementId.Volcano && volcano.color==(Color)new Color32(245,150,40,255) && volcano.category==SphereCategory.Basic && volcano.AmmoEligible && !volcano.availableAtStart &&
                 volcano.surface && volcano.surface.name=="volcano-surface-v1" && volcano.icon && volcano.icon.texture.name=="volcano-icon-v1" && volcano.glowStrength>0 &&
-                volcano.ContributionSummary()=="Lava 50% · Volcano 25% · Mountain 25%" && volcano.unallocatedWeight==0 && volcano.resourceVoice && volcano.resourceVoice.name=="lithosphere",
-                "Volcano identity: amber-orange, Basic, glowing cracks, 1 Volcano / 1 Mountain / 2 Lava, lithosphere");
+                volcano.ContributionSummary()=="Volcano 67% · Mountain 33%" && volcano.contributions.Exists(c=>c.element==ElementId.Lava && c.amount==0) && volcano.unallocatedWeight==0 && volcano.resourceVoice && volcano.resourceVoice.name=="lithosphere",
+                "Volcano identity: amber-orange, Basic, glowing cracks, 2 Volcano / 1 Mountain / 0 Lava (shown for its eruptions), lithosphere");
             Expect(catalog.recipeBook.TryCombine(ElementId.Lava,ElementId.Mountain,out var volcanoFrom) && volcanoFrom==volcano,"Mountain + Lava must unlock Volcano");
             var volcanoProfile=PlanetStatCatalog.Current.elements.Find(x=>x.element==ElementId.Volcano);
             Expect(volcanoProfile!=null && volcanoProfile.effects.Exists(e=>e.stat==PlanetStat.Magma && e.amount>0) && volcanoProfile.effects.Exists(e=>e.stat==PlanetStat.CloudCover && e.amount>0),"Volcano must draw magma fissures and add clouds");
@@ -778,6 +778,13 @@ namespace EcoSphere.Editor
                 rejected=false;
                 try { constrained.Validate(); } catch(InvalidOperationException) { rejected=true; }
                 Expect(rejected,"five repeated units must be rejected");
+                constrained.contributions=new List<ElementContribution>{new ElementContribution(ElementId.Fire,3),new ElementContribution(ElementId.Lava,0)};
+                constrained.unallocatedWeight=0; constrained.Validate();   // a 0-unit line only shows its element
+                Expect(!constrained.ContributionSummary().Contains("Lava") && !catalog.ContributionLine(constrained).Contains("Lava"),"a 0-unit line isn't listed as a yield");
+                constrained.contributions=new List<ElementContribution>{new ElementContribution(ElementId.Lava,0)};
+                rejected=false;
+                try { constrained.Validate(); } catch(InvalidOperationException) { rejected=true; }
+                Expect(rejected,"a sphere must give at least one unit");
             }
             finally { UnityEngine.Object.DestroyImmediate(constrained); }
             var mixed = ScriptableObject.CreateInstance<SphereDefinition>();

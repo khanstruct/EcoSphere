@@ -271,8 +271,11 @@ namespace EcoSphere
             if (unallocatedWeight < 0 || unallocatedWeight > 3) throw new InvalidOperationException(name + ": unallocated weight must be between zero and three");
             var seen = new HashSet<ElementId>();
             foreach (var entry in contributions)
-                if (!ElementIds.IsActive(entry.element) || entry.amount < 1 || entry.amount > 4 || !seen.Add(entry.element))
-                    throw new InvalidOperationException(name + ": contributions must be positive and use distinct elements");
+                if (!ElementIds.IsActive(entry.element) || entry.amount < 0 || entry.amount > 4 || !seen.Add(entry.element))
+                    throw new InvalidOperationException(name + ": contributions must be 0 to 4 units and use distinct elements");
+            // A 0-unit line adds nothing but puts its element on the visualizer whenever the sphere is in the loadout (Volcano's
+            // Lava: the Lava it erupts gives Lava when it breaks away, so its bar must show).
+            if (ContributionUnits < 1) throw new InvalidOperationException(name + ": at least one contribution must give units");
             if (ContributionUnits + unallocatedWeight > 4) throw new InvalidOperationException(name + ": at most four contribution units including unallocated units");
             if (deflectedHits < 0 || deflectedHits > 10 || (deflectedHits > 0 && (!Matchable || !deflectSound || !breakSound)))
                 throw new InvalidOperationException(name + ": deflecting spheres must be elements with deflect and break sounds (0 to 10 hits)");
@@ -321,7 +324,7 @@ namespace EcoSphere
                     (ordered[j], ordered[j - 1]) = (ordered[j - 1], ordered[j]);
             var parts = new List<string>();
             foreach (var entry in ordered)
-                parts.Add(SphereCatalog.Current.ElementName(entry.element) + " " + Mathf.RoundToInt(ContributionShare(entry) * 100) + "%");
+                if (entry.amount > 0) parts.Add(SphereCatalog.Current.ElementName(entry.element) + " " + Mathf.RoundToInt(ContributionShare(entry) * 100) + "%");
             return string.Join(" · ", parts);
         }
 
