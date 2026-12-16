@@ -62,6 +62,11 @@ namespace EcoSphere
             canvas = GetComponent<Canvas>();
             backdrop = new GameObject("Space backdrop").AddComponent<SpaceBackground>();
             backdrop.Initialize(Camera.main, look.starfield, look.twinkleStar);
+            // The turning spheres are lit like setup's (LevelPrepView): without a light they show only ambient and look washed out.
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+            RenderSettings.ambientLight = new Color(.48f, .5f, .6f);
+            var light = new GameObject("Sphere light").AddComponent<Light>(); light.type = LightType.Directional;
+            light.intensity = 1.35f; light.transform.rotation = Quaternion.Euler(35, -30, 0);
             silhouette = new Material(Settings.silhouetteMaterial) { name = "Catalogue silhouette" };
             silhouette.SetFloat("_Whiten", 1); silhouette.SetFloat("_Glow", 0);
             // Elements without a namesake sphere: the Discovery Sphere material's shaded orb in the element's colour (as on Results).
