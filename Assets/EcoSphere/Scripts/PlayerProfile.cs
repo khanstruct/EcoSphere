@@ -29,6 +29,9 @@ namespace EcoSphere
         public List<SetupTutorialProgress> setupTutorials=new List<SetupTutorialProgress>();
         // One-time lessons shown outside a level (e.g. the Results power-up bin's), by lesson id.
         public List<string> seenLessons=new List<string>();
+        // Results tips (ResultsTipCatalog) shown in the current round of the deck, and the last one shown (TipDeck).
+        public List<string> shownTips=new List<string>();
+        public string lastTip="";
         // Power-up ids and sphere ids gained that the player hasn't clicked in setup yet; setup marks them with a red dot.
         public List<string> newPowerups=new List<string>();
         public List<int> newSpheres=new List<int>();

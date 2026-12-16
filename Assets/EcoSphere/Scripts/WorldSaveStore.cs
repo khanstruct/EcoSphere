@@ -38,6 +38,8 @@ namespace EcoSphere
             save.seenLessons=save.seenLessons ?? new List<string>();   // saves from before one-time lessons
             save.newPowerups=save.newPowerups ?? new List<string>();   // saves from before new power-up dots
             save.newSpheres=save.newSpheres ?? new List<int>();   // saves from before new sphere dots
+            save.shownTips=save.shownTips ?? new List<string>();   // saves from before Results tips
+            save.lastTip=save.lastTip ?? "";
             if(save.version==1)
             {
                 var legacy=JsonUtility.FromJson<LegacySave>(json);
