@@ -132,6 +132,7 @@ namespace EcoSphere
             var climate=result.world.AppearanceStats;
             TemperatureLabel=Text("Average temperature",descriptionFrame,PlanetTemperatureDisplay.Average(climate.TemperatureFahrenheit),32,new Vector2(700,90),Vector2.zero);
             TemperatureLabel.enableAutoSizing=true;TemperatureLabel.fontSizeMin=18;TemperatureLabel.fontSizeMax=32;
+            BuildTip();
             collectionFrame = Frame("Discovered elements", Root);
             Text("Collection heading", collectionFrame, "Spheres Discovered", 28, new Vector2(700, 45), new Vector2(0, 85));
             ContinueButton = Button("Continue", Root, Continue);
@@ -270,7 +271,7 @@ namespace EcoSphere
             // Day/night sits centered just above the planet.
             var dayNight=(RectTransform)DayNightButton.transform;
             ScreenLayout.Place(dayNight,new Vector2(360,120),worldGlobe.anchoredPosition+new Vector2(0,worldGlobe.sizeDelta.y*.5f+DayNightButtonGap+60*DayNightButtonScale));
-            ScreenLayout.Place(TemperatureLabel.rectTransform,descriptionFrame.sizeDelta-new Vector2(80,60),Vector2.zero);
+            LayoutTip();
             if (slots.Count > 0)
             {
                 float spacing = Mathf.Min(190,(collectionFrame.sizeDelta.x-90)/slots.Count);

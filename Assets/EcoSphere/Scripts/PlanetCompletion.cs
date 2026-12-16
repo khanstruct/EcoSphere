@@ -35,6 +35,8 @@ namespace EcoSphere
         public IReadOnlyList<string> DisplayedAnomalies => revisiting ? (IReadOnlyList<string>)world.anomalyDiscoveries : anomalies;
         // The power-ups the level awarded, in order, each stored or lost (storage full). Shown only on a fresh completion.
         public readonly List<PowerupAward> powerupAwards = new List<PowerupAward>();
+        // The Results tip dealt for this visit (ResultsTipCatalog id), kept so reopening the same result shows the same tip.
+        public string tip;
     }
 
 }

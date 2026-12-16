@@ -75,6 +75,8 @@ namespace EcoSphere
                 results.DiscoverySpheres[0].parent.name != "Stone collected" || Mathf.Abs(results.DiscoverySpheres[0].sizeDelta.x - 100) > .01f)
                 throw new Exception($"Stone settle: settled={results.Settled} continue={results.ContinueButton.interactable} audio={results.DiscoveryPlayCount} parent={results.DiscoverySpheres[0].parent.name} size={results.DiscoverySpheres[0].sizeDelta}");
             Capture(results, "stone-collected", 900, 1600);
+            CheckTip(results);
+            CheckTipDeck();
             var stored = GameServices.Progress.Find(2, 1);
             if (stored == null) throw new Exception("Completed world was not recorded");
             results.ContinueButton.onClick.Invoke();
@@ -103,6 +105,7 @@ namespace EcoSphere
             if (results.DiscoverySpheres.Count != 1 || results.DiscoverySpheres[0].name != "Stone discovered sphere" ||
                 !results.Settled || !results.ContinueButton.interactable || results.DiscoveryPlayCount != 0 || results.OkButton)
                 throw new Exception("Revisited results must show saved Stone without rediscovery audio or animation");
+            if (results.TipLabel || results.ShownTip != null) throw new Exception("Revisited results must not show a tip");
             Capture(results,"revisited-stone",900,1600);
             // Exercise the layout/animation capacity with three sample discoveries, without changing player saves.
             var three = GameServices.Progress.Complete(3, 2, -.02f, 30,null);
@@ -145,8 +148,9 @@ namespace EcoSphere
             results = FindAnyObjectByType<ResultsView>();
             if (!results.Settled || !results.ContinueButton.interactable || results.DiscoveryPlayCount != 0 || results.OkButton)
                 throw new Exception("No-discovery results should allow immediate Continue without discovery audio");
+            CheckTip(results);
             yield return CheckDayNight(results);
-            Debug.Log("ECOSPHERE_RESULTS_SMOKE_PASSED: actual win transition, Stone sound, Ok animation, Continue, rotating saved map world, 0/1/3/4 discoveries, responsive renders, day/night toggle");
+            Debug.Log("ECOSPHERE_RESULTS_SMOKE_PASSED: actual win transition, Stone sound, Ok animation, Continue, rotating saved map world, 0/1/3/4 discoveries, responsive renders, day/night toggle, results tips");
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.Exit(0);
 #endif
@@ -221,6 +225,59 @@ namespace EcoSphere
             yield return Click();
             Expect(!results.DayNight.IsNight && results.DayNight.Blend==0 && Shader.GetGlobalFloat("_PlanetNight")==0 &&
                 Mathf.Approximately(sun.intensity,dayIntensity) && Shader.GetGlobalFloat("_PlanetNightAmbientDim")==0 && Shader.GetGlobalFloat("_PlanetNightAtmosphereDim")==0,"second click must restore day");
+        }
+
+        // A fresh result shows its dealt tip below the temperature, inside the description frame and clear of the temperature,
+        // in portrait and wide layouts.
+        static void CheckTip(ResultsView results)
+        {
+            void Expect(bool value,string message){if(!value)throw new Exception("Results tip: "+message);}
+            var tip=results.ShownTip;
+            Expect(tip!=null && results.TipLabel && results.TipLabel.gameObject.activeInHierarchy,"a fresh result must show a tip");
+            Expect(GameServices.Progress.Pending.tip==tip.id && GameServices.Profile.Active.lastTip==tip.id &&
+                GameServices.Profile.Active.shownTips.Contains(tip.id),"the tip must be dealt from the profile's deck and kept on the result");
+            Expect(results.TipLabel.text.EndsWith(tip.text),"the label must show the tip's text");
+            var frame=results.Root.Find("World description placeholder");
+            foreach(var size in new[]{new Vector2Int(900,1600),new Vector2Int(1600,900)})
+            {
+                var target=new RenderTexture(size.x,size.y,24);var camera=results.View;float aspect=camera.aspect;
+                camera.targetTexture=target;camera.aspect=(float)size.x/size.y;results.Reflow();Canvas.ForceUpdateCanvases();
+                Rect Bounds(Transform t){var c=new Vector3[4];((RectTransform)t).GetWorldCorners(c);return Rect.MinMaxRect(c[0].x,c[0].y,c[2].x,c[2].y);}
+                var label=Bounds(results.TipLabel.transform);var temperature=Bounds(results.TemperatureLabel.transform);var box=Bounds(frame);
+                bool overflow=results.TipLabel.isTextOverflowing;
+                camera.targetTexture=null;camera.aspect=aspect;results.Reflow();target.Release();Destroy(target);
+                Expect(box.Contains(label.min) && box.Contains(label.max),"the tip must sit inside the description frame ("+size+")");
+                Expect(label.yMax<=temperature.yMin+.001f,"the tip must sit below the temperature ("+size+")");
+                Expect(!overflow,"the tip must fit its space ("+size+")");
+            }
+        }
+
+        // The deck deals every tip once, in a shuffled order, before any repeats, and never the same tip twice in a row; tips added
+        // mid-round join that round and removed ones drop out.
+        static void CheckTipDeck()
+        {
+            void Expect(bool value,string message){if(!value)throw new Exception("Tip deck: "+message);}
+            var catalog=ResultsTipCatalog.Current;catalog.Validate();
+            var ids=catalog.Ids();Expect(ids.Count>1,"needs at least two tips");
+            var dealt=new List<string>();string previous="";var random=new System.Random(11);var orders=new HashSet<string>();
+            for(int round=0;round<30;round++)
+            {
+                var seen=new HashSet<string>();var order="";
+                for(int i=0;i<ids.Count;i++)
+                {
+                    var id=TipDeck.Next(ids,dealt,previous,random);
+                    Expect(id!=previous,"the same tip came twice in a row");
+                    Expect(seen.Add(id),"a tip repeated before every tip was shown");
+                    previous=id;order+=id+",";
+                }
+                Expect(seen.SetEquals(ids),"a round missed a tip");orders.Add(order);
+            }
+            Expect(orders.Count>1,"rounds must be shuffled");
+            dealt.Clear();dealt.Add(ids[0]);var grown=new List<string>(ids){"added-tip"};var later=new List<string>();
+            for(int i=1;i<grown.Count;i++)later.Add(TipDeck.Next(grown,dealt,"",random));
+            Expect(later.Contains("added-tip") && !later.Contains(ids[0]),"an added tip must join the current round");
+            var shrunk=ids.GetRange(1,ids.Count-1);dealt.Clear();
+            for(int i=0;i<shrunk.Count;i++)Expect(TipDeck.Next(shrunk,dealt,"",random)!=ids[0],"a removed tip must not be dealt");
         }
 
         static void CheckGlobe(ResultsView results, Material expectedMaterial)

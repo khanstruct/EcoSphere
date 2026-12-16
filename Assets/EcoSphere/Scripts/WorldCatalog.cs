@@ -91,6 +91,9 @@ namespace EcoSphere
         public List<AnomalyDefinition> anomalies = new List<AnomalyDefinition>();
         public AnomalyDefinition Anomaly(string id) => anomalies.Find(anomaly => anomaly && anomaly.id == id);
         public Sprite ratingStar;
+        [Min(1),Tooltip("Stars earned (across every world) that pay out one catalogue hint: a hidden part of an undiscovered recipe " +
+            "is revealed and the catalogue's star counter starts over (RecipeHints).")]
+        public int starsPerRecipeHint = 20;
         public string defaultSunTypeId="yellow-star",defaultTerrainStyleId="barren-v1";
         public List<SunTypeDefinition> sunTypes=new List<SunTypeDefinition>();
         [Tooltip("Structures a new star system may have around its star (a Dyson Sphere), rolled after its color.")]
@@ -173,6 +176,7 @@ namespace EcoSphere
             if (minimumPlanetsPerSystem < 2 || maximumPlanetsPerSystem < minimumPlanetsPerSystem || maximumPlanetsPerSystem > MaximumSystemSlots || minimumProceduralSpheres < 4 || maximumProceduralSpheres < minimumProceduralSpheres)
                 throw new InvalidOperationException("World catalog requires at least two slots and procedural sphere requirements of at least four");
             ValidateRules(proceduralRules);
+            if (starsPerRecipeHint < 1) throw new InvalidOperationException("A catalogue hint needs at least one star");
             if (nameOpenings == null || nameOpenings.Length == 0 || nameMiddles == null || nameMiddles.Length == 0 || nameEndings == null || nameEndings.Length == 0)
                 throw new InvalidOperationException("Planet name fragments are required");
             foreach (var pool in new[] { nameOpenings, nameMiddles, nameEndings })

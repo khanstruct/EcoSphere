@@ -169,6 +169,15 @@ namespace EcoSphere
         // One-time lessons outside a level, by id: shown once per profile.
         public bool LessonSeen(string id)=>Active.seenLessons.Contains(id);
         public void MarkLessonSeen(string id){if(string.IsNullOrEmpty(id) || LessonSeen(id))return;Active.seenLessons.Add(id);Save();}
+        // Deals the profile's next Results tip id from the catalog's deck (every tip once before any repeats); null with no tips.
+        readonly System.Random tipRandom=new System.Random();
+        public string NextTip(ResultsTipCatalog catalog)
+        {
+            if(!catalog)return null;
+            var id=TipDeck.Next(catalog.Ids(),Active.shownTips,Active.lastTip,tipRandom);
+            if(id==null)return null;
+            Active.lastTip=id;Save();return id;
+        }
         // Records a found recipe; true only the first time (never in DEV, which has every recipe).
         internal bool RecordRecipe(ElementRecipe recipe)
         {
