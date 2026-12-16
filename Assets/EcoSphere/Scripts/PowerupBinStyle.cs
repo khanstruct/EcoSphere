@@ -1,7 +1,19 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 namespace EcoSphere
 {
+    // What earns a bin lesson on a Results visit: an award landing in the bin, or one bouncing off it because storage is full.
+    public enum PowerupBinLessonTrigger { Stored, Bounced }
+
+    // A one-time lesson pointing at the bin (once per profile, by id, through ProfileService.LessonSeen; never in DEV).
+    [Serializable] public sealed class PowerupBinLesson
+    {
+        [Tooltip("The profile's record of having seen it; keep it once players have seen the lesson.")] public string id;
+        public PowerupBinLessonTrigger trigger;
+        [TextArea] public string message;
+    }
+
     // How Results shows the power-ups a level awarded (ResultsView, ResultsPowerupBin): a small bin that each award drops into in
     // turn. While storage has room the bin stands open: its lid (with the inside behind it) above its front, and a power-up falls
     // in front of the lid and behind the front, into the box. Once storage is full the bin turns to its closed picture, and each
@@ -41,9 +53,17 @@ namespace EcoSphere
         [Tooltip("A power-up dropping into the bin.")] public AudioClip gainedSound;
         [Tooltip("A power-up bouncing off the closed bin.")] public AudioClip deniedSound;
         [Tooltip("The bin closing, once storage is full (optional).")] public AudioClip closeSound;
-        [Header("Lesson")]
-        [TextArea, Tooltip("Shown once per profile, pointing at the bin, after the first power-up it earns lands in it (not in DEV); empty for none.")]
-        public string firstAwardLesson = "Clearing a large number of spheres in a single shot could grant you a powerup to use on future levels.";
+        [Header("Lessons")]
+        [Tooltip("Shown once the bin's drops and bounces finish, in this order, each pointing at the bin: those the visit earned and the profile hasn't seen.")]
+        public List<PowerupBinLesson> lessons = new List<PowerupBinLesson>
+        {
+            new PowerupBinLesson { id = "powerup-bin", trigger = PowerupBinLessonTrigger.Stored,
+                message = "Clearing a large number of spheres in a single shot could grant you a powerup to use on future levels." },
+            new PowerupBinLesson { id = "powerup-storage-full", trigger = PowerupBinLessonTrigger.Bounced,
+                message = "Powerup storage is full. Unlock more storage by finding every combination to an element." },
+        };
+
+        public PowerupBinLesson Lesson(PowerupBinLessonTrigger trigger) => lessons.Find(lesson => lesson != null && lesson.trigger == trigger);
 
         static PowerupBinStyle current;
         public static PowerupBinStyle Current => current ? current : current = Resources.Load<PowerupBinStyle>("PowerupBinStyle");
@@ -55,6 +75,10 @@ namespace EcoSphere
                 if (!sprite) throw new InvalidOperationException("PowerupBinStyle needs its " + name + " art");
                 if (Mathf.Max(sprite.rect.width, sprite.rect.height) > MaximumArtPixels) throw new InvalidOperationException("PowerupBinStyle " + name + " art is over " + MaximumArtPixels + " px");
             }
+            var ids = new HashSet<string>();
+            foreach (var lesson in lessons)
+                if (lesson == null || string.IsNullOrWhiteSpace(lesson.id) || !ids.Add(lesson.id) || string.IsNullOrWhiteSpace(lesson.message))
+                    throw new InvalidOperationException("PowerupBinStyle's lessons need unique ids and messages");
             if (closedFront.width <= 0 || closedFront.height <= 0 || closedFront.xMax > closed.rect.width || closedFront.yMax > closed.rect.height)
                 throw new InvalidOperationException("PowerupBinStyle's closed front must lie inside the closed art");
         }

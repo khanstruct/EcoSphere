@@ -44,5 +44,12 @@ MonoBehaviour:
   gainedSound: {fileID: 8300000, guid: a59dca799c3808446990b6b034581dad, type: 3}
   deniedSound: {fileID: 8300000, guid: a4e207bac73ae174785e4527d4089eb6, type: 3}
   closeSound: {fileID: 0}
-  firstAwardLesson: Clearing a large number of spheres in a single shot could grant
-    you a powerup to use on future levels.
+  lessons:
+  - id: powerup-bin
+    trigger: 0
+    message: Clearing a large number of spheres in a single shot could grant you a
+      powerup to use on future levels.
+  - id: powerup-storage-full
+    trigger: 1
+    message: Powerup storage is full. Unlock more storage by finding every combination
+      to an element.

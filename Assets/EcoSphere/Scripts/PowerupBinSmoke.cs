@@ -55,7 +55,8 @@ namespace EcoSphere
     }
 
     // Run with ResultsTools.Smoke -powerupBinSmoke -noDevMode: a level awards more power-ups than storage holds, through real shots,
-    // and is won; Results drops the stored ones into its open bin, then closes it and bounces the rest off its lid.
+    // and is won; Results drops the stored ones into its open bin, then closes it and bounces the rest off its lid. Then the
+    // first-award and storage-full lessons point at the bin in turn, each closed with a real click.
     public sealed class PowerupBinSmoke : MonoBehaviour
     {
         [RuntimeInitializeOnLoadMethod]
@@ -152,19 +153,26 @@ namespace EcoSphere
             deadline = Time.realtimeSinceStartup + 10;
             while (!results.PowerupBinFinished && Time.realtimeSinceStartup < deadline) yield return null;
             Expect(results.PowerupBinFinished && results.PowerupsDropped == stored && results.PowerupsBounced == lost, "each stored award drops in and each lost one bounces away (" + results.PowerupsDropped + " in, " + results.PowerupsBounced + " away)");
-            // The first power-up a profile stores: once the drops finish, a lesson points at the bin; Continue waits for it.
-            var lesson = results.PowerupLesson;
-            Expect(lesson && lesson.IsOpen && lesson.Target == results.PowerupBin && lesson.Message == PowerupBinStyle.Current.firstAwardLesson &&
-                lesson.Message == "Clearing a large number of spheres in a single shot could grant you a powerup to use on future levels.", "the first stored power-up opens the bin lesson, pointing at the bin");
-            yield return null;   // the lesson's canvas was just created
-            CaptureLesson(results, lesson, "lesson");
-            bool blocked = false;
-            try { PointerTestInput.ClickUI(results.View, results.ContinueButton.transform, "Results Continue").MoveNext(); } catch (Exception) { blocked = true; }
-            Expect(blocked, "Results Continue is behind the lesson");
-            yield return PointerTestInput.ClickUI(null, lesson.ContinueButton.transform, "the lesson's Continue");
-            Expect(!lesson.IsOpen && GameServices.Profile.LessonSeen("powerup-bin") && SceneManager.GetActiveScene().name == "Results",
-                "the lesson's Continue closes it, records it seen, and doesn't also press Results' Continue");
-            var style = PowerupBinStyle.Current;
+            // The first power-up a profile stores, then the first storage turns away: once the drops and bounces finish, a lesson
+            // for each points at the bin in turn; Continue waits for them.
+            var lesson = results.PowerupLesson; var style = PowerupBinStyle.Current;
+            foreach (var (trigger, id, text, file) in new[] {
+                (PowerupBinLessonTrigger.Stored, "powerup-bin", "Clearing a large number of spheres in a single shot could grant you a powerup to use on future levels.", "lesson"),
+                (PowerupBinLessonTrigger.Bounced, "powerup-storage-full", "Powerup storage is full. Unlock more storage by finding every combination to an element.", "lesson-storage-full") })
+            {
+                Expect(lesson && lesson.IsOpen && lesson.Target == results.PowerupBin && results.ShownPowerupLesson == style.Lesson(trigger) &&
+                    style.Lesson(trigger).id == id && lesson.Message == text, "the " + id + " lesson opens, pointing at the bin");
+                Expect(!GameServices.Profile.LessonSeen(id), id + " isn't recorded until it is dismissed");
+                yield return null;   // the lesson's canvas may have just been created
+                CaptureLesson(results, lesson, file);
+                bool blocked = false;
+                try { PointerTestInput.ClickUI(results.View, results.ContinueButton.transform, "Results Continue").MoveNext(); } catch (Exception) { blocked = true; }
+                Expect(blocked, "Results Continue is behind the " + id + " lesson");
+                yield return PointerTestInput.ClickUI(null, lesson.ContinueButton.transform, "the " + id + " lesson's Continue");
+                Expect(GameServices.Profile.LessonSeen(id) && SceneManager.GetActiveScene().name == "Results",
+                    "the " + id + " lesson's Continue records it seen and doesn't also press Results' Continue");
+            }
+            Expect(!lesson.IsOpen, "no lesson is left open");
             Expect(style.gainedSound && style.deniedSound && results.BinSoundsPlayed == stored + lost + (style.closeSound ? 1 : 0), "the gained sound for each drop and the denied sound for each bounce (" + results.BinSoundsPlayed + ")");
             yield return null;   // Destroy takes effect at the frame's end
             Expect(results.PowerupBin.Find("Dropping powerups").childCount == 0 && results.PowerupBin.Find("Bouncing powerups").childCount == 0, "nothing is left in flight");
@@ -176,7 +184,7 @@ namespace EcoSphere
             SceneManager.LoadScene("Results"); yield return null; yield return null;
             results = FindAnyObjectByType<ResultsView>();
             Expect(!results.PowerupBin, "revisited Results shows no bin");
-            Debug.Log("ECOSPHERE_POWERUP_BIN_SMOKE_PASSED: real shots awarded " + awarded.Count + " power-ups (" + stored + " stored, " + lost + " lost); Results dropped and bounced each in order");
+            Debug.Log("ECOSPHERE_POWERUP_BIN_SMOKE_PASSED: real shots awarded " + awarded.Count + " power-ups (" + stored + " stored, " + lost + " lost); Results dropped and bounced each in order, then showed the first-award and storage-full lessons at the bin");
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.Exit(0);
 #endif

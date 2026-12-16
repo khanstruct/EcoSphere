@@ -11,7 +11,8 @@ namespace EcoSphere
     // its lid and behind its front, so it seems to go inside. At the first award storage turned away the bin turns to its closed
     // picture, and that award and every one after it strikes the shut lid and bounces away.
     // Everything it looks, sounds and moves like is PowerupBinStyle. A revisited world and a level that awarded nothing show no bin.
-    // The first time a profile stores a power-up, once the drops finish, a lesson (PowerupBinStyle.firstAwardLesson) points at the bin.
+    // Once the drops and bounces finish, the bin's one-time lessons (PowerupBinStyle.lessons) the visit earned point at the bin in turn:
+    // the first power-up a profile stores, and the first one storage turns away.
     public sealed partial class ResultsView
     {
         PowerupBinStyle binStyle;
@@ -34,9 +35,11 @@ namespace EcoSphere
         public IReadOnlyList<PowerupAward> PowerupBinAwards => result.powerupAwards;
         // The pictures shown: the open lid and front, or the closed bin.
         public TutorialPopup PowerupLesson { get; private set; }
+        // The lesson showing (or last shown).
+        public PowerupBinLesson ShownPowerupLesson { get; private set; }
+        readonly Queue<PowerupBinLesson> pendingLessons = new Queue<PowerupBinLesson>();
         int lessonDismissFrame = -1;
-        const string PowerupLessonId = "powerup-bin";
-        // Continue waits while the lesson is open, and ignores the click that closed it.
+        // Continue waits while a lesson is open, and ignores the click that closed it.
         bool PowerupLessonBlocking => (PowerupLesson && PowerupLesson.IsOpen) || Time.frameCount <= lessonDismissFrame;
         public bool PowerupBinShowsOpen => binLid.gameObject.activeSelf && binFront.gameObject.activeSelf && !binClosed.gameObject.activeSelf;
 
@@ -111,16 +114,25 @@ namespace EcoSphere
             }
             while (DropsInFlight > 0 || BouncesInFlight > 0) yield return null;
             PowerupBinFinished = true;
-            ShowPowerupLesson();
+            if (DevelopmentMode.Enabled) yield break;
+            foreach (var lesson in binStyle.lessons)
+                if (LessonEarned(lesson.trigger) && !GameServices.Profile.LessonSeen(lesson.id)) pendingLessons.Enqueue(lesson);
+            ShowNextPowerupLesson();
         }
 
-        void ShowPowerupLesson()
+        bool LessonEarned(PowerupBinLessonTrigger trigger) => trigger == PowerupBinLessonTrigger.Stored ? PowerupsDropped > 0 : PowerupsBounced > 0;
+
+        // One lesson at a time; dismissing it records it seen and shows the next.
+        void ShowNextPowerupLesson()
         {
-            string message = binStyle.firstAwardLesson;
-            if (DevelopmentMode.Enabled || PowerupsDropped == 0 || string.IsNullOrWhiteSpace(message) || GameServices.Profile.LessonSeen(PowerupLessonId)) return;
-            PowerupLesson = new GameObject("Powerup lesson").AddComponent<TutorialPopup>();
-            PowerupLesson.transform.SetParent(transform, false); PowerupLesson.Initialize(frame, buttonPrefab, font);
-            PowerupLesson.Show(message, powerupBin, () => { GameServices.Profile.MarkLessonSeen(PowerupLessonId); lessonDismissFrame = Time.frameCount; });
+            if (pendingLessons.Count == 0) return;
+            var lesson = ShownPowerupLesson = pendingLessons.Dequeue();
+            if (!PowerupLesson)
+            {
+                PowerupLesson = new GameObject("Powerup lesson").AddComponent<TutorialPopup>();
+                PowerupLesson.transform.SetParent(transform, false); PowerupLesson.Initialize(frame, buttonPrefab, font);
+            }
+            PowerupLesson.Show(lesson.message, powerupBin, () => { GameServices.Profile.MarkLessonSeen(lesson.id); lessonDismissFrame = Time.frameCount; ShowNextPowerupLesson(); });
         }
 
         void CloseBin()
