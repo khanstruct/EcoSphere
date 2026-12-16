@@ -29,8 +29,9 @@ namespace EcoSphere
         public List<SetupTutorialProgress> setupTutorials=new List<SetupTutorialProgress>();
         // One-time lessons shown outside a level (e.g. the Results power-up bin's), by lesson id.
         public List<string> seenLessons=new List<string>();
-        // Power-up ids added to storage since the player last looked at setup's power-up list; setup marks them with a dot.
+        // Power-up ids and sphere ids gained that the player hasn't clicked in setup yet; setup marks them with a red dot.
         public List<string> newPowerups=new List<string>();
+        public List<int> newSpheres=new List<int>();
         public IEnumerable<CompletedWorld> CompletedPlanets
         {
             get{foreach(var system in systems)foreach(var planet in system.worlds)if(planet.completion!=null)yield return planet.completion;}

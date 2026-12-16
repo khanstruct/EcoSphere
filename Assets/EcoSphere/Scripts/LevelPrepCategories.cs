@@ -8,9 +8,9 @@ namespace EcoSphere
     // Which list setup's collection panel shows: owned spheres (the default) or stored power-ups.
     public enum SetupCollectionView { Spheres, Powerups }
 
-    // The collection panel's two lists share one panel, one set of category tabs and one filter. The View button in its upper
-    // left switches between them: spheres are filtered by SphereCategory (only categories the player owns), power-ups by
-    // PowerupCategory (All, Ammo, Gear, Events).
+    // The collection panel's two lists share one panel, one set of category tabs and one filter. Its header is two tabs, Spheres on
+    // the left and Powerups on the right, that switch between them: spheres are filtered by SphereCategory (only categories the
+    // player owns), power-ups by PowerupCategory (All, Ammo, Gear, Events).
     public sealed partial class LevelPrepView
     {
         sealed class CategoryTab
@@ -23,19 +23,21 @@ namespace EcoSphere
             public RectTransform underline;
             public RectTransform light;
         }
-        // The shared button keeps its own proportions and is scaled down as a whole (its art doesn't resize cleanly).
-        const float ViewToggleScale=.5f,ViewToggleFontSize=36;
-        const string SpheresHeading = "Discovered Spheres", PowerupsHeading = "Powerups", ViewPowerupsLabel = "View Powerups", ViewSpheresLabel = "View Spheres";
+        const float ViewTabHeight=62,ViewTabGap=12;
+        const int ViewTabFontSize=28;
+        static readonly (SetupCollectionView view,string title)[] ViewTabTitles={(SetupCollectionView.Spheres,"Spheres"),(SetupCollectionView.Powerups,"Powerups")};
+        readonly Dictionary<SetupCollectionView,CategoryTab> viewTabs=new Dictionary<SetupCollectionView,CategoryTab>();
         readonly List<CategoryTab> categoryTabs=new List<CategoryTab>();
         readonly List<int> visibleTileIndices=new List<int>();
         RectTransform categoryViewport,categoryContent,sphereList;
         ScrollRect categoryScroll,collectionScroll;
         Button previousCategoryPage,nextCategoryPage;
-        TMP_Text collectionHeading,viewToggleLabel;
+        RectTransform collectionPanel;
         int? selectedKey;
         public SetupCollectionView CollectionView {get;private set;}
-        public Button ViewToggle {get;private set;}
-        public TMP_Text CollectionHeading=>collectionHeading;
+        // The header tab that shows a list.
+        public Button ViewTab(SetupCollectionView view)=>viewTabs[view].image.GetComponent<Button>();
+        internal RectTransform CollectionPanel=>collectionPanel;
         public SphereCategory? SelectedCategory => CollectionView==SetupCollectionView.Spheres && selectedKey.HasValue ? (SphereCategory?)selectedKey.Value : null; // null = All
         public PowerupCategory? SelectedPowerupCategory => CollectionView==SetupCollectionView.Powerups && selectedKey.HasValue ? (PowerupCategory?)selectedKey.Value : null;
         // The tiles and list the panel currently shows.
@@ -60,14 +62,10 @@ namespace EcoSphere
 
         void BuildCategoryTabs(Transform panel)
         {
-            collectionScroll=panel.GetComponent<ScrollRect>();
-            collectionHeading=panel.Find("Collection heading").GetComponent<TMP_Text>();
-            // The shared button (as Back and Begin), at a smaller size.
-            var toggle=Instantiate(buttonPrefab,panel);toggle.name="View toggle";toggle.transform.localScale=Vector3.one*ViewToggleScale;
-            viewToggleLabel=toggle.GetComponent<CelestialButton>().label;viewToggleLabel.text=ViewPowerupsLabel;viewToggleLabel.fontSize=ViewToggleFontSize;
-            ViewToggle=toggle.GetComponent<Button>();
-            if(GameServices.Profile.HasNewPowerups)AddNewDot((RectTransform)toggle.transform);
-            ViewToggle.onClick.AddListener(()=>ShowCollection(CollectionView==SetupCollectionView.Spheres ? SetupCollectionView.Powerups : SetupCollectionView.Spheres));
+            collectionScroll=panel.GetComponent<ScrollRect>();collectionPanel=(RectTransform)panel;
+            // The tabs are the panel's header, in place of a heading.
+            panel.Find("Collection heading").gameObject.SetActive(false);
+            foreach(var (view,title) in ViewTabTitles)viewTabs[view]=TabButton(title+" view tab",panel,title,ViewTabFontSize,()=>ShowCollection(view));
             categoryViewport=Rect("Category tabs",panel,new Vector2(500,58),Vector2.zero);
             categoryViewport.gameObject.AddComponent<RectMask2D>();
             categoryViewport.gameObject.AddComponent<Image>().color=Color.clear;
@@ -81,6 +79,7 @@ namespace EcoSphere
             nextCategoryPage=CategoryArrow(panel,"More categories",">",.55f);
             categoryScroll.onValueChanged.AddListener(_=>UpdateCategoryArrows());
             RebuildCategoryTabs();
+            BuildNewMarks();
         }
         void RebuildCategoryTabs()
         {
@@ -93,11 +92,9 @@ namespace EcoSphere
         public void ShowCollection(SetupCollectionView view)
         {
             if(SetupInputBlocked || view==CollectionView)return;
-            CollectionView=view;selectedKey=null;NoteCollectionShown(view);
+            CollectionView=view;selectedKey=null;
             sphereList.gameObject.SetActive(view==SetupCollectionView.Spheres);powerupList.gameObject.SetActive(view==SetupCollectionView.Powerups);
             collectionScroll.StopMovement();collectionScroll.content=ActiveList;ActiveList.anchoredPosition=Vector2.zero;
-            collectionHeading.text=view==SetupCollectionView.Spheres ? SpheresHeading : PowerupsHeading;
-            viewToggleLabel.text=view==SetupCollectionView.Spheres ? ViewPowerupsLabel : ViewSpheresLabel;
             RebuildCategoryTabs();ApplyCategoryFilter();Refresh();
         }
         Button CategoryArrow(Transform panel,string name,string glyph,float offset)
@@ -121,17 +118,39 @@ namespace EcoSphere
         }
         void AddCategoryTab(int? key)
         {
-            string title=CategoryTitle(key);
-            var image=Frame(title+" tab",categoryContent,new Vector2(120,54),Vector2.zero);
+            var tab=TabButton(CategoryTitle(key)+" tab",categoryContent,CategoryTitle(key),22,()=>SelectTab(key));
+            tab.key=key;categoryTabs.Add(tab);
+        }
+        // One tab, as the header's view tabs and the category tabs both draw them.
+        CategoryTab TabButton(string name,Transform parent,string title,int fontSize,UnityEngine.Events.UnityAction click)
+        {
+            var image=Frame(name,parent,new Vector2(120,54),Vector2.zero);
             image.raycastTarget=true;
-            var label=Text("Label",image.transform,title,22,new Vector2(100,42),Vector2.zero);
+            var label=Text("Label",image.transform,title,fontSize,new Vector2(100,42),Vector2.zero);
             var light=Rect("Selected light",image.transform,new Vector2(26,26),Vector2.zero);
             light.gameObject.AddComponent<TabSelectionLight>().raycastTarget=false;
             var underline=Rect("Selected underline",image.transform,new Vector2(92,3),new Vector2(0,-22));
             var line=underline.gameObject.AddComponent<Image>();line.color=new Color(1,.78f,.33f);line.raycastTarget=false;
             var button=image.gameObject.AddComponent<Button>();button.targetGraphic=image;
-            ButtonClickSound.Attach(button);button.onClick.AddListener(()=>SelectTab(key));
-            categoryTabs.Add(new CategoryTab{key=key,image=image,label=label,underline=underline,light=light});
+            ButtonClickSound.Attach(button);button.onClick.AddListener(click);
+            return new CategoryTab{image=image,label=label,underline=underline,light=light};
+        }
+        static void StyleTab(CategoryTab tab,bool selected)
+        {
+            tab.image.color=selected ? new Color(1,.8f,.4f,1) : new Color(.38f,.39f,.41f,.35f);
+            tab.label.color=selected ? new Color(1,.92f,.7f) : new Color(.48f,.49f,.51f);
+            tab.underline.gameObject.SetActive(selected);
+            tab.light.gameObject.SetActive(selected);
+        }
+        // Sizes a tab's frame, label, light and underline to the given box.
+        static void SizeTab(CategoryTab tab,Vector2 size,Vector2 position)
+        {
+            var rect=tab.image.rectTransform;rect.sizeDelta=size;rect.anchoredPosition=position;
+            ((RectTransform)rect.Find("Midnight backing")).sizeDelta=size-new Vector2(22,18);
+            tab.label.rectTransform.sizeDelta=new Vector2(size.x-36,size.y-12);
+            tab.label.rectTransform.anchoredPosition=new Vector2(8,0);
+            tab.light.anchoredPosition=new Vector2(8-tab.label.preferredWidth*.5f-14,0);
+            tab.underline.sizeDelta=new Vector2(size.x-22,3);tab.underline.anchoredPosition=new Vector2(0,-size.y*.5f+5);
         }
         public void SelectCategory(SphereCategory? category)
         {
@@ -158,24 +177,19 @@ namespace EcoSphere
                 bool visible=!selectedKey.HasValue || CategoryKey(i)==selectedKey.Value;
                 active[i].gameObject.SetActive(visible);if(visible)visibleTileIndices.Add(i);
             }
-            foreach(var tab in categoryTabs)
-            {
-                bool selected=tab.key==selectedKey;
-                tab.image.color=selected ? new Color(1,.8f,.4f,1) : new Color(.38f,.39f,.41f,.35f);
-                tab.label.color=selected ? new Color(1,.92f,.7f) : new Color(.48f,.49f,.51f);
-                tab.underline.gameObject.SetActive(selected);
-                tab.light.gameObject.SetActive(selected);
-            }
+            foreach(var tab in categoryTabs)StyleTab(tab,tab.key==selectedKey);
+            foreach(var pair in viewTabs)StyleTab(pair.Value,pair.Key==CollectionView);
         }
-        // The View button sits in the panel's upper left; the heading centres in the space to its right.
+        // The header: the view tabs split the panel's width, Spheres on the left.
         void LayoutCollectionHeader(RectTransform panel,float width,float y)
         {
-            var toggle=ViewToggle.GetComponent<RectTransform>();
-            float toggleWidth=toggle.sizeDelta.x*ViewToggleScale,left=-width*.5f+28;
-            toggle.anchorMin=toggle.anchorMax=new Vector2(.5f,.5f);toggle.anchoredPosition=new Vector2(left+toggleWidth*.5f,y);
-            float headingLeft=left+toggleWidth+10,headingRight=width*.5f-25;
-            ScreenLayout.Place(collectionHeading.rectTransform,new Vector2(headingRight-headingLeft,60),new Vector2((headingLeft+headingRight)*.5f,y));
-            collectionHeading.enableAutoSizing=true;collectionHeading.fontSizeMin=18;collectionHeading.fontSizeMax=29;
+            float inner=width-56,tabWidth=(inner-ViewTabGap)*.5f;
+            for(int i=0;i<ViewTabTitles.Length;i++)
+            {
+                var tab=viewTabs[ViewTabTitles[i].view];var rect=tab.image.rectTransform;
+                rect.anchorMin=rect.anchorMax=new Vector2(.5f,.5f);
+                SizeTab(tab,new Vector2(tabWidth,ViewTabHeight),new Vector2(-inner*.5f+tabWidth*.5f+i*(tabWidth+ViewTabGap),y));
+            }
         }
         void LayoutCategoryTabs(float width,float y)
         {
@@ -184,12 +198,7 @@ namespace EcoSphere
             {
                 float tabWidth=Mathf.Max(70,tab.label.preferredWidth+50);
                 var rect=tab.image.rectTransform;rect.anchorMin=rect.anchorMax=new Vector2(0,.5f);
-                rect.sizeDelta=new Vector2(tabWidth,54);rect.anchoredPosition=new Vector2(x+tabWidth*.5f,0);
-                ((RectTransform)rect.Find("Midnight backing")).sizeDelta=rect.sizeDelta-new Vector2(22,18);
-                tab.label.rectTransform.sizeDelta=new Vector2(tabWidth-36,42);
-                tab.label.rectTransform.anchoredPosition=new Vector2(8,0);
-                tab.light.anchoredPosition=new Vector2(8-tab.label.preferredWidth*.5f-14,0);
-                tab.underline.sizeDelta=new Vector2(tabWidth-22,3);
+                SizeTab(tab,new Vector2(tabWidth,54),new Vector2(x+tabWidth*.5f,0));
                 x+=tabWidth+8;
             }
             bool overflow=x-8>width;

@@ -23,28 +23,6 @@ namespace EcoSphere
         internal IReadOnlyList<Image> PowerupTiles => powerupTiles;
         internal IReadOnlyList<string> PowerupTileIds => powerupIds;
         internal Camera PrepCamera => view;
-        // Red dots on View Powerups and on the power-ups stored since the player last looked (ProfileService.NewPowerups). Opening
-        // the power-up list counts as looking, so the marks are cleared from the profile then and leaving the screen keeps them
-        // cleared; the dots stay in sight until a marked power-up is clicked or the list is switched back to spheres.
-        readonly List<Image> newDots = new List<Image>();
-        internal IReadOnlyList<Image> NewPowerupDots => newDots;
-        internal bool NewPowerupDotsShown => newDots.Exists(dot => dot.gameObject.activeSelf);
-
-        void AddNewDot(RectTransform target)
-        {
-            var catalog = PowerupCatalog.Current;
-            newDots.Add(NoticeDot.Attach(target, catalog.newMarkerSize, catalog.newMarkerColor, catalog.newMarkerInset));
-        }
-
-        void HideNewDots() { foreach (var dot in newDots) dot.gameObject.SetActive(false); }
-
-        // Called as the collection switches lists.
-        void NoteCollectionShown(SetupCollectionView view)
-        {
-            if (view == SetupCollectionView.Powerups) GameServices.Profile.ClearNewPowerups();
-            else HideNewDots();
-        }
-
         void BuildPowerupSlots(Transform loadout)
         {
             var catalog = PowerupCatalog.Current;
@@ -90,7 +68,6 @@ namespace EcoSphere
                 var count = Text(ChosenCountName, check.transform, "", 30, new Vector2(70, 40), new Vector2(-62, 0));
                 count.alignment = TextAlignmentOptions.Right; count.fontStyle = FontStyles.Bold;
                 check.gameObject.SetActive(false);
-                if (GameServices.Profile.IsNewPowerup(id)) AddNewDot(tile.rectTransform);
             }
             var note = Text("Collection note", powerupList, powerupIds.Count == 0 ? "No power-ups stored yet" : "More power-ups await discovery", 22, new Vector2(480, 80), Vector2.zero);
             note.rectTransform.anchorMin = note.rectTransform.anchorMax = new Vector2(.5f, 1);
@@ -144,8 +121,6 @@ namespace EcoSphere
         public void TogglePowerup(string id)
         {
             if (SetupInputBlocked) return;
-            int index = powerupIds.IndexOf(id);
-            if (index >= 0 && powerupTiles[index].transform.Find(NoticeDot.Name)) HideNewDots();   // a marked power-up clicked
             if (CanAddPowerup(id)) AddPowerup(id); else RemoveAllPowerups(id);
         }
 

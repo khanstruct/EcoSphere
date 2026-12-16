@@ -30,7 +30,7 @@ namespace EcoSphere
         [Tooltip("An Event in its slot that can't be used yet (Time Warp with no shot to undo) is tinted this.")] public Color unavailableTint = new Color(.42f, .42f, .48f, 1);
 
         [Header("New power-ups")]
-        [Tooltip("The dot setup puts on View Powerups and on each power-up stored since the player last looked.")] public Color newMarkerColor = new Color(.93f, .16f, .16f, 1);
+        [Tooltip("The dot setup puts on each new sphere and power-up the player hasn't clicked yet, and on their list's tab. Shared by both lists.")] public Color newMarkerColor = new Color(.93f, .16f, .16f, 1);
         [Min(1), Tooltip("The dot's diameter, in setup layout units.")] public float newMarkerSize = 22;
         [Tooltip("How far in from the upper-right corner the dot's centre sits.")] public float newMarkerInset = 18;
         public PowerupDefinition Get(string id) => powerups.Find(p => p && p.id == id);

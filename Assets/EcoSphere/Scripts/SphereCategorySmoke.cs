@@ -37,7 +37,8 @@ namespace EcoSphere
             CheckCategoryLight();
             foreach(int index in visibleTileIndices)ExpectCategory(SphereCatalog.Current.Get(collectionTypes[index]).category==SphereCategory.Basic,"Basic filter leaked another category");
             AddSphere(SphereIds.Fire);SelectCategory(SphereCategory.Forces);AddSphere(SphereIds.Void);
-            ExpectCategory(visibleTileIndices.Count==1 && collectionTypes[visibleTileIndices[0]]==SphereIds.Void,"Forces must show Void only");
+            ExpectCategory(visibleTileIndices.Count==OwnedIn(SphereCategory.Forces) && visibleTileIndices.Exists(index=>collectionTypes[index]==SphereIds.Void),"Forces must show every owned Forces sphere, Void among them");
+            foreach(int index in visibleTileIndices)ExpectCategory(SphereCatalog.Current.Get(collectionTypes[index]).category==SphereCategory.Forces,"Forces filter leaked another category");
             SelectCategory(null);
             CheckCategoryLight();
             ExpectCategory(Selected.Count==2 && Selected[0]==SphereIds.Fire && Selected[1]==SphereIds.Void && Begin.interactable,"loadout or Begin gating lost across filters");
@@ -52,18 +53,21 @@ namespace EcoSphere
             foreach(SphereCategory category in Enum.GetValues(typeof(SphereCategory)))if(OwnedIn(category)==0)absent.Add(category);
             return absent;
         }
-        internal void CheckLifeFilter()
+        // An owned category's tab filters to exactly its spheres, hides (and stops rendering) the rest, and a sphere chosen there
+        // stays chosen under All.
+        internal void CheckCategoryFilter(SphereCategory category)
         {
-            ExpectCategory(categoryTabs.Exists(tab=>tab.category==SphereCategory.Life),"Life tab missing after ownership");
-            SelectCategory(SphereCategory.Life);
+            ExpectCategory(categoryTabs.Exists(tab=>tab.category==category),category+" tab missing after ownership");
+            SelectCategory(category);
             CheckCategoryLight();
-            ExpectCategory(visibleTileIndices.Count==OwnedIn(SphereCategory.Life),"Life filter has wrong owned count");
-            foreach(int index in visibleTileIndices)ExpectCategory(SphereCatalog.Current.Get(collectionTypes[index]).category==SphereCategory.Life,"Life filter leaked");
-            int hidden=collectionTypes.IndexOf(SphereIds.Void);
+            ExpectCategory(visibleTileIndices.Count==OwnedIn(category) && visibleTileIndices.Count>0,category+" filter has wrong owned count");
+            foreach(int index in visibleTileIndices)ExpectCategory(SphereCatalog.Current.Get(collectionTypes[index]).category==category,category+" filter leaked");
+            int hidden=collectionTypes.FindIndex(type=>SphereCatalog.Current.Get(type).category!=category);
             var preview=tiles[hidden].GetComponentInChildren<SpherePreview>(true);
             ExpectCategory(!tiles[hidden].gameObject.activeSelf && (!preview.PreviewCamera || !preview.PreviewCamera.gameObject.activeInHierarchy),"hidden previews still render");
-            AddSphere(SphereIds.Life);SelectCategory(null);
-            ExpectCategory(Selected.Contains(SphereIds.Life) && visibleTileIndices.Count==collectionTypes.Count,"hidden selection lost or All omitted owned spheres");
+            int chosen=collectionTypes[visibleTileIndices[0]];
+            AddSphere(chosen);SelectCategory(null);
+            ExpectCategory(Selected.Contains(chosen) && visibleTileIndices.Count==collectionTypes.Count,"hidden selection lost or All omitted owned spheres");
             Remove(0);
         }
         internal void CheckCategoryAbsent(SphereCategory category)
@@ -132,18 +136,21 @@ namespace EcoSphere
             foreach(var category in prep.UnrepresentedCategories())prep.CheckCategoryAbsent(category);
             if(!DevelopmentMode.Enabled)
             {
-                if(!prep.UnrepresentedCategories().Contains(SphereCategory.Life))throw new Exception("Categories: normal play must start without Life spheres");
+                // A category the player owns nothing in yet, and a sphere from it to earn (the catalog decides which).
+                var locked=prep.UnrepresentedCategories();
+                if(locked.Count==0)throw new Exception("Categories: normal play must start with a category not yet owned");
+                var earned=SphereCatalog.Current.spheres.Find(sphere=>sphere && sphere.selectable && sphere.AmmoEligible && sphere.category==locked[0]);
+                if(!earned)throw new Exception("Categories: no sphere to earn in "+locked[0]);
                 yield return prep.CaptureCategoryLayout("normal");
-                var totals=new double[ElementComposition.Capacity];totals[(int)ElementId.Water]=500;totals[(int)ElementId.Mud]=500;
-                GameServices.Progress.Complete(7,0,-.02f,0,null,totals);
+                if(!GameServices.Profile.UnlockSphere(earned.id))throw new Exception("Categories: "+earned.displayName+" could not be unlocked");
                 SceneManager.LoadScene("LevelPrep");yield return null;yield return null;
                 prep=FindAnyObjectByType<LevelPrepView>();prep.DismissSetupTutorialForSmoke();yield return null;
                 if(prep.SelectedCategory.HasValue)throw new Exception("Reopened setup must default to All");
-                prep.CheckLifeFilter();yield return prep.CaptureCategoryLayout("unlocked");
+                prep.CheckCategoryFilter(locked[0]);yield return prep.CaptureCategoryLayout("unlocked");
             }
             else
             {
-                prep.CheckLifeFilter();yield return prep.CaptureCategoryLayout("dev");
+                prep.CheckCategoryFilter(SphereCategory.Life);yield return prep.CaptureCategoryLayout("dev");
                 int[] types={SphereIds.Fire,SphereIds.Sunlight,SphereIds.Ice};
                 var previous=new SphereCategory[3];var future=new[]{SphereCategory.Weather,SphereCategory.Technology,SphereCategory.Beyond};
                 try
@@ -154,7 +161,7 @@ namespace EcoSphere
                 }
                 finally{for(int i=0;i<types.Length;i++)SphereCatalog.Current.Get(types[i]).category=previous[i];}
             }
-            Debug.Log("ECOSPHERE_SPHERE_CATEGORY_GAMEPLAY_PASSED: "+(DevelopmentMode.Enabled?"DEV collection and every category tab":"normal locked categories and earned Life tab")+"; All default, ordered filters, cross-tab loadout/Begin, hidden preview cameras, portrait/wide layouts");
+            Debug.Log("ECOSPHERE_SPHERE_CATEGORY_GAMEPLAY_PASSED: "+(DevelopmentMode.Enabled?"DEV collection and every category tab":"normal locked categories and an earned category's tab")+"; All default, ordered filters, cross-tab loadout/Begin, hidden preview cameras, portrait/wide layouts");
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.Exit(0);
 #endif

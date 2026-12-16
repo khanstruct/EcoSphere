@@ -157,10 +157,15 @@ namespace EcoSphere
             if(!Active.newPowerups.Contains(powerup.id))Active.newPowerups.Add(powerup.id);
             Save();return true;
         }
-        // Power-ups stored since the player last looked at setup's power-up list (setup's red dots). DEV's starting stock is not new.
+        // Setup's red dots: power-ups stored and spheres gained that the player hasn't clicked in setup yet. Each mark lasts until its
+        // own tile is clicked. DEV's starting stock and starting spheres are not new.
         public bool HasNewPowerups=>Active.newPowerups.Count>0;
         public bool IsNewPowerup(string id)=>Active.newPowerups.Contains(id);
+        public void ClearNewPowerup(string id){if(Active.newPowerups.Remove(id))Save();}
         public void ClearNewPowerups(){if(Active.newPowerups.Count==0)return;Active.newPowerups.Clear();Save();}
+        public bool HasNewSpheres=>Active.newSpheres.Count>0;
+        public bool IsNewSphere(int id)=>Active.newSpheres.Contains(id);
+        public void ClearNewSphere(int id){if(Active.newSpheres.Remove(id))Save();}
         // One-time lessons outside a level, by id: shown once per profile.
         public bool LessonSeen(string id)=>Active.seenLessons.Contains(id);
         public void MarkLessonSeen(string id){if(string.IsNullOrEmpty(id) || LessonSeen(id))return;Active.seenLessons.Add(id);Save();}
@@ -192,7 +197,7 @@ namespace EcoSphere
         internal bool GrantSphere(int id)
         {
             var sphere=SphereCatalog.Current.Get(id);if(!sphere.selectable || OwnsSphere(id))return false;
-            Active.unlockedSpheres.Add(id);return true;
+            Active.unlockedSpheres.Add(id);Active.newSpheres.Add(id);return true;
         }
         public void VisitSystem(int number){Active.currentSystem=Mathf.Max(1,number);GetSystem(Active.currentSystem);Save();}
         // Writes the progress being played to its profile's file (DeviceProfileService.SaveId) when saving is on.

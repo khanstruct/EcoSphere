@@ -865,19 +865,18 @@ namespace EcoSphere
         static IEnumerator Click(LevelPrepView prep,Transform target,string label)=>PointerTestInput.ClickUI(prep.PrepCamera,target,label);
         static IEnumerator ClickTab(LevelPrepView prep,string title)
         {
-            var tab=prep.CollectionHeading.transform.parent.Find("Category tabs/Tab list/"+title+" tab");
+            var tab=prep.CollectionPanel.Find("Category tabs/Tab list/"+title+" tab");
             Expect(tab,"the "+title+" tab is shown");
             yield return Click(prep,tab,title+" tab");
         }
-        // Chooses power-ups the way spheres are chosen, with real clicks: the View button switches the collection to the stored
+        // Chooses power-ups the way spheres are chosen, with real clicks: the Powerups tab switches the collection to the stored
         // power-ups (All, Ammo, Gear, Events); each click on a tile adds another stored copy to the first empty slot, and once
         // every stored copy is chosen the next click takes them all out (with a slot still free). Clicking a slot empties it.
         static IEnumerator ChoosePowerups(LevelPrepView prep,int stored)
         {
-            Expect(prep.CollectionView==SetupCollectionView.Spheres && prep.CollectionHeading.text=="Discovered Spheres","setup opens on the spheres");
-            yield return Click(prep,prep.ViewToggle.transform,"View Powerups");
-            Expect(prep.CollectionView==SetupCollectionView.Powerups && prep.CollectionHeading.text=="Powerups" &&
-                prep.ViewToggle.GetComponentInChildren<TMPro.TMP_Text>().text=="View Spheres","View Powerups switches the list, heading and button");
+            Expect(prep.CollectionView==SetupCollectionView.Spheres,"setup opens on the spheres");
+            yield return Click(prep,prep.ViewTab(SetupCollectionView.Powerups).transform,"Powerups tab");
+            Expect(prep.CollectionView==SetupCollectionView.Powerups && prep.ViewTab(SetupCollectionView.Powerups).GetComponentInChildren<TMPro.TMP_Text>().text=="Powerups","the Powerups tab switches the list");
             Expect(prep.PowerupTileIds.Count==1 && prep.PowerupTileIds[0]=="laser" && prep.PowerupTiles[0].GetComponentInChildren<TMPro.TMP_Text>().text.EndsWith("×"+stored),
                 "the list shows each stored power-up with its count");
             Expect(PowerupCatalog.Current.Get("laser").category==PowerupCategory.Ammo,"the Laser is Ammo");
@@ -900,8 +899,8 @@ namespace EcoSphere
             yield return Click(prep,prep.PowerupTiles[0].transform,"Laser tile");
             Expect(prep.AssignedPowerups[0]=="laser" && prep.AssignedPowerups[1]=="laser" && prep.AssignedPowerups[2]==null && prep.PowerupSlotFrames[1].sprite==PowerupCatalog.Current.fullSlot,"setup holds the assignment");
             CapturePrep(prep,"Powerup-setup.png");
-            yield return Click(prep,prep.ViewToggle.transform,"View Spheres");
-            Expect(prep.CollectionView==SetupCollectionView.Spheres && prep.CollectionHeading.text=="Discovered Spheres" && prep.SelectedCategory==null,"View Spheres switches back to All spheres");
+            yield return Click(prep,prep.ViewTab(SetupCollectionView.Spheres).transform,"Spheres tab");
+            Expect(prep.CollectionView==SetupCollectionView.Spheres && prep.SelectedCategory==null,"the Spheres tab switches back to All spheres");
             // Switching views rebuilds previews while others (the first tiles, the chosen power-ups) live on. However many are made,
             // no two live previews may share a stage (a shared stage drew a power-up's badge over the Air tile).
             void ExpectOwnStages(string view)
@@ -913,68 +912,73 @@ namespace EcoSphere
             }
             while(SpherePreview.Created<=350)
             {
-                yield return Click(prep,prep.ViewToggle.transform,"View Powerups");yield return null;ExpectOwnStages("Powerups");
-                yield return Click(prep,prep.ViewToggle.transform,"View Spheres");yield return null;ExpectOwnStages("Spheres");
+                yield return Click(prep,prep.ViewTab(SetupCollectionView.Powerups).transform,"Powerups tab");yield return null;ExpectOwnStages("Powerups");
+                yield return Click(prep,prep.ViewTab(SetupCollectionView.Spheres).transform,"Spheres tab");yield return null;ExpectOwnStages("Spheres");
             }
             CapturePrep(prep,"Powerup-spheres-again.png");
         }
-        // A stored power-up puts a red dot on View Powerups and on its tile. Clicking a marked tile or going back to the spheres hides
-        // every dot; leaving setup after opening the power-ups keeps them gone, while leaving without looking keeps them.
+        // A stored power-up or a newly owned sphere puts a red dot on its tile and on its list's tab (Spheres or Powerups). Each mark
+        // lasts, through switching lists and leaving setup, until its own tile is clicked.
         static int TileIndex(LevelPrepView prep,string id){for(int i=0;i<prep.PowerupTileIds.Count;i++)if(prep.PowerupTileIds[i]==id)return i;return -1;}
         static IEnumerator CheckNewPowerupDots()
         {
             var profile=GameServices.Profile;var catalog=PowerupCatalog.Current;
-            bool ToggleDot(LevelPrepView prep)=>prep.ViewToggle.transform.Find(NoticeDot.Name) && prep.ViewToggle.transform.Find(NoticeDot.Name).gameObject.activeSelf;
-            bool TileDot(LevelPrepView prep,string id)
-            {
-                int index=TileIndex(prep,id);var dot=index>=0 ? prep.PowerupTiles[index].transform.Find(NoticeDot.Name) : null;
-                return dot && dot.gameObject.activeSelf;
-            }
+            bool TileDot(LevelPrepView prep,string id){int index=TileIndex(prep,id);return index>=0 && prep.TileMarked(prep.PowerupTiles[index]);}
+            const SetupCollectionView Powerups=SetupCollectionView.Powerups,Spheres=SetupCollectionView.Spheres;
             profile.Active.powerups.Clear();profile.ClearNewPowerups();
             Expect(!profile.HasNewPowerups,"nothing is new once cleared");
             // DEV's starting stock (and a bare storage change) isn't new: only an award is.
             profile.Active.powerups.Add("laser");
-            Expect(profile.GrantPowerup(catalog.Get("bomb")) && profile.IsNewPowerup("bomb") && !profile.IsNewPowerup("laser"),"storing a Bomb marks it new; the Laser already held is not");
+            Expect(profile.GrantPowerup(catalog.Get("bomb")) && profile.GrantPowerup(catalog.Get("morph")) && profile.IsNewPowerup("bomb") && !profile.IsNewPowerup("laser"),
+                "storing a Bomb and a Morph marks them new; the Laser already held is not");
 
-            // Clicking a marked power-up hides every dot.
             yield return OpenSetup(2);var prep=FindAnyObjectByType<LevelPrepView>();
-            Expect(ToggleDot(prep) && prep.CollectionView==SetupCollectionView.Spheres,"View Powerups has a red dot");
-            CapturePrep(prep,"Powerup-new-dot-button.png");
-            yield return Click(prep,prep.ViewToggle.transform,"View Powerups");
-            Expect(TileDot(prep,"bomb") && !TileDot(prep,"laser") && ToggleDot(prep),"the new Bomb's tile has a dot, the Laser's none; View Spheres keeps its dot");
-            Expect(!profile.HasNewPowerups,"opening the power-ups counts as looking");
+            Expect(prep.TabMarked(Powerups) && !prep.TabMarked(Spheres) && prep.CollectionView==Spheres,"the Powerups tab has a red dot; the Spheres tab none");
+            CapturePrep(prep,"Powerup-new-dot-tab.png");
+            yield return Click(prep,prep.ViewTab(Powerups).transform,"Powerups tab");
+            Expect(TileDot(prep,"bomb") && TileDot(prep,"morph") && !TileDot(prep,"laser") && prep.TabMarked(Powerups),"the new tiles have dots, the Laser's none; looking keeps the tab's dot");
+            Expect(profile.IsNewPowerup("bomb"),"looking alone clears nothing");
             CapturePrep(prep,"Powerup-new-dot-tiles.png");
             yield return Click(prep,prep.PowerupTiles[TileIndex(prep,"laser")].transform,"Laser tile");
-            Expect(TileDot(prep,"bomb") && ToggleDot(prep),"clicking an unmarked power-up keeps the dots");
+            Expect(TileDot(prep,"bomb") && prep.TabMarked(Powerups),"clicking an unmarked power-up keeps the dots");
             yield return Click(prep,prep.PowerupTiles[TileIndex(prep,"bomb")].transform,"Bomb tile");
-            Expect(!prep.NewPowerupDotsShown,"clicking the marked Bomb hides every dot");
+            Expect(!TileDot(prep,"bomb") && TileDot(prep,"morph") && prep.TabMarked(Powerups) && !profile.IsNewPowerup("bomb") && profile.IsNewPowerup("morph"),
+                "clicking the Bomb clears only its own mark");
+            yield return Click(prep,prep.ViewTab(Spheres).transform,"Spheres tab");
+            yield return Click(prep,prep.ViewTab(Powerups).transform,"Powerups tab");
+            Expect(TileDot(prep,"morph") && prep.TabMarked(Powerups),"switching lists keeps the Morph's mark");
             yield return BackToSystem();
 
-            // Switching back to the spheres hides them.
-            Expect(profile.GrantPowerup(catalog.Get("bomb")),"storage takes another Bomb");
             yield return OpenSetup(2);prep=FindAnyObjectByType<LevelPrepView>();
-            Expect(ToggleDot(prep),"another stored Bomb marks View Powerups again, though a Bomb was already held");
-            yield return Click(prep,prep.ViewToggle.transform,"View Powerups");
-            Expect(TileDot(prep,"bomb"),"the Bomb's tile is marked again");
-            yield return Click(prep,prep.ViewToggle.transform,"View Spheres");
-            Expect(!prep.NewPowerupDotsShown,"View Spheres hides every dot");
-            yield return Click(prep,prep.ViewToggle.transform,"View Powerups");
-            Expect(!prep.NewPowerupDotsShown,"they stay hidden on looking again");
-            yield return BackToSystem();
-
-            // Leaving without looking keeps them; leaving after looking clears them.
-            Expect(profile.GrantPowerup(catalog.Get("morph")),"storage takes a Morph");
-            yield return OpenSetup(2);prep=FindAnyObjectByType<LevelPrepView>();
-            Expect(ToggleDot(prep),"a stored Morph marks View Powerups");
+            Expect(prep.TabMarked(Powerups) && profile.IsNewPowerup("morph") && !profile.IsNewPowerup("bomb"),"leaving setup keeps the unclicked Morph's mark");
+            yield return Click(prep,prep.ViewTab(Powerups).transform,"Powerups tab");
+            yield return Click(prep,prep.PowerupTiles[TileIndex(prep,"morph")].transform,"Morph tile");
+            Expect(prep.MarkedTileCount==0 && !prep.TabMarked(Powerups) && !profile.HasNewPowerups,"clicking the last marked power-up clears the tab's dot");
             yield return BackToSystem();
             yield return OpenSetup(2);prep=FindAnyObjectByType<LevelPrepView>();
-            Expect(ToggleDot(prep) && profile.IsNewPowerup("morph"),"leaving setup without looking keeps the dot");
-            yield return Click(prep,prep.ViewToggle.transform,"View Powerups");
-            yield return BackToSystem();
-            yield return OpenSetup(2);prep=FindAnyObjectByType<LevelPrepView>();
-            Expect(prep.NewPowerupDots.Count==0 && !profile.HasNewPowerups,"leaving after looking clears them");
+            Expect(!prep.TabMarked(Powerups) && prep.MarkedTileCount==0,"cleared marks stay cleared");
             yield return BackToSystem();
             profile.Active.powerups.Clear();
+
+            // A sphere the profile gains is marked the same way, on its tile and the Spheres tab, until its tile is clicked. DEV already
+            // owns every sphere, so the gain's mark is recorded directly (ProfileSaveCheck covers a real unlock marking it). The
+            // first tile is used, so it is in view without scrolling.
+            profile.Active.newSpheres.Clear();
+            yield return OpenSetup(2);prep=FindAnyObjectByType<LevelPrepView>();
+            int sphere=prep.SphereTileIds[0];string name=SphereCatalog.Current.Get(sphere).displayName;
+            Expect(!prep.TabMarked(Spheres) && prep.MarkedTileCount==0,"no sphere is marked before one is gained");
+            yield return BackToSystem();
+            profile.Active.newSpheres.Add(sphere);
+            yield return OpenSetup(2);prep=FindAnyObjectByType<LevelPrepView>();
+            var tile=prep.SphereTile(sphere);
+            Expect(tile && prep.TileMarked(tile) && prep.TabMarked(Spheres) && prep.MarkedTileCount==1,"the new "+name+" tile and the Spheres tab have red dots");
+            CapturePrep(prep,"Sphere-new-dot.png");
+            yield return Click(prep,prep.ViewTab(Powerups).transform,"Powerups tab");
+            yield return Click(prep,prep.ViewTab(Spheres).transform,"Spheres tab");
+            Expect(prep.TileMarked(tile) && prep.TabMarked(Spheres),"switching lists keeps the sphere's mark");
+            yield return Click(prep,tile.transform,name+" tile");
+            Expect(!prep.TileMarked(tile) && !prep.TabMarked(Spheres) && !profile.IsNewSphere(sphere) && prep.Selected.Contains(sphere),"clicking the "+name+" tile chooses it and clears its marks");
+            yield return BackToSystem();
         }
         static IEnumerator Begin(LevelPrepView prep)
         {
@@ -1001,9 +1005,9 @@ namespace EcoSphere
             var prep=FindAnyObjectByType<LevelPrepView>();
             yield return Click(prep,prep.PowerupSlotFrames[0].transform,"power-up slot 1");
             Expect(prep.CollectionView==SetupCollectionView.Powerups && prep.PowerupTiles.Count==0 &&
-                prep.CollectionHeading.transform.parent.Find("Collection viewport/Powerup list/Collection note").GetComponent<TMPro.TMP_Text>().text=="No power-ups stored yet",
+                prep.CollectionPanel.Find("Collection viewport/Powerup list/Collection note").GetComponent<TMPro.TMP_Text>().text=="No power-ups stored yet",
                 "an empty slot opens the power-up list, which says nothing is stored");
-            yield return Click(prep,prep.ViewToggle.transform,"View Spheres");
+            yield return Click(prep,prep.ViewTab(SetupCollectionView.Spheres).transform,"Spheres tab");
             Expect(prep.CollectionView==SetupCollectionView.Spheres && prep.AssignedPowerups[0]==null,"View Spheres goes back; the slot stays empty");
             yield return Begin(prep);
             yield return FindAnyObjectByType<EcoSpherePrototype>().CheckPowerupAward();
@@ -1022,7 +1026,7 @@ namespace EcoSphere
             // 2b. Choose a Bomb in setup; in the level it explodes as it attaches.
             profile.Active.powerups.Clear();Expect(profile.GrantPowerup(PowerupCatalog.Current.Get("bomb")),"storage takes a Bomb");
             yield return OpenSetup(2);prep=FindAnyObjectByType<LevelPrepView>();
-            yield return Click(prep,prep.ViewToggle.transform,"View Powerups");
+            yield return Click(prep,prep.ViewTab(SetupCollectionView.Powerups).transform,"Powerups tab");
             Expect(prep.PowerupTileIds.Count==1 && prep.PowerupTileIds[0]=="bomb" && PowerupCatalog.Current.Get("bomb").category==PowerupCategory.Ammo,"the list shows the stored Bomb, an Ammo power-up");
             yield return Click(prep,prep.PowerupTiles[0].transform,"Bomb tile");
             Expect(prep.AssignedPowerups[0]=="bomb","the Bomb goes in the first slot");
@@ -1034,7 +1038,7 @@ namespace EcoSphere
             // 2b'. Choose a Landmine in setup; in the level it waits until a shot lands beside it.
             profile.Active.powerups.Clear();Expect(profile.GrantPowerup(PowerupCatalog.Current.Get("landmine")),"storage takes a Landmine");
             yield return OpenSetup(2);prep=FindAnyObjectByType<LevelPrepView>();
-            yield return Click(prep,prep.ViewToggle.transform,"View Powerups");
+            yield return Click(prep,prep.ViewTab(SetupCollectionView.Powerups).transform,"Powerups tab");
             Expect(prep.PowerupTileIds.Count==1 && prep.PowerupTileIds[0]=="landmine","the list shows the stored Landmine");
             yield return Click(prep,prep.PowerupTiles[0].transform,"Landmine tile");
             Expect(prep.AssignedPowerups[0]=="landmine","the Landmine goes in the first slot");
@@ -1045,7 +1049,7 @@ namespace EcoSphere
             // 2b''. Choose a Time Bomb in setup; in the level it counts down three shots and explodes two rings wide.
             profile.Active.powerups.Clear();Expect(profile.GrantPowerup(PowerupCatalog.Current.Get("time-bomb")),"storage takes a Time Bomb");
             yield return OpenSetup(2);prep=FindAnyObjectByType<LevelPrepView>();
-            yield return Click(prep,prep.ViewToggle.transform,"View Powerups");
+            yield return Click(prep,prep.ViewTab(SetupCollectionView.Powerups).transform,"Powerups tab");
             Expect(prep.PowerupTileIds.Count==1 && prep.PowerupTileIds[0]=="time-bomb","the list shows the stored Time Bomb");
             yield return Click(prep,prep.PowerupTiles[0].transform,"Time Bomb tile");
             Expect(prep.AssignedPowerups[0]=="time-bomb","the Time Bomb goes in the first slot");
@@ -1056,7 +1060,7 @@ namespace EcoSphere
             // 2b'''. Choose a Plasma Beam in setup; in the level it fires a straight beam from the cannon.
             profile.Active.powerups.Clear();Expect(profile.GrantPowerup(PowerupCatalog.Current.Get("plasma-beam")),"storage takes a Plasma Beam");
             yield return OpenSetup(2);prep=FindAnyObjectByType<LevelPrepView>();
-            yield return Click(prep,prep.ViewToggle.transform,"View Powerups");
+            yield return Click(prep,prep.ViewTab(SetupCollectionView.Powerups).transform,"Powerups tab");
             Expect(prep.PowerupTileIds.Count==1 && prep.PowerupTileIds[0]=="plasma-beam","the list shows the stored Plasma Beam");
             yield return Click(prep,prep.PowerupTiles[0].transform,"Plasma Beam tile");
             Expect(prep.AssignedPowerups[0]=="plasma-beam","the Plasma Beam goes in the first slot");
@@ -1068,7 +1072,7 @@ namespace EcoSphere
             // 2b''''. Choose an Arc Beam in setup; in the level it flickers and strikes every lone sphere of the type it hits.
             profile.Active.powerups.Clear();Expect(profile.GrantPowerup(PowerupCatalog.Current.Get("arc-beam")),"storage takes an Arc Beam");
             yield return OpenSetup(2);prep=FindAnyObjectByType<LevelPrepView>();
-            yield return Click(prep,prep.ViewToggle.transform,"View Powerups");
+            yield return Click(prep,prep.ViewTab(SetupCollectionView.Powerups).transform,"Powerups tab");
             Expect(prep.PowerupTileIds.Count==1 && prep.PowerupTileIds[0]=="arc-beam","the list shows the stored Arc Beam");
             yield return Click(prep,prep.PowerupTiles[0].transform,"Arc Beam tile");
             Expect(prep.AssignedPowerups[0]=="arc-beam","the Arc Beam goes in the first slot");
@@ -1082,7 +1086,7 @@ namespace EcoSphere
             for(int i=0;i<2;i++)Expect(profile.GrantPowerup(PowerupCatalog.Current.Get("mirror-shot")),"storage takes a Mirror Shot");
             Expect(profile.GrantPowerup(PowerupCatalog.Current.Get("plasma-beam")),"storage takes a Plasma Beam");
             yield return OpenSetup(2);prep=FindAnyObjectByType<LevelPrepView>();
-            yield return Click(prep,prep.ViewToggle.transform,"View Powerups");
+            yield return Click(prep,prep.ViewTab(SetupCollectionView.Powerups).transform,"Powerups tab");
             int mirrorTile=-1,beamTile=-1;
             for(int i=0;i<prep.PowerupTileIds.Count;i++){if(prep.PowerupTileIds[i]=="mirror-shot")mirrorTile=i;if(prep.PowerupTileIds[i]=="plasma-beam")beamTile=i;}
             Expect(mirrorTile>=0 && beamTile>=0,"the list shows the stored Mirror Shots and Plasma Beam");
@@ -1104,7 +1108,7 @@ namespace EcoSphere
             for(int i=0;i<2;i++)Expect(profile.GrantPowerup(PowerupCatalog.Current.Get("time-warp")),"storage takes a Time Warp");
             Expect(profile.GrantPowerup(PowerupCatalog.Current.Get("laser")),"storage takes a Laser");
             yield return OpenSetup(2);prep=FindAnyObjectByType<LevelPrepView>();
-            yield return Click(prep,prep.ViewToggle.transform,"View Powerups");
+            yield return Click(prep,prep.ViewTab(SetupCollectionView.Powerups).transform,"Powerups tab");
             int warpTile=-1,laserTile=-1;
             for(int i=0;i<prep.PowerupTileIds.Count;i++){if(prep.PowerupTileIds[i]=="time-warp")warpTile=i;if(prep.PowerupTileIds[i]=="laser")laserTile=i;}
             Expect(warpTile>=0 && laserTile>=0,"the list shows the stored Time Warps and Laser");
@@ -1127,7 +1131,7 @@ namespace EcoSphere
             var stasisWorld=WorldLevels.Get(1,3);var worldModifiers=new List<string>(stasisWorld.modifiers);
             stasisWorld.modifiers.Clear();stasisWorld.modifiers.AddRange(new[]{"defense-grid","eclipse"});WorldModifierRules.Apply(stasisWorld,WorldCatalog.Current);
             yield return OpenSetup(3);prep=FindAnyObjectByType<LevelPrepView>();
-            yield return Click(prep,prep.ViewToggle.transform,"View Powerups");
+            yield return Click(prep,prep.ViewTab(SetupCollectionView.Powerups).transform,"Powerups tab");
             yield return ClickTab(prep,"Events");
             Expect(prep.PowerupTileIds.Count==1 && prep.PowerupTileIds[0]=="stasis" && prep.PowerupTiles[0].gameObject.activeInHierarchy,"the Events tab lists the stored Stasis");
             yield return Click(prep,prep.PowerupTiles[0].transform,"Stasis tile");
@@ -1143,7 +1147,7 @@ namespace EcoSphere
             Expect(profile.GrantPowerup(PowerupCatalog.Current.Get("laser")),"storage takes a Laser");
             stasisWorld.modifiers.Clear();stasisWorld.modifiers.Add("depletion");WorldModifierRules.Apply(stasisWorld,WorldCatalog.Current);
             yield return OpenSetup(3);prep=FindAnyObjectByType<LevelPrepView>();
-            yield return Click(prep,prep.ViewToggle.transform,"View Powerups");
+            yield return Click(prep,prep.ViewTab(SetupCollectionView.Powerups).transform,"Powerups tab");
             int resupplyTile=-1;laserTile=-1;
             for(int i=0;i<prep.PowerupTileIds.Count;i++){if(prep.PowerupTileIds[i]=="resupply")resupplyTile=i;if(prep.PowerupTileIds[i]=="laser")laserTile=i;}
             Expect(resupplyTile>=0 && laserTile>=0,"the list shows the stored Resupply and Laser");
@@ -1163,7 +1167,7 @@ namespace EcoSphere
             for(int i=0;i<2;i++)Expect(profile.GrantPowerup(PowerupCatalog.Current.Get("orbit")),"storage takes an Orbit");
             stasisWorld.modifiers.Clear();stasisWorld.modifiers.AddRange(new[]{"ice-age","smog","eclipse"});WorldModifierRules.Apply(stasisWorld,WorldCatalog.Current);
             yield return OpenSetup(3);prep=FindAnyObjectByType<LevelPrepView>();
-            yield return Click(prep,prep.ViewToggle.transform,"View Powerups");
+            yield return Click(prep,prep.ViewTab(SetupCollectionView.Powerups).transform,"Powerups tab");
             yield return ClickTab(prep,"Events");
             Expect(prep.PowerupTileIds.Count==1 && prep.PowerupTileIds[0]=="orbit" && prep.PowerupTiles[0].gameObject.activeInHierarchy,"the Events tab lists the stored Orbits");
             Expect(prep.PowerupTiles[0].transform.Find("Rotating sphere/Orbiter") && prep.PowerupTiles[0].transform.Find("Rotating sphere/Icon"),"its tile shows the planet in front of the sun and moon");
@@ -1179,7 +1183,7 @@ namespace EcoSphere
             profile.Active.powerups.Clear();Expect(profile.GrantPowerup(PowerupCatalog.Current.Get("wormhole")),"storage takes a Wormhole");
             stasisWorld.modifiers.Clear();WorldModifierRules.Apply(stasisWorld,WorldCatalog.Current);
             yield return OpenSetup(3);prep=FindAnyObjectByType<LevelPrepView>();
-            yield return Click(prep,prep.ViewToggle.transform,"View Powerups");
+            yield return Click(prep,prep.ViewTab(SetupCollectionView.Powerups).transform,"Powerups tab");
             yield return ClickTab(prep,"Events");
             Expect(prep.PowerupTileIds.Count==1 && prep.PowerupTileIds[0]=="wormhole" && prep.PowerupTiles[0].gameObject.activeInHierarchy,"the Events tab lists the stored Wormhole");
             yield return Click(prep,prep.PowerupTiles[0].transform,"Wormhole tile");
@@ -1193,7 +1197,7 @@ namespace EcoSphere
             profile.Active.powerups.Clear();Expect(profile.GrantPowerup(PowerupCatalog.Current.Get("wormhole")),"storage takes a Wormhole");
             stasisWorld.modifiers.Clear();stasisWorld.modifiers.Add("starfall");WorldModifierRules.Apply(stasisWorld,WorldCatalog.Current);
             yield return OpenSetup(3);prep=FindAnyObjectByType<LevelPrepView>();
-            yield return Click(prep,prep.ViewToggle.transform,"View Powerups");
+            yield return Click(prep,prep.ViewTab(SetupCollectionView.Powerups).transform,"Powerups tab");
             yield return ClickTab(prep,"Events");
             yield return Click(prep,prep.PowerupTiles[0].transform,"Wormhole tile");
             Expect(prep.AssignedPowerups[0]=="wormhole","the Wormhole goes in the first slot");
@@ -1205,7 +1209,7 @@ namespace EcoSphere
             profile.Active.powerups.Clear();Expect(profile.GrantPowerup(PowerupCatalog.Current.Get("illuminate")),"storage takes an Illuminate");
             stasisWorld.modifiers.Clear();stasisWorld.modifiers.AddRange(new[]{"dark-matter","eclipse","smog"});WorldModifierRules.Apply(stasisWorld,WorldCatalog.Current);
             yield return OpenSetup(3);prep=FindAnyObjectByType<LevelPrepView>();
-            yield return Click(prep,prep.ViewToggle.transform,"View Powerups");
+            yield return Click(prep,prep.ViewTab(SetupCollectionView.Powerups).transform,"Powerups tab");
             yield return ClickTab(prep,"Events");
             Expect(prep.PowerupTileIds.Count==1 && prep.PowerupTileIds[0]=="illuminate" && prep.PowerupTiles[0].gameObject.activeInHierarchy,"the Events tab lists the stored Illuminate");
             yield return Click(prep,prep.PowerupTiles[0].transform,"Illuminate tile");
@@ -1220,7 +1224,7 @@ namespace EcoSphere
             for(int i=0;i<3;i++)Expect(profile.GrantPowerup(PowerupCatalog.Current.Get("scope")),"storage takes a Scope");
             stasisWorld.modifiers.Clear();stasisWorld.modifiers.Add("dark-matter");WorldModifierRules.Apply(stasisWorld,WorldCatalog.Current);
             yield return OpenSetup(3);prep=FindAnyObjectByType<LevelPrepView>();
-            yield return Click(prep,prep.ViewToggle.transform,"View Powerups");
+            yield return Click(prep,prep.ViewTab(SetupCollectionView.Powerups).transform,"Powerups tab");
             yield return ClickTab(prep,"Gear");
             Expect(prep.PowerupTileIds.Count==1 && prep.PowerupTileIds[0]=="scope" && prep.PowerupTiles[0].gameObject.activeInHierarchy,"the Gear tab lists the stored Scopes");
             for(int i=0;i<3;i++)yield return Click(prep,prep.PowerupTiles[0].transform,"Scope tile");
@@ -1236,7 +1240,7 @@ namespace EcoSphere
             Expect(profile.GrantPowerup(PowerupCatalog.Current.Get("mirror-shot")),"storage takes a Mirror Shot");
             stasisWorld.modifiers.Clear();WorldModifierRules.Apply(stasisWorld,WorldCatalog.Current);
             yield return OpenSetup(3);prep=FindAnyObjectByType<LevelPrepView>();
-            yield return Click(prep,prep.ViewToggle.transform,"View Powerups");
+            yield return Click(prep,prep.ViewTab(SetupCollectionView.Powerups).transform,"Powerups tab");
             yield return ClickTab(prep,"Gear");
             int needleTile=-1,copiesTile=-1;
             for(int i=0;i<prep.PowerupTileIds.Count;i++){if(prep.PowerupTileIds[i]=="needle-shot")needleTile=i;if(prep.PowerupTileIds[i]=="mirror-shot")copiesTile=i;}
@@ -1254,7 +1258,7 @@ namespace EcoSphere
             profile.Active.powerups.Clear();Expect(profile.GrantPowerup(PowerupCatalog.Current.Get("transmute")),"storage takes a Transmute");
             stasisWorld.modifiers.Clear();stasisWorld.modifiers.AddRange(new[]{"smog","alien-infestation"});WorldModifierRules.Apply(stasisWorld,WorldCatalog.Current);
             yield return OpenSetup(3);prep=FindAnyObjectByType<LevelPrepView>();
-            yield return Click(prep,prep.ViewToggle.transform,"View Powerups");
+            yield return Click(prep,prep.ViewTab(SetupCollectionView.Powerups).transform,"Powerups tab");
             yield return ClickTab(prep,"Gear");
             Expect(prep.PowerupTileIds.Count==1 && prep.PowerupTileIds[0]=="transmute" && prep.PowerupTiles[0].gameObject.activeInHierarchy,"the Gear tab lists the stored Transmute");
             yield return Click(prep,prep.PowerupTiles[0].transform,"Transmute tile");
@@ -1268,7 +1272,7 @@ namespace EcoSphere
             profile.Active.powerups.Clear();Expect(profile.GrantPowerup(PowerupCatalog.Current.Get("magnetic-shot")),"storage takes a Magnetic Shot");
             stasisWorld.modifiers.Clear();WorldModifierRules.Apply(stasisWorld,WorldCatalog.Current);
             yield return OpenSetup(3);prep=FindAnyObjectByType<LevelPrepView>();
-            yield return Click(prep,prep.ViewToggle.transform,"View Powerups");
+            yield return Click(prep,prep.ViewTab(SetupCollectionView.Powerups).transform,"Powerups tab");
             yield return ClickTab(prep,"Gear");
             Expect(prep.PowerupTileIds.Count==1 && prep.PowerupTileIds[0]=="magnetic-shot" && prep.PowerupTiles[0].gameObject.activeInHierarchy,"the Gear tab lists the stored Magnetic Shot");
             yield return Click(prep,prep.PowerupTiles[0].transform,"Magnetic Shot tile");
@@ -1283,7 +1287,7 @@ namespace EcoSphere
             foreach(var id in new[]{"amplify","suppress","siphon"})Expect(profile.GrantPowerup(PowerupCatalog.Current.Get(id)),"storage takes "+id);
             stasisWorld.modifiers.Clear();WorldModifierRules.Apply(stasisWorld,WorldCatalog.Current);
             yield return OpenSetup(3);prep=FindAnyObjectByType<LevelPrepView>();
-            yield return Click(prep,prep.ViewToggle.transform,"View Powerups");
+            yield return Click(prep,prep.ViewTab(SetupCollectionView.Powerups).transform,"Powerups tab");
             yield return ClickTab(prep,"Gear");
             Expect(prep.PowerupTileIds.Count==3,"the Gear tab lists the three stored element shots");
             foreach(var id in new[]{"amplify","suppress","siphon"})
@@ -1303,7 +1307,7 @@ namespace EcoSphere
             profile.Active.powerups.Clear();Expect(profile.GrantPowerup(PowerupCatalog.Current.Get("seed")),"storage takes a Seed");
             stasisWorld.modifiers.Clear();stasisWorld.modifiers.AddRange(new[]{"smog","ice-age"});WorldModifierRules.Apply(stasisWorld,WorldCatalog.Current);
             yield return OpenSetup(3);prep=FindAnyObjectByType<LevelPrepView>();
-            yield return Click(prep,prep.ViewToggle.transform,"View Powerups");
+            yield return Click(prep,prep.ViewTab(SetupCollectionView.Powerups).transform,"Powerups tab");
             yield return ClickTab(prep,"Gear");
             Expect(prep.PowerupTileIds.Count==1 && prep.PowerupTileIds[0]=="seed" && prep.PowerupTiles[0].gameObject.activeInHierarchy,"the Gear tab lists the stored Seed");
             yield return Click(prep,prep.PowerupTiles[0].transform,"Seed tile");
@@ -1318,7 +1322,7 @@ namespace EcoSphere
             profile.Active.powerups.Clear();
             for(int i=0;i<2;i++)Expect(profile.GrantPowerup(PowerupCatalog.Current.Get("prismatic-shot")),"storage takes a Prismatic Shot");
             yield return OpenSetup(2);prep=FindAnyObjectByType<LevelPrepView>();
-            yield return Click(prep,prep.ViewToggle.transform,"View Powerups");
+            yield return Click(prep,prep.ViewTab(SetupCollectionView.Powerups).transform,"Powerups tab");
             Expect(prep.PowerupTileIds.Count==1 && prep.PowerupTileIds[0]=="prismatic-shot","the list shows the stored Prismatic Shots");
             yield return Click(prep,prep.PowerupTiles[0].transform,"Prismatic Shot tile");
             yield return Click(prep,prep.PowerupTiles[0].transform,"Prismatic Shot tile");
@@ -1331,7 +1335,7 @@ namespace EcoSphere
             // 2d. Choose a Morph in setup; in the level it becomes the sphere it hits, or crumbles away beside power-ups alone.
             profile.Active.powerups.Clear();Expect(profile.GrantPowerup(PowerupCatalog.Current.Get("morph")),"storage takes a Morph");
             yield return OpenSetup(2);prep=FindAnyObjectByType<LevelPrepView>();
-            yield return Click(prep,prep.ViewToggle.transform,"View Powerups");
+            yield return Click(prep,prep.ViewTab(SetupCollectionView.Powerups).transform,"Powerups tab");
             Expect(prep.PowerupTileIds.Count==1 && prep.PowerupTileIds[0]=="morph","the list shows the stored Morph");
             yield return Click(prep,prep.PowerupTiles[0].transform,"Morph tile");
             Expect(prep.AssignedPowerups[0]=="morph","the Morph goes in the first slot");

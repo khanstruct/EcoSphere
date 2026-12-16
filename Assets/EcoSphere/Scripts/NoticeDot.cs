@@ -3,7 +3,7 @@ using UnityEngine.UI;
 
 namespace EcoSphere
 {
-    // A small dot in a UI element's upper-right corner, marking something new (setup's newly stored power-ups). Its look is the
+    // A small dot in a UI element's upper-right corner, marking something new (setup's new spheres and power-ups). Its look is the
     // caller's data (PowerupCatalog's new-marker fields); the circle is one shared 64-pixel sprite drawn at runtime.
     public static class NoticeDot
     {

@@ -56,6 +56,7 @@ namespace EcoSphere
             // Played before any profile: kept as unclaimed progress.
             Expect(profile.UnlockSphere(sphere), "an unlock before any profile");
             Expect(Saved(ProfileSaveStore.UnclaimedId) && ProfileSaveStore.LoadProgress(ProfileSaveStore.UnclaimedId).unlockedSpheres.Contains(sphere), "progress without a profile is saved as unclaimed");
+            Expect(profile.IsNewSphere(sphere) && ProfileSaveStore.LoadProgress(ProfileSaveStore.UnclaimedId).newSpheres.Contains(sphere), "an unlocked sphere is saved marked new (setup's red dot)");
 
             // The first profile adopts it, under its own id.
             var ada = devices.Create(First, Look(0));

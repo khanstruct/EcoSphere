@@ -37,6 +37,7 @@ namespace EcoSphere
             save.candidates=save.candidates ?? new List<SystemRecord>();   // saves from before the Galaxy map
             save.seenLessons=save.seenLessons ?? new List<string>();   // saves from before one-time lessons
             save.newPowerups=save.newPowerups ?? new List<string>();   // saves from before new power-up dots
+            save.newSpheres=save.newSpheres ?? new List<int>();   // saves from before new sphere dots
             if(save.version==1)
             {
                 var legacy=JsonUtility.FromJson<LegacySave>(json);
