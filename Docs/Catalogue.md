@@ -7,13 +7,12 @@ The Catalogue lists every recipe in the game. The System screen's **Collection**
 `CatalogueView` builds the screen at runtime from `Resources/CatalogueSettings` (`CatalogueSettings`), with the title's shared look (backdrop, font, button and text colour from `TitleSettings`).
 
 - **Top left:** "Total Recipes: found/all". Found is every recipe `RecipeProgress.Found` reports for the profile; all is the recipe book's count.
-- **Top right**, right-justified: a small world rating star (`WorldCatalog.ratingStar`) and "stars/20", the stars earned toward the next hint (`RecipeHints.StarsTowardNext`).
-- **Hide Completed:** a checkbox (the gold tick is `Art/UI/gold-checkbox-v1.png`) that hides discovered recipes. Its state lasts while the game runs (`CatalogueView.HidesCompleted`). If it hides every row, the list says "Every recipe discovered!".
+- **Top right**, right-justified: a small world rating star (`WorldCatalog.ratingStar`) and "stars/20", the stars earned toward the next hint (`RecipeHints.StarsTowardNext`), with "Until next hint" in small text beneath.
+- **Hide Completed:** a checkbox (the empty gold box is `Art/UI/gold-checkbox-empty-v1.png`; ticked, `Art/UI/gold-checkbox-v1.png` is drawn over it) that hides discovered recipes. Its state lasts while the game runs (`CatalogueView.HidesCompleted`). If it hides every row, the list says "Every recipe discovered!".
 - **The list** scrolls vertically. Each row is ingredient + ingredient = result:
-  - A hidden ingredient is a light gray circle with a white question mark.
-  - A revealed ingredient is its element's sphere icon on a disc of the sphere's colour, with the name beneath.
-  - A hidden result is a light gray silhouette of the result sphere's icon (the whitening Discovery Sphere material) under a white question mark.
-  - A revealed result is the sphere's icon with its name beneath.
+  - A revealed part (ingredient or result) is its sphere, turning as in setup (`SpherePreview`), with its name beneath. Each sphere is rendered once and shared by every row that shows it. An element with no namesake sphere is a shaded orb of its colour.
+  - A hidden sphere is a light gray circle with a white question mark.
+  - A hidden non-sphere (a flat badge, such as an anomaly) is a light gray silhouette of its icon (the whitening Discovery Sphere material) under the question mark.
 - **Order:** discovered recipes come first, sorted by result name and then ingredient names. Undiscovered recipes follow in recipe-book order, so a hidden recipe's position gives nothing away.
 
 ## Stars and hints

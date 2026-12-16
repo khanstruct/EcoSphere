@@ -7,10 +7,11 @@ namespace EcoSphere
 {
     // The recipe Catalogue (the System screen's Collection button), built from CatalogueSettings with the title's shared look.
     // Along the top: "Total Recipes: found/all" on the left and, right-justified, the world rating star with the stars earned
-    // toward the next hint (RecipeHints). Below that, the Hide Completed checkbox, then a scrolling list with one row per recipe:
-    // ingredient + ingredient = result. A hidden ingredient is a light gray circle with a white question mark; a hidden result is
-    // a light gray silhouette of its sphere's icon under a question mark. Hints reveal single parts; a discovered recipe shows every
-    // part and moves to the top of the list. Back, pinned to the bottom, returns to the System screen.
+    // toward the next hint (RecipeHints), captioned "Until next hint". Below that, the Hide Completed checkbox (the gold box, empty
+    // or ticked), then a scrolling list with one row per recipe: ingredient + ingredient = result. A revealed part is its sphere,
+    // turning as it does in setup (SpherePreview); a hidden sphere is a light gray circle with a white question mark, and a hidden
+    // non-sphere (a flat badge, such as an anomaly) is a light gray silhouette of its icon under the question mark. Hints reveal
+    // single parts; a discovered recipe shows every part and moves to the top of the list. Back returns to the System screen.
     public sealed class CatalogueView : MonoBehaviour
     {
         public sealed class Row
@@ -27,6 +28,7 @@ namespace EcoSphere
         public CatalogueSettings Settings { get; private set; }
         public TMP_Text TotalText { get; private set; }
         public TMP_Text StarText { get; private set; }
+        public TMP_Text StarCaption { get; private set; }
         public Image StarIcon { get; private set; }
         public Toggle HideCompleted { get; private set; }
         public Button BackButton { get; private set; }
@@ -42,7 +44,12 @@ namespace EcoSphere
         Canvas canvas;
         RectTransform safeRoot, header, toggleRow, content;
         SpaceBackground backdrop;
-        Material silhouette;
+        Material silhouette, orb;
+        // One turning sphere per definition shown, rendered once and shared by every row that shows it (a preview renders its own
+        // offscreen stage, so one per part would cost a camera each). Rows' images take the shared render once it exists.
+        readonly Dictionary<SphereDefinition, RawImage> sharedSpheres = new Dictionary<SphereDefinition, RawImage>();
+        readonly List<(RawImage shown, RawImage source)> sphereImages = new List<(RawImage, RawImage)>();
+        RectTransform sphereStage;
         Vector2 previousSize; Rect previousSafe;
 
         PlayerProfile Profile => GameServices.Profile.Active;
@@ -57,8 +64,12 @@ namespace EcoSphere
             backdrop.Initialize(Camera.main, look.starfield, look.twinkleStar);
             silhouette = new Material(Settings.silhouetteMaterial) { name = "Catalogue silhouette" };
             silhouette.SetFloat("_Whiten", 1); silhouette.SetFloat("_Glow", 0);
+            // Elements without a namesake sphere: the Discovery Sphere material's shaded orb in the element's colour (as on Results).
+            orb = new Material(Settings.silhouetteMaterial) { name = "Catalogue element orb" };
+            orb.SetFloat("_Whiten", 0); orb.SetFloat("_Glow", 0); orb.SetFloat("_OrbFallback", 1);
             UIInput.EnsureEventSystem();
             safeRoot = Stretch("Safe Layout", transform);
+            sphereStage = Stretch("Shared sphere renders", transform);
             // Stars earned before hints existed (or on another device) are paid out the first time the catalogue opens.
             int paid = Profile.recipeHintsAwarded;
             RecipeHints.Award(Profile);
@@ -73,9 +84,14 @@ namespace EcoSphere
         {
             GameServices.Profile.Changed -= Refresh;
             if (silhouette) Destroy(silhouette);
+            if (orb) Destroy(orb);
         }
 
-        void Update() { if (previousSize != new Vector2(Screen.width, Screen.height) || previousSafe != Screen.safeArea) Relayout(); }
+        void Update()
+        {
+            if (previousSize != new Vector2(Screen.width, Screen.height) || previousSafe != Screen.safeArea) Relayout();
+            foreach (var (shown, source) in sphereImages) if (shown && source.texture && shown.texture != source.texture) { shown.texture = source.texture; shown.material = source.material; shown.color = Color.white; }
+        }
 
         // ---- Building ----
         void Build()
@@ -90,12 +106,16 @@ namespace EcoSphere
             StarIcon.transform.SetParent(header, false); StarIcon.sprite = WorldCatalog.Current.ratingStar; StarIcon.preserveAspect = true; StarIcon.raycastTarget = false;
             StarIcon.rectTransform.anchorMin = StarIcon.rectTransform.anchorMax = new Vector2(1, .5f); StarIcon.rectTransform.pivot = new Vector2(1, .5f);
             StarIcon.rectTransform.sizeDelta = Vector2.one * Settings.starIconSize;
+            StarCaption = Text("Star Caption", header, Settings.starCaption, Settings.captionSize, TextAlignmentOptions.Top);
+            StarCaption.color = Settings.symbolColor;
+            StarCaption.rectTransform.anchorMin = StarCaption.rectTransform.anchorMax = new Vector2(1, 0); StarCaption.rectTransform.pivot = new Vector2(.5f, 1);
+            StarCaption.rectTransform.sizeDelta = new Vector2(StarCaption.preferredWidth + 8, Settings.captionSize * 1.3f);
 
             toggleRow = Stretch("Hide Completed", safeRoot); toggleRow.anchorMin = toggleRow.anchorMax = toggleRow.pivot = new Vector2(0, 1);
             var hit = toggleRow.gameObject.AddComponent<Image>(); hit.color = Color.clear;   // the whole row (box and label) takes the click
+            // The empty gold box; ticked, the same box with its tick (checkmark) is drawn over it.
             var box = new GameObject("Box", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
-            box.transform.SetParent(toggleRow, false); box.sprite = UIShapes.RoundedPanel; box.type = Image.Type.Sliced; box.color = Settings.checkboxColor; box.raycastTarget = false;
-            var edge = box.gameObject.AddComponent<Outline>(); edge.effectColor = Settings.checkboxEdgeColor; edge.effectDistance = Vector2.one * 2;
+            box.transform.SetParent(toggleRow, false); box.sprite = Settings.checkboxEmpty; box.preserveAspect = true; box.raycastTarget = false;
             box.rectTransform.anchorMin = box.rectTransform.anchorMax = box.rectTransform.pivot = new Vector2(0, .5f);
             box.rectTransform.sizeDelta = Vector2.one * Settings.checkboxSize;
             var tick = new GameObject("Tick", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
@@ -142,7 +162,7 @@ namespace EcoSphere
             PlaceStar();
 
             foreach (var row in rows) { row.rect.gameObject.SetActive(false); Destroy(row.rect.gameObject); }
-            rows.Clear();
+            rows.Clear(); sphereImages.Clear();
             foreach (var recipe in Ordered(Profile)) rows.Add(BuildRow(recipe));
             ApplyFilter();
         }
@@ -191,8 +211,12 @@ namespace EcoSphere
                 float size = part == RecipeHints.Part.Result ? r : c;
                 row.revealed[i] = RecipeHints.IsRevealed(Profile, recipe, part);
                 var slot = Box("Part " + part, row.rect, size, new Vector2(x + size * .5f, y));
-                if (part == RecipeHints.Part.Result) row.unknown[i] = Result(slot, recipe.output, row.revealed[i]);
-                else row.unknown[i] = Ingredient(slot, RecipeHints.Ingredient(recipe, part), row.revealed[i]);
+                if (part == RecipeHints.Part.Result) row.unknown[i] = Part(slot, recipe.output, default, row.revealed[i]);
+                else
+                {
+                    var element = RecipeHints.Ingredient(recipe, part);
+                    row.unknown[i] = Part(slot, SphereCatalog.Current.ElementAppearance(element), element, row.revealed[i]);
+                }
                 if (row.revealed[i])
                 {
                     string name = part == RecipeHints.Part.Result ? recipe.output.displayName : Name(RecipeHints.Ingredient(recipe, part));
@@ -211,23 +235,41 @@ namespace EcoSphere
             return row;
         }
 
-        // A revealed ingredient: its sphere's icon on a disc of the sphere's colour. Hidden: a light gray disc with a question mark.
-        TMP_Text Ingredient(RectTransform slot, ElementId element, bool revealed)
+        // A revealed part is its sphere, turning (an element without a namesake sphere: a shaded orb of the element's colour).
+        // Hidden: a sphere is a light gray circle under a question mark; a flat badge (an anomaly) is its icon's light gray silhouette.
+        TMP_Text Part(RectTransform slot, SphereDefinition sphere, ElementId element, bool revealed)
         {
-            var disc = slot.gameObject.AddComponent<Image>(); disc.sprite = UIShapes.Circle; disc.raycastTarget = false;
-            if (!revealed) { disc.color = Settings.unknownColor; return Unknown(slot); }
-            var sphere = SphereCatalog.Current.ElementAppearance(element);
-            disc.color = sphere ? sphere.color : SphereCatalog.Current.ElementColor(element);
-            if (sphere && sphere.icon) Icon(slot, sphere.icon, sphere.flatBadge ? 1 : .68f, Color.white, null);
-            return null;
+            if (revealed)
+            {
+                if (sphere) Sphere(slot, sphere);
+                else
+                {
+                    var shaded = slot.gameObject.AddComponent<Image>(); shaded.raycastTarget = false;
+                    shaded.material = orb; shaded.color = SphereCatalog.Current.ElementColor(element);
+                }
+                return null;
+            }
+            if (sphere && sphere.flatBadge && sphere.icon) Icon(slot, sphere.icon, 1, Settings.silhouetteColor, silhouette);
+            else { var disc = slot.gameObject.AddComponent<Image>(); disc.sprite = UIShapes.Circle; disc.color = Settings.unknownColor; disc.raycastTarget = false; }
+            return Unknown(slot);
         }
 
-        // A revealed result: its sphere's icon. Hidden: the icon as a light gray silhouette under a question mark.
-        TMP_Text Result(RectTransform slot, SphereDefinition output, bool revealed)
+        // The sphere's shared render, sized so its globe fills the slot.
+        void Sphere(RectTransform slot, SphereDefinition sphere)
         {
-            if (revealed) { Icon(slot, output.icon, 1, Color.white, null); return null; }
-            Icon(slot, output.icon, 1, Settings.silhouetteColor, silhouette);
-            return Unknown(slot);
+            if (!sharedSpheres.TryGetValue(sphere, out var source))
+            {
+                var holder = Box(sphere.displayName + " render", sphereStage, 8, Vector2.zero);
+                source = holder.gameObject.AddComponent<RawImage>(); source.enabled = false; source.raycastTarget = false;   // renders, never drawn
+                holder.gameObject.AddComponent<SpherePreview>().definition = sphere;
+                sharedSpheres.Add(sphere, source);
+            }
+            var image = new GameObject("Sphere", typeof(RectTransform), typeof(RawImage)).GetComponent<RawImage>();
+            image.transform.SetParent(slot, false); image.raycastTarget = false; image.color = Color.white;
+            Place(image.rectTransform, slot.sizeDelta / SpherePreview.SphereFraction, Vector2.zero);
+            image.texture = source.texture; image.material = source.material;
+            if (!image.texture) image.color = Color.clear;   // until its first render
+            sphereImages.Add((image, source));
         }
 
         void Icon(RectTransform slot, Sprite sprite, float scale, Color color, Material material)
@@ -278,6 +320,7 @@ namespace EcoSphere
             float textWidth = StarText.preferredWidth + 4;
             StarText.rectTransform.sizeDelta = new Vector2(textWidth, 0); StarText.rectTransform.anchoredPosition = Vector2.zero;
             StarIcon.rectTransform.anchoredPosition = new Vector2(-textWidth - 8, 0);
+            StarCaption.rectTransform.anchoredPosition = new Vector2(-(textWidth + 8 + Settings.starIconSize) * .5f, Settings.captionSize * .35f);
         }
 
         // ---- Pieces ----

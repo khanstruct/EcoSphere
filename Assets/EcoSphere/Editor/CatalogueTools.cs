@@ -14,7 +14,7 @@ namespace EcoSphere.Editor
     {
         public const string ScenePath = "Assets/EcoSphere/Scenes/" + SceneNavigation.CatalogueScene + ".unity";
         const string SettingsPath = "Assets/EcoSphere/Resources/CatalogueSettings.asset";
-        const string CheckmarkPath = "Assets/EcoSphere/Art/UI/gold-checkbox-v1.png";
+        const string CheckmarkPath = "Assets/EcoSphere/Art/UI/gold-checkbox-v1.png", EmptyBoxPath = "Assets/EcoSphere/Art/UI/gold-checkbox-empty-v1.png";
         const string SilhouettePath = "Assets/EcoSphere/Art/UI/Visualizer/discovery-sphere-v1.mat";
 
         [MenuItem("EcoSphere/Build Catalogue Scene")]
@@ -23,10 +23,12 @@ namespace EcoSphere.Editor
             var settings = AssetDatabase.LoadAssetAtPath<CatalogueSettings>(SettingsPath);
             if (!settings) { settings = ScriptableObject.CreateInstance<CatalogueSettings>(); AssetDatabase.CreateAsset(settings, SettingsPath); }
             settings.checkmark = AssetDatabase.LoadAssetAtPath<Sprite>(CheckmarkPath);
+            settings.checkboxEmpty = AssetDatabase.LoadAssetAtPath<Sprite>(EmptyBoxPath);
             var silhouette = AssetDatabase.LoadAssetAtPath<Material>(SilhouettePath);
             if (!silhouette) { RecipeRevealTools.Configure(); silhouette = AssetDatabase.LoadAssetAtPath<Material>(SilhouettePath); }
             settings.silhouetteMaterial = silhouette;
             if (!settings.checkmark) throw new Exception("Missing catalogue checkmark sprite " + CheckmarkPath);
+            if (!settings.checkboxEmpty) throw new Exception("Missing catalogue empty checkbox sprite " + EmptyBoxPath);
             EditorUtility.SetDirty(settings); AssetDatabase.SaveAssets();
             settings.Validate();
             BuildScene();

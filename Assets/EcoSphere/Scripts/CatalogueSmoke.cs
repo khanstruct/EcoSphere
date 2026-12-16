@@ -60,6 +60,10 @@ namespace EcoSphere
             // Header: the total on the left, the star just left of its right-justified count.
             Rect total = ScreenRect(view.TotalText.rectTransform), star = ScreenRect(view.StarIcon.rectTransform), count = ScreenRect(view.StarText.rectTransform);
             Expect(total.center.x < Screen.width * .5f && star.xMax <= count.xMin + 1 && count.xMax > Screen.width * .5f, "header layout");
+            Rect caption = ScreenRect(view.StarCaption.rectTransform);
+            Expect(view.StarCaption.text == view.Settings.starCaption && caption.yMax <= Mathf.Min(star.center.y, count.center.y) && caption.center.x > star.xMin && caption.center.x < count.xMax, "the hint caption sits under the star counter");
+            // Revealed parts are turning spheres (one shared render per sphere); hidden spheres are plain circles.
+            Expect(view.GetComponentsInChildren<SpherePreview>(true).Length > 0, "revealed parts show their turning spheres");
             Expect(Screen.safeArea.Contains(count.max) && Screen.safeArea.Contains(ScreenRect((RectTransform)view.BackButton.transform).min), "header or Back leaves the safe area");
 
             Capture(view, 900, 1600, "Catalogue-portrait"); Capture(view, 1600, 900, "Catalogue-wide");
