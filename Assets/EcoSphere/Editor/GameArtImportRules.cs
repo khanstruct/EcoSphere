@@ -10,7 +10,8 @@ namespace EcoSphere.Editor
         static bool IsTiledBothAxes(string path) { foreach (var marker in TiledBothAxes) if (path.Contains(marker)) return true; return false; }
         // Images the user authorized above 256 px, with their largest import size. (Full-screen starfields keep their own size.)
         static readonly (string marker, int size)[] Exceptions = { ("/UI/solendri-surface", TitleSettings.PlanetSurfaceMaxSize), ("/UI/ecosphere-logo-", TitleSettings.LogoMaxSize),
-            (PlanetRingTools.ArtMarker, PlanetRingTools.RingMaxSize), (CityLightTools.MaskMarker, CityLightTools.MaskMaxSize) };
+            (PlanetRingTools.ArtMarker, PlanetRingTools.RingMaxSize), (CityLightTools.MaskMarker, CityLightTools.MaskMaxSize),
+            (AppIconTools.Marker, AppIconTools.MaxSize) };   // the app icon, baked into builds rather than loaded by the game
         // Flat planet art drawn once on a quad (the planetary ring), not wrapped around the globe: clamped on both axes and kept at
         // its own odd size rather than rounded to a power of two, which would blur its thin bands.
         static readonly string[] FlatPlanetArt = { PlanetRingTools.ArtMarker };
