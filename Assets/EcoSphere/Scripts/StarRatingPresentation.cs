@@ -12,15 +12,18 @@ namespace EcoSphere
         public int RevealedStars {get;private set;}
         public int SoundCount {get;private set;}
         public bool RevealComplete {get;private set;}
+        // Optional line beneath the stars once they are revealed (such as a new catalogue hint); null when there is none.
+        public TextMeshProUGUI Notice {get;private set;}
         readonly System.Collections.Generic.List<RectTransform> stars=new System.Collections.Generic.List<RectTransform>();
         RectTransform root;
         bool continued;
         const float RevealInterval=.5f, PopDuration=.3f;
         // Continue sits centered just beneath the star row, scaled up as a whole so label and frame stay in proportion.
-        const float StarRowAnchor=.58f, ButtonScale=1.4f, ButtonGapFraction=.03f;
+        const float StarRowAnchor=.58f, ButtonScale=1.4f, ButtonGapFraction=.03f, NoticeSize=40;
         RectTransform buttonRect;
 
-        public IEnumerator Present(int count,Sprite sprite,GameObject buttonPrefab,TMP_FontAsset font)
+        // notice: shown beneath the stars, above Continue, when the reveal finishes (null or empty: none).
+        public IEnumerator Present(int count,Sprite sprite,GameObject buttonPrefab,TMP_FontAsset font,string notice=null)
         {
             count=Mathf.Clamp(count,0,3);
             UIInput.EnsureEventSystem();
@@ -44,6 +47,16 @@ namespace EcoSphere
             buttonRect.sizeDelta=new Vector2(360,120);buttonRect.localScale=Vector3.one*ButtonScale;
             ContinueButton.onClick.AddListener(()=>continued=true);
             button.SetActive(false);
+            if(!string.IsNullOrEmpty(notice))
+            {
+                Notice=new GameObject("Rating notice",typeof(RectTransform),typeof(TextMeshProUGUI)).GetComponent<TextMeshProUGUI>();
+                Notice.transform.SetParent(root,false);Notice.font=font;Notice.text=notice;Notice.fontSize=NoticeSize;
+                Notice.alignment=TextAlignmentOptions.Center;Notice.color=heading.color;Notice.raycastTarget=false;
+                Notice.textWrappingMode=TextWrappingModes.NoWrap;
+                Notice.rectTransform.anchorMin=Notice.rectTransform.anchorMax=new Vector2(.5f,StarRowAnchor);
+                Notice.rectTransform.sizeDelta=new Vector2(800,NoticeSize*1.4f);
+                Notice.gameObject.SetActive(false);
+            }
             var audio=GameServices.Audio.CreateSource(gameObject,"Star score",AudioChannel.Effects,.85f);
             var clip=GameAudioSettings.Current.starScore;if(clip)clip.LoadAudioData();
             for(int i=0;i<count;i++)
@@ -60,7 +73,7 @@ namespace EcoSphere
                 }
                 star.transform.localScale=Vector3.one;
             }
-            RevealComplete=true;button.SetActive(true);ContinueButton.interactable=true;
+            RevealComplete=true;if(Notice)Notice.gameObject.SetActive(true);button.SetActive(true);ContinueButton.interactable=true;
             while(!continued)yield return null;
         }
         void LateUpdate(){if(root)LayoutStars(stars.Count==0 ? 0 : targetCount);}
@@ -75,7 +88,10 @@ namespace EcoSphere
             if(previousLayoutSize==sizeKey && previousStarCount==stars.Count && previousTargetCount==count)return;
             previousLayoutSize=sizeKey;previousStarCount=stars.Count;previousTargetCount=count;
             float size=Mathf.Min(width*.28f,height*.42f),step=size+width*.025f;
-            if(buttonRect)buttonRect.anchoredPosition=new Vector2(0,-size*.5f-height*ButtonGapFraction-buttonRect.sizeDelta.y*ButtonScale*.5f);
+            // The notice, when there is one, sits just under the stars and pushes Continue down by its height.
+            float below=size*.5f+height*ButtonGapFraction;
+            if(Notice){Notice.rectTransform.anchoredPosition=new Vector2(0,-below-Notice.rectTransform.sizeDelta.y*.5f);below+=Notice.rectTransform.sizeDelta.y+height*ButtonGapFraction*.5f;}
+            if(buttonRect)buttonRect.anchoredPosition=new Vector2(0,-below-buttonRect.sizeDelta.y*ButtonScale*.5f);
             for(int i=0;i<stars.Count;i++)
             {
                 stars[i].anchorMin=stars[i].anchorMax=new Vector2(.5f,StarRowAnchor);

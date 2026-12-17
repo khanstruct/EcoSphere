@@ -37,6 +37,8 @@ namespace EcoSphere
         public readonly List<PowerupAward> powerupAwards = new List<PowerupAward>();
         // The Results tip dealt for this visit (ResultsTipCatalog id), kept so reopening the same result shows the same tip.
         public string tip;
+        // The catalogue hint parts this completion revealed (RecipeHints.Award); the star rating announces a new hint when any were.
+        public readonly List<string> revealedHints = new List<string>();
     }
 
 }

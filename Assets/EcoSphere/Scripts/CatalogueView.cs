@@ -7,8 +7,9 @@ namespace EcoSphere
 {
     // The recipe Catalogue (the System screen's Collection button), built from CatalogueSettings with the title's shared look.
     // Along the top: "Total Recipes: found/all" on the left and, right-justified, the world rating star with the stars earned
-    // toward the next hint (RecipeHints), captioned "Until next hint". Below that, the Hide Completed checkbox (the gold box, empty
-    // or ticked), then a scrolling list with one row per recipe: ingredient + ingredient = result. A revealed part is its sphere,
+    // toward the next hint (RecipeHints), captioned "Until next hint". Below that, the Hide Completed and Hide Unknown
+    // checkboxes side by side (the gold box, empty or ticked; Hide Unknown hides recipes with no part revealed), then a scrolling
+    // list with one row per recipe: ingredient + ingredient = result. A revealed part is its sphere,
     // turning as it does in setup (SpherePreview); a hidden sphere is a light gray circle with a white question mark, and a hidden
     // non-sphere (a flat badge, such as an anomaly) is a light gray silhouette of its icon under the question mark. Hints reveal
     // single parts. Anomalies and upgrades (pair unlocks) are listed too: hidden, their image's silhouette; revealed, the image.
@@ -32,6 +33,7 @@ namespace EcoSphere
         public TMP_Text StarCaption { get; private set; }
         public Image StarIcon { get; private set; }
         public Toggle HideCompleted { get; private set; }
+        public Toggle HideUnknown { get; private set; }
         public Button BackButton { get; private set; }
         public ScrollRect RecipeList { get; private set; }
         public TMP_Text EmptyMessage { get; private set; }
@@ -39,11 +41,17 @@ namespace EcoSphere
         public IReadOnlyList<Row> Rows => rows;
         // Whether Hide Completed is ticked; kept while the game runs, so the screen reopens as it was left.
         public static bool HidesCompleted { get; private set; }
+        // Whether Hide Unknown is ticked (hides recipes with no part revealed); kept the same way.
+        public static bool HidesUnknown { get; private set; }
+        // A recipe is unknown while none of its parts is revealed (no hint has reached it and it is undiscovered).
+        public static bool IsUnknown(Row row) => System.Array.IndexOf(row.revealed, true) < 0;
 
         readonly List<Row> rows = new List<Row>();
         TitleSettings look;
         Canvas canvas;
-        RectTransform safeRoot, header, toggleRow, content;
+        RectTransform safeRoot, header, content;
+        // The checkbox rows, left to right.
+        readonly List<RectTransform> checkboxes = new List<RectTransform>();
         SpaceBackground backdrop;
         Material silhouette, orb;
         // One turning sphere per definition shown, rendered once and shared by every row that shows it (a preview renders its own
@@ -117,24 +125,11 @@ namespace EcoSphere
             StarCaption.rectTransform.anchorMin = StarCaption.rectTransform.anchorMax = new Vector2(1, 0); StarCaption.rectTransform.pivot = new Vector2(.5f, 1);
             StarCaption.rectTransform.sizeDelta = new Vector2(StarCaption.preferredWidth + 8, Settings.captionSize * 1.3f);
 
-            toggleRow = Stretch("Hide Completed", safeRoot); toggleRow.anchorMin = toggleRow.anchorMax = toggleRow.pivot = new Vector2(0, 1);
-            var hit = toggleRow.gameObject.AddComponent<Image>(); hit.color = Color.clear;   // the whole row (box and label) takes the click
-            // The empty gold box; ticked, the same box with its tick (checkmark) is drawn over it.
-            var box = new GameObject("Box", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
-            box.transform.SetParent(toggleRow, false); box.sprite = Settings.checkboxEmpty; box.preserveAspect = true; box.raycastTarget = false;
-            box.rectTransform.anchorMin = box.rectTransform.anchorMax = box.rectTransform.pivot = new Vector2(0, .5f);
-            box.rectTransform.sizeDelta = Vector2.one * Settings.checkboxSize;
-            var tick = new GameObject("Tick", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
-            tick.transform.SetParent(box.transform, false); tick.sprite = Settings.checkmark; tick.preserveAspect = true; tick.raycastTarget = false; Fill(tick.rectTransform);
-            var label = Text("Label", toggleRow, Settings.hideCompletedLabel, Settings.toggleSize, TextAlignmentOptions.MidlineLeft);
-            label.rectTransform.offsetMin = new Vector2(Settings.checkboxSize + 14, 0);
-            toggleRow.sizeDelta = new Vector2(Settings.checkboxSize + 14 + label.preferredWidth + 8, Settings.checkboxSize + 8);
-            HideCompleted = toggleRow.gameObject.AddComponent<Toggle>();
-            HideCompleted.targetGraphic = box; HideCompleted.graphic = tick; HideCompleted.isOn = HidesCompleted;
-            HideCompleted.toggleTransition = Toggle.ToggleTransition.None;
-            HideCompleted.onValueChanged.AddListener(on => { UIClickAudio.Play(); HidesCompleted = on; ApplyFilter(); });
+            // The checkboxes sit side by side under the header: Hide Completed, then Hide Unknown.
+            HideCompleted = Checkbox(Settings.hideCompletedLabel, HidesCompleted, on => HidesCompleted = on);
+            HideUnknown = Checkbox(Settings.hideUnknownLabel, HidesUnknown, on => HidesUnknown = on);
 
-            // The list scrolls vertically between the checkbox and the Back button.
+            // The list scrolls vertically between the checkboxes and the Back button.
             var viewport = Stretch("Recipe List", safeRoot); viewport.anchorMin = viewport.anchorMax = new Vector2(.5f, 0); viewport.pivot = new Vector2(.5f, 0);
             viewport.gameObject.AddComponent<Image>().color = Color.clear;   // drags anywhere in the list scroll it
             viewport.gameObject.AddComponent<RectMask2D>();
@@ -154,6 +149,30 @@ namespace EcoSphere
             var back = (RectTransform)made.transform; back.sizeDelta = Settings.backButtonSize;
             back.anchorMin = back.anchorMax = back.pivot = new Vector2(.5f, 0);
             BackButton = made.GetComponent<Button>(); BackButton.onClick.AddListener(GameServices.UI.ShowSystem);
+        }
+
+        // A gold checkbox and its label; the whole row (box and label) takes the click. Ticking it plays the click, stores the
+        // choice and refilters the list.
+        Toggle Checkbox(string text, bool on, System.Action<bool> store)
+        {
+            var row = Stretch(text, safeRoot); row.anchorMin = row.anchorMax = row.pivot = new Vector2(0, 1);
+            var hit = row.gameObject.AddComponent<Image>(); hit.color = Color.clear;
+            // The empty gold box; ticked, the same box with its tick (checkmark) is drawn over it.
+            var box = new GameObject("Box", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+            box.transform.SetParent(row, false); box.sprite = Settings.checkboxEmpty; box.preserveAspect = true; box.raycastTarget = false;
+            box.rectTransform.anchorMin = box.rectTransform.anchorMax = box.rectTransform.pivot = new Vector2(0, .5f);
+            box.rectTransform.sizeDelta = Vector2.one * Settings.checkboxSize;
+            var tick = new GameObject("Tick", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+            tick.transform.SetParent(box.transform, false); tick.sprite = Settings.checkmark; tick.preserveAspect = true; tick.raycastTarget = false; Fill(tick.rectTransform);
+            var label = Text("Label", row, text, Settings.toggleSize, TextAlignmentOptions.MidlineLeft);
+            label.rectTransform.offsetMin = new Vector2(Settings.checkboxSize + 14, 0);
+            row.sizeDelta = new Vector2(Settings.checkboxSize + 14 + label.preferredWidth + 8, Settings.checkboxSize + 8);
+            var toggle = row.gameObject.AddComponent<Toggle>();
+            toggle.targetGraphic = box; toggle.graphic = tick; toggle.isOn = on;
+            toggle.toggleTransition = Toggle.ToggleTransition.None;
+            toggle.onValueChanged.AddListener(value => { UIClickAudio.Play(); store(value); ApplyFilter(); });
+            checkboxes.Add(row);
+            return toggle;
         }
 
         // ---- Content ----
@@ -194,7 +213,14 @@ namespace EcoSphere
         void ApplyFilter()
         {
             int shown = 0;
-            foreach (var row in rows) { bool show = !(HidesCompleted && row.discovered); row.rect.gameObject.SetActive(show); if (show) shown++; }
+            bool allDiscovered = true;
+            foreach (var row in rows)
+            {
+                bool show = !(HidesCompleted && row.discovered) && !(HidesUnknown && IsUnknown(row));
+                row.rect.gameObject.SetActive(show); if (show) shown++;
+                allDiscovered &= row.discovered;
+            }
+            EmptyMessage.text = allDiscovered ? Settings.allCompleteMessage : Settings.nothingShownMessage;
             EmptyMessage.gameObject.SetActive(shown == 0);
         }
 
@@ -319,9 +345,10 @@ namespace EcoSphere
             float headerHeight = Mathf.Max(Settings.headerSize * 1.5f, Settings.starIconSize);
             header.offsetMin = new Vector2(left, -Settings.top - headerHeight); header.offsetMax = new Vector2(-left, -Settings.top);
             float toggleTop = Settings.top + headerHeight + Settings.gapBelowHeader;
-            toggleRow.anchoredPosition = new Vector2(left, -toggleTop);
+            float x = left;
+            foreach (var row in checkboxes) { row.anchoredPosition = new Vector2(x, -toggleTop); x += row.sizeDelta.x + Settings.checkboxGap; }
             var back = (RectTransform)BackButton.transform; back.anchoredPosition = new Vector2(0, Settings.bottomMargin);
-            float listTop = toggleTop + toggleRow.sizeDelta.y + Settings.gapBelowHeader, listBottom = Settings.bottomMargin + Settings.backButtonSize.y + Settings.gapBelowHeader;
+            float listTop = toggleTop + checkboxes[0].sizeDelta.y + Settings.gapBelowHeader, listBottom = Settings.bottomMargin + Settings.backButtonSize.y + Settings.gapBelowHeader;
             var viewport = (RectTransform)RecipeList.transform;
             viewport.sizeDelta = new Vector2(width, Mathf.Max(Settings.rowHeight, metrics.height - listTop - listBottom));
             viewport.anchoredPosition = new Vector2(0, listBottom);

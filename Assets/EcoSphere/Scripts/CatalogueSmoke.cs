@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -11,7 +12,7 @@ namespace EcoSphere
     // Run with -catalogueSmoke -noDevMode (CatalogueTools.Smoke), from the System scene. Checks the hint rule (stars pay hints, only
     // unlocked elements and owned results are revealed, a hint with nothing to reveal is still spent, discovered recipes show
     // everything), then walks the screen with real mouse clicks: the System screen's Collection button opens the Catalogue, its
-    // counters and rows match the profile, Hide Completed hides discovered rows, and Back returns to the same system.
+    // counters and rows match the profile, Hide Completed hides discovered rows, Hide Unknown (beside it) hides rows with nothing revealed, and Back returns to the same system.
     public sealed class CatalogueSmoke : MonoBehaviour
     {
         [RuntimeInitializeOnLoadMethod]
@@ -78,11 +79,26 @@ namespace EcoSphere
             yield return Click(view.HideCompleted.transform);
             Expect(!view.HideCompleted.isOn, "a second click unticks it");
 
+            // Hide Unknown sits beside Hide Completed and hides the recipes with no part revealed, by a real click.
+            Rect completedBox = ScreenRect((RectTransform)view.HideCompleted.transform), unknownBox = ScreenRect((RectTransform)view.HideUnknown.transform);
+            Expect(unknownBox.xMin >= completedBox.xMax && Mathf.Abs(unknownBox.center.y - completedBox.center.y) < 1 && unknownBox.xMax <= Screen.width, "Hide Unknown sits beside Hide Completed");
+            Expect(view.Rows.Count(CatalogueView.IsUnknown) > 0 && view.Rows.Count(row => !row.discovered && !CatalogueView.IsUnknown(row)) > 0, "the rules left both unknown and hinted recipes");
+            Expect(!view.HideUnknown.isOn, "Hide Unknown starts unticked");
+            sounds = UIClickAudio.PlayCount;
+            yield return Click(view.HideUnknown.transform);
+            Expect(view.HideUnknown.isOn && CatalogueView.HidesUnknown && !view.HideCompleted.isOn && UIClickAudio.PlayCount == sounds + 1, "clicking Hide Unknown ticks only it, once");
+            foreach (var row in view.Rows) Expect(row.rect.gameObject.activeSelf == !CatalogueView.IsUnknown(row), "Hide Unknown must hide only recipes with nothing revealed");
+            yield return Click(view.HideCompleted.transform);
+            foreach (var row in view.Rows) Expect(row.rect.gameObject.activeSelf == (!row.discovered && !CatalogueView.IsUnknown(row)), "both checkboxes leave only hinted, undiscovered recipes");
+            yield return Click(view.HideCompleted.transform); yield return Click(view.HideUnknown.transform);
+            Expect(!view.HideCompleted.isOn && !view.HideUnknown.isOn, "both untick");
+            foreach (var row in view.Rows) Expect(row.rect.gameObject.activeSelf, "unticked, every recipe shows");
+
             yield return Click(view.BackButton.transform);
             SystemView back = null;
             for (int frame = 0; frame < 30 && !(back = FindAnyObjectByType<SystemView>()); frame++) yield return null;
             Expect(back && back.systemNumber == systemNumber, "Back did not return to the same system");
-            Debug.Log("ECOSPHERE_CATALOGUE_PASSED: hints from stars (unlocked elements, owned results, spent when empty), discovered recipes first and whole, Collection opens it, Hide Completed, Back to the system");
+            Debug.Log("ECOSPHERE_CATALOGUE_PASSED: hints from stars (unlocked elements, owned results, spent when empty), discovered recipes first and whole, Collection opens it, Hide Completed, Hide Unknown, Back to the system");
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.Exit(0);
 #endif

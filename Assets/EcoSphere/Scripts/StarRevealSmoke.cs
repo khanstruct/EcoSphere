@@ -46,10 +46,15 @@ namespace EcoSphere
             DontDestroyOnLoad(gameObject);yield return null;yield return null;
             var game=FindAnyObjectByType<EcoSpherePrototype>();var audio=game.GetComponent<LevelAudio>();
             Expect(GameAudioSettings.Current.starScore,"missing star-score audio");
+            // Three stars on a fresh profile, with hints every three stars, pay a catalogue hint: the rating must announce it.
+            var catalog=WorldCatalog.Current;int perHint=catalog.starsPerRecipeHint;catalog.starsPerRecipeHint=3;
+            Expect(GameServices.Profile.Active.recipeHintsAwarded==0,"run on a fresh profile (a hint was already paid)");
             game.WinForStarRevealSmoke();
             float deadline=Time.realtimeSinceStartup+25;
             StarRatingPresentation rating=null;
             while(!(rating=FindAnyObjectByType<StarRatingPresentation>()) && Time.realtimeSinceStartup<deadline)yield return null;
+            catalog.starsPerRecipeHint=perHint;
+            Expect(GameServices.Profile.Active.recipeHintsAwarded==1,"three stars did not pay the hint");
             Expect(rating && !audio.IsAnnouncing,"rating must follow completed world-complete announcement");
             int seen=0;float previous=Time.realtimeSinceStartup;
             while(!rating.RevealComplete && Time.realtimeSinceStartup<deadline)
@@ -60,6 +65,7 @@ namespace EcoSphere
                     if(seen>0)Expect(Time.realtimeSinceStartup-previous<.8f,"star reveal waited for audio");
                     previous=Time.realtimeSinceStartup;seen=rating.RevealedStars;
                 }
+                Expect(!rating.Notice || !rating.Notice.gameObject.activeSelf,"the hint notice appeared before the stars finished");
                 yield return null;
             }
             Expect(rating.RevealComplete && rating.RevealedStars==3 && rating.SoundCount==3 && rating.ContinueButton.interactable,"three stars/audio/Continue did not finish");
@@ -72,9 +78,14 @@ namespace EcoSphere
             float starsLeft=float.MaxValue,starsRight=float.MinValue,starsBottom=float.MaxValue;
             foreach(var star in rating.GetComponentsInChildren<Image>())
                 if(star.name.StartsWith("Earned star")){star.rectTransform.GetWorldCorners(corners);starsLeft=Mathf.Min(starsLeft,corners[0].x);starsRight=Mathf.Max(starsRight,corners[2].x);starsBottom=Mathf.Min(starsBottom,corners[0].y);}
-            float scale=((RectTransform)rating.transform).lossyScale.x,gap=(starsBottom-buttonTop)/scale;
+            // "New Hint Unlocked" sits centered between the stars and Continue.
+            Expect(rating.Notice && rating.Notice.gameObject.activeSelf && rating.Notice.text==CatalogueSettings.Current.hintUnlockedNotice,"the new hint notice is missing");
+            rating.Notice.rectTransform.GetWorldCorners(corners);
+            float noticeLeft=Mathf.Max(corners[0].x,rating.Notice.rectTransform.position.x-rating.Notice.textBounds.extents.x*rating.Notice.rectTransform.lossyScale.x),noticeTop=corners[1].y,noticeBottom=corners[0].y;
+            float scale=((RectTransform)rating.transform).lossyScale.x,gap=(noticeBottom-buttonTop)/scale;
+            Expect(noticeTop<=starsBottom+1 && (starsBottom-noticeTop)/scale<80 && Mathf.Abs(rating.Notice.rectTransform.position.x-(starsLeft+starsRight)*.5f)<1 && noticeLeft>0,"the notice must sit just beneath the stars, centered and on screen");
             Expect(Mathf.Abs((buttonLeft+buttonRight)*.5f-(starsLeft+starsRight)*.5f)<1,"Continue must be centered under the stars");
-            Expect(gap>0 && gap<80,"Continue must sit just beneath the stars (gap "+gap+")");
+            Expect(gap>0 && gap<80,"Continue must sit just beneath the notice (gap "+gap+")");
             Expect((buttonRight-buttonLeft)/scale>=360*1.3f && buttonBottom>0,"Continue must be enlarged and on screen");
             yield return CaptureRating(rating);
             var pointerPosition=RectTransformUtility.WorldToScreenPoint(null,rating.ContinueButton.transform.position);
@@ -90,7 +101,7 @@ namespace EcoSphere
             Expect(SceneManager.GetActiveScene().name=="Results","real pointer Continue did not open Results (scene "+SceneManager.GetActiveScene().name+")");
             var played=WorldLevels.Get(GameServices.Session.SystemNumber,GameServices.Session.PlanetIndex);
             Expect(played.highestScore==2500,"saved score "+played.highestScore+" is not 2500 on the played planet");
-            Debug.Log("ECOSPHERE_STAR_REVEAL_PASSED: world-complete first, three staggered stars/sounds, real pointer Continue through UI input and saved score");
+            Debug.Log("ECOSPHERE_STAR_REVEAL_PASSED: world-complete first, three staggered stars/sounds, New Hint Unlocked between stars and Continue, real pointer Continue through UI input and saved score");
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.Exit(0);
 #endif

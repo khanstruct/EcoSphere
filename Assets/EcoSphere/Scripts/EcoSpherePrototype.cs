@@ -833,7 +833,9 @@ namespace EcoSphere
             if (!outcome.revisiting) outcome.powerupAwards.AddRange(powerupAwards);   // Results drops each into its bin
             GameServices.Session.Phase=GamePhase.Rating;
             var rating=new GameObject("Level star rating").AddComponent<StarRatingPresentation>();
-            yield return rating.Present(preparedWorld.EarnedStars,WorldCatalog.Current.ratingStar,tutorialButtonPrefab,uiFont);
+            // A completion whose stars paid a catalogue hint (RecipeHints) says so beneath the stars.
+            string notice=outcome.revealedHints.Count>0 ? CatalogueSettings.Current.hintUnlockedNotice : null;
+            yield return rating.Present(preparedWorld.EarnedStars,WorldCatalog.Current.ratingStar,tutorialButtonPrefab,uiFont,notice);
             Destroy(rating.gameObject);
             GameServices.UI.ShowResults();
         }

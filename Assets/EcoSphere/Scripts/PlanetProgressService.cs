@@ -116,7 +116,7 @@ namespace EcoSphere
             }
             // The new rating may complete another set of stars: pay out its catalogue hints (after this world's recipes are recorded,
             // so a hint never goes to a recipe just found).
-            RecipeHints.Award(Data);
+            Pending.revealedHints.AddRange(RecipeHints.Award(Data));
             world.discoveries.AddRange(Pending.discoveries);
             world.anomalyDiscoveries.AddRange(Pending.anomalies);
             world.discoveryDetails.AddRange(Pending.discoveryDetails);

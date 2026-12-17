@@ -9,6 +9,7 @@ The Catalogue lists every recipe in the game. The System screen's **Collection**
 - **Top left:** "Total Recipes: found/all". Found is every recipe `RecipeProgress.Found` reports for the profile; all is the recipe book's count.
 - **Top right**, right-justified: a small world rating star (`WorldCatalog.ratingStar`) and "stars/20", the stars earned toward the next hint (`RecipeHints.StarsTowardNext`), with "Until next hint" in small text beneath.
 - **Hide Completed:** a checkbox (the empty gold box is `Art/UI/gold-checkbox-empty-v1.png`; ticked, `Art/UI/gold-checkbox-v1.png` is drawn over it) that hides discovered recipes. Its state lasts while the game runs (`CatalogueView.HidesCompleted`). If it hides every row, the list says "Every recipe discovered!".
+- **Hide Unknown:** a second checkbox beside Hide Completed (same art, `CatalogueSettings.hideUnknownLabel`) that hides recipes with no part revealed yet (`CatalogueView.IsUnknown`: undiscovered and no hint has reached them). Its state also lasts while the game runs (`CatalogueView.HidesUnknown`). When the checkboxes hide every row and some recipes are still undiscovered, the list says "No recipes to show" (`nothingShownMessage`).
 - **The list** scrolls vertically. Each row is ingredient + ingredient = result:
   - A revealed part (ingredient or result) is its sphere, turning as in setup (`SpherePreview`), with its name beneath. Each sphere is rendered once and shared by every row that shows it. An element with no namesake sphere is a shaded orb of its colour.
   - A hidden sphere is a light gray circle with a white question mark.
@@ -31,6 +32,8 @@ A discovered recipe shows every part, so hints never go to one.
 
 Hints are paid when a world is completed (`PlanetProgressService.Complete`, after that world's recipes are recorded) and when the Catalogue opens (for stars earned before hints existed). The profile saves `recipeHintsAwarded` (milestones paid) and `revealedRecipeParts` (`RecipeHints.PartKey`: recipe key plus part).
 
+When a completed world's stars pay a hint that reveals a part, the star rating (`StarRatingPresentation`) shows "New Hint Unlocked" (`CatalogueSettings.hintUnlockedNotice`) beneath the stars once they are revealed, above Continue. `WorldResult.revealedHints` carries the parts that completion revealed; a hint spent with nothing to reveal shows no notice.
+
 DEV mode finds every recipe, so the whole Catalogue shows as discovered there.
 
 ## Building and checks
@@ -44,4 +47,4 @@ DEV mode finds every recipe, so the whole Catalogue shows as discovered there.
 - A hint with nothing to reveal is spent.
 - Discovered recipes show whole.
 
-It then uses real mouse clicks. Collection opens the Catalogue, and the counters and rows must match the profile, with discovered rows first. Hide Completed hides only discovered rows, and Back returns to the same system. Renders: `Logs/Catalogue-portrait.png` and `Logs/Catalogue-wide.png`.
+It then uses real mouse clicks. Collection opens the Catalogue, and the counters and rows must match the profile, with discovered rows first. Hide Completed hides only discovered rows, Hide Unknown (beside it) hides only rows with nothing revealed, both together leave only hinted undiscovered rows, and Back returns to the same system. Renders: `Logs/Catalogue-portrait.png` and `Logs/Catalogue-wide.png`.

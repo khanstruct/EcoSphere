@@ -13,12 +13,14 @@ namespace EcoSphere
         [Tooltip("{0} recipes discovered, {1} recipes in the game.")] public string totalLabel = "Total Recipes: {0}/{1}";
         [Tooltip("{0} stars toward the next hint, {1} stars per hint.")] public string starLabel = "{0}/{1}";
         [Tooltip("Small text under the star counter.")] public string starCaption = "Until next hint";
-        public string hideCompletedLabel = "Hide Completed", backLabel = "Back";
-        [Tooltip("Shown when Hide Completed leaves no recipes in the list.")] public string allCompleteMessage = "Every recipe discovered!";
+        public string hideCompletedLabel = "Hide Completed", hideUnknownLabel = "Hide Unknown", backLabel = "Back";
+        [Tooltip("Shown when Hide Completed leaves no recipes in the list because every one is discovered.")] public string allCompleteMessage = "Every recipe discovered!";
+        [Tooltip("Shown when the checkboxes leave no recipes in the list otherwise.")] public string nothingShownMessage = "No recipes to show";
+        [Tooltip("Shown beneath the stars when a completed world's stars unlock a catalogue hint.")] public string hintUnlockedNotice = "New Hint Unlocked";
         public string plusSymbol = "+", equalsSymbol = "=", unknownSymbol = "?";
         [Min(8)] public float headerSize = 34, toggleSize = 28, symbolSize = 52, unknownSize = 58, nameSize = 20, messageSize = 30, captionSize = 18;
         [Header("Art")]
-        [Tooltip("The Hide Completed box, unticked (Art/UI/gold-checkbox-empty-v1.png).")] public Sprite checkboxEmpty;
+        [Tooltip("The Hide Completed and Hide Unknown box, unticked (Art/UI/gold-checkbox-empty-v1.png).")] public Sprite checkboxEmpty;
         [Tooltip("The same box ticked, drawn over it when on (Art/UI/gold-checkbox-v1.png).")] public Sprite checkmark;
         [Tooltip("Discovery Sphere material (EcoSphere/UI/Discovery Sphere): whitened, a hidden flat badge's silhouette; as an orb, a revealed element with no namesake sphere.")]
         public Material silhouetteMaterial;
@@ -27,7 +29,7 @@ namespace EcoSphere
         [Min(100)] public float listWidth = 820;
         [Min(16)] public float starIconSize = 50, checkboxSize = 46;
         [Min(40)] public float rowHeight = 168, circleSize = 104, resultSize = 112;
-        [Min(0)] public float rowSpacing = 12, symbolWidth = 64, gapBelowHeader = 18;
+        [Min(0)] public float rowSpacing = 12, symbolWidth = 64, gapBelowHeader = 18, checkboxGap = 40;
         public Vector2 backButtonSize = new Vector2(300, 110);
         [Header("Colours")]
         [Tooltip("A hidden sphere's circle.")] public Color unknownColor = new Color(.74f, .76f, .8f);
