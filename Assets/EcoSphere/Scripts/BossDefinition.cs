@@ -20,6 +20,8 @@ namespace EcoSphere
         [Header("The boss level")]
         [Tooltip("The level's rules: modifiers that make up the fight (each must be in the catalog's reserved or procedural modifiers).")]
         public List<WorldModifierDefinition> modifiers = new List<WorldModifierDefinition>();
+        [Min(1),Tooltip("The most spheres the boss level asks for. It asks for this many, or every owned sphere when the player owns fewer.")]
+        public int maximumSpheres = 6;
         [Tooltip("Whether procedural level modifiers may roll on the boss level as on any world. Off: only the boss's own modifiers.")]
         public bool levelModifiers;
         [Tooltip("Whether a naturally occurring sphere may appear on the boss level as on any world.")]
@@ -28,10 +30,9 @@ namespace EcoSphere
         [Tooltip("Played in place of World Complete when the boss level is won.")] public AudioClip victoryVoice;
         [Tooltip("Played in place of Creation Failed when the boss level is lost; empty keeps Creation Failed.")] public AudioClip defeatVoice;
 
-        // The sphere count the boss level asks for: the most the player can bring, every sphere they own when the system is offered.
-        // Never more than they own (the shared world rule), so a small collection is never shut out of the boss; `floor` is the
-        // smallest count any procedural world asks for.
-        public int RequiredSpheres(PlayerProfile profile, int floor) => Mathf.Max(floor, ProfileService.OwnedSphereCount(profile));
+        // The sphere count the boss level asks for when its system is offered: maximumSpheres, or every owned sphere when the player
+        // owns fewer, so a small collection is never shut out of the boss. `floor` is the smallest count any procedural world asks for.
+        public int RequiredSpheres(PlayerProfile profile, int floor) => Mathf.Max(floor, Mathf.Min(maximumSpheres, ProfileService.OwnedSphereCount(profile)));
         public AudioClip ResultVoice(bool won) => won ? victoryVoice : defeatVoice;
 
         public void Validate(WorldCatalog catalog)

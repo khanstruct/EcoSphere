@@ -47,6 +47,7 @@ MonoBehaviour:
     yields: []
   modifiers:
   - {fileID: 11400000, guid: f29dbca316edd0d4dbb54bf51026bd31, type: 2}
+  maximumSpheres: 6
   levelModifiers: 0
   naturalSpheres: 0
   victoryVoice: {fileID: 8300000, guid: 984bfa67b063b874b9f30ed631337df2, type: 3}

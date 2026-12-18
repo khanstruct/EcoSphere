@@ -8,7 +8,7 @@ namespace EcoSphere.Editor
     // The first tier is the Brood World. It stands where a sun would (Galaxy map, System screen, the level's low arch) as a lit
     // sphere of rock and violet ribs that turns slowly, with green cavities pulsing on their own and the sun corona tinted green
     // (EcoSphere/UI/Hive Sun, drawn from the equirectangular maps in Art/Suns/BroodWorld). Its one level plays the Alien Hive
-    // with every owned sphere, no level modifiers and no natural spheres; a win plays the hive-defeated voice.
+    // with six spheres (fewer when the player owns fewer), no level modifiers and no natural spheres; a win plays the hive-defeated voice.
     // New values are seeded once; later Inspector edits stay.
     public static class BossTools
     {
@@ -20,7 +20,7 @@ namespace EcoSphere.Editor
         const string AnimatedSun = "Assets/EcoSphere/Art/Suns/animated-sun.mat", Folder = "Assets/EcoSphere/Data/Bosses/";
         const string Voice = "Assets/EcoSphere/Audio/Voice/hive-defeated.mp3", HivePath = "Assets/EcoSphere/Data/Worlds/Modifiers/alien-hive.asset";
         public const string BroodId = "brood-world", ShaderName = "EcoSphere/UI/Hive Sun";
-        public const int BroodRecipeLimit = 20, Interval = 5;
+        public const int BroodRecipeLimit = 20, BroodSpheres = 6, Interval = 5;
         // The green of the hive's glowing maw in the painting: the corona and the cavities' glow.
         public static readonly Color BroodGreen = new Color(.5f, .92f, .16f), CavityGreen = new Color(.55f, 1, .2f);
         public const string Flavor = "A world swallowed by the hive. Its brood reaches for every system nearby.";
@@ -47,7 +47,7 @@ namespace EcoSphere.Editor
             if (!boss)
             {
                 boss = ScriptableObject.CreateInstance<BossDefinition>();
-                boss.id = BroodId; boss.displayName = "Brood World"; boss.maximumRecipesFound = BroodRecipeLimit;
+                boss.id = BroodId; boss.displayName = "Brood World"; boss.maximumRecipesFound = BroodRecipeLimit; boss.maximumSpheres = BroodSpheres;
                 boss.sun = new SunTypeDefinition
                 {
                     id = BroodId, displayName = "Brood World", isStar = false, systemChance = 0, colorWeight = 0, displayScale = 1,
@@ -122,7 +122,7 @@ namespace EcoSphere.Editor
             Expect(boss.modifiers.Count == 1 && boss.modifiers[0] is HiveModifierDefinition && catalog.reservedModifiers.Contains(boss.modifiers[0]) && !boss.levelModifiers && !boss.naturalSpheres,
                 "the boss level plays the reserved Alien Hive, with no level modifiers or natural spheres");
 
-            // Generation: one straight path to the boss, one world with only the hive, every owned sphere.
+            // Generation: one straight path to the boss, one world with only the hive, six spheres or every owned sphere if fewer.
             int bossSystems = 0;
             foreach (bool unlocked in new[] { false, true })
                 for (int seed = 1; seed <= 40; seed++)
@@ -140,14 +140,14 @@ namespace EcoSphere.Editor
                         var world = system.worlds[0];
                         Expect(world.modifiers.SequenceEqual(new[] { boss.modifiers[0].id }), "the boss level has only the Alien Hive: " + string.Join(", ", world.modifiers));
                         Expect(world.naturalSpheres.Count == 0, "no natural spheres on the boss level");
-                        Expect(world.RequiredSpheres == Mathf.Max(catalog.minimumProceduralSpheres, ProfileService.OwnedSphereCount(profile)), "the boss level asks for every owned sphere");
+                        Expect(world.RequiredSpheres == Mathf.Max(catalog.minimumProceduralSpheres, Mathf.Min(BroodSpheres, ProfileService.OwnedSphereCount(profile))), "the boss level asks for six spheres, or every owned sphere if fewer");
                     }
                 }
             Expect(bossSystems > 0, "boss systems were generated");
             var collector = new PlayerProfile { universeSeed = 5 };
             foreach (var sphere in SphereCatalog.Current.spheres) if (sphere.AmmoEligible) collector.unlockedSpheres.Add(sphere.id);
             int owned = ProfileService.OwnedSphereCount(collector);
-            Expect(owned > 6 && WorldGeneration.Candidates(collector, catalog, 5)[0].worlds[0].RequiredSpheres == owned, "a large collection is asked for in full");
+            Expect(owned > BroodSpheres && WorldGeneration.Candidates(collector, catalog, 5)[0].worlds[0].RequiredSpheres == BroodSpheres, "a large collection is capped at six spheres");
             // Past the recipe limit the last boss repeats (only the Brood World for now).
             foreach (var recipe in SphereCatalog.Current.recipeBook.recipes) collector.foundRecipes.Add(RecipeProgress.Key(recipe));
             Expect(CatalogueRecipe.FoundCount(collector) >= BroodRecipeLimit && catalog.BossFor(collector) == catalog.bosses[catalog.bosses.Count - 1], "past every limit the last boss repeats");
@@ -166,7 +166,7 @@ namespace EcoSphere.Editor
             var straight = new ProfileService(); straight.ReplaceForReload(new PlayerProfile { universeSeed = 9311 });
             Expect(straight.GetSystem(2 * Interval).number == 2 * Interval && straight.GetSystem(Interval).IsBoss && straight.GetSystem(2 * Interval).IsBoss, "systems reached straight ahead keep their bosses");
             Debug.Log("ECOSPHERE_BOSS_DATA_PASSED: every " + Interval + "th system is one path to the Brood World (" + bossSystems + " generated): one Alien Hive level " +
-                "with every owned sphere, no level modifiers or natural spheres; a turning lit hive with pulsing green cavities and a green corona; the hive-defeated voice on a win");
+                "with six spheres (fewer if fewer are owned), no level modifiers or natural spheres; a turning lit hive with pulsing green cavities and a green corona; the hive-defeated voice on a win");
         }
     }
 }
