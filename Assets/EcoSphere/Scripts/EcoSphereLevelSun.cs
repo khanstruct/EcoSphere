@@ -41,6 +41,30 @@ namespace EcoSphere
             // A structure around the star: its bands circle the level sun (its yield rules are applied above).
             var structure = catalog.Structure(system);
             if (structure != null) BuildLevelSunBands(structure, sun);
+            if (sun.surfaceFeatures.HasShapes) BuildLevelSunShapes(sun, levelSun.sharedMaterial);
+        }
+
+        // Raised shapes that turn with the surface (the Brood World's spires and entrance): meshes under the sun, the back layer
+        // just behind its disc and the front layer just in front, both behind the playfield.
+        internal readonly List<MeshRenderer> LevelSunShapes = new List<MeshRenderer>();
+        void BuildLevelSunShapes(SunTypeDefinition sun, Material sunMaterial)
+        {
+            var geometry = new SunSurfaceGeometry(sun, sunMaterial);
+            float disc = levelSun.sprite.bounds.extents.x * (sunMaterial && sunMaterial.HasProperty("_DiscRadius") ? sunMaterial.GetFloat("_DiscRadius") : SunBandStyle.DiscFraction);
+            var material = new Material(Shader.Find("Sprites/Default")) { name = sun.id + " shapes (level)" }; materials.Add(material);
+            foreach (bool front in new[] { false, true })
+            {
+                var mesh = new Mesh { name = sun.id + (front ? " shapes front" : " shapes back") };
+                mesh.MarkDynamic(); generatedMeshes.Add(mesh);
+                var go = new GameObject(mesh.name, typeof(MeshFilter), typeof(MeshRenderer));
+                go.transform.SetParent(levelSun.transform, false);
+                go.GetComponent<MeshFilter>().sharedMesh = mesh;
+                go.AddComponent<SunSurfaceMesh>().Configure(geometry, front, mesh, disc);
+                var renderer = go.GetComponent<MeshRenderer>(); renderer.sharedMaterial = material;
+                renderer.sortingOrder = LevelSunSortingOrder + (front ? 1 : -1);
+                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; renderer.receiveShadows = false;
+                LevelSunShapes.Add(renderer);
+            }
         }
 
         void PositionLevelSun()

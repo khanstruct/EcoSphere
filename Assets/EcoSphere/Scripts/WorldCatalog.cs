@@ -24,6 +24,8 @@ namespace EcoSphere
         // Whether a new system with this number may roll this sun for the profile (shared ownership: DEV owns every anomaly).
         public bool IsAvailableTo(PlayerProfile profile,int system)=>unlockedBy && systemChance>0 && system>=minimumSystem && ProfileService.OwnsAnomaly(profile,unlockedBy.id);
         public SunAppearance appearance=new SunAppearance();
+        [Tooltip("Raised shapes that turn with the surface (the Brood World's spires and entrance), drawn on every sun slot.")]
+        public SunSurfaceFeatures surfaceFeatures=new SunSurfaceFeatures();
         [Tooltip("What the sun info popup says about this type (Galaxy map and System screen), and the modifier rules: Often and Rarely scale a level modifier's chance on its worlds, Never excludes it.")]
         public SunInfo info=new SunInfo();
         [Min(1),Tooltip("Chance multiplier for its Often modifiers (they still need to be unlocked).")] public float oftenChanceScale=2;

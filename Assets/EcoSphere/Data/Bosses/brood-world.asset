@@ -36,6 +36,9 @@ MonoBehaviour:
       surfaceContrast: 1
       coronaStrength: 1.4
       glowStrength: 0.9
+    surfaceFeatures:
+      mesh: {fileID: 4300000, guid: d9dd5c534d4225c49bbdfe401b6a4312, type: 2}
+      ambient: 0.28
     info:
       flavor: A world swallowed by the hive. Its brood reaches for every system nearby.
       always: 'The Alien Hive: an egg replaces the core and hatches aliens onto the cluster. No level modifiers or natural spheres.'

@@ -33,6 +33,10 @@ namespace EcoSphere
             }
             sun.appearance.Apply(instance);
             image.material = instance;
+            // Raised shapes that turn with the surface (the Brood World's spires), drawn around the image like a structure's bands.
+            var shapes = GetComponent<SunSurfaceShapes>();
+            if (sun.surfaceFeatures.HasShapes) { if (!shapes) shapes = gameObject.AddComponent<SunSurfaceShapes>(); shapes.Show(sun, instance); }
+            else if (shapes) Destroy(shapes);
         }
 
         void OnDestroy() { if (instance) Destroy(instance); }

@@ -61,6 +61,9 @@ namespace EcoSphere.Editor
             bool dirty = false;
             if (!boss.sun.sprite) { boss.sun.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(Art); dirty = true; }
             if (!boss.sun.material) { boss.sun.material = material; dirty = true; }
+            // The hooked spires and the entrance's lip, rebuilt from code (BroodWorldShapes) and turning with the surface.
+            var shapes = BroodWorldShapes.Build();
+            if (!boss.sun.surfaceFeatures.mesh) { boss.sun.surfaceFeatures.mesh = shapes; dirty = true; }
             if (!boss.victoryVoice) { boss.victoryVoice = AssetDatabase.LoadAssetAtPath<AudioClip>(Voice); dirty = true; }
             var hive = AssetDatabase.LoadAssetAtPath<WorldModifierDefinition>(HivePath);
             if (boss.modifiers.Count == 0 && hive) { boss.modifiers.Add(hive); dirty = true; }
@@ -116,6 +119,19 @@ namespace EcoSphere.Editor
             Expect(sun.appearance.surfaceSpeed > 0 && sun.appearance.surfaceSpeed < .05f && sun.appearance.coreColor.g > sun.appearance.coreColor.r, "the sphere turns slowly and its cavities glow green");
             Expect(sun.appearance.coronaColor.g > sun.appearance.coronaColor.r * 1.5f && sun.appearance.coronaColor.g > sun.appearance.coronaColor.b * 3, "the corona is tinted green");
             Expect(catalog.DiscShare(sun) == 1, "the body fills a sun's disc");
+            var shapes = sun.surfaceFeatures.mesh;
+            Expect(shapes && AssetDatabase.GetAssetPath(shapes) == BroodWorldShapes.MeshPath && shapes.isReadable && shapes.vertexCount > 0 && shapes.colors.Length == shapes.vertexCount,
+                "the spires and entrance are a readable mesh asset with colors");
+            float reach = 0; foreach (var vertex in shapes.vertices) reach = Mathf.Max(reach, vertex.magnitude);
+            Expect(reach > 1.25f && reach < 1.6f, $"the spires reach past the silhouette but stay inside the corona ({reach:0.00} of the radius)");
+            var geometry = new SunSurfaceGeometry(sun, material);
+            var front = new System.Collections.Generic.List<Vector3>(); var back = new System.Collections.Generic.List<Vector3>(); var colors = new System.Collections.Generic.List<Color>();
+            geometry.Build(0, true, front, colors); geometry.Build(0, false, back, colors);
+            Expect(front.Count > 0 && back.Count > 0 && front.Count + back.Count == shapes.triangles.Length, "the shapes split into front and back layers");
+            var later = new System.Collections.Generic.List<Vector3>(); geometry.Build(30, true, later, colors);
+            Expect(later.Count != front.Count || later[0] != front[0], "the shapes turn with the surface");
+            var entrance = BroodWorldShapes.Point(BroodWorldShapes.Entrance.x, BroodWorldShapes.Entrance.y);
+            Expect(entrance.y > .5f, "the entrance sits on the big glowing cavity in the northern hemisphere");
             var texture = sun.sprite.texture;
             Expect(texture.name == "brood-world-v1" && Mathf.Max(texture.width, texture.height) <= 256 && sun.sprite.vertices.Length == 4, "the painting imports within 256 px as a full quad");
             Expect(boss.victoryVoice && boss.victoryVoice.name == "hive-defeated" && boss.ResultVoice(true) == boss.victoryVoice && !boss.ResultVoice(false), "winning plays hive-defeated; losing keeps Creation Failed");
