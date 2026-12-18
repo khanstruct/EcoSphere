@@ -40,12 +40,7 @@ MonoBehaviour:
     limited: 0
     limitedBy: 0
     limitRatio: 0
-  - element: 25
-    amount: 1
-    limited: 0
-    limitedBy: 0
-    limitRatio: 0
-  unallocatedWeight: 0
+  unallocatedWeight: 1
   deflectedHits: 0
   deflectSound: {fileID: 0}
   breakSound: {fileID: 0}

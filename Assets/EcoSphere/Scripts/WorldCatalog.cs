@@ -28,6 +28,9 @@ namespace EcoSphere
         public SunInfo info=new SunInfo();
         [Min(1),Tooltip("Chance multiplier for its Often modifiers (they still need to be unlocked).")] public float oftenChanceScale=2;
         [Range(0,1),Tooltip("Chance multiplier for its Rarely modifiers.")] public float rarelyChanceScale=.5f;
+        [Tooltip("Element yield multipliers in this system's levels (1 = unchanged), like a sun structure's. A structure's own yields multiply on top.")]
+        public List<ElementYieldScale> yields=new List<ElementYieldScale>();
+        public float YieldScale(ElementId element)=>ElementYieldScale.Find(yields,element);
         public bool Allows(WorldModifierDefinition modifier)=>modifier.AllowsSun(this) && info.Allows(modifier);
         public float ChanceScale(WorldModifierDefinition modifier)=>info.ChanceScale(modifier,oftenChanceScale,rarelyChanceScale);
         // Level modifiers worlds around this sun never get: the authored list plus every catalog modifier this sun's own rules
@@ -84,6 +87,9 @@ namespace EcoSphere
         public bool persistInEditor;
         public List<PredefinedWorld> predefinedWorlds = new List<PredefinedWorld>();
         public List<WorldModifierDefinition> proceduralModifiers = new List<WorldModifierDefinition>();
+        [Tooltip("Modifiers with gameplay that procedural worlds never roll, kept for authored worlds such as the planned boss levels " +
+            "(the Alien Hive, their first tier). Modifier(id) still finds them, so a world or check that names one still plays it.")]
+        public List<WorldModifierDefinition> reservedModifiers = new List<WorldModifierDefinition>();
         [Min(1),Tooltip("The most level modifiers any one world may have. A world that rolls more keeps the ones rolled first " +
             "(WorldModifierRules.Apply); authored worlds must stay within it.")]
         public int maximumModifiersPerWorld = 3;
@@ -93,7 +99,7 @@ namespace EcoSphere
         public Sprite ratingStar;
         [Min(1),Tooltip("Stars earned (across every world) that pay out one catalogue hint: a hidden part of an undiscovered recipe " +
             "is revealed and the catalogue's star counter starts over (RecipeHints).")]
-        public int starsPerRecipeHint = 20;
+        public int starsPerRecipeHint = 10;
         public string defaultSunTypeId="yellow-star",defaultTerrainStyleId="barren-v1";
         public List<SunTypeDefinition> sunTypes=new List<SunTypeDefinition>();
         [Tooltip("Structures a new star system may have around its star (a Dyson Sphere), rolled after its color.")]
@@ -129,6 +135,14 @@ namespace EcoSphere
         public SunTypeDefinition Sun(string id)=>sunTypes.Find(sun=>sun.id==id);
         public SunStructureDefinition Structure(string id)=>string.IsNullOrEmpty(id) ? null : sunStructures.Find(structure=>structure.id==id);
         public SunStructureDefinition Structure(SystemRecord system)=>system!=null ? Structure(system.structureId) : null;
+        // A system's sun type (the default when it names none or an unknown one).
+        public SunTypeDefinition SunOf(SystemRecord system)=>Sun(system!=null ? system.sunTypeId : null) ?? Sun(defaultSunTypeId);
+        // The one yield rule for a system's levels: its sun type's multiplier times its structure's (a Dyson Sphere), 1 when neither lists the element.
+        public float YieldScale(SystemRecord system,ElementId element)
+        {
+            var sun=SunOf(system);var structure=Structure(system);
+            return (sun!=null ? sun.YieldScale(element) : 1)*(structure!=null ? structure.YieldScale(element) : 1);
+        }
         [Min(4)] public int minimumProceduralSpheres = 4, maximumProceduralSpheres = 4;
         public WorldRules proceduralRules = new WorldRules();
         [Range(0,1)] public float minimumClustering=.1f, maximumClustering=.9f;
@@ -166,6 +180,7 @@ namespace EcoSphere
         public WorldModifierDefinition Modifier(string id)
         {
             foreach (var modifier in proceduralModifiers) if (modifier && modifier.id == id) return modifier;
+            foreach (var modifier in reservedModifiers) if (modifier && modifier.id == id) return modifier;
             foreach (var world in predefinedWorlds)
                 foreach (var modifier in world.modifiers) if (modifier && modifier.id == id) return modifier;
             throw new InvalidOperationException("Unknown world modifier: " + id);
@@ -177,6 +192,8 @@ namespace EcoSphere
                 throw new InvalidOperationException("World catalog requires at least two slots and procedural sphere requirements of at least four");
             ValidateRules(proceduralRules);
             if (starsPerRecipeHint < 1) throw new InvalidOperationException("A catalogue hint needs at least one star");
+            foreach (var sun in sunTypes)
+                if (sun != null) foreach (var entry in sun.yields) if (!ElementIds.IsActive(entry.element) || entry.scale < 0) throw new InvalidOperationException(sun.displayName + " has an invalid yield scale");
             if (nameOpenings == null || nameOpenings.Length == 0 || nameMiddles == null || nameMiddles.Length == 0 || nameEndings == null || nameEndings.Length == 0)
                 throw new InvalidOperationException("Planet name fragments are required");
             foreach (var pool in new[] { nameOpenings, nameMiddles, nameEndings })
@@ -235,6 +252,12 @@ namespace EcoSphere
                 if(modifier.placement!=WorldModifierDefinition.SunDistance.AnySlot && modifier.placementSlots>minimumPlanetsPerSystem)throw new InvalidOperationException(modifier.id+" names more sun-distance slots than a system has");
                 if(modifier.unlockedBy && !anomalies.Contains(modifier.unlockedBy))throw new InvalidOperationException(modifier.id+" is unlocked by an anomaly missing from the catalog");
             }
+            // Reserved modifiers are never rolled, so they need no unlocking anomaly in the catalog.
+            foreach (var modifier in reservedModifiers)
+            {
+                if (!modifier || string.IsNullOrWhiteSpace(modifier.id) || !ids.Add(modifier.id)) throw new InvalidOperationException("Invalid or duplicate reserved modifier");
+                modifier.Validate();
+            }
         }
 
         static void ValidateRules(WorldRules rules)
@@ -242,8 +265,8 @@ namespace EcoSphere
             if(rules!=null && (rules.clusterRings<2 || rules.clusterRings>GameplayGeometry.MaximumSafeRings))throw new InvalidOperationException("Cluster rings exceed the playable geometry");
             if (rules == null || rules.requiredSpheres < 1 || rules.abundanceGoal < 1 || rules.rotationDuration <= 0 || float.IsNaN(rules.clustering) || rules.clustering<0 || rules.clustering>1)
                 throw new InvalidOperationException("Invalid world rules");
-            if(float.IsNaN(rules.selfPercent) || rules.selfPercent<0 || rules.selfPercent>100 || (rules.selfPercent>0 && rules.selfPercent<=ScoringSettings.Current.RecipeFloorPercent))
-                throw new InvalidOperationException("A world's own self-match line must be off (0) or above the recipe floor, at most 100%");
+            if(float.IsNaN(rules.selfPercent) || rules.selfPercent<0 || rules.selfPercent>100)
+                throw new InvalidOperationException("A world's own self-match line must be off (0) or a share of at most 100%");
             if(rules.ammoChambers<0 || rules.ammoChambers>AmmoRing.MaximumChambers)
                 throw new InvalidOperationException("Ammo chamber count must be between 0 and "+AmmoRing.MaximumChambers);
             ScoringSettings.Current.Validate();   // star thresholds are shared fractions of par

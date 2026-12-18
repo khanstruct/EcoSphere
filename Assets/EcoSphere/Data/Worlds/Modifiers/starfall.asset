@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EcoSphere.StarfallModifierDefinition
   id: starfall
   displayName: Starfall
-  description: Stars are falling on this world. Rows of spheres hang from the sky and descend every few shots, with more rows waiting above. Clear the screen to bring the rest down at once. Don't let any sphere reach the bottom line.
+  description: 'The sky is falling. Don''t let it reach the ground.'
   icon: {fileID: 21300000, guid: 85450f97e4336c34297625535d4872a7, type: 3}
   proceduralChance: 0.2
   guaranteedSystem: 0

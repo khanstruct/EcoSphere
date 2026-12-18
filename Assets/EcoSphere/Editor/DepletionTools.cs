@@ -11,7 +11,7 @@ namespace EcoSphere.Editor
         const string Panel = "Assets/EcoSphere/Art/Cannon/ammo-display-panel-v1.png", Scanlines = "Assets/EcoSphere/Art/Cannon/ammo-display-panel-scanlines-v1.png";
         const string Sound = "Assets/EcoSphere/Audio/reload.mp3";
         const string ModifierPath = "Assets/EcoSphere/Data/Worlds/Modifiers/depletion.asset";
-        public const string ModifierText = "Resources are running low here. You have only so many shots, and every sphere you break away gives one back. Run out before the world is complete and it's lost.";
+        public const string ModifierText = "Resources are scarce. Make every shot count.";
         public const float Chance = .15f;
         // Starting shots scale with what else makes a world take more shots to clear (first guesses, to be tuned from play;
         // the DEV readout on every level shows what Depletion would have given it).

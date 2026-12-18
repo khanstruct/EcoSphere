@@ -18,7 +18,9 @@ namespace EcoSphere
         {
             var catalog = WorldCatalog.Current;
             var system = GameServices.Progress.GetSystem(GameServices.Session.SystemNumber);
-            var sun = catalog.Sun(system != null ? system.sunTypeId : null) ?? catalog.Sun(catalog.defaultSunTypeId);
+            // The system's yield rules (its sun type's and any structure's) apply to this level whatever the sun looks like.
+            Elements.SetYieldScale(element => catalog.YieldScale(system, element));
+            var sun = catalog.SunOf(system);
             if (sun == null || !sun.sprite) return;
             levelSun = new GameObject("Level sun (" + sun.id + ")").AddComponent<SpriteRenderer>();
             levelSun.sprite = sun.sprite;
@@ -36,9 +38,9 @@ namespace EcoSphere
             }
             levelSunScale = sun.displayScale; levelSunDiscShare = catalog.DiscShare(sun);
             PositionLevelSun();
-            // A structure around the star: its bands circle the level sun, and its yield rules apply to this level.
+            // A structure around the star: its bands circle the level sun (its yield rules are applied above).
             var structure = catalog.Structure(system);
-            if (structure != null) { Elements.SetYieldScale(structure.YieldScale); BuildLevelSunBands(structure, sun); }
+            if (structure != null) BuildLevelSunBands(structure, sun);
         }
 
         void PositionLevelSun()

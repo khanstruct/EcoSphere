@@ -23,11 +23,7 @@ namespace EcoSphere
         public bool IsAvailableTo(PlayerProfile profile, int system) => unlockedBy && systemChance > 0 && system >= minimumSystem && ProfileService.OwnsAnomaly(profile, unlockedBy.id);
         public bool Allows(WorldModifierDefinition modifier) => info.Allows(modifier);
         public float ChanceScale(WorldModifierDefinition modifier) => info.ChanceScale(modifier, oftenChanceScale, rarelyChanceScale);
-        public float YieldScale(ElementId element)
-        {
-            foreach (var entry in yields) if (entry.element == element) return entry.scale;
-            return 1;
-        }
+        public float YieldScale(ElementId element) => ElementYieldScale.Find(yields, element);
 
         public void Validate(WorldCatalog catalog)
         {
@@ -38,7 +34,16 @@ namespace EcoSphere
         }
     }
 
-    [Serializable] public struct ElementYieldScale { public ElementId element; [Min(0)] public float scale; }
+    [Serializable] public struct ElementYieldScale
+    {
+        public ElementId element; [Min(0)] public float scale;
+        // An element's multiplier in a yield list (sun types and sun structures share it); 1 when the list doesn't name it.
+        public static float Find(List<ElementYieldScale> yields, ElementId element)
+        {
+            if (yields != null) foreach (var entry in yields) if (entry.element == element) return entry.scale;
+            return 1;
+        }
+    }
 
     // Bands circling a star: each orbit is a belt seen at an angle, its back half behind the star and its front half in front.
     // The albedo strip tiles along the belt and scrolls to turn it; the emission mask's lights glow in the star's corona color.

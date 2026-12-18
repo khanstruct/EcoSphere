@@ -13,9 +13,9 @@ namespace EcoSphere.Editor
 
         public static void Configure(WorldCatalog catalog)
         {
-            Ensure(catalog, "close-to-sun", "Close to the Sun", "This world orbits close to its sun. It heats up quickly and cools down slowly.",
+            Ensure(catalog, "close-to-sun", "Close to the Sun", "It heats up quickly and cools down slowly on this world.",
                 "close-to-sun-v1.png", 1.5f, .6f, WorldModifierDefinition.SunDistance.NearestSlots);
-            Ensure(catalog, "far-from-sun", "Far From the Sun", "This world orbits far from its sun. It cools down quickly and heats up slowly.",
+            Ensure(catalog, "far-from-sun", "Far From the Sun", "This world cools down quickly and heats up slowly.",
                 "far-from-sun-v2.png", .6f, 1.5f, WorldModifierDefinition.SunDistance.FarthestSlots);
             EditorUtility.SetDirty(catalog); AssetDatabase.SaveAssets();
             Validate();

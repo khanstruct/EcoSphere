@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EcoSphere.FrozenClusterModifierDefinition
   id: frozen-cluster
   displayName: Frozen Cluster
-  description: Ice has locked this world in place. The cluster doesn't turn between shots.
+  description: Ice has locked this world in place.
   icon: {fileID: 21300000, guid: e5c25be0f5db4f2b83523b7f87a893b0, type: 3}
   proceduralChance: 0.15
   guaranteedSystem: 0

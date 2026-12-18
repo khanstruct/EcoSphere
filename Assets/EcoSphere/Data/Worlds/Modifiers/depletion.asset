@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EcoSphere.DepletionModifierDefinition
   id: depletion
   displayName: Depletion
-  description: Resources are running low here. You have only so many shots, and every sphere you break away gives one back. Run out before the world is complete and it's lost.
+  description: Resources are scarce. Make every shot count.
   icon: {fileID: 21300000, guid: 1d3675f539b899347af7073dbceb334f, type: 3}
   proceduralChance: 0.15
   guaranteedSystem: 0

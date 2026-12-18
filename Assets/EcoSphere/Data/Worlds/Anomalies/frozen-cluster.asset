@@ -17,5 +17,5 @@ MonoBehaviour:
   discoveryText: The ice has locked the world in place. From now on, some worlds you discover may have frozen clusters that refuse to turn.
   image: {fileID: 21300000, guid: f271a7fbbdb5f0b49accdd4fd6e45e24, type: 3}
   first: 69
-  second: 69
+  second: 0
   alsoUnlockedBy: []

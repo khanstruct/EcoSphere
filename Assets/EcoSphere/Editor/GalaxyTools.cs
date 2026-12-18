@@ -27,7 +27,7 @@ namespace EcoSphere.Editor
         {
             { "yellow-star", "A steady, middle-aged star. Its worlds are forgiving." },
             { "red-star", "A cool, ancient ember that has burned for aeons." },
-            { "green-star", "A rare green fire, humming with strange energy." },
+            { "green-star", "A rare green fire, humming with nourishing energy." },
             { "blue-star", "A young giant, blazing hot and quick to temper." },
             { "white-star", "A brilliant white star that hides nothing in its light." },
             { "purple-star", "A violet star whose light bends in unusual ways." },

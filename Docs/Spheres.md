@@ -33,7 +33,7 @@ Each definition has a stable integer ID, explicit namesake element, category, di
 | Wind | 21 | Wind: 2, Air: 1, Null: 1 | Element; pale lavender-white #DCD6F5, Weather category, atmosphere voice, DEV available, Air + Air or Sunlight + Air recipes |
 | Lava | 22 | Lava: 2, Fire: 1, Null: 1 | Element; deep red-orange #CC2A14, Basic category, pyrosphere voice, self-lit with an orange glow, DEV available, Fire + Stone recipe |
 | Mountain | 23 | Mountain: 2, Stone: 1, Null: 1 | Element; pale purple #A893D6, Basic category, lithosphere voice, Stone's surface tinted pale purple, DEV available, Stone + Stone recipe |
-| Obsidian | 24 | Stone: 2, Void: 2 | Element; near-black #231C2E, Basic category, lithosphere voice, purple glow, no namesake element, DEV available, Lava + Water recipe |
+| Obsidian | 24 | Obsidian: 2, Void: 1, Stone: 1 | Element; near-black #231C2E, Basic category, lithosphere voice, purple glow, Obsidian element (87), DEV available, Lava + Water recipe; Obsidian + Spark makes Magnet |
 | Volcano | 25 | Volcano: 2, Mountain: 1, Lava: 0 | Element; amber-orange #F59628, Basic category, lithosphere voice, orange glow, DEV available, Mountain + Lava recipe |
 | Lightning | 26 | Lightning: 3, Null: 1 | Element; blue-white #B0C8FF, Weather category, electrosphere voice, blue glow, DEV available, Air + Fire, Wind + Fire, Spark + Spark or Plasma + Air recipes |
 | Tools | 27 | Tools: 2, Civilization: 1, Metal: 1 | Element; light gray #AAAFB8, Technology category, technosphere voice, DEV available, Human + Metal recipe |
@@ -327,7 +327,7 @@ Mountain raises the land much more than Stone does. The planet has no separate l
 The profile is set with the new general `PlanetStatCatalog.SeedEffects(element, effects…)` instead of a per-element method. `SeedForest` predates it and could move to it later. `SphereIntroSmoke 23` covers the sphere.
 ## Obsidian sphere
 
-Obsidian (ID 24) uses `obsidian-{surface,icon}-v1.png`, the lithosphere voice and the Basic category. It contributes 2 Stone and 2 Void, with no Null. It has no element of its own (no namesake, as Forest had before it gained the Forest element), so it needs no planet profile: its Stone and Void use theirs. Lava + Water unlocks it.
+Obsidian (ID 24) uses `obsidian-{surface,icon}-v1.png`, the lithosphere voice and the Basic category. Since the revised catalog (2026-12-18) it is its own element (`ElementId.Obsidian`, 87): it contributes 2 Obsidian, 1 Void and 1 Stone, and Obsidian + Spark makes Magnet. Its planet profile is a modest rugged, mineral land (TerrainRuggedness 0.5, Mineralization 0.4). Lava + Water unlocks it.
 
 It is black, with a hint of purple (#231C2E) so its streak isn't pure black. Its purple glow (#9650FF, strength 0.4) uses the same `SphereGlow` data as Void and Lava, and it shows on the board, the ammo, the chambers and every preview. Unlike Lava, it isn't self-lit, so its glassy surface still catches the light. `SphereIntroSmoke 24` covers it.
 ## Volcano sphere

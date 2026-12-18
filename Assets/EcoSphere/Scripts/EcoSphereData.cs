@@ -60,6 +60,8 @@ namespace EcoSphere
                 rotationDegrees = preparedWorld.rules.rotationDegrees; rotationDuration = preparedWorld.rules.rotationDuration;
             }
             if(preparedWorld==null)throw new InvalidOperationException("Gameplay must be initialized from a world record");
+            // Self-matches follow what the player owns as the level starts (completion uses the same rule before its discoveries).
+            composition.SelfMatchesEnabled = GameServices.Progress.SelfMatchesUnlocked;
             int required=preparedWorld.RequiredSpheres;
             int[] defaultLoadout=null;
             if(ProceduralLayout && selected==null && (startingSphereTypes==null || startingSphereTypes.Length==0))
@@ -175,7 +177,7 @@ namespace EcoSphere
                 float pulse=totals[(int)element]>0 ? Mathf.Sin(Time.time*2.2f+(int)element*.83f)*Mathf.Min(2,height*visualizerStyle.pulseFraction) : 0;
                 rect.sizeDelta=new Vector2(rect.sizeDelta.x,Mathf.Clamp(height+pulse,2,maximumBarHeight));
                 bar.Leading=RecipesEnabled && composition.IsLeading(element);
-                bar.SelfCombination=bar.Leading && composition.CanSelfCombine(element);
+                bar.SelfCombination=RecipesEnabled && composition.CanSelfCombine(element);
                 string name=Catalog.ElementName(element);
                 resourceLabels[i].text=name;
                 barTotals[i].text=Math.Truncate(totals[(int)element]).ToString("0");

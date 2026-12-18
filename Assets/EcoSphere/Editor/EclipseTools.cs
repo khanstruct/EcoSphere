@@ -12,7 +12,7 @@ namespace EcoSphere.Editor
         const string Sound = "Assets/EcoSphere/Audio/eclipse.mp3";
         const string ShadePath = "Assets/EcoSphere/Art/Effects/eclipse-shade.mat";
         public const string AnomalyText = "The moon has slipped in front of the sun. From now on, some worlds you discover may fall into darkness during an eclipse.";
-        public const string ModifierText = "An eclipse darkens this world every other shot. You'll have to fire blind and remember where everything was.";
+        public const string ModifierText = "Darkness falls every other shot. Remember what you saw.";
         public const float Chance = .15f;
 
         // Creates or relinks the assets without validating, so it can run before steps that validate the catalog.

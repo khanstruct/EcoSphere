@@ -7,13 +7,15 @@ namespace EcoSphere
     public sealed class ElementStandings
     {
         readonly List<ElementId> ranked = new List<ElementId>();
-        // The self-pair threshold is relative to how many element bars compete (see ScoringSettings); the pair rule is the
-        // top two with a floor share.
+        // The pair rule is the top two, whatever their shares; the self-match line is a fixed share (ScoringSettings.selfMatchPercent).
+        // ChannelCount (the element bars competing) is kept for readouts.
         public int ChannelCount { get; private set; }
-        public double RecipePercent => ScoringSettings.Current.RecipeFloorPercent;
-        public double SelfPercent => SelfPercentOverride > 0 ? SelfPercentOverride : ScoringSettings.Current.SelfPercent(ChannelCount);
+        public double SelfPercent => SelfPercentOverride > 0 ? SelfPercentOverride : ScoringSettings.Current.SelfPercent;
         // The world's own self-match line (WorldRules.selfPercent); 0 uses the shared one. Set by whoever owns the world's rules.
         public double SelfPercentOverride { get; set; }
+        // Whether this level can self-match at all (ScoringSettings.SelfMatchesUnlocked, from the player's owned spheres when the level
+        // starts). Set by whoever owns the level, like SelfPercentOverride.
+        public bool SelfMatchesEnabled { get; set; } = true;
         readonly Comparison<ElementId> comparison;
         IReadOnlyList<double> amounts;
         double[] integerBuffer=Array.Empty<double>();
@@ -54,11 +56,13 @@ namespace EcoSphere
         }
         public double Amount(ElementId element) => amounts != null && (int)element >= 0 && (int)element < amounts.Count ? ElementComposition.PositiveFinite(amounts[(int)element]) : 0;
         public int Rank(ElementId element) { int index = ranked.IndexOf(element); return index < 0 ? 0 : index+1; }
-        // One of the planet's two highest elements (ties keep the incumbent), holding at least the floor share. A world's pair
-        // recipe and anomaly come from these two leaders.
-        public bool IsLeading(ElementId element) => Total > 0 && Rank(element) >= 1 && Rank(element) <= ScoringSettings.RecipeLeaders && Amount(element)*100 >= Total*RecipePercent;
+        // One of the planet's two highest elements with any points (ties keep the incumbent). A world's pair recipe and anomaly
+        // come from these two leaders; there is no share floor, and no fallback to the next element when they have no recipe.
+        public bool IsLeading(ElementId element) => Total > 0 && Amount(element) > 0 && Rank(element) >= 1 && Rank(element) <= ScoringSettings.RecipeLeaders;
         public float Percentage(ElementId element) => Total > 0 ? (float)(Amount(element)*100.0/Total) : 0;
-        // Strictly above the self threshold (with two or three bars, a strict majority, as before).
-        public bool CanSelfCombine(ElementId element) => Total > 0 && Amount(element)*100 > Total*SelfPercent;
+        // Strictly above the self-match line, once self-matches are enabled, among the highest ScoringSettings.maximumSelfMatches
+        // elements (at 40% at most two elements can cross it anyway). It needn't lead the pair: a level can make both.
+        public bool CanSelfCombine(ElementId element) => SelfMatchesEnabled && Total > 0 && Amount(element)*100 > Total*SelfPercent &&
+            Rank(element) >= 1 && Rank(element) <= ScoringSettings.Current.maximumSelfMatches;
     }
 }

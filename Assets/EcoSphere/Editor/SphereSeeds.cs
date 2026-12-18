@@ -42,7 +42,7 @@ namespace EcoSphere.Editor
         public static readonly SphereSeed[] All =
         {
             new SphereSeed { id = SphereIds.Ice, label = "Ice", element = ElementId.Ice, color = new Color32(55,198,255,255), voice = "cryosphere",
-                contributions = new[] { C(ElementId.Water,1), C(ElementId.Ice,2) }, unallocated = 1 },
+                contributions = new[] { C(ElementId.Water,1), C(ElementId.Ice,2) }, unallocated = 1, naturalWeight = 2.7f },   // blueprint natural chance 0.4 (Spirit's 0.15 = weight 1)
             new SphereSeed { id = SphereIds.Sunlight, label = "Sunlight", element = ElementId.Sunlight, color = new Color32(255,194,40,255), voice = "heliosphere",
                 contributions = new[] { C(ElementId.Sunlight,3) }, unallocated = 1 },
             new SphereSeed { id = SphereIds.Laser, label = "Laser", element = SphereDefinition.NoNamesake, color = new Color32(255,0,0,255), role = SphereRole.Laser,
@@ -83,7 +83,7 @@ namespace EcoSphere.Editor
                 contributions = new[] { C(ElementId.Magic,1), C(ElementId.Spirit,2), C(ElementId.Void,1) }, naturalWeight = 1 },
             new SphereSeed { id = SphereIds.Forest, label = "Forest", element = ElementId.Forest, color = new Color32(31,107,42,255), category = SphereCategory.Life, voice = "florasphere",
                 description = "Dense woodland that blankets the land in green.",
-                contributions = new[] { C(ElementId.Forest,2), C(ElementId.Plant,1), C(ElementId.Water,1) } },
+                contributions = new[] { C(ElementId.Forest,2), C(ElementId.Plant,1) }, unallocated = 1 },
             new SphereSeed { id = SphereIds.Fish, label = "Fish", element = ElementId.Fish, color = new Color32(247,107,13,255), category = SphereCategory.Life, voice = "biosphere",
                 description = "Shimmering schools that bring the seas to life.",
                 contributions = new[] { C(ElementId.Fish,2), C(ElementId.Life,1) }, unallocated = 1 },   // Fish leads its own sphere
@@ -108,10 +108,10 @@ namespace EcoSphere.Editor
                 description = "Towering peaks thrust high above the land.",
                 contributions = new[] { C(ElementId.Mountain,2), C(ElementId.Stone,1) }, unallocated = 1,   // Mountain leads its own sphere
                 extra = d => d.surfaceTint = new Color32(255,222,255,255) },   // Stone's surface in pale purple
-            // No Obsidian element: it adds Stone and Void, so it has no namesake.
-            new SphereSeed { id = SphereIds.Obsidian, label = "Obsidian", element = SphereDefinition.NoNamesake, color = new Color32(35,28,46,255), voice = "lithosphere",
+            // Obsidian is its own element (Obsidian + Spark makes Magnet), with a little Void and Stone.
+            new SphereSeed { id = SphereIds.Obsidian, label = "Obsidian", element = ElementId.Obsidian, color = new Color32(35,28,46,255), voice = "lithosphere",
                 description = "Dark volcanic glass, born where lava meets the sea.",
-                contributions = new[] { C(ElementId.Stone,2), C(ElementId.Void,2) },
+                contributions = new[] { C(ElementId.Obsidian,2), C(ElementId.Void,1), C(ElementId.Stone,1) },
                 extra = d => { d.glowColor = new Color32(150,80,255,255); d.glowStrength = .4f; } },   // purple glow in gameplay
             new SphereSeed { id = SphereIds.Volcano, label = "Volcano", element = ElementId.Volcano, color = new Color32(245,150,40,255), voice = "lithosphere",
                 description = "A rumbling peak that spills fresh lava whenever a shot misses its mark.",
@@ -125,7 +125,7 @@ namespace EcoSphere.Editor
                 extra = d => { d.glowColor = new Color32(140,180,255,255); d.glowStrength = .3f; } },   // crackling blue-white
             new SphereSeed { id = SphereIds.Tools, label = "Tools", element = ElementId.Tools, color = new Color32(170,175,184,255), category = SphereCategory.Technology, voice = "technosphere",
                 description = "Hammers and blades that help builders raise their settlements.",
-                contributions = new[] { C(ElementId.Tools,2), C(ElementId.Civilization,1), C(ElementId.Metal,1) } },
+                contributions = new[] { C(ElementId.Tools,2), C(ElementId.Civilization,1) }, unallocated = 1 },
             new SphereSeed { id = SphereIds.Moon, label = "Moon", element = ElementId.Moon, color = new Color32(230,224,138,255), category = SphereCategory.Forces, voice = "stellarsphere",
                 description = "A pale moon that hangs in place even when cut loose.",
                 contributions = new[] { C(ElementId.Gravity,1), C(ElementId.Moon,3) },
@@ -197,7 +197,7 @@ namespace EcoSphere.Editor
                 contributions = new[] { C(ElementId.LeyLines,2), C(ElementId.Magic,1), C(ElementId.Crystal,1) } },
             new SphereSeed { id = SphereIds.Glacier, label = "Glacier", element = ElementId.Glacier, color = new Color32(135,185,214,255), voice = "cryosphere",
                 description = "Rivers of ice grinding slowly down the mountains.",
-                contributions = new[] { C(ElementId.Glacier,2), C(ElementId.Ice,1), C(ElementId.Mountain,1) } },
+                contributions = new[] { C(ElementId.Glacier,2), C(ElementId.Ice,1) }, unallocated = 1 },
             new SphereSeed { id = SphereIds.Firefly, label = "Firefly", element = ElementId.Firefly, color = new Color32(232,255,90,255), category = SphereCategory.Life, voice = "biosphere",
                 description = "Glowing swarms that scatter tiny lights across the dark.",
                 contributions = new[] { C(ElementId.Firefly,2), C(ElementId.Insect,1) }, unallocated = 1 },
@@ -234,7 +234,7 @@ namespace EcoSphere.Editor
                 contributions = new[] { C(ElementId.Fossil,2), C(ElementId.Stone,1) }, unallocated = 1, naturalWeight = 1.7f },   // blueprint natural chance 0.25 (Spirit's 0.15 = weight 1)
             new SphereSeed { id = SphereIds.Starlight, label = "Starlight", element = ElementId.Starlight, color = new Color32(255,244,194,255), category = SphereCategory.Forces, voice = "heliosphere",
                 description = "The glitter of distant stars across the night sky.",
-                contributions = new[] { C(ElementId.Starlight,2), C(ElementId.Sunlight,1) }, unallocated = 1,
+                contributions = new[] { C(ElementId.Starlight,2), C(ElementId.Sunlight,1) }, unallocated = 1, naturalWeight = .13f,   // blueprint natural chance 0.02
                 extra = d => { d.glowColor = new Color32(190,215,255,255); d.glowStrength = .45f; } },   // Void's night sky with a blue-white starglow
             new SphereSeed { id = SphereIds.Constellation, label = "Constellation", element = ElementId.Constellation, color = new Color32(28,42,94,255), category = SphereCategory.Beyond, voice = "stellarsphere",
                 description = "Patterns in the stars that carry the world's oldest legends.",
@@ -321,7 +321,7 @@ namespace EcoSphere.Editor
             // element draws the planet's ring (PlanetStat.Ring) and dims the clouds.
             new SphereSeed { id = SphereIds.Dust, label = "Dust", element = ElementId.Dust, color = new Color32(196,184,206,255), category = SphereCategory.Weather, voice = "atmosphere",
                 description = "Fine, drifting grit that falls apart against anything but more of itself.",
-                contributions = new[] { C(ElementId.Dust,2), C(ElementId.Air,1) }, unallocated = 1,
+                contributions = new[] { C(ElementId.Dust,2), C(ElementId.Air,1) }, unallocated = 1, naturalWeight = 1,   // occurs naturally (blueprint chance 0.2)
                 extra = d => { d.crumblesOnOtherContact = true; d.crumbleSound = Clip("dust.mp3"); d.lostBurst = SphereBurst.Crumble; } },
             new SphereSeed { id = SphereIds.Core, label = "Core", element = ElementId.Core, color = new Color32(163,64,255,255), role = SphereRole.Core, extra = d => d.unlit = true },
         };

@@ -14,7 +14,7 @@ namespace EcoSphere.Editor
         const string Icon = "Assets/EcoSphere/Art/UI/Modifiers/singularity-v1.png", Image = "Assets/EcoSphere/Art/Anomalies/singularity-discovery-v1.png";
         const string Sound = "Assets/EcoSphere/Audio/singularity.mp3", ModifierPath = "Assets/EcoSphere/Data/Worlds/Modifiers/singularity.asset";
         public const string AnomalyText = "Gravity has overwhelmed a star, and it is collapsing in on itself. From now on, some worlds you discover may have a core that pulls everything inward.";
-        public const string ModifierText = "A singularity sits at this world's core. After every shot, spheres slide inward, one at a time, into any gap closer to the core.";
+        public const string ModifierText = "A singularity pulls everything toward the core.";
         public const float Chance = .1f;
         static readonly string[] OftenSuns = { BlackHoleTools.SunId, NeutronStarTools.Id }, RarelySuns = { "red-star", "yellow-star" };
 

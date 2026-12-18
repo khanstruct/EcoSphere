@@ -11,7 +11,7 @@ namespace EcoSphere.Editor
         const string AnomalyVoice = "Assets/EcoSphere/Audio/Voice/anomaly-detected.mp3";
         public const string AlienId = "alien";
         public const string AlienText = "Something has crawled out of the void. Alien life now lurks among the stars, and some worlds you discover may be infested.";
-        public const string InfestationText = "Aliens have infested some spheres. An infested sphere can't be matched until you knock its alien off by attaching a sphere beside it.";
+        public const string InfestationText = "Aliens have infested the elements and must be cleared.";
         public const float InfestationChance = .15f;
 
         // From the sphere catalog blueprint (Docs/EcoSphere Sphere Catalog.xlsx): discovered and announced on Results now; the
@@ -21,11 +21,11 @@ namespace EcoSphere.Editor
             ("smog", "Smog", "Industry has outgrown its skies. From now on, some worlds you discover may be choked with smog.", new[] { (ElementId.Industry, ElementId.Industry), (ElementId.Mining, ElementId.Coal) }),
             ("starfall", "Starfall", "The stars themselves have begun to fall. From now on, some worlds you discover may face a starfall.", new[] { (ElementId.Meteor, ElementId.Constellation) }),
             ("chaos", "Chaos", "Magic has touched the void, and order has come undone. From now on, some worlds you discover may be gripped by chaos.", new[] { (ElementId.Magic, ElementId.Void) }),
-            ("frozen-cluster", "Frozen Cluster", "The ice has locked the world in place. From now on, some worlds you discover may have frozen clusters that refuse to turn.", new[] { (ElementId.Glacier, ElementId.Glacier) }),
+            ("frozen-cluster", "Frozen Cluster", "The ice has locked the world in place. From now on, some worlds you discover may have frozen clusters that refuse to turn.", new[] { (ElementId.Glacier, ElementId.Ice) }),
             ("ice-age", "Ice Age", "The ages have turned cold. From now on, some worlds you discover may slowly freeze over.", new[] { (ElementId.Glacier, ElementId.Time) }),
             ("defense-grid", "Defense Grid", "The machines have learned to guard what they build. From now on, some worlds you discover may be watched by a defense grid.", new[] { (ElementId.Robot, ElementId.Robot) }),
             ("dyson-sphere", "Dyson Sphere", "Someone has built a shell around a star. From now on, some systems you discover may orbit a Dyson sphere instead of a sun.", new[] { (ElementId.UFO, ElementId.Sunlight) }),
-            ("bloom", "Bloom", "Life has taken root at the heart of the world. From now on, some worlds you discover may bloom without end.", new[] { (ElementId.Forest, ElementId.Forest) }),
+            ("bloom", "Bloom", "Life has taken root at the heart of the world. From now on, some worlds you discover may bloom without end.", new[] { (ElementId.Forest, ElementId.Plant) }),
             ("depletion", "Depletion", "The wells are running dry. From now on, some worlds you discover may leave you only so many shots to spare.", new[] { (ElementId.Oil, ElementId.Oil) }),
         };
         static string BlueprintImage(string id) => "Assets/EcoSphere/Art/Anomalies/" + id + "-discovery-v1.png";
@@ -58,7 +58,8 @@ namespace EcoSphere.Editor
             Validate();
         }
 
-        public static AnomalyDefinition Ensure(WorldCatalog catalog, string id, string label, string text, string imagePath, ElementId first, ElementId second)
+        // listed: whether the catalog lists it (so it can be discovered). An unlisted anomaly keeps its asset for later use (the Alien Egg).
+        public static AnomalyDefinition Ensure(WorldCatalog catalog, string id, string label, string text, string imagePath, ElementId first, ElementId second, bool listed = true)
         {
             string path = Folder + id + ".asset";
             var anomaly = AssetDatabase.LoadAssetAtPath<AnomalyDefinition>(path);
@@ -69,7 +70,8 @@ namespace EcoSphere.Editor
                 anomaly.image = AssetDatabase.LoadAssetAtPath<Sprite>(imagePath); anomaly.first = first; anomaly.second = second;
                 AssetDatabase.CreateAsset(anomaly, path);
             }
-            if (!catalog.anomalies.Contains(anomaly)) catalog.anomalies.Add(anomaly);
+            if (!listed) catalog.anomalies.Remove(anomaly);
+            else if (!catalog.anomalies.Contains(anomaly)) catalog.anomalies.Add(anomaly);
             return anomaly;
         }
 

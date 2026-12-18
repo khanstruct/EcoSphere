@@ -11,7 +11,7 @@ namespace EcoSphere.Editor
         const string Snowball = "Assets/EcoSphere/Art/Spheres/Snowball/snowball-surface-v1.png";
         const string FreezeSound = "Assets/EcoSphere/Audio/sphere-freeze.mp3", BreakSound = "Assets/EcoSphere/Audio/snowball.mp3";
         const string ModifierPath = "Assets/EcoSphere/Data/Worlds/Modifiers/ice-age.asset";
-        public const string ModifierText = "The ages have turned cold. A shot that makes no match lets the frost creep in, and frosted spheres freeze into snowballs that never match. Shoot through them to break them.";
+        public const string ModifierText = "Frost creeps in with every wasted shot.";
         public const float Chance = .15f, FarFromSunScale = 1.5f;
 
         // The icon and frost overlay as 256px transparent sprites and the snowball's surface texture; runs before anything

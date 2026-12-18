@@ -55,7 +55,7 @@ namespace EcoSphere
             var game=FindAnyObjectByType<EcoSpherePrototype>();
             for(float t=0;t<1.5f;t+=Time.deltaTime)yield return null;
             yield return game.CheckFrozenCluster();
-            Debug.Log("ECOSPHERE_FROZEN_PASSED: Glacier + Glacier unlocks Frozen Cluster levels, where the cluster never turns");
+            Debug.Log("ECOSPHERE_FROZEN_PASSED: Glacier + Ice unlocks Frozen Cluster levels, where the cluster never turns");
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.Exit(0);
 #endif

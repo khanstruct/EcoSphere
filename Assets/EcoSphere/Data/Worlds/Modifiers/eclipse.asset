@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EcoSphere.EclipseModifierDefinition
   id: eclipse
   displayName: Eclipse
-  description: An eclipse darkens this world every other shot. You'll have to fire blind and remember where everything was.
+  description: Darkness falls every other shot. Remember what you saw.
   icon: {fileID: 21300000, guid: 2e40a55c708b4b84cb88137fbeeab093, type: 3}
   proceduralChance: 0.15
   guaranteedSystem: 0

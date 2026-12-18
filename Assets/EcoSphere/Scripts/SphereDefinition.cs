@@ -22,7 +22,7 @@ namespace EcoSphere
         [Obsolete("Retired: unused (Forest covers it). The slot keeps later element IDs stable.")] RetiredTree,
         Bacteria, Insect, Fish, Bird, Reptile,
         Mammal, Human, Ocean, Swamp, Energy, Magic, Technology, Sound, City, Mud, Civilization, Spirit, Forest, Mountain, Volcano, Tools, Moon, Magnet, Beast, Livestock, Storm, Rainbow,
-        Brick, Farm, Industry, LeyLines, Glacier, Firefly, Portal, Robot, Plankton, Time, Meteor, Island, Cactus, Fossil, Starlight, Constellation, Mining, Navigation, UFO, Spark, Plasma, Diamond }
+        Brick, Farm, Industry, LeyLines, Glacier, Firefly, Portal, Robot, Plankton, Time, Meteor, Island, Cactus, Fossil, Starlight, Constellation, Mining, Navigation, UFO, Spark, Plasma, Diamond, Obsidian }
     public static class ElementIds
     {
         static readonly HashSet<ElementId> retired = Retired();

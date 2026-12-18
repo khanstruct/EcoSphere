@@ -40,20 +40,19 @@ namespace EcoSphere
             while (!ready && !complete && Time.realtimeSinceStartup < deadline) yield return null;
             if (!ready || complete || board.Cells.Count != half || loadedType == firstAmmo || totals[(int)Definition(firstAmmo).contributions[0].element] != expectedFirst[(int)Definition(firstAmmo).contributions[0].element])
                 throw new Exception("First tutorial shot did not clear its half and load the remaining element");
-            // After the first shot: the match line, then the self line, each pointed at on the visualizer.
-            foreach (var (lesson, label, name) in new[] { (MatchLineLesson, matchLineLabel, "match"), (SelfLineLesson, selfLineLabel, "self") })
-            {
-                if (!tutorialPaused || tutorialMessage != lesson || tutorialText.text != TutorialMessage(lesson) || Time.timeScale != 0)
-                    throw new Exception("After the first shot, Genesis Alpha must explain the " + name + " line");
-                RectTransformUtility.ScreenPointToLocalPointInRectangle(tutorialRoot, view.WorldToScreenPoint(GuideLabelCentre(label).Value), view, out var labelPoint);
-                if (!tutorialTip.gameObject.activeSelf || Vector2.Distance(tutorialTip.anchoredPosition, labelPoint) > 1)
-                    throw new Exception("The " + name + " line lesson must point at its line's label");
-                yield return new WaitForSecondsRealtime(.1f);
-                CaptureTutorialPreview(name + "-line");
-                yield return new WaitForSecondsRealtime(.2f);
-                ClickTutorialForSmoke();
-            }
-            if (tutorialPaused || Time.timeScale != 1) throw new Exception("The self-line lesson did not resume play");
+            // After the first shot: the pair lesson, pointing at the leading bar. Genesis Alpha can't self-match yet (too few spheres
+            // owned), so it shows no self-match line and no self-line lesson.
+            if (!tutorialPaused || tutorialMessage != PairLesson || tutorialText.text != TutorialMessage(PairLesson) || Time.timeScale != 0)
+                throw new Exception("After the first shot, Genesis Alpha must explain that the two greatest elements combine");
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(tutorialRoot, view.WorldToScreenPoint(LeaderBarCentre().Value), view, out var leaderPoint);
+            if (!tutorialTip.gameObject.activeSelf || Vector2.Distance(tutorialTip.anchoredPosition, leaderPoint) > 1)
+                throw new Exception("The pair lesson must point at the leading element's bar");
+            if (SelfMatchesShown || selfLine.gameObject.activeSelf) throw new Exception("Genesis Alpha must not show the self-match line");
+            yield return new WaitForSecondsRealtime(.1f);
+            CaptureTutorialPreview("pair");
+            yield return new WaitForSecondsRealtime(.2f);
+            ClickTutorialForSmoke();
+            if (tutorialPaused || Time.timeScale != 1) throw new Exception("The pair lesson did not resume play");
             if (composition.SelfPercent != 75) throw new Exception("Genesis Alpha must use its own 75% self line (" + composition.SelfPercent + ")");
             yield return null;
             direction = SmokeMatchingDirection(); gun.up = direction; Fire();
@@ -65,7 +64,7 @@ namespace EcoSphere
             UpdateComposition();
             var reward=GameServices.Progress.Complete(GameServices.Session.SystemNumber,GameServices.Session.PlanetIndex,-.02f,0,null,selectedElementTotals,composition.Ranked);
             if(!reward.discoveries.Contains(SphereIds.Sunlight))throw new Exception("Genesis Alpha's weighted opening clear must unlock Sunlight");
-            Debug.Log($"ECOSPHERE_TUTORIAL_ONE_SMOKE_PASSED: two actual shots, score={score}, weighted Fire={totals[(int)ElementId.Fire]}, Void={totals[(int)ElementId.Void]}, recipe share={composition.RecipePercent:0.#}%; reduced yields may require tutorial balancing");
+            Debug.Log($"ECOSPHERE_TUTORIAL_ONE_SMOKE_PASSED: two actual shots, score={score}, weighted Fire={totals[(int)ElementId.Fire]}, Void={totals[(int)ElementId.Void]}, self line={composition.SelfPercent:0.#}% (self-matches {(composition.SelfMatchesEnabled ? "on" : "off")}); reduced yields may require tutorial balancing");
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.Exit(0);
 #endif

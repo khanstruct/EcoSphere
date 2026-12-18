@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EcoSphere.ClimateModifierDefinition
   id: close-to-sun
   displayName: Close to the Sun
-  description: This world orbits close to its sun. It heats up quickly and cools down slowly.
+  description: It heats up quickly and cools down slowly on this world.
   icon: {fileID: 21300000, guid: 063777876a4ac764fa811cb2e3bf94b8, type: 3}
   proceduralChance: 0.35
   guaranteedSystem: 0

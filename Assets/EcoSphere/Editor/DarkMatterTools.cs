@@ -11,7 +11,7 @@ namespace EcoSphere.Editor
         const string DiscoveryImage = "Assets/EcoSphere/Art/Anomalies/dark-matter-discovery-v1.png";   // shown on Results
         const string ModifierPath = "Assets/EcoSphere/Data/Worlds/Modifiers/dark-matter.asset";
         public const string AnomalyText = "Something unseen is pulling at the dark between the stars. From now on, some worlds you discover may be shrouded in dark matter.";
-        public const string ModifierText = "Dark matter hides your aim. You'll have no targeting line on this world.";
+        public const string ModifierText = "Dark matter hides your aim.";
         public const float Chance = .15f;
 
         // Creates or relinks the assets without validating, so it can run before steps that validate the catalog.
@@ -46,12 +46,12 @@ namespace EcoSphere.Editor
             var plain = new WorldRecord(); var dark = new WorldRecord(); dark.modifiers.Add(modifier.id);
             Expect(TargetingLevel.For(plain) == TargetingLevel.Normal && TargetingLevel.For(dark) == TargetingLevel.None && TargetingLevel.For(null) == TargetingLevel.Normal,
                 "targeting is normal by default and none on a Dark Matter world");
-            // Void + Void needs a Void majority, which the Void sphere can give (it leads with Void).
+            // Void + Void needs Void over the self-match line (40%), which the Void sphere can give (it leads with Void).
             var standings = new ElementStandings(); var totals = new double[ElementComposition.Capacity];
             totals[(int)ElementId.Void] = 600; totals[(int)ElementId.Fire] = 300; totals[(int)ElementId.Stone] = 100; standings.Update(totals);
-            Expect(ElementRecipeBook.Qualifies(ElementId.Void, ElementId.Void, standings), "a Void-majority world discovers Dark Matter");
-            totals[(int)ElementId.Void] = 350; standings.Update(totals);
-            Expect(!ElementRecipeBook.Qualifies(ElementId.Void, ElementId.Void, standings), "Void without a majority does not");
+            Expect(ElementRecipeBook.Qualifies(ElementId.Void, ElementId.Void, standings), "a world with Void over the self-match line discovers Dark Matter");
+            totals[(int)ElementId.Void] = 250; standings.Update(totals);
+            Expect(!ElementRecipeBook.Qualifies(ElementId.Void, ElementId.Void, standings), "Void under the self-match line does not");
             Debug.Log("ECOSPHERE_DARK_MATTER_DATA_PASSED: Void + Void unlocks Dark Matter at " + modifier.proceduralChance.ToString("0%") + " per new world; no targeting line there");
         }
         // Run with -darkMatterSmoke (DEV mode).

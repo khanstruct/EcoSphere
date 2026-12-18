@@ -58,7 +58,7 @@ namespace EcoSphere
                 Expect(EcoSpherePrototype.AimStatus=="TOUCH TO AIM · RELEASE TO FIRE" &&
                     EcoSpherePrototype.TutorialMessage(EcoSpherePrototype.AimLesson)=="Touch and drag to aim, then release to fire. To cancel, drag back below the cannon." &&
                     steps[0].Message=="Tap spheres to add them to the level.","touch wording");
-                Expect(EcoSpherePrototype.TutorialMessage(EcoSpherePrototype.MatchLineLesson)==EcoSpherePrototype.TutorialMessage(EcoSpherePrototype.MatchLineLesson),"lessons without controls read the same on both");
+                Expect(EcoSpherePrototype.TutorialMessage(EcoSpherePrototype.PairLesson)==EcoSpherePrototype.TutorialMessage(EcoSpherePrototype.PairLesson),"lessons without controls read the same on both");
             }
             finally{InputModes.Override=null;}
             // Completing Genesis Alpha unlocks a third sphere: back on the map, Genesis Beta is bright, with no lesson pointing at it.

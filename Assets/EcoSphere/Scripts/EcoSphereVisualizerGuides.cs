@@ -6,12 +6,13 @@ using UnityEngine.UI;
 
 namespace EcoSphere
 {
-    // Visualizer overlays: recipe threshold guides behind the element bars, and the star score strip along
-    // the top of the frame. Thresholds come from ElementStandings and the world's rules; looks from VisualizerStyle.
+    // Visualizer overlays: the self-match guide behind the element bars, and the star score strip along the top of the frame.
+    // A world's pair needs no share (its two highest elements always try to combine), so the only line is the self-match line,
+    // shown once self-matches are unlocked. The threshold comes from ElementStandings and the world's rules; looks from VisualizerStyle.
     public sealed partial class EcoSpherePrototype
     {
-        RectTransform matchZone, selfZone, matchLine, selfLine, scoreTrack, scoreFill;
-        TMP_Text matchLineLabel, selfLineLabel, scoreLabel;
+        RectTransform selfZone, selfLine, scoreTrack, scoreFill;
+        TMP_Text selfLineLabel, scoreLabel;
         readonly List<Image> scoreStars = new List<Image>();
         readonly List<bool> scoreStarsLit = new List<bool>();
         float guideLeft, guideRight, shownScore;
@@ -20,12 +21,9 @@ namespace EcoSphere
         // Called right after the frame so the zones and lines sit behind the bars.
         void BuildThresholdGuides(RectTransform strip)
         {
-            matchZone = Panel("Match zone", strip, new Vector2(.5f, 0), Vector2.zero, Vector2.zero, visualizerStyle.matchZoneColor);
             selfZone = Panel("Self-match zone", strip, new Vector2(.5f, 0), Vector2.zero, Vector2.zero, visualizerStyle.selfZoneColor);
-            matchLine = Panel("Match line", strip, new Vector2(.5f, 0), Vector2.zero, Vector2.zero, visualizerStyle.matchLineColor);
             selfLine = Panel("Self-match line", strip, new Vector2(.5f, 0), Vector2.zero, Vector2.zero, visualizerStyle.selfLineColor);
-            foreach (var rect in new[] { matchZone, selfZone, matchLine, selfLine }) rect.pivot = new Vector2(.5f, 0);
-            matchLineLabel = GuideLabel("Match line label", strip, visualizerStyle.matchLineColor);
+            foreach (var rect in new[] { selfZone, selfLine }) rect.pivot = new Vector2(.5f, 0);
             selfLineLabel = GuideLabel("Self-match line label", strip, visualizerStyle.selfLineColor);
             pinnedMark = font && font.HasCharacter('▲') ? " ▲" : " ^";
         }
@@ -80,29 +78,23 @@ namespace EcoSphere
             // Threshold guides share the bars' eased scale, so a bar crossing a line really meets that share.
             double shownTotal = 0;
             foreach (var element in displayedElements) shownTotal += shown[(int)element];
-            float matchValue = (float)(shownTotal * composition.RecipePercent / 100);
             float selfValue = (float)(shownTotal * composition.SelfPercent / 100);
-            // Worlds without recipe discoveries show no recipe guides.
-            foreach (var guide in new Component[] { matchZone, selfZone, matchLine, selfLine, matchLineLabel, selfLineLabel })
-                if (guide.gameObject.activeSelf != RecipesEnabled) guide.gameObject.SetActive(RecipesEnabled);
+            // Worlds without recipe discoveries, and levels before self-matches unlock, show no guide.
+            bool shown = SelfMatchesShown;
+            foreach (var guide in new Component[] { selfZone, selfLine, selfLineLabel })
+                if (guide.gameObject.activeSelf != shown) guide.gameObject.SetActive(shown);
             bool empty = visualizerScale <= 0;
             float top = barBaseline + maximumBarHeight;
-            float matchY = empty ? top : Mathf.Min(top, barBaseline + matchValue / scale * maximumBarHeight);
             float selfY = empty ? top : Mathf.Min(top, barBaseline + selfValue / scale * maximumBarHeight);
             float width = guideRight - guideLeft, thickness = visualizerStyle.guideLineThickness;
-            Place(matchZone, matchY, selfY - matchY); Place(selfZone, selfY, top - selfY);
-            Place(matchLine, matchY - thickness * .5f, thickness); Place(selfLine, selfY - thickness * .5f, thickness);
+            Place(selfZone, selfY, top - selfY); Place(selfLine, selfY - thickness * .5f, thickness);
             void Place(RectTransform rect, float y, float height)
             {
                 rect.anchoredPosition = new Vector2(0, y); rect.sizeDelta = new Vector2(width, Mathf.Max(0, height));
             }
-            bool matchPinned = empty || matchY >= top - .5f, selfPinned = empty || selfY >= top - .5f;
-            matchLineLabel.text = visualizerStyle.matchLabel + (matchPinned ? pinnedMark : "");
+            bool selfPinned = empty || selfY >= top - .5f;
             selfLineLabel.text = visualizerStyle.selfLabel + (selfPinned ? pinnedMark : "");
-            // When both lines pin to the top, the labels sit side by side instead of on top of each other.
-            matchLineLabel.rectTransform.anchoredPosition = new Vector2(guideRight - 4 - (selfPinned && matchPinned ? 70 : 0), matchY + 2);
             selfLineLabel.rectTransform.anchoredPosition = new Vector2(guideRight - 4, selfY + 2);
-            selfLineLabel.gameObject.SetActive(RecipesEnabled && (!Mathf.Approximately(matchY, selfY) || selfPinned));
 
             // Star score strip: eased fill, stars switch to the rating star as their thresholds are passed.
             // Uses the same score the world rating is earned from (LevelScore: elemental total plus bonuses, which

@@ -9,7 +9,7 @@ namespace EcoSphere.Editor
         const string Icon = "Assets/EcoSphere/Art/UI/Modifiers/smog-v1.png", Cloud = "Assets/EcoSphere/Art/Effects/smog-cloud-v1.png";
         const string Sound = "Assets/EcoSphere/Audio/smog.mp3";
         const string ModifierPath = "Assets/EcoSphere/Data/Worlds/Modifiers/smog.asset";
-        public const string ModifierText = "Smog hides some spheres. Land a sphere beside a covered one to clear it; covered spheres still match. A shot that makes no match and clears no smog lets the smog spread to a neighboring sphere.";
+        public const string ModifierText = "Pollution obscures this world, and it's spreading.";
         public const float Chance = .15f;
 
         // The icon and cloud as 256px transparent sprites, and the spread sound on an existing modifier; runs before anything

@@ -109,7 +109,7 @@ namespace EcoSphere
             var game=FindAnyObjectByType<EcoSpherePrototype>();
             for(float t=0;t<1.5f;t+=Time.deltaTime)yield return null;
             yield return game.CheckHive();
-            Debug.Log("ECOSPHERE_HIVE_PASSED: Reptile + Void unlocks Alien Hive; the egg replaces the core and hatches an alien every third shot onto a sphere, and a core hit closes it");
+            Debug.Log("ECOSPHERE_HIVE_PASSED: the reserved Alien Hive still plays when a world names it; the egg replaces the core and hatches an alien every third shot onto a sphere, and a core hit closes it");
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.Exit(0);
 #endif

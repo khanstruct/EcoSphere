@@ -11,7 +11,7 @@ namespace EcoSphere.Editor
         const string Icon = "Assets/EcoSphere/Art/UI/Modifiers/chaos-v1.png";
         const string Sound = "Assets/EcoSphere/Audio/chaos.mp3";
         const string ModifierPath = "Assets/EcoSphere/Data/Worlds/Modifiers/chaos.asset";
-        public const string ModifierText = "Chaos grips this world. After every shot, the spheres shuffle into new places. Spheres the shuffle brings together don't match until a shot joins them.";
+        public const string ModifierText = "Chaos grips this world, reshuffling reality after every shot.";
         public const float Chance = .15f;
 
         // The icon as a 256px transparent sprite, and the shuffle sound on an existing modifier; runs before anything validates

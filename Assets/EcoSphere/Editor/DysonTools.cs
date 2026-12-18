@@ -39,7 +39,7 @@ namespace EcoSphere.Editor
                 yields = new List<ElementYieldScale> { new ElementYieldScale { element = ElementId.Civilization, scale = 1.25f },
                     new ElementYieldScale { element = ElementId.Technology, scale = 1.25f }, new ElementYieldScale { element = ElementId.Sunlight, scale = .75f } },
             };
-            structure.info.flavor = "Someone has already built around this star.";
+            structure.info.flavor = "An advanced species seems to have built a megastructure around this star.";
             structure.info.always = "Civilization and Technology yield more; Sunlight yields less.";
             foreach (string id in new[] { "close-to-sun", "far-from-sun", "eclipse" })
                 if (catalog.Modifier(id) is WorldModifierDefinition never) structure.info.never.Add(never);

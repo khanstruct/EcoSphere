@@ -3,14 +3,14 @@ using UnityEditor;
 using UnityEngine;
 namespace EcoSphere.Editor
 {
-    // The Frozen Cluster modifier (the Stationary Cluster), unlocked by the Frozen Cluster anomaly (Glacier + Glacier). Seeded
+    // The Frozen Cluster modifier (the Stationary Cluster), unlocked by the Frozen Cluster anomaly (Glacier + Ice). Seeded
     // once; Inspector edits stay.
     public static class FrozenClusterTools
     {
         const string Icon = "Assets/EcoSphere/Art/UI/Modifiers/static-cluster-v1.png";
         const string Sound = "Assets/EcoSphere/Audio/stationary-rotate.mp3";
         const string ModifierPath = "Assets/EcoSphere/Data/Worlds/Modifiers/frozen-cluster.asset";
-        public const string ModifierText = "Ice has locked this world in place. The cluster doesn't turn between shots.";
+        public const string ModifierText = "Ice has locked this world in place.";
         public const float Chance = .15f;
 
         // The icon as a 256px transparent sprite, and the attempted-turn sound on an existing modifier; runs before anything

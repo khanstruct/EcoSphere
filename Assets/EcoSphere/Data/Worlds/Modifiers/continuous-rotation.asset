@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EcoSphere.ContinuousRotationModifierDefinition
   id: continuous-rotation
   displayName: Continuous Rotation
-  description: This world's cluster never stops turning. It rotates slowly and steadily, even while you aim.
+  description: This world never stops turning.
   icon: {fileID: 21300000, guid: 2ed883752f01ab940aa9c95219255879, type: 3}
   proceduralChance: 0.06
   guaranteedSystem: 0

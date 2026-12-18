@@ -17,5 +17,5 @@ MonoBehaviour:
   discoveryText: Life has taken root at the heart of the world. From now on, some worlds you discover may bloom without end.
   image: {fileID: 21300000, guid: 70106696c1e5f7c43a3de5c7f9567a83, type: 3}
   first: 55
-  second: 55
+  second: 32
   alsoUnlockedBy: []

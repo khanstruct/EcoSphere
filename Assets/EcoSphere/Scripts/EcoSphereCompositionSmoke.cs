@@ -13,9 +13,10 @@ namespace EcoSphere
         {
             yield return new WaitForSeconds(.3f);
             void Expect(bool value,string message) { if (!value) throw new Exception("Composition: "+message); }
-            // These checks are about the shared self line (ScoringSettings, relative to the bar count). This scene is Genesis Alpha,
-            // whose own line (WorldRules.selfPercent, 75%) would override it, so use the shared one here.
-            preparedWorld.rules.selfPercent=0;
+            // These checks are about the shared self line (ScoringSettings.selfMatchPercent). This scene is Genesis Alpha, whose own
+            // line (WorldRules.selfPercent, 75%) would override it and which can't self-match yet (too few spheres owned), so use the
+            // shared line with self-matches on here.
+            preparedWorld.rules.selfPercent=0; composition.SelfMatchesEnabled=true;
             Expect(!displayedElements.Contains(ElementId.Stone),"unselected natural element has a channel");
             totals[(int)ElementId.Fire]=12; totals[(int)ElementId.Void]=12; totals[(int)ElementId.Stone]=1000;
             UpdateVisualizer();
@@ -42,7 +43,10 @@ namespace EcoSphere
             float oldHeight=energyBars[0].rectTransform.sizeDelta.y;
             // A world without recipe discoveries (e.g. Genesis Beta) shows no flares or recipe guides.
             preparedWorld.rules.recipeDiscoveries=false; UpdateVisualizer();
-            Expect(!energyBars.Exists(bar=>bar.Leading || bar.SelfCombination) && !matchLine.gameObject.activeSelf,"a world without recipes must suppress every flare and guide");
+            Expect(!energyBars.Exists(bar=>bar.Leading || bar.SelfCombination) && !selfLine.gameObject.activeSelf,"a world without recipes must suppress every flare and guide");
+            preparedWorld.rules.recipeDiscoveries=true; composition.SelfMatchesEnabled=false; UpdateVisualizer();
+            Expect(!energyBars.Exists(bar=>bar.SelfCombination) && energyBars[0].Leading && !selfLine.gameObject.activeSelf,"before self-matches unlock, the pair still flares but no self flare or line shows");
+            composition.SelfMatchesEnabled=true;
             Expect(Mathf.Abs(energyBars[0].rectTransform.sizeDelta.y-oldHeight)<.1f,"disabling recipes must not shrink the visualizer");
             preparedWorld.rules.recipeDiscoveries=true; UpdateVisualizer();
             CaptureComposition("majority");
@@ -52,10 +56,10 @@ namespace EcoSphere
             totals[(int)ElementId.Fire]=60; totals[(int)ElementId.Void]=25; totals[(int)ElementId.Sunlight]=10; totals[(int)ElementId.Stone]=5;
             UpdateVisualizer();
             Expect(energyBars[0].Leading && energyBars[0].SelfCombination,"shares alone decide: a small total with a large share must flare");
-            // With four bars the self-pair threshold is relative (ScoringSettings); exactly at it is not a self-pair.
+            // The self-match line is a fixed share (ScoringSettings.selfMatchPercent, 40%); exactly at it is not a self-pair.
             double selfShare=composition.SelfPercent*10; // of a 1000-point total
             totals[(int)ElementId.Fire]=selfShare; totals[(int)ElementId.Void]=300; totals[(int)ElementId.Sunlight]=(1000-selfShare-300)*.5; totals[(int)ElementId.Stone]=(1000-selfShare-300)*.5; UpdateVisualizer();
-            Expect(composition.ChannelCount==4 && !energyBars[0].SelfCombination && !composition.CanSelfCombine(ElementId.Fire),"exactly the four-bar self threshold retained the self marker");
+            Expect(composition.ChannelCount==4 && !energyBars[0].SelfCombination && !composition.CanSelfCombine(ElementId.Fire),"exactly the self-match line retained the self marker");
             Expect(!composition.IsLeading(ElementId.Sunlight) && !composition.IsLeading(ElementId.Stone),"minority ingredients must not qualify through their rank");
             CaptureComposition("exact-half");
             totals[(int)ElementId.Stone]=101; UpdateVisualizer();
@@ -85,24 +89,25 @@ namespace EcoSphere
                     if(i>0) Expect(rect.anchoredPosition.x-rect.sizeDelta.x*.5f>energyBars[i-1].rectTransform.anchoredPosition.x+energyBars[i-1].rectTransform.sizeDelta.x*.5f,"dense bars overlapped");
                 }
             }
-            var book=Catalog.recipeBook; var original=book.recipes;
+            var book=Catalog.recipeBook; var original=book.recipes; var scoring=ScoringSettings.Current; int ownedForSelf=scoring.selfMatchMinimumOwnedSpheres;
             try
             {
+                scoring.selfMatchMinimumOwnedSpheres=0;   // completion's self-match gate follows the profile's owned spheres; open it here
                 book.recipes=new List<ElementRecipe> { new ElementRecipe { first=ElementId.Fire,second=ElementId.Fire,output=Definition(SphereIds.Ice) } };
-                var gains=new double[totals.Length]; gains[(int)ElementId.Fire]=gains[(int)ElementId.Void]=500;
+                var gains=new double[totals.Length]; gains[(int)ElementId.Fire]=400; gains[(int)ElementId.Void]=600;
                 var equal=GameServices.Progress.Complete(9,0,-.02f,0,null,gains);
-                Expect(!equal.discoveries.Contains(SphereIds.Ice),"50 percent self-recipe unlocked");
-                gains[(int)ElementId.Fire]=501; gains[(int)ElementId.Void]=499;
+                Expect(!equal.discoveries.Contains(SphereIds.Ice),"a self-recipe unlocked exactly at the 40 percent line");
+                gains[(int)ElementId.Fire]=401; gains[(int)ElementId.Void]=599;
                 var majority=GameServices.Progress.Complete(9,1,-.02f,0,null,gains);
-                Expect(majority.discoveries.Contains(SphereIds.Ice),"authored self-recipe did not unlock above 50 percent");
+                Expect(majority.discoveries.Contains(SphereIds.Ice),"authored self-recipe did not unlock above 40 percent, as the second element");
                 // Bonus points raise the saved score and stars but never change which recipes qualify.
-                gains[(int)ElementId.Fire]=500; gains[(int)ElementId.Void]=500;
+                gains[(int)ElementId.Fire]=400; gains[(int)ElementId.Void]=600;
                 var bonus=GameServices.Progress.Complete(9,2,-.02f,0,null,gains,null,0,300);
                 Expect(bonus.world.score==1300 && WorldLevels.Get(9,2).highestScore==1300,"bonus points missing from the saved level score");
                 Expect(!bonus.discoveries.Contains(SphereIds.Ice),"bonus points changed recipe eligibility");
             }
-            finally { book.recipes=original; }
-            Debug.Log("ECOSPHERE_COMPOSITION_SMOKE_PASSED: live highlights, percentages, duplicate channels, incumbent ties, relative self-pair marker and actual self-recipe unlock");
+            finally { book.recipes=original; scoring.selfMatchMinimumOwnedSpheres=ownedForSelf; }
+            Debug.Log("ECOSPHERE_COMPOSITION_SMOKE_PASSED: live highlights, percentages, duplicate channels, incumbent ties, fixed self-match line, locked self-matches and actual self-recipe unlock");
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.Exit(0);
 #endif

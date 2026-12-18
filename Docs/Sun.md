@@ -91,6 +91,7 @@ A Dyson Sphere is a **structure** around a star (`SunStructureDefinition`, liste
 
 **Rules** (`DysonTools` seeds them):
 - **Yields:** Civilization and Technology ×1.25, Sunlight ×0.75. The level's `ElementLedger` applies `YieldScale`, which also raises or lowers the score.
+- **Sun type yields:** sun types have the same `yields` list (`SunTypeDefinition.yields`). A level applies `WorldCatalog.YieldScale(system, element)`: the sun type's multiplier times its structure's. From the revised catalog: Green Life ×1.25, Plant ×1.5; Purple Magic ×1.25, Spirit ×1.25; Black Hole Gravity ×1.5, Sunlight ×0.5, Time ×0.75; Neutron Star Gravity ×1.25. Their Always line says so in the sun info popup.
 - **Never:** Close to the Sun, Far From the Sun and Eclipse.
 - **Often:** these modifiers get ×2 chance (`info.often`), but still only once each is unlocked. Smog, Defense Grid and Depletion (formerly Limited Shots) are on the list (`DysonTools` adds each once it exists with gameplay).
 - **Popup:** the sun info popup shows "Dyson Sphere, around a <star>" with its flavour, trait and modifier rules.

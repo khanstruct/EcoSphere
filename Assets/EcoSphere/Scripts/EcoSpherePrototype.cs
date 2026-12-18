@@ -32,6 +32,8 @@ namespace EcoSphere
         [Min(1)] public int abundanceGoal = ElementScoring.Abundance;
         // Whether this world can award recipe discoveries (its flares and threshold guides follow the same rule).
         public bool RecipesEnabled => preparedWorld == null || preparedWorld.rules.recipeDiscoveries;
+        // Whether this level can self-match (and so shows the self-match line): recipes on, and self-matches unlocked (ScoringSettings).
+        public bool SelfMatchesShown => RecipesEnabled && composition.SelfMatchesEnabled;
         // The world this level plays (null for a level without one).
         internal WorldRecord PreparedWorld => preparedWorld;
         int score;
@@ -348,8 +350,9 @@ namespace EcoSphere
             AfterLoad(advanced);
             ready = true; status.text = AimStatus;
             FinishShotRecording();   // Time Warp: the shot has played out
-            if (levelLayout==LevelLayout.FirstTutorial && (!smoke || FirstTutorialTesting)) QueueThresholdLessons();
-            if (((StoneTutorial && (!smoke || TutorialTesting)) || (levelLayout==LevelLayout.FirstTutorial && (!smoke || FirstTutorialTesting))) && pendingTutorial >= 0)
+            QueueThresholdLessons();
+            if (((StoneTutorial && (!smoke || TutorialTesting)) || (levelLayout==LevelLayout.FirstTutorial && (!smoke || FirstTutorialTesting)) ||
+                (pendingTutorial == SelfLineLesson && !smoke)) && pendingTutorial >= 0)
                 ShowTutorial(pendingTutorial);
         }
 

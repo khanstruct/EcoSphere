@@ -25,12 +25,13 @@ namespace EcoSphere
         Button tutorialContinue;
         Texture2D tutorialBackingTexture, tutorialSolidTexture;
         bool TutorialTesting => StoneTutorial && LaunchFlags.Has("-tutorialSmoke");
-        // The gameplay lessons. Genesis Alpha: how to aim and fire, then (after the first shot) the visualizer's match and self
-        // lines. Genesis Beta: the natural Stone and the finish. Each has its wording on desktop and on touch screens (InputModes),
+        // The gameplay lessons. Genesis Alpha: how to aim and fire, then (after the first shot) that the two greatest elements
+        // combine. Genesis Beta: the natural Stone and the finish. The self-match line is taught once per profile, after the first
+        // shot of the first level that can self-match (from the third level, ScoringSettings.selfMatchMinimumOwnedSpheres). Each has its wording on desktop and on touch screens (InputModes),
         // what it points at, where its box sits, and the lesson its Continue leads to. A lesson with a onceId opens the first level
         // where its opensLevel rule holds, on any world, and is recorded on the profile when dismissed so it never shows again
         // (the ammo chamber: the first level with one, which is the first after Genesis Beta, since the tutorial worlds have none).
-        internal const int AimLesson = 0, NaturalLesson = 1, FinishLesson = 2, MatchLineLesson = 3, SelfLineLesson = 4, AmmoChamberLesson = 5;
+        internal const int AimLesson = 0, NaturalLesson = 1, FinishLesson = 2, PairLesson = 3, SelfLineLesson = 4, AmmoChamberLesson = 5;
         enum LessonPlacement { BesideTarget, AboveTarget, Below, Centre }
         sealed class Lesson
         {
@@ -46,10 +47,10 @@ namespace EcoSphere
             new Lesson { text = new InputText("Some levels contain naturally occurring elements. Clear the spheres around them to release them."),
                 placement = LessonPlacement.Below, target = game => game.visuals.TryGetValue(game.TutorialStoneCell, out var stone) ? stone.transform.position : (Vector3?)null },
             new Lesson { text = new InputText("Clear the rest of the spheres from the core to complete the level."), placement = LessonPlacement.Centre },
-            new Lesson { text = new InputText("The two greatest elements that reach this line will combine to form a new element, if possible."),
-                placement = LessonPlacement.AboveTarget, next = SelfLineLesson, target = game => game.GuideLabelCentre(game.matchLineLabel) },
-            new Lesson { text = new InputText("Elements that exceed this line will attempt to match with themselves."),
-                placement = LessonPlacement.AboveTarget, target = game => game.GuideLabelCentre(game.selfLineLabel) },
+            new Lesson { text = new InputText("When the level is complete, your two greatest elements will combine to form a new element, if possible."),
+                placement = LessonPlacement.AboveTarget, target = game => game.LeaderBarCentre() },
+            new Lesson { text = new InputText("Elements that exceed this line will also try to combine with themselves."),
+                placement = LessonPlacement.AboveTarget, onceId = "self-match-line", target = game => game.GuideLabelCentre(game.selfLineLabel) },
             new Lesson { text = new InputText("Press spacebar or click the ammo chamber to swap your current ammo with the upcoming ammo shown inside it.",
                     "Tap the ammo chamber to swap your current ammo with the upcoming ammo shown inside it."),
                 placement = LessonPlacement.AboveTarget, onceId = "ammo-chamber", opensLevel = game => game.ChamberCount > 0,
@@ -66,12 +67,23 @@ namespace EcoSphere
 
         internal static string TutorialMessage(int lesson) => lessons[lesson].text.Text;
         Vector3? GuideLabelCentre(TMP_Text label) => label && label.gameObject.activeInHierarchy ? label.rectTransform.TransformPoint(label.rectTransform.rect.center) : (Vector3?)null;
-        // Genesis Alpha teaches the threshold lines once, after its first shot has put points on the visualizer.
-        bool thresholdLessonsShown;
+        // The total above the leading element's bar.
+        internal Vector3? LeaderBarCentre()
+        {
+            if (composition.Ranked.Count == 0) return null;
+            int index = displayedElements.IndexOf(composition.Ranked[0]);
+            return index >= 0 && index < barTotals.Count ? GuideLabelCentre(barTotals[index]) : (Vector3?)null;
+        }
+        // Lessons about the visualizer, after a level's first shot has put points on it: Genesis Alpha's pair lesson, and the
+        // self-match line on the first level that shows it (once per profile; never in smoke runs, which check their own flows).
+        bool pairLessonShown, selfLineLessonQueued;
+        bool FirstTutorialLessons => levelLayout == LevelLayout.FirstTutorial && (!smoke || FirstTutorialTesting);
         void QueueThresholdLessons()
         {
-            if (levelLayout != LevelLayout.FirstTutorial || thresholdLessonsShown || shots < 1 || !RecipesEnabled) return;
-            thresholdLessonsShown = true; pendingTutorial = MatchLineLesson;
+            if (shots < 1 || !RecipesEnabled || pendingTutorial >= 0) return;
+            if (FirstTutorialLessons && !pairLessonShown) { pairLessonShown = true; pendingTutorial = PairLesson; return; }
+            if (SelfMatchesShown && !selfLineLessonQueued && !LaunchFlags.IsSmokeRun && !GameServices.Profile.LessonSeen(lessons[SelfLineLesson].onceId))
+            { selfLineLessonQueued = true; pendingTutorial = SelfLineLesson; }
         }
 
         void AdvanceTutorial(HashSet<Vector2Int> released)

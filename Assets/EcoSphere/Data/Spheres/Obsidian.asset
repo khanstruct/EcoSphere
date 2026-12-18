@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Obsidian
   m_EditorClassIdentifier: Assembly-CSharp::EcoSphere.SphereDefinition
   id: 24
-  namesakeElement: -1
+  namesakeElement: 87
   displayName: Obsidian
   description: 'Dark volcanic glass, born where lava meets the sea.'
   category: 0
@@ -30,16 +30,12 @@ MonoBehaviour:
   selectable: 1
   unlit: 0
   contributions:
-  - element: 2
+  - element: 87
     amount: 2
-    limited: 0
-    limitedBy: 0
-    limitRatio: 0
   - element: 4
-    amount: 2
-    limited: 0
-    limitedBy: 0
-    limitRatio: 0
+    amount: 1
+  - element: 2
+    amount: 1
   unallocatedWeight: 0
   deflectedHits: 0
   deflectSound: {fileID: 0}

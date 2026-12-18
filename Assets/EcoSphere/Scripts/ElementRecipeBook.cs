@@ -43,12 +43,12 @@ namespace EcoSphere
         // Element shares alone decide: completion only happens on a cleared board, so totals are always full-board amounts.
         public static bool Qualifies(ElementRecipe recipe, ElementStandings standings) => Qualifies(recipe.first, recipe.second, standings);
         // The one pair rule, shared by sphere recipes and anomalies: a distinct pair must be the planet's two leaders (its two
-        // highest elements, each at least the floor share), so a world makes at most one pair recipe; a self-pair needs its
-        // element to lead with a clear majority (CanSelfCombine), so it can unlock alongside the pair.
+        // highest elements, whatever their shares), so a world tries exactly one pair and makes nothing when it has no recipe (a
+        // dud level still earns its stars). A self-pair needs its element over the self-match line (CanSelfCombine), so up to two
+        // can unlock alongside the pair.
         public static bool Qualifies(ElementId first, ElementId second, ElementStandings standings)
         {
-            return standings.IsLeading(first) && standings.IsLeading(second) &&
-                (first != second || standings.CanSelfCombine(first));
+            return first == second ? standings.CanSelfCombine(first) : standings.IsLeading(first) && standings.IsLeading(second);
         }
 
         public void Validate()

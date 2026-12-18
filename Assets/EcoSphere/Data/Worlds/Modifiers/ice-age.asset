@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EcoSphere.IceAgeModifierDefinition
   id: ice-age
   displayName: Ice Age
-  description: The ages have turned cold. A shot that makes no match lets the frost creep in, and frosted spheres freeze into snowballs that never match. Shoot through them to break them.
+  description: Frost creeps in with every wasted shot.
   icon: {fileID: 21300000, guid: 9bd9761fcde973c4a939e2027405eef3, type: 3}
   proceduralChance: 0.15
   guaranteedSystem: 0

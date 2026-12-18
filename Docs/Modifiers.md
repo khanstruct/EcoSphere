@@ -71,7 +71,9 @@ The planned order of work:
 - **Setup screen text:** "Aliens have infested some spheres. An infested sphere can't be matched until you knock its alien off by attaching a sphere beside it."
 - **Chance:** 15% per new procedural world after the discovery. With four to six worlds per system, roughly every other system has one infested world. Predefined (Genesis) worlds never get it.
 
-## Alien Hive (done)
+## Alien Hive (done, unhooked)
+
+**Unhooked 2026-12-18 (revised catalog):** the Alien Hive will be the first tier of the planned boss levels. Its assets and gameplay are kept, but it sits in `WorldCatalog.reservedModifiers` (never rolled; `Modifier("alien-hive")` still finds it, so a world or check that names it still plays it), and the Alien Egg anomaly is no longer listed, so Reptile + Void unlocks nothing. Its exclusions (Bloom, Supernova) and Depletion's shot scale stay for when it returns.
 
 - **Anomaly:** Alien Egg, discovered when Reptile and Void lead a completed world, shown with `alien-egg-v1`.
 - **Discovery text:** "You've discovered an alien egg. These creatures are breeding, and some worlds you discover may contain a hive."

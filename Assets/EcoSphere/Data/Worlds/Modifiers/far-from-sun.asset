@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EcoSphere.ClimateModifierDefinition
   id: far-from-sun
   displayName: Far From the Sun
-  description: This world orbits far from its sun. It cools down quickly and heats up slowly.
+  description: This world cools down quickly and heats up slowly.
   icon: {fileID: 21300000, guid: 5ac9770e281b6284e99fc34fc5454338, type: 3}
   proceduralChance: 0.35
   guaranteedSystem: 0

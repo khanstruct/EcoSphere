@@ -4,14 +4,14 @@ using UnityEditor;
 using UnityEngine;
 namespace EcoSphere.Editor
 {
-    // The Bloom modifier, unlocked by the Bloom anomaly (Forest + Forest). Seeded once; Inspector edits stay.
+    // The Bloom modifier, unlocked by the Bloom anomaly (Forest + Plant). Seeded once; Inspector edits stay.
     public static class BloomTools
     {
         const string Icon = "Assets/EcoSphere/Art/UI/Modifiers/bloom-v1.png";
         const string Petal = "Assets/EcoSphere/Art/Effects/flower-petal-v1.png";
         const string Sound = "Assets/EcoSphere/Audio/blossom-grow.mp3";
         const string ModifierPath = "Assets/EcoSphere/Data/Worlds/Modifiers/bloom.asset";
-        public const string ModifierText = "Life won't stop growing here. Every few shots the core blooms, pushing the cluster outward and growing new spheres around it.";
+        public const string ModifierText = "Nature won't stop expanding here.";
         public const float Chance = .15f;
         // Never on the same world: Ice Age (frost on a growing cluster) and Alien Hive (its egg is the core). Starfall drops Bloom (it needs the cluster).
         static readonly string[] Excluded = { "ice-age", "alien-hive" };

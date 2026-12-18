@@ -4,6 +4,9 @@ using UnityEngine;
 namespace EcoSphere.Editor
 {
     // The Alien Egg anomaly (Reptile + Void) and the Alien Hive modifier it unlocks. New assets are seeded once; edits stay.
+    // Unhooked for now (the revised catalog): the Alien Hive becomes the first tier of the planned boss levels. Its assets and
+    // gameplay stay, but procedural worlds never roll it (it sits in WorldCatalog.reservedModifiers) and the Alien Egg is not
+    // listed as an anomaly, so Reptile + Void unlocks nothing.
     public static class HiveTools
     {
         const string Creatures = "Assets/EcoSphere/Art/Creatures/";
@@ -20,7 +23,7 @@ namespace EcoSphere.Editor
         {
             foreach (var path in EggStages) AnomalyTools.ImportImage(path);
             AnomalyTools.ImportImage(EggImage); AnomalyTools.ImportImage(Icon);
-            var anomaly = AnomalyTools.Ensure(catalog, "alien-egg", "Alien Egg", AnomalyText, EggImage, ElementId.Reptile, ElementId.Void);
+            var anomaly = AnomalyTools.Ensure(catalog, "alien-egg", "Alien Egg", AnomalyText, EggImage, ElementId.Reptile, ElementId.Void, listed: false);
             var hive = AssetDatabase.LoadAssetAtPath<HiveModifierDefinition>(ModifierPath);
             if (!hive)
             {
@@ -42,7 +45,8 @@ namespace EcoSphere.Editor
                 if (!hive.leapSound) hive.leapSound = Sound("alien-leap");
                 EditorUtility.SetDirty(hive);
             }
-            if (!catalog.proceduralModifiers.Contains(hive)) catalog.proceduralModifiers.Add(hive);
+            catalog.proceduralModifiers.Remove(hive);
+            if (!catalog.reservedModifiers.Contains(hive)) catalog.reservedModifiers.Add(hive);
             EditorUtility.SetDirty(catalog); AssetDatabase.SaveAssets();
         }
 
@@ -50,7 +54,9 @@ namespace EcoSphere.Editor
         {
             void Expect(bool value, string message) { if (!value) throw new Exception("Alien Hive: " + message); }
             var catalog = WorldCatalog.Current; catalog.Validate();
-            var anomaly = catalog.Anomaly("alien-egg");
+            var anomaly = AssetDatabase.LoadAssetAtPath<AnomalyDefinition>("Assets/EcoSphere/Data/Worlds/Anomalies/alien-egg.asset");
+            Expect(!catalog.Anomaly("alien-egg") && !catalog.proceduralModifiers.Exists(modifier => modifier is HiveModifierDefinition),
+                "unhooked: the Alien Egg is not a listed anomaly and no procedural world rolls the Alien Hive");
             Expect(anomaly && anomaly.displayName == "Alien Egg" && anomaly.first == ElementId.Reptile && anomaly.second == ElementId.Void &&
                 anomaly.image && anomaly.image.texture.name == "alien-egg-v1", "the Alien Egg anomaly is Reptile + Void, shown with the alien egg image");
             var hive = catalog.Modifier("alien-hive") as HiveModifierDefinition;
@@ -68,7 +74,7 @@ namespace EcoSphere.Editor
             cycle.Advance(); cycle.Advance();
             Expect(cycle.Strike() && cycle.Current == HiveCycle.Stage.Closed && !cycle.Advance() && cycle.Current == HiveCycle.Stage.Closed &&
                 !cycle.Advance() && cycle.Current == HiveCycle.Stage.Open, "a strike knocks off the waiting alien and restarts the cycle");
-            Debug.Log("ECOSPHERE_HIVE_DATA_PASSED: Reptile + Void unlocks Alien Hive at " + hive.proceduralChance.ToString("0%") + " per new world");
+            Debug.Log("ECOSPHERE_HIVE_DATA_PASSED: the Alien Hive is kept (reserved for boss levels), unhooked from procedural worlds and anomalies");
         }
 
         // Run with -hiveSmoke (DEV mode).

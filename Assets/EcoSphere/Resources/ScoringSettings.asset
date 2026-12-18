@@ -17,10 +17,9 @@ MonoBehaviour:
   maximumMatchPointsPerSphere: 50
   breakawayPoints: 75
   ricochetBonus: 15
-  recipeShareMultiple: 1.1
-  maximumRecipePercent: 35
-  selfShareMultiple: 1.6
-  maximumSelfPercent: 50
+  selfMatchPercent: 40
+  maximumSelfMatches: 2
+  selfMatchMinimumOwnedSpheres: 4
   oneStarPar: 0.3
   twoStarPar: 0.46
   threeStarPar: 0.6

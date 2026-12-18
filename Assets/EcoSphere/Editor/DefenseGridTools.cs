@@ -11,7 +11,7 @@ namespace EcoSphere.Editor
         const string Drone = "Assets/EcoSphere/Art/Creatures/defense-drone-v1.png";
         const string MoveSound = "Assets/EcoSphere/Audio/drone-move.mp3", HitSound = "Assets/EcoSphere/Audio/drone-hit.mp3", SpinSound = "Assets/EcoSphere/Audio/drone-spin.mp3";
         const string ModifierPath = "Assets/EcoSphere/Data/Worlds/Modifiers/defense-grid.asset";
-        public const string ModifierText = "A defense drone patrols between your cannon and the cluster. It can't be destroyed, and every shot that hits it bounces off. Time your shots.";
+        public const string ModifierText = "A drone guards the cluster. Time your shots.";
         public const float Chance = .15f;
 
         // The icon and the drone as 256px transparent sprites, and the spin sound on an existing modifier; runs before anything

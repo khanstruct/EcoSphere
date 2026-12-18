@@ -44,6 +44,8 @@ namespace EcoSphere
         }
         public bool IsSphereAvailable(int type)=>GameServices.Profile.OwnsSphere(type);
         public int AvailableSphereCount => ProfileService.OwnedSphereCount(Data);
+        // Self-matches start once the player owns enough spheres (ScoringSettings.selfMatchMinimumOwnedSpheres: from the third level).
+        public bool SelfMatchesUnlocked => ScoringSettings.Current.SelfMatchesUnlocked(AvailableSphereCount);
         // A world the player can open: one already completed (its results), or one whose sphere requirement the collection meets.
         // The System map dims the others and answers a click on one with the not-enough-spheres popup.
         public bool CanEnter(int system,int planet) => Find(system,planet)!=null || AvailableSphereCount>=WorldLevels.Get(system,planet).RequiredSpheres;
@@ -68,6 +70,8 @@ namespace EcoSphere
         {
             if (TryOpenCompletedResults(system, planet)) return Pending;
             var record = WorldLevels.Get(system,planet);
+            // Decided by what the player owned when the level was played, before this world's discoveries (as the visualizer showed it).
+            bool selfMatches = SelfMatchesUnlocked;
             double levelScore = LevelScore.Combine(new ElementComposition(elements).Total, bonusScore);
             record.highestScore = Math.Max(record.highestScore,levelScore);
             var world = new CompletedWorld { system = system, planet = planet, seaLevel = seaLevel, rotation = rotation, score=levelScore, terrainSeed=record.seed, terrainStyleId=record.terrainStyleId };
@@ -97,7 +101,7 @@ namespace EcoSphere
             // Use the same standings as the visualizer, including its incumbent-on-tie order.
             if (elements != null && record.rules.recipeDiscoveries)
             {
-                var standings = new ElementStandings { SelfPercentOverride = record.rules.selfPercent }; standings.Update(elements,leaderOrder,channelCount);
+                var standings = new ElementStandings { SelfPercentOverride = record.rules.selfPercent, SelfMatchesEnabled = selfMatches }; standings.Update(elements,leaderOrder,channelCount);
                 // Every qualifying recipe is recorded (it fills a recipe circle). One that unlocks its sphere is a discovery; a new
                 // recipe for a sphere already owned is announced as one too (once per sphere per world).
                 foreach (var recipe in SphereCatalog.Current.recipeBook.recipes)

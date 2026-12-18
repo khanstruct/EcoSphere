@@ -21,7 +21,7 @@ The Catalogue lists every recipe in the game. The System screen's **Collection**
 
 Each world keeps its best score (`WorldRecord.highestScore`), and its stars (`WorldRecord.EarnedStars`) come from that score and the world's thresholds. `RecipeHints.TotalStars` adds them up across every world.
 
-Every `WorldCatalog.starsPerRecipeHint` stars (20) pays one hint. The counter starts over, and one hidden part of an undiscovered recipe is revealed (`RecipeHints.Award`):
+Every `WorldCatalog.starsPerRecipeHint` stars (10) pays one hint. The counter starts over, and one hidden part of an undiscovered recipe is revealed (`RecipeHints.Award`):
 
 - An ingredient can be revealed only if its element is unlocked, meaning the element's namesake sphere is owned (`RecipeHints.ElementUnlocked`, which uses the shared `ProfileService.Owns`).
 - A result can be revealed only if the result sphere is owned, for example an alternate recipe for a sphere the player already has.

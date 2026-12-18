@@ -12,7 +12,7 @@ namespace EcoSphere.Editor
         const string Icon = "Assets/EcoSphere/Art/UI/Modifiers/continuous-rotation-v1.png", Image = "Assets/EcoSphere/Art/Anomalies/continuous-rotation-discovery-v1.png";
         const string ModifierPath = "Assets/EcoSphere/Data/Worlds/Modifiers/continuous-rotation.asset";
         public const string AnomalyText = "The winds have risen and will not settle. From now on, some worlds you discover may never stop turning.";
-        public const string ModifierText = "This world's cluster never stops turning. It rotates slowly and steadily, even while you aim.";
+        public const string ModifierText = "This world never stops turning.";
         public const float Chance = .06f;
 
         // The icon and discovery image as 256px sprites; runs before anything validates the catalog.

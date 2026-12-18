@@ -10,7 +10,7 @@ namespace EcoSphere.Editor
         const string Icon = "Assets/EcoSphere/Art/UI/Modifiers/starfall-v1.png";
         const string Sound = "Assets/EcoSphere/Audio/starfall.mp3";
         const string ModifierPath = "Assets/EcoSphere/Data/Worlds/Modifiers/starfall.asset";
-        public const string ModifierText = "Stars are falling on this world. Rows of spheres hang from the sky and descend every few shots, with more rows waiting above. Clear the screen to bring the rest down at once. Don't let any sphere reach the bottom line.";
+        public const string ModifierText = "The sky is falling. Don't let it reach the ground.";
         public const float Chance = .2f;
 
         // The icon as a 256px transparent sprite, and the descent sound on an existing modifier; runs before anything validates

@@ -35,14 +35,10 @@ namespace EcoSphere.Editor
             Expect(scoring.MatchRate(4) == Math.Min(scoring.maximumMatchPointsPerSphere, scoring.matchPointsPerSphere + scoring.streakBonusPerExtraSphere), "streak bonus");
             Expect(scoring.MatchRate(100) == scoring.maximumMatchPointsPerSphere, "match rate cap");
 
-            // Recipe thresholds: the top two at a 15% floor; self-pairs relative to the bar count, capped, never below the floor.
-            Expect(Math.Abs(scoring.RecipeFloorPercent - 15) < 1e-9 && ScoringSettings.RecipeLeaders == 2, "pairs are the top two at a 15% floor");
-            for (int bars = 1; bars <= 20; bars++)
-            {
-                Expect(scoring.SelfPercent(bars) <= scoring.maximumSelfPercent, "self threshold above its cap at " + bars);
-                Expect(scoring.SelfPercent(bars) >= scoring.RecipeFloorPercent, "self threshold below the recipe floor at " + bars);
-            }
-            Debug.Log("ECOSPHERE_SCORING_CHECKS_PASSED " + checks + ": level score bonuses, par-based stars, streak rates and relative recipe thresholds");
+            // Recipe rules: the pair is the top two (no floor); self-matches over a fixed 40% line, at most two, from four owned spheres.
+            Expect(ScoringSettings.RecipeLeaders == 2 && Math.Abs(scoring.SelfPercent - 40) < 1e-9 && scoring.maximumSelfMatches == 2 && scoring.selfMatchMinimumOwnedSpheres == 4,
+                "pairs are the top two; self-matches over 40%, up to two, once four spheres are owned");
+            Debug.Log("ECOSPHERE_SCORING_CHECKS_PASSED " + checks + ": level score bonuses, par-based stars, streak rates and recipe rules");
         }
     }
 }

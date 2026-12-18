@@ -13,7 +13,7 @@ namespace EcoSphere.Editor
         const string Explosion = "Assets/EcoSphere/Data/Effects/explosion.asset", ModifierPath = "Assets/EcoSphere/Data/Worlds/Modifiers/supernova.asset";
         const string Image = "Assets/EcoSphere/Art/Anomalies/supernova-discovery-v1.png";
         public const string AnomalyText = "Time has caught up with the stars, and their light is burning out. From now on, some worlds you discover may have an unstable core.";
-        public const string ModifierText = "This world's core is unstable. Every shot that makes no match cracks it further. After five, it explodes and the world is lost.";
+        public const string ModifierText = "The core is unstable. Every unmatched shot brings it closer to destruction.";
         public const float Chance = .08f;
 
         // The icon as a 256px sprite, and the explosion sound relinked on an existing modifier; runs before anything validates the catalog.

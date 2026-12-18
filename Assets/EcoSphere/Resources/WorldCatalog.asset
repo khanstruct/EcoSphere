@@ -23,7 +23,6 @@ MonoBehaviour:
   - {fileID: 11400000, guid: d852c3dfe8e39ae458a3af4ab6d09179, type: 2}
   - {fileID: 11400000, guid: e3973a45fd861844d981d6abee7ff0ab, type: 2}
   - {fileID: 11400000, guid: bb53451c70110ac49a5d5b73e52989ef, type: 2}
-  - {fileID: 11400000, guid: f29dbca316edd0d4dbb54bf51026bd31, type: 2}
   - {fileID: 11400000, guid: 9a19d686c820dcf438d5f9ffa4df3a4f, type: 2}
   - {fileID: 11400000, guid: efcb3e12291765e42b34e03a53d9a8f2, type: 2}
   - {fileID: 11400000, guid: ede063d0a69e96a4e9b1ef592ab253f1, type: 2}
@@ -35,11 +34,12 @@ MonoBehaviour:
   - {fileID: 11400000, guid: bb751628ea4d25e4b8611a2d5bffa8dd, type: 2}
   - {fileID: 11400000, guid: 5cdf9ea296971e140b8fa53dadf5bc0b, type: 2}
   - {fileID: 11400000, guid: 22d1c33404cbf1746bf3e8180c3d273d, type: 2}
+  reservedModifiers:
+  - {fileID: 11400000, guid: f29dbca316edd0d4dbb54bf51026bd31, type: 2}
   maximumModifiersPerWorld: 3
   anomalies:
   - {fileID: 11400000, guid: 32f146d02c6152544968dd9397785759, type: 2}
   - {fileID: 11400000, guid: 5bcfc81469e7c264ab9afea9c0dfb801, type: 2}
-  - {fileID: 11400000, guid: 997882add45113b42aadd2d2b15403d3, type: 2}
   - {fileID: 11400000, guid: e05ad453f2f90f24fa8e673e596a2dcc, type: 2}
   - {fileID: 11400000, guid: a471a6c53c2f9dc498f123ab5ef64cc0, type: 2}
   - {fileID: 11400000, guid: 0118f32d8717bd047a0a3e8c5e35597c, type: 2}
@@ -56,6 +56,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 86008b27aebe7444e8f5097b392d8d4f, type: 2}
   - {fileID: 11400000, guid: 5fafef45c128cae4d83f249b54b1f1d5, type: 2}
   ratingStar: {fileID: 21300000, guid: ca6f1238cc9e45cd9cb6d4970e383018, type: 3}
+  starsPerRecipeHint: 10
   defaultSunTypeId: yellow-star
   defaultTerrainStyleId: barren-v1
   sunTypes:
@@ -88,6 +89,7 @@ MonoBehaviour:
       never: []
     oftenChanceScale: 2
     rarelyChanceScale: 0.5
+    yields: []
   - id: black-hole
     displayName: Black Hole
     sprite: {fileID: 21300000, guid: 9a42fcd0709aa164d9acdb0c466fce02, type: 3}
@@ -110,14 +112,25 @@ MonoBehaviour:
       glowStrength: 0.8
     info:
       flavor: A collapsed star. Nothing escapes it, not even light.
-      always: 
+      always: Gravity yields more; Sunlight and Time yield less.
       often:
       - {fileID: 11400000, guid: 22d1c33404cbf1746bf3e8180c3d273d, type: 2}
-      rarely: []
+      - {fileID: 11400000, guid: ede063d0a69e96a4e9b1ef592ab253f1, type: 2}
+      - {fileID: 11400000, guid: 28aec6b1e0f1252468eea1a96ebc3f34, type: 2}
+      rarely:
+      - {fileID: 11400000, guid: a077c671175e0d24ea5120f1afa5fe64, type: 2}
       never:
       - {fileID: 11400000, guid: 5cdf9ea296971e140b8fa53dadf5bc0b, type: 2}
+      - {fileID: 11400000, guid: 496b58a4224e9ce438b5241b7a34e144, type: 2}
     oftenChanceScale: 2
     rarelyChanceScale: 0.5
+    yields:
+    - element: 31
+      scale: 1.5
+    - element: 1
+      scale: 0.5
+    - element: 74
+      scale: 0.75
   - id: red-star
     displayName: Red Star
     sprite: {fileID: 21300000, guid: c85be22486e08754eb88e7885d05bac1, type: 3}
@@ -141,12 +154,15 @@ MonoBehaviour:
     info:
       flavor: A cool, ancient ember that has burned for aeons.
       always: 
-      often: []
+      often:
+      - {fileID: 11400000, guid: e3973a45fd861844d981d6abee7ff0ab, type: 2}
       rarely:
       - {fileID: 11400000, guid: 22d1c33404cbf1746bf3e8180c3d273d, type: 2}
+      - {fileID: 11400000, guid: d852c3dfe8e39ae458a3af4ab6d09179, type: 2}
       never: []
     oftenChanceScale: 2
     rarelyChanceScale: 0.5
+    yields: []
   - id: green-star
     displayName: Green Star
     sprite: {fileID: 21300000, guid: a4f8d5985498e484ea0643df4915a154, type: 3}
@@ -156,7 +172,7 @@ MonoBehaviour:
     unlockedBy: {fileID: 0}
     systemChance: 0
     minimumSystem: 2
-    colorWeight: 1
+    colorWeight: 0.7
     appearance:
       coreColor: {r: 0.9, g: 1, b: 0.86, a: 1}
       surfaceColor: {r: 0.38, g: 0.86, b: 0.32, a: 1}
@@ -168,13 +184,23 @@ MonoBehaviour:
       coronaStrength: 1.2
       glowStrength: 0.8
     info:
-      flavor: A rare green fire, humming with strange energy.
-      always: 
-      often: []
-      rarely: []
-      never: []
+      flavor: A rare green fire, humming with nourishing energy.
+      always: Life and Plant yield more.
+      often:
+      - {fileID: 11400000, guid: a077c671175e0d24ea5120f1afa5fe64, type: 2}
+      - {fileID: 11400000, guid: 496b58a4224e9ce438b5241b7a34e144, type: 2}
+      rarely:
+      - {fileID: 11400000, guid: d21a2a200177794428ad6d1e8905a32d, type: 2}
+      never:
+      - {fileID: 11400000, guid: db27c86ca13ae3f4ebf958f21b8c6ad4, type: 2}
+      - {fileID: 11400000, guid: bb751628ea4d25e4b8611a2d5bffa8dd, type: 2}
     oftenChanceScale: 2
     rarelyChanceScale: 0.5
+    yields:
+    - element: 11
+      scale: 1.25
+    - element: 32
+      scale: 1.5
   - id: blue-star
     displayName: Blue Star
     sprite: {fileID: 21300000, guid: a74aa804723836446ad5004cf402099f, type: 3}
@@ -198,11 +224,15 @@ MonoBehaviour:
     info:
       flavor: A young giant, blazing hot and quick to temper.
       always: 
-      often: []
-      rarely: []
+      often:
+      - {fileID: 11400000, guid: d852c3dfe8e39ae458a3af4ab6d09179, type: 2}
+      rarely:
+      - {fileID: 11400000, guid: e3973a45fd861844d981d6abee7ff0ab, type: 2}
+      - {fileID: 11400000, guid: efcb3e12291765e42b34e03a53d9a8f2, type: 2}
       never: []
     oftenChanceScale: 2
     rarelyChanceScale: 0.5
+    yields: []
   - id: white-star
     displayName: White Star
     sprite: {fileID: 21300000, guid: d9668395b909e1c42afee4acc242acd9, type: 3}
@@ -212,7 +242,7 @@ MonoBehaviour:
     unlockedBy: {fileID: 0}
     systemChance: 0
     minimumSystem: 2
-    colorWeight: 1
+    colorWeight: 0.5
     appearance:
       coreColor: {r: 1, g: 1, b: 1, a: 1}
       surfaceColor: {r: 0.93, g: 0.95, b: 1, a: 1}
@@ -226,11 +256,19 @@ MonoBehaviour:
     info:
       flavor: A brilliant white star that hides nothing in its light.
       always: 
-      often: []
-      rarely: []
-      never: []
+      often:
+      - {fileID: 11400000, guid: d21a2a200177794428ad6d1e8905a32d, type: 2}
+      - {fileID: 11400000, guid: bb751628ea4d25e4b8611a2d5bffa8dd, type: 2}
+      - {fileID: 11400000, guid: 5cdf9ea296971e140b8fa53dadf5bc0b, type: 2}
+      rarely:
+      - {fileID: 11400000, guid: 22d1c33404cbf1746bf3e8180c3d273d, type: 2}
+      never:
+      - {fileID: 11400000, guid: efcb3e12291765e42b34e03a53d9a8f2, type: 2}
+      - {fileID: 11400000, guid: 9a19d686c820dcf438d5f9ffa4df3a4f, type: 2}
+      - {fileID: 11400000, guid: bb53451c70110ac49a5d5b73e52989ef, type: 2}
     oftenChanceScale: 2
     rarelyChanceScale: 0.5
+    yields: []
   - id: purple-star
     displayName: Purple Star
     sprite: {fileID: 21300000, guid: 29eb0a14b3762c043865681cae8ac47c, type: 3}
@@ -240,7 +278,7 @@ MonoBehaviour:
     unlockedBy: {fileID: 0}
     systemChance: 0
     minimumSystem: 2
-    colorWeight: 1
+    colorWeight: 0.2
     appearance:
       coreColor: {r: 0.97, g: 0.88, b: 1, a: 1}
       surfaceColor: {r: 0.7, g: 0.36, b: 0.95, a: 1}
@@ -253,12 +291,20 @@ MonoBehaviour:
       glowStrength: 0.8
     info:
       flavor: A violet star whose light bends in unusual ways.
-      always: 
-      often: []
-      rarely: []
+      always: Magic and Spirit yield more.
+      often:
+      - {fileID: 11400000, guid: 9a19d686c820dcf438d5f9ffa4df3a4f, type: 2}
+      - {fileID: 11400000, guid: 682d2b661a1eae64fa4487fb4c9dffa0, type: 2}
+      rarely:
+      - {fileID: 11400000, guid: bb53451c70110ac49a5d5b73e52989ef, type: 2}
       never: []
     oftenChanceScale: 2
     rarelyChanceScale: 0.5
+    yields:
+    - element: 48
+      scale: 1.25
+    - element: 54
+      scale: 1.25
   - id: neutron-star
     displayName: Neutron Star
     sprite: {fileID: 21300000, guid: 35d80ac7a6ded9a4bbe9edc9ca709ec0, type: 3}
@@ -281,7 +327,7 @@ MonoBehaviour:
       glowStrength: 1
     info:
       flavor: A collapsed star no bigger than a city, spinning fast and sweeping its beams across the dark.
-      always: 
+      always: Gravity yields more.
       often:
       - {fileID: 11400000, guid: 5cdf9ea296971e140b8fa53dadf5bc0b, type: 2}
       - {fileID: 11400000, guid: 22d1c33404cbf1746bf3e8180c3d273d, type: 2}
@@ -289,6 +335,9 @@ MonoBehaviour:
       never: []
     oftenChanceScale: 2
     rarelyChanceScale: 0.5
+    yields:
+    - element: 31
+      scale: 1.25
   sunStructures:
   - id: dyson-sphere
     displayName: Dyson Sphere
@@ -296,13 +345,14 @@ MonoBehaviour:
     systemChance: 0.2
     minimumSystem: 2
     info:
-      flavor: Someone has already built around this star.
+      flavor: An advanced species seems to have built a megastructure around this star.
       always: Civilization and Technology yield more; Sunlight yields less.
       often:
       - {fileID: 11400000, guid: efcb3e12291765e42b34e03a53d9a8f2, type: 2}
       - {fileID: 11400000, guid: b4ce7023ccfe0514db863825ff33ef9a, type: 2}
       - {fileID: 11400000, guid: bb751628ea4d25e4b8611a2d5bffa8dd, type: 2}
-      rarely: []
+      rarely:
+      - {fileID: 11400000, guid: ede063d0a69e96a4e9b1ef592ab253f1, type: 2}
       never:
       - {fileID: 11400000, guid: d852c3dfe8e39ae458a3af4ab6d09179, type: 2}
       - {fileID: 11400000, guid: e3973a45fd861844d981d6abee7ff0ab, type: 2}

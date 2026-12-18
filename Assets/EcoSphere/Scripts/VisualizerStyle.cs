@@ -12,15 +12,12 @@ namespace EcoSphere
         [Range(.5f,.95f)] public float leaderHeightFraction=.85f;
         [Range(0,.05f)] public float pulseFraction=.025f;
 
-        [Header("Threshold guides (behind the bars)")]
-        [Tooltip("Zone between the match line (qualifies for a recipe) and the self-match line.")]
-        public Color matchZoneColor=new Color(.45f,.85f,1,.07f);
+        [Header("Self-match guide (behind the bars)")]
         [Tooltip("Zone above the self-match line.")]
         public Color selfZoneColor=new Color(1,.78f,.3f,.09f);
-        public Color matchLineColor=new Color(.55f,.9f,1,.55f);
         public Color selfLineColor=new Color(1,.8f,.35f,.65f);
         [Min(1)] public float guideLineThickness=2;
-        public string matchLabel="MATCH",selfLabel="SELF";
+        public string selfLabel="SELF";
 
         [Header("Star score strip (top of the frame)")]
         public Sprite emptyStar;

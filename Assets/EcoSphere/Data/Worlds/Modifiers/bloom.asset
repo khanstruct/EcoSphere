@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EcoSphere.BloomModifierDefinition
   id: bloom
   displayName: Bloom
-  description: Life won't stop growing here. Every few shots the core blooms, pushing the cluster outward and growing new spheres around it.
+  description: 'Nature won''t stop expanding here.'
   icon: {fileID: 21300000, guid: 401117790eb0e424aadd28d9b761c9da, type: 3}
   proceduralChance: 0.15
   guaranteedSystem: 0
