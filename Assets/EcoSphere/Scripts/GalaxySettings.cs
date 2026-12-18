@@ -56,6 +56,9 @@ namespace EcoSphere
         public float unavailableWorldAlpha = .35f;
         [Tooltip("System screen: the info button's offset from the sun's centre, as fractions of the drawn sun (the slot times the type's displayScale). (.3, -.3) sits on the lower right edge of the corona.")]
         public Vector2 systemInfoOffset = new Vector2(.3f, -.3f);
+        [Range(.3f, 1), Tooltip("System screen: a boss drawn at the centre (BossDefinition.centredOnSystemScreen): its slot's size as a share of the screen's " +
+            "width, or of 80% of its height when that is smaller (wide screens).")]
+        public float centredSystemSunShare = .95f;
 
         static GalaxySettings current;
         public static GalaxySettings Current

@@ -30,6 +30,8 @@ namespace EcoSphere
         public Button SunInfoButton { get; private set; }
         public Button SunTapTarget { get; private set; }
         public int VisiblePlanets { get; private set; }
+        // The shown system's boss stands at the centre of the screen with its level at its heart (BossDefinition.centredOnSystemScreen).
+        public bool CentredSun { get; private set; }
 
         void Awake()
         {
@@ -217,6 +219,7 @@ namespace EcoSphere
                         view.Show(sun,WorldCatalog.Current.SunMaterial(sun),WorldCatalog.Current.Structure(generated));
                     }
             VisiblePlanets = Mathf.Min(planets.Length, generated.worlds.Count);
+            var boss = WorldCatalog.Current.Boss(generated); CentredSun = boss && boss.centredOnSystemScreen;
             var layout = GetComponent<SystemResponsiveLayout>(); if (layout) layout.Apply();
             PlaceSunInfo();
             for (int i = 0; i < planets.Length; i++)

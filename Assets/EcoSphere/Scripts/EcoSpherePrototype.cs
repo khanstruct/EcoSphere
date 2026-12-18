@@ -212,6 +212,8 @@ namespace EcoSphere
             if (receivingPlanetMaterial) materials.Add(pm);
             globe.GetComponent<Renderer>().sharedMaterial = pm;
             globe.AddComponent<PlanetSurface>();
+            // A boss in the planet's place (BuildLevelSun draws it there): the planet keeps working but is not drawn.
+            if (LevelSunAtPlanet) globe.AddComponent<ConcealedPlanet>();
             BuildPlayAreaBorder();
             BuildGun();
         }

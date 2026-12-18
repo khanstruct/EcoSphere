@@ -58,7 +58,7 @@ namespace EcoSphere
             if (levelSun)
             {
                 if (levelSun.sharedMaterial) levelSun.sharedMaterial.SetFloat(SunEclipseId, amount);
-                var position = levelSun.transform.position; position.z = LevelSunZ;
+                var position = levelSun.transform.position; if (!LevelSunAtPlanet) position.z = LevelSunZ;   // a boss keeps the planet's depth
                 levelSun.transform.position = position;
             }
             // The planet sits behind the cluster (WorldCatalog.levelPlanetDepth), so the shade covers it with the cluster; it

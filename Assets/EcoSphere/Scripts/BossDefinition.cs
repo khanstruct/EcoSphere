@@ -26,6 +26,12 @@ namespace EcoSphere
         public bool levelModifiers;
         [Tooltip("Whether a naturally occurring sphere may appear on the boss level as on any world.")]
         public bool naturalSpheres;
+        [Header("Presentation")]
+        [Tooltip("System screen: the art stands at the centre, enlarged, with the boss level at its heart and no orbit lines, " +
+            "instead of rising from the bottom as a sun does.")]
+        public bool centredOnSystemScreen = true;
+        [Tooltip("Level: the art stands at the top in the receiving planet's place (the planet is hidden), and nothing rises at the bottom.")]
+        public bool replacesLevelPlanet = true;
         [Header("Voice")]
         [Tooltip("Played in place of World Complete when the boss level is won.")] public AudioClip victoryVoice;
         [Tooltip("Played in place of Creation Failed when the boss level is lost; empty keeps Creation Failed.")] public AudioClip defeatVoice;

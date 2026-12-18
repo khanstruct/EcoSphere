@@ -5,12 +5,16 @@ namespace EcoSphere
 {
     // The level's system sun, half-risen from the bottom edge of the screen as a reminder of the sun type.
     // It sits in front of the starfield but behind the cannon; the HUD visualizer draws over it.
+    // A boss that replaces the level planet (BossDefinition.replacesLevelPlanet) is drawn at the top in the planet's place
+    // instead, its disc the planet's size, and nothing rises at the bottom.
     public sealed partial class EcoSpherePrototype
     {
         const float LevelSunDepth = 15;
         const int LevelSunSortingOrder = -50;
         SpriteRenderer levelSun;
         float levelSunScale = 1, levelSunDiscShare = 1;
+        // The sun art stands in the receiving planet's place (a boss), set by BuildLevelSun before the planet is built.
+        internal bool LevelSunAtPlanet { get; private set; }
         // The drawn star's top, which sits levelSunTopBelowCannon below the cannon base whatever the sun type's size.
         internal float LevelSunDiscTop => levelSun ? levelSun.transform.position.y + WorldCatalog.Current.levelSunRadius * levelSunDiscShare : float.NaN;
 
@@ -22,6 +26,8 @@ namespace EcoSphere
             Elements.SetYieldScale(element => catalog.YieldScale(system, element));
             var sun = catalog.SunOf(system);
             if (sun == null || !sun.sprite) return;
+            var boss = catalog.Boss(system);
+            LevelSunAtPlanet = boss && boss.replacesLevelPlanet;
             levelSun = new GameObject("Level sun (" + sun.id + ")").AddComponent<SpriteRenderer>();
             levelSun.sprite = sun.sprite;
             levelSun.sortingOrder = LevelSunSortingOrder;
@@ -31,7 +37,7 @@ namespace EcoSphere
                 var material = new Material(template) { name = template.name + " (level)" };
                 sun.appearance.Apply(material);
                 // Shorten the corona so it reaches the cannon base rather than scaling with this very large sun.
-                material.SetFloat("_CoronaExtent", Mathf.Clamp(catalog.levelSunTopBelowCannon /
+                if (!LevelSunAtPlanet) material.SetFloat("_CoronaExtent", Mathf.Clamp(catalog.levelSunTopBelowCannon /
                     (catalog.levelSunRadius * catalog.levelSunCoronaReach), .1f, 1));
                 materials.Add(material);
                 levelSun.sharedMaterial = material;
@@ -71,6 +77,15 @@ namespace EcoSphere
         {
             if (!levelSun || !view) return;
             var catalog = WorldCatalog.Current;
+            if (LevelSunAtPlanet)
+            {
+                // The disc matches the receiving planet: _DiscRadius is the disc's share of the image's half-width.
+                var material = levelSun.sharedMaterial;
+                float disc = material && material.HasProperty("_DiscRadius") ? material.GetFloat("_DiscRadius") : 1;
+                levelSun.transform.localScale = Vector3.one * catalog.levelPlanetRadius * 2 / disc / levelSun.sprite.bounds.size.x;
+                levelSun.transform.position = catalog.LevelPlanetCenter;
+                return;
+            }
             // Anchored to the cannon rather than the screen edge, so every screen shape shows the same low arch:
             // the disc top sits below the cannon and the corona (shortened in BuildLevelSun) reaches up to it.
             float top = GameplayGeometry.CannonBase.y - catalog.levelSunTopBelowCannon;

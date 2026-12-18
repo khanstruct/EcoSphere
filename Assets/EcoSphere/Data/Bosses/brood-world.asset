@@ -40,8 +40,9 @@ MonoBehaviour:
       mesh: {fileID: 4300000, guid: d9dd5c534d4225c49bbdfe401b6a4312, type: 2}
       ambient: 0.28
     info:
-      flavor: A world swallowed by the hive. Its brood reaches for every system nearby.
-      always: 'The Alien Hive: an egg replaces the core and hatches aliens onto the cluster. No level modifiers or natural spheres.'
+      flavor: A dark species has begun spreading across the universe, corrupting worlds
+        in its wake. They must be stopped.
+      always: 
       often: []
       rarely: []
       never: []
@@ -53,5 +54,7 @@ MonoBehaviour:
   maximumSpheres: 6
   levelModifiers: 0
   naturalSpheres: 0
+  centredOnSystemScreen: 1
+  replacesLevelPlanet: 1
   victoryVoice: {fileID: 8300000, guid: 984bfa67b063b874b9f30ed631337df2, type: 3}
   defeatVoice: {fileID: 0}

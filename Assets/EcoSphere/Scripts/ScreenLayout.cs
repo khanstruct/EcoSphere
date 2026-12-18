@@ -75,6 +75,23 @@ namespace EcoSphere
             var heading=(RectTransform)safeRoot.Find("System Heading");
             heading.anchorMin=heading.anchorMax=new Vector2(.5f,1); heading.anchoredPosition=new Vector2(0,-100);
             var sun=(RectTransform)safeRoot.Find("Yellow Sun");
+            if(system.CentredSun)
+            {
+                // A boss: enlarged at the centre, its one level at its heart, and no orbits.
+                sun.anchorMin=sun.anchorMax=new Vector2(.5f,.5f);
+                sun.sizeDelta=Vector2.one*Mathf.Min(m.width,m.height*.8f)*GalaxySettings.Current.centredSystemSunShare;
+                system.PlaceSunInfo();
+                for(int i=0;i<system.planets.Length;i++)
+                {
+                    safeRoot.Find("Orbit "+(i+1)).gameObject.SetActive(false);
+                    var planet=system.planets[i].GetComponent<RectTransform>();
+                    planet.anchorMin=planet.anchorMax=sun.anchorMin;
+                    // In front of the sun, its tap target and info button, so the level stays the thing to tap.
+                    int above=system.SunInfoButton?system.SunInfoButton.transform.GetSiblingIndex():sun.GetSiblingIndex();
+                    if(planet.parent==sun.parent && planet.GetSiblingIndex()<above)planet.SetSiblingIndex(above);
+                }
+                return;
+            }
             sun.anchorMin=sun.anchorMax=new Vector2(.5f,m.wide?.21f:.18f);
             sun.sizeDelta=Vector2.one*(m.wide?440:Mathf.Min(620,m.width*.7f));
             system.PlaceSunInfo();

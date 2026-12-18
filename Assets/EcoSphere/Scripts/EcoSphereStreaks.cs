@@ -65,7 +65,9 @@ namespace EcoSphere
         {
             var flash=EnergyDisc("Planet streak impact",position+normal*.035f,Color.Lerp(color,Color.white,.55f),3.5f,true);
             flash.transform.SetParent(planet,true);
-            var renderer=flash.GetComponent<Renderer>();var block=new MaterialPropertyBlock();renderer.GetPropertyBlock(block);
+            var renderer=flash.GetComponent<Renderer>();
+            var concealed=planet.GetComponent<ConcealedPlanet>();if(concealed)concealed.Show(renderer);   // it lands on whatever stands in the planet's place
+            var block=new MaterialPropertyBlock();renderer.GetPropertyBlock(block);
             const float duration=.24f;
             for(float t=0;t<duration;t+=Time.deltaTime)
             {

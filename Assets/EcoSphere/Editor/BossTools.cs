@@ -23,8 +23,8 @@ namespace EcoSphere.Editor
         public const int BroodRecipeLimit = 20, BroodSpheres = 6, Interval = 5;
         // The green of the hive's glowing maw in the painting: the corona and the cavities' glow.
         public static readonly Color BroodGreen = new Color(.5f, .92f, .16f), CavityGreen = new Color(.55f, 1, .2f);
-        public const string Flavor = "A world swallowed by the hive. Its brood reaches for every system nearby.";
-        public const string Always = "The Alien Hive: an egg replaces the core and hatches aliens onto the cluster. No level modifiers or natural spheres.";
+        // The info popup's only text: no Always section (the level's rules show in its own modifiers).
+        public const string Flavor = "A dark species has begun spreading across the universe, corrupting worlds in its wake. They must be stopped.";
 
         public static void Seed(WorldCatalog catalog)
         {
@@ -54,11 +54,12 @@ namespace EcoSphere.Editor
                     // Hive Sun: coreColor is the cavities' glow, surfaceSpeed the turns per second, surfaceContrast the relief.
                     appearance = new SunAppearance { coronaColor = BroodGreen, coreColor = CavityGreen, surfaceSpeed = .008f, surfaceContrast = 1,
                         coronaSpeed = .03f, coronaStrength = 1.4f, glowStrength = .9f },
-                    info = new SunInfo { flavor = Flavor, always = Always },
+                    info = new SunInfo { flavor = Flavor },
                 };
                 AssetDatabase.CreateAsset(boss, path);
             }
             bool dirty = false;
+            if (boss.sun.info.flavor != Flavor || !string.IsNullOrEmpty(boss.sun.info.always)) { boss.sun.info.flavor = Flavor; boss.sun.info.always = ""; dirty = true; }
             if (!boss.sun.sprite) { boss.sun.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(Art); dirty = true; }
             if (!boss.sun.material) { boss.sun.material = material; dirty = true; }
             // The hooked spires and the entrance's lip, rebuilt from code (BroodWorldShapes) and turning with the surface.
@@ -134,6 +135,8 @@ namespace EcoSphere.Editor
             Expect(entrance.y > .5f, "the entrance sits on the big glowing cavity in the northern hemisphere");
             var texture = sun.sprite.texture;
             Expect(texture.name == "brood-world-v1" && Mathf.Max(texture.width, texture.height) <= 256 && sun.sprite.vertices.Length == 4, "the painting imports within 256 px as a full quad");
+            Expect(sun.info.flavor == Flavor && string.IsNullOrEmpty(sun.info.always) && sun.info.often.Count == 0 && sun.info.rarely.Count == 0, "the info shows only the dark species text");
+            Expect(boss.centredOnSystemScreen && boss.replacesLevelPlanet, "the System screen centres the Brood World and the level shows it in the planet's place");
             Expect(boss.victoryVoice && boss.victoryVoice.name == "hive-defeated" && boss.ResultVoice(true) == boss.victoryVoice && !boss.ResultVoice(false), "winning plays hive-defeated; losing keeps Creation Failed");
             Expect(boss.modifiers.Count == 1 && boss.modifiers[0] is HiveModifierDefinition && catalog.reservedModifiers.Contains(boss.modifiers[0]) && !boss.levelModifiers && !boss.naturalSpheres,
                 "the boss level plays the reserved Alien Hive, with no level modifiers or natural spheres");
