@@ -177,6 +177,69 @@ namespace EcoSphere
             }
         }
         const float MaxChosenSlot=150;
+        const float ConditionIcon=56,ConditionTextLeft=95,ConditionTitleGap=4,ConditionRowGap=14,ConditionPadding=8,ConditionTextRight=25;
+        // Each condition row stacks its name on its own line above its description, both measured at the panel's width, so a
+        // description of any length pushes the next row down instead of wrapping into the name above it. The list scrolls
+        // when the rows outgrow the viewport.
+        RectTransform ConditionList=>(RectTransform)root.Find("World Conditions/Modifier viewport/Modifier list");
+        // Measures every condition row at the given panel width; returns the rows and the list height they need.
+        List<(RectTransform icon,TMP_Text title,TMP_Text description,float titleHeight,float descriptionHeight)> MeasureConditionRows(float panelWidth,bool wide,out float total)
+        {
+            var content=ConditionList; float textWidth=panelWidth-50-ConditionTextLeft-ConditionTextRight;
+            var rows=new List<(RectTransform icon,TMP_Text title,TMP_Text description,float titleHeight,float descriptionHeight)>();
+            total=ConditionPadding;
+            foreach(var modifier in activeModifiers)
+            {
+                var title=content.Find(modifier.id).GetComponent<TMP_Text>();
+                var description=content.Find(modifier.id+" description").GetComponent<TMP_Text>();
+                title.fontSize=wide?20:22; description.fontSize=wide?17:19;
+                float titleHeight=Mathf.Ceil(title.GetPreferredValues(title.text,textWidth,0).y);
+                float descriptionHeight=Mathf.Ceil(description.GetPreferredValues(description.text,textWidth,0).y);
+                rows.Add(((RectTransform)content.Find(modifier.id+" icon"),title,description,titleHeight,descriptionHeight));
+                total+=Mathf.Max(ConditionIcon,titleHeight+ConditionTitleGap+descriptionHeight)+ConditionRowGap;
+            }
+            if(rows.Count==0)total=50;
+            return rows;
+        }
+        // The panel height that shows every condition row without scrolling, kept between `least` and `most`.
+        float ConditionsPanelHeight(float panelWidth,bool wide,float least,float most)
+        {
+            MeasureConditionRows(panelWidth,wide,out float total);
+            return Mathf.Clamp(total+ConditionsChrome,least,Mathf.Max(least,most));
+        }
+        const float ConditionsChrome=90,PortraitConditionsMax=380;   // the heading and frame around the scrolling list
+        void LayoutConditionRows(RectTransform content,float panelWidth,float viewportHeight,bool wide)
+        {
+            float width=panelWidth-50,textWidth=width-ConditionTextLeft-ConditionTextRight,textX=-width*.5f+ConditionTextLeft+textWidth*.5f;
+            var rows=MeasureConditionRows(panelWidth,wide,out float total);
+            content.sizeDelta=new Vector2(width,Mathf.Max(viewportHeight,total));
+            content.anchoredPosition=Vector2.zero;
+            if(rows.Count==0){ScreenLayout.Place((RectTransform)content.Find("No modifiers"),new Vector2(width-20,50),Vector2.zero);return;}
+            float top=content.sizeDelta.y*.5f-ConditionPadding;   // children are centred on the list, which hangs from the viewport's top
+            foreach(var row in rows)
+            {
+                float rowHeight=Mathf.Max(ConditionIcon,row.titleHeight+ConditionTitleGap+row.descriptionHeight);
+                ScreenLayout.Place(row.icon,Vector2.one*ConditionIcon,new Vector2(-width*.5f+15+ConditionIcon*.5f,top-rowHeight*.5f));
+                ScreenLayout.Place(row.title.rectTransform,new Vector2(textWidth,row.titleHeight),new Vector2(textX,top-row.titleHeight*.5f));
+                float descriptionTop=top-row.titleHeight-ConditionTitleGap;
+                ScreenLayout.Place(row.description.rectTransform,new Vector2(textWidth,row.descriptionHeight),new Vector2(textX,descriptionTop-row.descriptionHeight*.5f));
+                top-=rowHeight+ConditionRowGap;
+            }
+        }
+        // Checks: no condition's name shares any height with its description, and each description fits its own box.
+        internal void ExpectConditionRowsSeparate()
+        {
+            var content=ConditionList;
+            foreach(var modifier in activeModifiers)
+            {
+                var title=(RectTransform)content.Find(modifier.id); var description=content.Find(modifier.id+" description").GetComponent<TMP_Text>();
+                var text=description.rectTransform;
+                float titleBottom=title.anchoredPosition.y-title.sizeDelta.y*.5f,descriptionTop=text.anchoredPosition.y+text.sizeDelta.y*.5f;
+                description.ForceMeshUpdate();
+                if(titleBottom<descriptionTop-.5f||description.isTextOverflowing||description.textBounds.max.y>text.rect.yMax+.5f)
+                    throw new System.Exception("Prep condition rows: "+modifier.id+" name overlaps its description");
+            }
+        }
         public void Reflow()
         {
             previousScreen=new Vector2(Screen.width,Screen.height); previousSafe=Screen.safeArea;
@@ -190,17 +253,21 @@ namespace EcoSphere
             float ornamentOffset=system.preferredWidth*.5f+68;
             Move("Left ornament",new Vector2(170,57),new Vector2(-ornamentOffset,m.height*.5f-50));
             Move("Right ornament",new Vector2(170,57),new Vector2(ornamentOffset,m.height*.5f-50));
-            float top=m.height*.5f-210,bottom=-m.height*.5f+(m.wide?135:440);
-            float panelHeight=top-bottom;
             float rightWidth=m.wide?Mathf.Clamp(m.width*.32f,440,620):Mathf.Min(340,m.width*.31f);
+            float conditionWidth=m.wide?rightWidth:m.width-20;
+            // Portrait: the conditions panel spans the bottom and grows (to a cap) with its rows, lifting the panels above it.
+            float portraitConditions=m.wide?0:ConditionsPanelHeight(conditionWidth,false,270,PortraitConditionsMax);
+            float top=m.height*.5f-210,bottom=-m.height*.5f+(m.wide?135:170+portraitConditions);
+            float panelHeight=top-bottom;
             float leftWidth=m.width-rightWidth-50;
             float rightX=m.width*.5f-20-rightWidth*.5f,leftX=-m.width*.5f+20+leftWidth*.5f;
             Move("Discovered Spheres",new Vector2(leftWidth,panelHeight),new Vector2(leftX,(top+bottom)*.5f));
-            float loadoutHeight=m.wide?panelHeight*.6f:panelHeight;
+            // Landscape: the conditions panel shares the right column with the loadout, taking between 40% and half of it.
+            float conditionsHeight=m.wide?ConditionsPanelHeight(conditionWidth,true,panelHeight*.4f-12,panelHeight*.5f-12):portraitConditions;
+            float loadoutHeight=m.wide?panelHeight-conditionsHeight-12:panelHeight;
             Move("Your Spheres",new Vector2(rightWidth,loadoutHeight),new Vector2(rightX,top-loadoutHeight*.5f));
-            float conditionsHeight=m.wide?panelHeight-loadoutHeight-12:270;
-            Move("World Conditions",new Vector2(m.wide?rightWidth:m.width-20,conditionsHeight),
-                m.wide?new Vector2(rightX,bottom+conditionsHeight*.5f):new Vector2(0,-m.height*.5f+295));
+            Move("World Conditions",new Vector2(conditionWidth,conditionsHeight),
+                m.wide?new Vector2(rightX,bottom+conditionsHeight*.5f):new Vector2(0,-m.height*.5f+160+conditionsHeight*.5f));
             var collection=Child("Discovered Spheres"); var loadout=Child("Your Spheres"); var conditions=Child("World Conditions");
             void In(Transform parent,string name,Vector2 size,Vector2 pos)=>ScreenLayout.Place((RectTransform)parent.Find(name),size,pos);
             In(collection,"Midnight backing",new Vector2(leftWidth-42,panelHeight-42),Vector2.zero);
@@ -222,25 +289,12 @@ namespace EcoSphere
             In(loadout,"Selection count",new Vector2(rightWidth-35,30),new Vector2(0,loadoutHeight*.5f-92));
             float sphereBottom=LayoutPowerupSlots(loadout,rightWidth,loadoutHeight,m.wide);
             LayoutChosenSlots(rightWidth-45,loadoutHeight*.5f-112,sphereBottom);
-            In(conditions,"Midnight backing",new Vector2((m.wide?rightWidth:m.width-20)-42,conditionsHeight-42),Vector2.zero);
+            In(conditions,"Midnight backing",new Vector2(conditionWidth-42,conditionsHeight-42),Vector2.zero);
             In(conditions,"Conditions heading",new Vector2((m.wide?rightWidth:m.width)-60,40),new Vector2(0,conditionsHeight*.5f-40));
-            float conditionWidth=m.wide?rightWidth:m.width-20;
             var modifierViewport=(RectTransform)conditions.Find("Modifier viewport");
-            ScreenLayout.Place(modifierViewport,new Vector2(conditionWidth-50,Mathf.Max(40,conditionsHeight-90)),new Vector2(0,-32));
-            var modifierContent=(RectTransform)modifierViewport.Find("Modifier list");
-            modifierContent.sizeDelta=new Vector2(conditionWidth-50,Mathf.Max(modifierViewport.sizeDelta.y,activeModifiers.Count*82+20));
-            modifierContent.anchoredPosition=Vector2.zero;
-            if (activeModifiers.Count==0) In(modifierContent,"No modifiers",new Vector2(conditionWidth-70,50),Vector2.zero);
-            for(int i=0;i<activeModifiers.Count;i++)
-            {
-                string name=activeModifiers[i].id;
-                float y=modifierContent.sizeDelta.y*.5f-45-i*82;
-                In(modifierContent,name+" icon",new Vector2(56,56),new Vector2(-conditionWidth*.5f+65,y));
-                In(modifierContent,name,new Vector2(conditionWidth-155,32),new Vector2(30,y+17));
-                In(modifierContent,name+" description",new Vector2(conditionWidth-155,46),new Vector2(30,y-20));
-                modifierContent.Find(name).GetComponent<TMP_Text>().fontSize=m.wide?20:22;
-                modifierContent.Find(name+" description").GetComponent<TMP_Text>().fontSize=m.wide?17:19;
-            }
+            // Between the heading and the frame's lower border, so a scrolled row is clipped inside the frame rather than on it.
+            ScreenLayout.Place(modifierViewport,new Vector2(conditionWidth-50,Mathf.Max(40,conditionsHeight-ConditionsChrome)),new Vector2(0,-20));
+            LayoutConditionRows((RectTransform)modifierViewport.Find("Modifier list"),conditionWidth,modifierViewport.sizeDelta.y,m.wide);
             Move("Back",new Vector2(360,120),new Vector2(-m.width*.5f+180,-m.height*.5f+62));
             Move("Begin",new Vector2(360,120),new Vector2(m.width*.5f-180,-m.height*.5f+62));
         }
@@ -292,9 +346,9 @@ namespace EcoSphere
         void Modifier(Transform parent,Sprite icon,string heading,string detail,float y,string key)
         {
             Image(key+" icon",parent,icon,new Vector2(70,70),new Vector2(-355,y));
-            var title=Text(key,parent,heading,24,new Vector2(650,32),new Vector2(30,y+17)); title.alignment=TextAlignmentOptions.Left;
+            var title=Text(key,parent,heading,24,new Vector2(650,32),new Vector2(30,y+17)); title.alignment=TextAlignmentOptions.TopLeft;
             var description=Text(key+" description",parent,detail,21,new Vector2(650,32),new Vector2(30,y-17));
-            description.alignment=TextAlignmentOptions.Left; description.color=new Color(.78f,.81f,.86f);
+            description.alignment=TextAlignmentOptions.TopLeft; description.color=new Color(.78f,.81f,.86f);
         }
         Button Navigation(string title,Vector2 position)
         {
@@ -373,18 +427,26 @@ namespace EcoSphere
             if(Selected.Count!=2||Begin.interactable!=(RequiredSpheres==2))throw new System.Exception("Prep selection");
             Remove(0); if(Selected.Count!=1||Selected[0]!=SphereIds.Void)throw new System.Exception("Prep removal");
             AddSphere(SphereIds.Fire); yield return new WaitForSeconds(.4f);
-            var target=new RenderTexture(900,1600,24); view.targetTexture=target; view.aspect=900f/1600;
-            yield return null;
-            yield return null;
-            Canvas.ForceUpdateCanvases();
-            foreach(var label in FindObjectsByType<TMP_Text>(FindObjectsSortMode.None))label.ForceMeshUpdate();
-            Canvas.ForceUpdateCanvases();
-            foreach(var preview in FindObjectsByType<SpherePreview>(FindObjectsSortMode.None))if(preview.PreviewCamera)preview.PreviewCamera.Render();
-            view.Render(); RenderTexture.active=target;
-            var image=new Texture2D(900,1600,TextureFormat.RGB24,false); image.ReadPixels(new Rect(0,0,900,1600),0,0); image.Apply();
-            System.IO.File.WriteAllBytes(System.IO.Path.Combine(Application.dataPath,"../Logs/LevelPrep-preview.png"),image.EncodeToPNG());
-            RenderTexture.active=null; view.targetTexture=null; target.Release(); Destroy(target); Destroy(image);
-            Debug.Log("ECOSPHERE_PREP_SMOKE_PASSED: titles, unique selection, slot compaction and Begin gating.");
+            // Portrait keeps its original file name; landscape is captured beside it.
+            foreach(var size in new[]{new Vector2Int(900,1600),new Vector2Int(1600,900)})
+            {
+                var target=new RenderTexture(size.x,size.y,24); view.targetTexture=target; view.aspect=(float)size.x/size.y;
+                Reflow();
+                yield return null;
+                yield return null;
+                Canvas.ForceUpdateCanvases();
+                foreach(var label in FindObjectsByType<TMP_Text>(FindObjectsSortMode.None))label.ForceMeshUpdate();
+                Canvas.ForceUpdateCanvases();
+                ExpectConditionRowsSeparate();
+                foreach(var preview in FindObjectsByType<SpherePreview>(FindObjectsSortMode.None))if(preview.PreviewCamera)preview.PreviewCamera.Render();
+                view.Render(); RenderTexture.active=target;
+                var image=new Texture2D(size.x,size.y,TextureFormat.RGB24,false); image.ReadPixels(new Rect(0,0,size.x,size.y),0,0); image.Apply();
+                string file=size.x<size.y?"LevelPrep-preview.png":"LevelPrep-preview-wide.png";
+                System.IO.File.WriteAllBytes(System.IO.Path.Combine(Application.dataPath,"../Logs/"+file),image.EncodeToPNG());
+                RenderTexture.active=null; view.targetTexture=null; view.ResetAspect(); target.Release(); Destroy(target); Destroy(image);
+            }
+            Reflow();
+            Debug.Log("ECOSPHERE_PREP_SMOKE_PASSED: titles, unique selection, slot compaction, Begin gating and separate condition names.");
             new GameObject("Prep navigation checks").AddComponent<PrepNavigationSmoke>();
         }
     }

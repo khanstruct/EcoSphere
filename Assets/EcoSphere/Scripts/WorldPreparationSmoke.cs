@@ -57,7 +57,7 @@ namespace EcoSphere
             foreach (var size in new[] { new Vector2Int(900,1600), new Vector2Int(1600,900) })
             {
                 var target = new RenderTexture(size.x,size.y,24); target.Create(); camera.targetTexture = target;
-                prep.Reflow(); Canvas.ForceUpdateCanvases();
+                prep.Reflow(); Canvas.ForceUpdateCanvases(); prep.ExpectConditionRowsSeparate();
                 foreach (var preview in FindObjectsByType<SpherePreview>(FindObjectsSortMode.None)) if (preview.PreviewCamera) preview.PreviewCamera.Render();
                 camera.Render(); var old = RenderTexture.active; RenderTexture.active = target;
                 var pixels = new Texture2D(size.x,size.y,TextureFormat.RGB24,false);

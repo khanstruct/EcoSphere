@@ -279,6 +279,17 @@ The Diamond element raises the appended `Sparkle` stat. `PlanetStats.Apply` pass
 - **Pause:** the glints keep their timing from shader time, like the city-light twinkle, so they don't hold while paused.
 - **Smoke:** `-planetSparkleSmoke` (run with `PlanetMoonTools.Smoke`) renders the terrain alone and counts pixels that flash bright between frames, using real compositions through `ApplyComposition`. A Stone world has none, Diamond + Stone has many, one Diamond sphere of four has fewer, and an ocean world has none. Frames are in `Logs/Planet-sparkle-*.png`.
 
+## Islands and ice islands
+
+The Island element raises the appended `Islands` stat, and Glacier the appended `IceIslands` stat. `PlanetStats.Apply` passes them to the terrain shader (`BarrenPlanet.shader`, every terrain material) as `_Islands` and `_IceIslands`, so the live globe and completed-world previews show them alike. Each new stat has its own response curve in `PlanetStatCatalog.responses`. A stat without one stays at its raw share, too faint to show.
+
+- **One pattern for every terrain:** islands don't come from the terrain's height map. A fixed blob pattern of noise (`IslandRise`, scale `_IslandShape.x`) shows wherever it rises past a threshold. The threshold drops from `_IslandShape.y` at a trace to `_IslandShape.z` at full strength, so more Island means more, larger islands. All six terrains (and any future one) get islands with no extra art.
+- **Always above the sea:** inside an island the shader lifts the elevation itself (`IslandElevation`) to a low hump above the current sea level, whatever it is. The peak is `_IslandShape.w` of the land's height range. Islands never drown when the sea rises, and the shallows around them rise toward the surface. Land already higher is untouched. The sea level calculation (`PlanetSurface`'s elevation spread) reads the height map alone, so "share of the planet under water" means what it did.
+- **Greenery and beaches:** because islands change the elevation everything else reads, they act like any lowland. Foliage grows in its preferred band (the hump reaches it), sand forms beaches at their rims, snow and city lights treat them as land.
+- **Ice islands:** the same pattern, offset and at 1.9× its frequency for smaller, broken floes, drawn as bright ice over open water. They only cover open sea, so a cold Glacier world keeps its polar caps and sea ice as before.
+- **Strength:** one Island (or Glacier) sphere among four gives the stat over 0.15 (`PlanetStatChecks`). On a two-thirds-sea world one Island sphere raises islands over about 7% of the sea; Glacier's ice islands cover about 8.5%.
+- **Check:** `PlanetIslandTools.Check` (`-executeMethod`, no play mode) renders a globe with each terrain material, its stats from real element mixes via `PlanetStats.Apply` and the sea level from the terrain's own elevation spread, with islands on and off from four views. It expects sea turning to land (3–50%), greenery on over 10% of the new land, and ice islands on 3–50% of open water. Renders: `Logs/islands-<terrain>-{on,off,ice,ice-off}.png`.
+
 ## Planetary ring
 
 The Dust element raises the appended `Ring` stat. `PlanetRing`, shared by the gameplay planet (`PlanetSurface`) and completed-world previews (`SpherePreview`) like the moons, draws it.

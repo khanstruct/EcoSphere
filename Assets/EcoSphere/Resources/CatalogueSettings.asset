@@ -1,0 +1,58 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c0943ec9541b4f4ea328a4bb4223bd6b, type: 3}
+  m_Name: CatalogueSettings
+  m_EditorClassIdentifier: Assembly-CSharp::EcoSphere.CatalogueSettings
+  totalLabel: 'Total Recipes: {0}/{1}'
+  starLabel: '{0}/{1}'
+  starCaption: Until next hint
+  hideCompletedLabel: Hide Completed
+  hideUnknownLabel: Hide Unknown
+  backLabel: Back
+  allCompleteMessage: Every recipe discovered!
+  nothingShownMessage: No recipes to show
+  hintUnlockedNotice: New Hint Unlocked
+  plusSymbol: +
+  equalsSymbol: =
+  unknownSymbol: '?'
+  headerSize: 34
+  toggleSize: 28
+  symbolSize: 52
+  unknownSize: 58
+  nameSize: 20
+  messageSize: 30
+  captionSize: 18
+  checkboxEmpty: {fileID: 21300000, guid: 500209a141fa49bd87e27d5803339df2, type: 3}
+  checkmark: {fileID: 21300000, guid: eea692cce55879e499a919094bb88caf, type: 3}
+  silhouetteMaterial: {fileID: 2100000, guid: 5ef6c43e8d6d2e647993ebf5eaf5de62, type: 2}
+  top: 36
+  side: 36
+  bottomMargin: 36
+  listWidth: 820
+  starIconSize: 50
+  checkboxSize: 46
+  rowHeight: 168
+  circleSize: 104
+  resultSize: 112
+  rowSpacing: 12
+  symbolWidth: 64
+  gapBelowHeader: 18
+  checkboxGap: 40
+  backButtonSize: {x: 300, y: 110}
+  unknownColor: {r: 0.74, g: 0.76, b: 0.8, a: 1}
+  unknownSymbolColor: {r: 1, g: 1, b: 1, a: 1}
+  silhouetteColor: {r: 1, g: 1, b: 1, a: 0.5}
+  rowColor: {r: 1, g: 1, b: 1, a: 0.05}
+  discoveredRowColor: {r: 1, g: 0.79, b: 0.36, a: 0.1}
+  symbolColor: {r: 0.72, g: 0.76, b: 0.84, a: 1}
+  starTextColor: {r: 1, g: 0.83, b: 0.43, a: 1}
+  builtVersion: 2

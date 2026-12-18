@@ -62,6 +62,9 @@ namespace EcoSphere.Editor
             planetStats.SeedEffects(ElementId.Magnet,(PlanetStat.Aurora,1));
             // Diamond scatters brief sparkles over exposed land.
             planetStats.SeedEffects(ElementId.Diamond,(PlanetStat.Sparkle,1));
+            // Island raises islands out of the sea; Glacier sets islands of ice floating on it.
+            planetStats.SeedEffects(ElementId.Island,(PlanetStat.Islands,1));
+            planetStats.SeedEffects(ElementId.Glacier,(PlanetStat.IceIslands,1));
             // Dust draws the planetary ring (PlanetRing), slightly thickens the clouds and greys them.
             planetStats.SeedEffects(ElementId.Dust,(PlanetStat.Ring,1),(PlanetStat.CloudCover,.15f),(PlanetStat.CloudDarkness,.3f));
             // Gravity makes a Dust ring more visible (it draws none by itself).

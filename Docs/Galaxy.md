@@ -22,7 +22,7 @@ Every sun on the map and the System screen's sun (the info button, or tapping th
 - `always`: the sun's signature trait.
 - `often`, `rarely`, `never`: lists of level modifiers, shown with their icons.
 
-The Never list also includes every modifier the sun's own rules exclude (`AllowsSun`, such as star-only modifiers around a Black Hole). Only modifiers the player has unlocked are listed (`WorldModifierDefinition.IsAvailableTo`, the same rule generation uses). Sections with no data are left out, and tendencies are words, never percentages. The gameplay effects of sun types (signature traits, modifier weighting) are separate work.
+The Never list also includes every modifier the sun's own rules exclude (`AllowsSun`, such as star-only modifiers around a Black Hole). Only modifiers the player has unlocked are listed (`WorldModifierDefinition.IsAvailableTo`, the same rule generation uses). Sections with no data are left out, and tendencies are words, never percentages. The lists are also the generation rules (`WorldGeneration.SystemAllows` and `SystemChanceScale`, shared with sun structures such as the Dyson Sphere): worlds around the sun never get a Never modifier, and an Often or Rarely modifier's chance is scaled by the sun type's `oftenChanceScale` (2) or `rarelyChanceScale` (0.5). The Neutron Star lists Supernova as Often and the Black Hole lists it as Never. Signature traits (`always`) are separate work.
 
 ## Checks
 - `EcoSphere.Editor.GalaxyTools.Configure`: settings, icons, flavor, scene and build order.

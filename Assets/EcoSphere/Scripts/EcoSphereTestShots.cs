@@ -139,7 +139,7 @@ namespace EcoSphere
             var mouse=TestMouse();
             InputSystem.QueueStateEvent(mouse,new MouseState{position=testPointer,buttons=1});yield return null;yield return null;
             InputSystem.QueueStateEvent(mouse,new MouseState{position=testPointer});yield return null;
-            if(ready)throw new Exception("Test shot: a real click did not fire");
+            if(ready)throw new Exception("Test shot: a real click did not fire (status \""+status.text+"\", pointer "+testPointer+", modifiers ["+(preparedWorld!=null ? string.Join(",",preparedWorld.modifiers) : "")+"], popup "+LevelPopupOpen+", tutorial "+tutorialPaused+")");
         }
         static Mouse TestMouse()
         {

@@ -95,6 +95,12 @@ namespace EcoSphere.Editor
             // Diamond alone sparkles: one Diamond sphere among four (its 2 of 4 units on a quarter of a 2000-point world) shows glints.
             foreach(var profile in catalog.elements)Expect(profile.element==ElementId.Diamond || !profile.effects.Exists(e=>e.stat==PlanetStat.Sparkle),profile.element+" must not sparkle (Diamond's effect)");
             Expect(Stats((ElementId.Diamond,250),(ElementId.Void,1750)).Sparkle>.15f && Stats((ElementId.Void,2000)).Sparkle==0,"a Diamond sphere in a world must sparkle");
+            // Island alone raises islands and Glacier alone sets ice islands: one sphere of either among four shows them.
+            foreach(var (stat,source) in new[]{(PlanetStat.Islands,ElementId.Island),(PlanetStat.IceIslands,ElementId.Glacier)})
+            {
+                foreach(var profile in catalog.elements)Expect(profile.element==source || !profile.effects.Exists(e=>e.stat==stat),profile.element+" must not supply "+stat+" ("+source+"'s effect)");
+                Expect(Stats((source,250),(ElementId.Void,1750))[stat]>.15f && Stats((ElementId.Void,2000))[stat]==0,"a "+source+" sphere in a world must give "+stat);
+            }
             // Plasma warms the world slightly and adds a faint aurora: both well under the main sources (Sunlight's heat, Magnet's aurora).
             var plasma=catalog.elements.Find(x=>x.element==ElementId.Plasma);
             Expect(plasma!=null && plasma.effects.Exists(e=>e.stat==PlanetStat.Temperature && e.amount>0 && e.amount<=.2f) && plasma.effects.Exists(e=>e.stat==PlanetStat.Aurora && e.amount>0 && e.amount<=.2f),

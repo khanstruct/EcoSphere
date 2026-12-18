@@ -42,6 +42,9 @@ Shader "EcoSphere/Barren Planet"
         _SparkleColor ("Sparkle color",Color)=(0.92,0.97,1,1)
         _SparkleShape ("Sparkle cells around the globe (x), point size in a cell (y), share of cells that glint at full (z), flash share of each cycle (w)",Vector)=(28,0.3,0.45,0.06)
         _SparkleTiming ("Sparkle cycles per second (x), brightness (y), brightness on the unlit side (z)",Vector)=(0.22,3,0.35,0)
+        _Islands ("Islands (Island element): land raised just above the sea",Range(0,1))=0
+        _IceIslands ("Ice islands (Glacier element): ice floating on open water",Range(0,1))=0
+        _IslandShape ("Islands: pattern scale around the globe (x), pattern threshold at a trace (y) and at full (z), peak height as a share of the land's (w)",Vector)=(9,0.8,0.56,0.32)
         _TerrainBounds ("Terrain elevation bounds",Vector)=(0,1,0,0)
     }
     SubShader
@@ -82,6 +85,8 @@ Shader "EcoSphere/Barren Planet"
                 float _Sparkle;
                 half4 _SparkleColor;
                 float4 _SparkleShape, _SparkleTiming;
+                float _Islands, _IceIslands;
+                float4 _IslandShape;
                 float4 _TerrainBounds;
             CBUFFER_END
             // Global, set by PlanetDayNight: 0 = day view, 1 = night view (luminescent effects at full night strength everywhere).
@@ -103,6 +108,26 @@ Shader "EcoSphere/Barren Planet"
                     lerp(lerp(IceHash(cell+float3(0,0,1)),IceHash(cell+float3(1,0,1)),f.x),
                     lerp(IceHash(cell+float3(0,1,1)),IceHash(cell+float3(1,1,1)),f.x),f.y),f.z);
             }
+            // Islands (and ice islands): one planet-fixed blob pattern, the same on every terrain, shown where it rises past a
+            // threshold that drops as the amount grows (more and larger islands). 0 outside an island, rising to 1 at its heart.
+            // `scale` multiplies the pattern's frequency (ice islands use a finer one: smaller, more broken floes).
+            half IslandRise(float3 direction, float amount, float3 offset, float scale)
+            {
+                if(amount<=0)return 0;
+                float frequency=_IslandShape.x*scale;
+                half pattern=IceNoise(direction*frequency+offset)*.65+IceNoise(direction*frequency*2.7+offset*1.7+9.1)*.35;
+                half threshold=lerp(_IslandShape.y,_IslandShape.z,sqrt(saturate(amount)));
+                return saturate((pattern-threshold)/.12);
+            }
+            // An island lifts the ground to a low hump above the current sea level, whatever that is, so islands never drown and
+            // never need their own height map. Its shallows rise toward the surface around it; land already higher is untouched.
+            // The hump reaches the elevation band where greenery grows, and its rim is shoreline, where sand forms beaches.
+            half IslandElevation(half elevation, half rise)
+            {
+                float shore=max(_SeaLevel,_TerrainBounds.x);
+                float top=shore-.02+(max(.05,_TerrainBounds.y-shore)*_IslandShape.w+.02)*rise;
+                return lerp(elevation,max(elevation,top),smoothstep(0,.25,rise));
+            }
             Varyings Vert(Attributes input)
             {
                 Varyings output;
@@ -117,11 +142,13 @@ Shader "EcoSphere/Barren Planet"
             half4 Frag(Varyings input) : SV_Target
             {
                 half elevation = SAMPLE_TEXTURE2D(_HeightMap, sampler_HeightMap, input.uv).r;
+                half islandRise = IslandRise(normalize(input.planetDirection), _Islands, float3(31.4,7.7,19.3), 1);
+                elevation = IslandElevation(elevation, islandRise);
                 half3 rock = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv).rgb;
                 // Broad relief follows elevation; fine outcrops follow the existing rock texture.
                 float2 stepUV = float2(1.0/256, 1.0/128);
-                half east = SAMPLE_TEXTURE2D(_HeightMap, sampler_HeightMap, input.uv + float2(stepUV.x,0)).r;
-                half north = SAMPLE_TEXTURE2D(_HeightMap, sampler_HeightMap, input.uv + float2(0,stepUV.y)).r;
+                half east = IslandElevation(SAMPLE_TEXTURE2D(_HeightMap, sampler_HeightMap, input.uv + float2(stepUV.x,0)).r, islandRise);
+                half north = IslandElevation(SAMPLE_TEXTURE2D(_HeightMap, sampler_HeightMap, input.uv + float2(0,stepUV.y)).r, islandRise);
                 half fineEast = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv + float2(stepUV.x,0)).r - rock.r;
                 half fineNorth = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv + float2(0,stepUV.y)).r - rock.r;
                 half2 slope = half2(east-elevation,north-elevation);
@@ -196,6 +223,10 @@ Shader "EcoSphere/Barren Planet"
                 half3 snow = half3(.88,.93,.98) * lerp(.92,1,elevation);
                 half3 seaIce = half3(.62,.81,.91);
                 albedo = lerp(albedo,lerp(snow,seaIce,water),ice);
+                // Ice islands (Glacier): the island pattern, offset from the land islands', as bright ice on open water.
+                half floe = smoothstep(.05,.2,IslandRise(planetDirection, _IceIslands, float3(-12.6,23.9,4.2), 1.9))*water;
+                albedo = lerp(albedo,snow*lerp(.9,1.02,IceNoise(planetDirection*40+2.2)),floe*(1-ice));
+                ice = max(ice,floe);
                 // Warped contour networks produce thin, branching fissures without sprite textures.
                 // Even a minority contribution leaves sparse, dim fissures; dominance expands them.
                 // Driven by Magma alone (Lava, Volcano): independent of temperature and of general geological activity.

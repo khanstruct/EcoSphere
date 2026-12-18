@@ -12,4 +12,4 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f133cf158a582204d82666f8f3a7f16c, type: 3}
   m_Name: DevelopmentSettings
   m_EditorClassIdentifier: Assembly-CSharp::EcoSphere.DevelopmentSettings
-  devModeEnabled: 1
+  devModeEnabled: 0
