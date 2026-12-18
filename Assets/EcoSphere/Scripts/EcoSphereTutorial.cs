@@ -49,7 +49,7 @@ namespace EcoSphere
             new Lesson { text = new InputText("Clear the rest of the spheres from the core to complete the level."), placement = LessonPlacement.Centre },
             new Lesson { text = new InputText("When the level is complete, your two greatest elements will combine to form a new element, if possible."),
                 placement = LessonPlacement.AboveTarget, target = game => game.LeaderBarCentre() },
-            new Lesson { text = new InputText("Elements that exceed this line will also try to combine with themselves."),
+            new Lesson { text = new InputText("Push an element past the Self line (40% of the planet) and it will try to combine with itself."),
                 placement = LessonPlacement.AboveTarget, onceId = "self-match-line", target = game => game.GuideLabelCentre(game.selfLineLabel) },
             new Lesson { text = new InputText("Press spacebar or click the ammo chamber to swap your current ammo with the upcoming ammo shown inside it.",
                     "Tap the ammo chamber to swap your current ammo with the upcoming ammo shown inside it."),
