@@ -74,7 +74,7 @@ namespace EcoSphere
             // The trail is ordered by system number; pending candidates must lead on from its newest system.
             save.systems.Sort((a,b)=>a.number.CompareTo(b.number));
             int frontier=save.systems.Count==0 ? 0 : save.systems[save.systems.Count-1].number;
-            if(save.candidates.Count>0 && (save.candidates.Count!=WorldGeneration.BranchCount || !save.candidates.TrueForAll(candidate=>candidate!=null && candidate.number==frontier+1 && candidate.worlds!=null)))
+            if(save.candidates.Count>0 && (save.candidates.Count!=WorldCatalog.Current.CandidateCount(frontier+1) || !save.candidates.TrueForAll(candidate=>candidate!=null && candidate.number==frontier+1 && candidate.worlds!=null)))
                 save.candidates.Clear();   // stale or damaged: offered again from the seed
             // Candidates are not on the trail yet: each has its own planet ids (the three share one system number).
             foreach(var candidate in save.candidates)LoadSystem(candidate,new HashSet<string>());

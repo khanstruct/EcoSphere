@@ -132,7 +132,33 @@ namespace EcoSphere
             if(!animatedSunMaterial || !material || material==animatedSunMaterial || !material.HasProperty("_DiscRadius"))return 1;
             return material.GetFloat("_DiscRadius")*sun.displayScale/animatedSunMaterial.GetFloat("_DiscRadius");
         }
-        public SunTypeDefinition Sun(string id)=>sunTypes.Find(sun=>sun.id==id);
+        // A sun type, or a boss's art standing where a sun would (bosses' suns are never rolled).
+        public SunTypeDefinition Sun(string id)=>sunTypes.Find(sun=>sun.id==id) ?? bosses.Find(boss=>boss && boss.sun!=null && boss.sun.id==id)?.sun;
+        [Header("Bosses")]
+        [Min(0),Tooltip("Every this many systems is a boss system (5: systems 5, 10, 15...): the Galaxy offers one path, to the boss, " +
+            "and its system holds only the boss level. 0 turns boss systems off.")]
+        public int bossSystemInterval=5;
+        [Tooltip("The bosses in tier order. A boss system gets the first whose recipe limit the player is under (BossDefinition.maximumRecipesFound), else the last.")]
+        public List<BossDefinition> bosses=new List<BossDefinition>();
+        public BossDefinition Boss(string id)=>string.IsNullOrEmpty(id) ? null : bosses.Find(boss=>boss && boss.id==id);
+        public BossDefinition Boss(SystemRecord system)=>system!=null ? Boss(system.bossId) : null;
+        // The boss whose art is this sun, if any.
+        public BossDefinition BossWithSun(SunTypeDefinition sun)=>sun==null ? null : bosses.Find(boss=>boss && boss.sun==sun);
+        public bool IsBossSystem(int number)=>bossSystemInterval>0 && number>1 && number%bossSystemInterval==0 && bosses.Exists(boss=>boss);
+        // The paths the Galaxy offers toward a system: one to a boss, otherwise left, straight and right.
+        public int CandidateCount(int number)=>IsBossSystem(number) ? 1 : WorldGeneration.BranchCount;
+        // The boss a player meets now, by the Catalogue's Total Recipes count. Locked in when its system is first offered.
+        public BossDefinition BossFor(PlayerProfile profile)
+        {
+            int found=CatalogueRecipe.FoundCount(profile);BossDefinition last=null;
+            foreach(var boss in bosses)
+            {
+                if(!boss)continue;
+                if(boss.maximumRecipesFound<=0 || found<boss.maximumRecipesFound)return boss;
+                last=boss;
+            }
+            return last;
+        }
         public SunStructureDefinition Structure(string id)=>string.IsNullOrEmpty(id) ? null : sunStructures.Find(structure=>structure.id==id);
         public SunStructureDefinition Structure(SystemRecord system)=>system!=null ? Structure(system.structureId) : null;
         // A system's sun type (the default when it names none or an unknown one).
@@ -257,6 +283,14 @@ namespace EcoSphere
             {
                 if (!modifier || string.IsNullOrWhiteSpace(modifier.id) || !ids.Add(modifier.id)) throw new InvalidOperationException("Invalid or duplicate reserved modifier");
                 modifier.Validate();
+            }
+            var bossIds = new HashSet<string>();
+            foreach (var boss in bosses)
+            {
+                if (!boss) throw new InvalidOperationException("Empty boss entry");
+                boss.Validate(this);
+                if (!bossIds.Add(boss.id) || !bossIds.Add("sun:" + boss.sun.id)) throw new InvalidOperationException("Duplicate boss " + boss.id);
+                if (boss.sun.sprite.vertices.Length != 4) throw new InvalidOperationException("Boss art " + boss.sun.sprite.name + " must use the Full Rect mesh type");
             }
         }
 

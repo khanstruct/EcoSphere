@@ -43,10 +43,16 @@ namespace EcoSphere
         }
 
         // Whether any of the `restSystems` systems before `number` on the player's path holds a natural sphere.
+        // Boss systems (one level each) don't count toward the rest, so the levels between natural spheres stay as many.
         public static bool Resting(PlayerProfile profile, int number, int restSystems)
         {
-            foreach (var earlier in profile.systems)
-                if (earlier != null && earlier.number < number && earlier.number >= number - restSystems && Holds(earlier)) return true;
+            int counted = 0;
+            for (int earlier = number - 1; earlier >= 1 && counted < restSystems; earlier--)
+            {
+                var system = profile.systems.Find(candidate => candidate != null && candidate.number == earlier);
+                if (system != null && Holds(system)) return true;
+                if (system == null || !system.IsBoss) counted++;
+            }
             return false;
         }
         public static bool Holds(SystemRecord system)

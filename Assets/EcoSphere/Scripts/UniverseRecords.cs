@@ -36,6 +36,9 @@ namespace EcoSphere
         public int turn;
         // A structure around the star (WorldCatalog.sunStructures, e.g. a Dyson Sphere); empty for none.
         public string structureId;
+        // The boss standing in place of a sun on a boss system (WorldCatalog.bosses); empty for an ordinary system.
+        public string bossId;
+        public bool IsBoss=>!string.IsNullOrEmpty(bossId);
         public bool IsComplete=>worlds.Count>0 && worlds.TrueForAll(planet=>planet.IsComplete);
         public List<WorldRecord> worlds = new List<WorldRecord>();
     }

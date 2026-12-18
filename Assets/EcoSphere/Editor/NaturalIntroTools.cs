@@ -33,15 +33,19 @@ namespace EcoSphere.Editor
                 for (int seed = 1; seed <= 20; seed++)
                 {
                     var profile = new PlayerProfile { universeSeed = seed };
-                    int lastHolding = 0;
+                    int restLeft = 0;
                     for (int number = 1; number <= 12; number++)
                     {
                         int count = 0, authored = 0;
-                        foreach (var world in WorldGeneration.GetOrCreate(profile, catalog, number).worlds)
+                        var system = WorldGeneration.GetOrCreate(profile, catalog, number);
+                        foreach (var world in system.worlds)
                         { count += world.naturalSpheres.Count; if (!world.IsProcedural) authored += world.naturalSpheres.Count; }
-                        bool resting = lastHolding > 0 && number - lastHolding <= rest;
+                        // Boss levels hold none unless their boss allows it, and boss systems don't count toward the rest.
+                        var boss = catalog.Boss(system);
+                        if (boss && !boss.naturalSpheres) { Expect(count == 0, $"boss system {number} (seed {seed}) holds no natural sphere"); continue; }
+                        bool resting = restLeft > 0; restLeft = Mathf.Max(0, restLeft - 1);
                         Expect(count <= 1 && count == (resting ? authored : 1), $"system {number} (seed {seed}) holds {count} natural spheres at chance 1 ({(resting ? "resting" : "rolling")})");
-                        if (count > 0) lastHolding = number;
+                        if (count > 0) restLeft = rest;
                     }
                     Expect(NaturalOccurrence.Resting(profile, 2, rest) && NaturalOccurrence.Resting(profile, 1 + rest, rest) && !NaturalOccurrence.Resting(profile, 2, 0), "the systems right after the tutorial rest");
                     var beta = WorldGeneration.GetOrCreate(profile, catalog, 1).worlds.Find(world => world.predefinedId == "genesis-beta");

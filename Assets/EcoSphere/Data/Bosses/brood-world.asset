@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f7b09f5ef15d16f429929a4b94aed170, type: 3}
+  m_Name: brood-world
+  m_EditorClassIdentifier: Assembly-CSharp::EcoSphere.BossDefinition
+  id: brood-world
+  displayName: Brood World
+  maximumRecipesFound: 20
+  sun:
+    id: brood-world
+    displayName: Brood World
+    sprite: {fileID: 21300000, guid: f12bb8aff7be5b443b645ad0b5a07ab6, type: 3}
+    material: {fileID: 2100000, guid: 1180f3826520fc841b28820144b483b5, type: 2}
+    displayScale: 1
+    isStar: 0
+    unlockedBy: {fileID: 0}
+    systemChance: 0
+    minimumSystem: 2
+    colorWeight: 0
+    appearance:
+      coreColor: {r: 0.55, g: 1, b: 0.2, a: 1}
+      surfaceColor: {r: 1, g: 0.72, b: 0.2, a: 1}
+      spotColor: {r: 0.6, g: 0.18, b: 0.02, a: 1}
+      coronaColor: {r: 0.5, g: 0.92, b: 0.16, a: 1}
+      surfaceSpeed: 0.008
+      coronaSpeed: 0.03
+      surfaceContrast: 1
+      coronaStrength: 1.4
+      glowStrength: 0.9
+    info:
+      flavor: A world swallowed by the hive. Its brood reaches for every system nearby.
+      always: 'The Alien Hive: an egg replaces the core and hatches aliens onto the cluster. No level modifiers or natural spheres.'
+      often: []
+      rarely: []
+      never: []
+    oftenChanceScale: 2
+    rarelyChanceScale: 0.5
+    yields: []
+  modifiers:
+  - {fileID: 11400000, guid: f29dbca316edd0d4dbb54bf51026bd31, type: 2}
+  levelModifiers: 0
+  naturalSpheres: 0
+  victoryVoice: {fileID: 8300000, guid: 984bfa67b063b874b9f30ed631337df2, type: 3}
+  defeatVoice: {fileID: 0}

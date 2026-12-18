@@ -409,6 +409,9 @@ MonoBehaviour:
   levelPlanetCenterBelowTopWall: 0
   levelPlanetRadius: 5
   levelPlanetFrontDepth: 2
+  bossSystemInterval: 5
+  bosses:
+  - {fileID: 11400000, guid: e371b4f01899c6f4f99ea85d2e70a79f, type: 2}
   minimumProceduralSpheres: 4
   maximumProceduralSpheres: 6
   proceduralRules:

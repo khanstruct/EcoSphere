@@ -32,7 +32,7 @@ namespace EcoSphere
             if(systems.TryGetValue(number,out var found))return found;
             if(number>1 && number>Frontier)
             {
-                while(Frontier<number)ChooseNextSystem(WorldGeneration.StraightBranch);
+                while(Frontier<number)ChooseNextSystem(WorldGeneration.StraightIndex(NextCandidates()));
                 return systems[number];
             }
             var system=WorldGeneration.GetOrCreate(Active,WorldCatalog.Current,number);systems.Add(number,system);Save();return system;
@@ -47,21 +47,23 @@ namespace EcoSphere
         {
             get{int newest=Frontier;var trail=new List<SystemRecord>();for(int number=1;number<=newest;number++)if(systems.TryGetValue(number,out var system))trail.Add(system);return trail;}
         }
-        // The three systems offered after the newest one (left, straight, right). Made once from the universe seed and saved,
+        // The systems offered after the newest one (left, straight, right; only straight ahead to a boss). Made once from the universe seed and saved,
         // so a reload offers exactly the same suns; the caller decides when they may be offered.
         public IReadOnlyList<SystemRecord> NextCandidates()
         {
             int next=Frontier+1;
-            if(Active.candidates.Count==WorldGeneration.BranchCount && Active.candidates[0].number==next)return Active.candidates;
+            if(HasPendingCandidates)return Active.candidates;
             Active.candidates.Clear();Active.candidates.AddRange(WorldGeneration.Candidates(Active,WorldCatalog.Current,next));Save();
             return Active.candidates;
         }
-        public bool HasPendingCandidates=>Active.candidates.Count==WorldGeneration.BranchCount && Active.candidates[0].number==Frontier+1;
-        // Saves the chosen branch as the next system (and the visited one); the other two candidates are discarded.
-        public SystemRecord ChooseNextSystem(int branch)
+        public bool HasPendingCandidates=>Active.candidates.Count>0 && Active.candidates[0].number==Frontier+1 &&
+            Active.candidates.Count==WorldCatalog.Current.CandidateCount(Frontier+1);
+        // Saves the chosen candidate (its index in NextCandidates) as the next system (and the visited one); the others are discarded.
+        public SystemRecord ChooseNextSystem(int index)
         {
-            if(branch<0 || branch>=WorldGeneration.BranchCount)throw new ArgumentOutOfRangeException(nameof(branch));
-            var chosen=NextCandidates()[branch];
+            var candidates=NextCandidates();
+            if(index<0 || index>=candidates.Count)throw new ArgumentOutOfRangeException(nameof(index));
+            var chosen=candidates[index];
             WorldGeneration.Commit(Active,chosen);systems.Add(chosen.number,chosen);
             Active.candidates.Clear();Active.currentSystem=chosen.number;Save();
             return chosen;

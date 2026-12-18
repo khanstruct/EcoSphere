@@ -821,7 +821,7 @@ namespace EcoSphere
             GameServices.Session.Phase=GamePhase.Completing;
             ready = false;
             status.text = "WORLD COMPLETE";
-            if (levelAudio) levelAudio.AnnounceResult(true);
+            if (levelAudio) levelAudio.AnnounceResult(true, null, BossResultVoice(true));
             if (smoke) yield break;
             if (levelAudio) yield return levelAudio.WaitForAnnouncements();
             else yield return new WaitForSecondsRealtime(1);
@@ -877,6 +877,9 @@ namespace EcoSphere
         }
 
         // The level is lost (a sphere reached an edge, or Depletion ran out of shots): no rewards.
+        // A boss level's own result voice (BossDefinition), or null for the usual World Complete / Creation Failed.
+        internal BossDefinition LevelBoss => preparedWorld != null ? WorldCatalog.Current.Boss(GameServices.Progress.GetSystem(GameServices.Session.SystemNumber)) : null;
+        AudioClip BossResultVoice(bool won) { var boss = LevelBoss; return boss ? boss.ResultVoice(won) : null; }
         // `lead`: a sound played before the Creation Failed voice (Supernova's explosion).
         void FailLevel(string message, AudioClip lead = null)
         {
@@ -888,7 +891,7 @@ namespace EcoSphere
             score = matchedCount = lastMatch = lastRelease = 0;
             ResetScoreTracking();
             if (levelAudio) levelAudio.CancelResolution();
-            if (levelAudio) levelAudio.AnnounceResult(false, lead);
+            if (levelAudio) levelAudio.AnnounceResult(false, lead, BossResultVoice(false));
             aim.enabled = false;
             status.text = message;
             StartCoroutine(ShowFailure());

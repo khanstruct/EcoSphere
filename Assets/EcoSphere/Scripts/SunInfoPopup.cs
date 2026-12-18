@@ -79,7 +79,9 @@ namespace EcoSphere
             if (!string.IsNullOrWhiteSpace(info.flavor)) Text(info.flavor, 25, FontStyles.Italic, TextAlignmentOptions.Center, new Color(.86f, .88f, .95f));
             // Certainties first, then tendencies.
             if (!string.IsNullOrWhiteSpace(info.always)) { Heading(settings.alwaysHeading); Text(info.always, 26, FontStyles.Normal, TextAlignmentOptions.Left, Color.white); }
-            var never = sun.NeverModifiers(WorldCatalog.Current);
+            // A boss level takes only the boss's own rules unless it allows level modifiers, so a Never list would mislead there.
+            var boss = WorldCatalog.Current.BossWithSun(sun);
+            var never = boss && !boss.levelModifiers ? new List<WorldModifierDefinition>() : sun.NeverModifiers(WorldCatalog.Current);
             if (structure != null) foreach (var modifier in structure.info.never) if (modifier && modifier.HasGameplay && !never.Contains(modifier)) never.Add(modifier);
             Modifiers(settings.neverHeading, never);
             Modifiers(settings.oftenHeading, info.often);

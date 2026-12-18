@@ -46,6 +46,7 @@ namespace EcoSphere.Editor
             SystemGenerationTools.Seed(catalog);   // star colors
             var aliens = InfestationTools.EnsureModifier(catalog);
             HiveTools.Seed(catalog, aliens);   // Alien Egg / Alien Hive share the infestation species
+            BossTools.Seed(catalog);   // boss systems; the Brood World plays the Alien Hive (after it)
             LaserTools.Configure();   // the Laser drawn as a flat badge
             PowerupTools.Seed(aliens);   // the Laser power-up, awarded by the alien breakaway
             NaturalIntroTools.Seed();   // the natural-element voice that opens a level holding a natural sphere
@@ -67,6 +68,7 @@ namespace EcoSphere.Editor
             SingularityTools.Seed(catalog);   // Singularity, unlocked by Gravity + Sunlight (also joins the sun and Dyson lists)
             EclipseTools.Validate();
             HiveTools.Validate();
+            BossTools.Validate();
             SmogTools.Validate();
             StarfallTools.Validate();
             ChaosTools.Validate();

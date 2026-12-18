@@ -135,8 +135,9 @@ namespace EcoSphere
             if (resolutionSource) resolutionSource.Stop();
         }
 
-        // `lead` (e.g. Supernova's explosion) plays first on a loss, then the result voice follows it.
-        public void AnnounceResult(bool won, AudioClip lead = null)
+        // `lead` (e.g. Supernova's explosion) plays first on a loss, then the result voice follows it. `voice` replaces World
+        // Complete or Creation Failed (a boss's own victory line).
+        public void AnnounceResult(bool won, AudioClip lead = null, AudioClip voice = null)
         {
             if (resultAnnounced || !voiceSource) return;
             resultAnnounced = true;
@@ -146,7 +147,7 @@ namespace EcoSphere
                 voiceRoutine = null; voiceQueue.Clear(); voiceSource.Stop();
             }
             if (!won) QueueVoice(lead);
-            QueueVoice(won ? worldComplete : creationFailed);
+            QueueVoice(voice ? voice : won ? worldComplete : creationFailed);
         }
 
         public static int ResourceCallout(IReadOnlyList<int> gains)

@@ -123,6 +123,12 @@ namespace EcoSphere.Editor
                     {
                         var first = WorldGeneration.Candidates(profile, catalog, number);
                         var again = WorldGeneration.Candidates(profile, catalog, number);
+                        if (catalog.IsBossSystem(number))
+                        {
+                            // A boss system: one path, straight ahead, to the boss (BossTools.Validate checks the rest).
+                            Expect(first.Count == 1 && first[0].turn == 0 && first[0].IsBoss && again[0].seed == first[0].seed, "a boss system offers one path, straight ahead");
+                            continue;
+                        }
                         Expect(first.Count == 3, "three candidates");
                         Expect(profile.systems.Count == 0 && profile.placedPredefinedWorlds.Count == 0, "making candidates never changes the profile");
                         var suns = first.Select(system => system.sunTypeId).ToList();
@@ -139,7 +145,7 @@ namespace EcoSphere.Editor
                     }
                     if (!unlocked) continue;
                     var straight = WorldGeneration.GetOrCreate(new PlayerProfile { universeSeed = seed * 7919, unlockedAnomalies = profile.unlockedAnomalies }, catalog, 5);
-                    Expect(straight.sunTypeId == WorldGeneration.Candidates(profile, catalog, 5)[1].sunTypeId, "GetOrCreate makes the straight-ahead branch");
+                    Expect(straight.sunTypeId == WorldGeneration.Straight(WorldGeneration.Candidates(profile, catalog, 5)).sunTypeId, "GetOrCreate makes the straight-ahead branch");
                 }
             Expect(rareOffers > 0, "unlocked black holes are offered as one of the paths");
 

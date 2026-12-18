@@ -83,18 +83,37 @@ namespace EcoSphere
             if (number < 1) throw new ArgumentOutOfRangeException(nameof(number));
             var existing = save.systems.Find(system => system.number == number);
             if (existing != null) return existing;
-            var created = number == 1 ? Build(save, catalog, number, StraightBranch, null, null) : Candidates(save, catalog, number)[StraightBranch];
+            var created = number == 1 ? Build(save, catalog, number, StraightBranch, null, null, null) : Straight(Candidates(save, catalog, number));
             Commit(save, created);
             return created;
         }
 
-        // The three systems a completed system's paths lead to, made from the universe seed, the system number and the branch
+        // The candidate on the straight path (the only one toward a boss).
+        public static SystemRecord Straight(IReadOnlyList<SystemRecord> candidates)
+        {
+            foreach (var candidate in candidates) if (candidate.turn == 0) return candidate;
+            throw new InvalidOperationException("No straight-ahead candidate");
+        }
+        public static int StraightIndex(IReadOnlyList<SystemRecord> candidates)
+        {
+            for (int index = 0; index < candidates.Count; index++) if (candidates[index].turn == 0) return index;
+            throw new InvalidOperationException("No straight-ahead candidate");
+        }
+
+        // A boss system (WorldCatalog.IsBossSystem) has one path, straight ahead to the boss the player's recipe count calls for
+        // (WorldCatalog.BossFor), with the boss's art in place of its sun.
+        // Otherwise, the three systems a completed system's paths lead to, made from the universe seed, the system number and the branch
         // index without touching the profile. Their suns follow the shared sun rules (unlockedBy, systemChance, colorWeight,
         // minimumSystem), and the three never all share one sun type and are never all rare suns: when they would be, the right
         // branch takes a different star color (the straight branch is never changed, so GetOrCreate stays as before).
         public static List<SystemRecord> Candidates(PlayerProfile save, WorldCatalog catalog, int number)
         {
             if (number < 2) throw new ArgumentOutOfRangeException(nameof(number), "System 1 has no previous system to branch from");
+            if (catalog.IsBossSystem(number))
+            {
+                var boss = catalog.BossFor(save);
+                return new List<SystemRecord> { Build(save, catalog, number, StraightBranch, boss.sun.id, null, boss) };
+            }
             var suns = new string[BranchCount]; var rare = new bool[BranchCount];
             for (int branch = 0; branch < BranchCount; branch++)
                 suns[branch] = ChooseSun(save, catalog, number, SystemSeed(save.universeSeed, number, branch), out rare[branch]);
@@ -115,7 +134,7 @@ namespace EcoSphere
             }
             if (allBuilt) structures[Repicked] = null;
             var result = new List<SystemRecord>();
-            for (int branch = 0; branch < BranchCount; branch++) result.Add(Build(save, catalog, number, branch, suns[branch], structures[branch]));
+            for (int branch = 0; branch < BranchCount; branch++) result.Add(Build(save, catalog, number, branch, suns[branch], structures[branch], null));
             return result;
         }
 
@@ -127,28 +146,30 @@ namespace EcoSphere
             foreach (var world in system.worlds) if (!world.IsProcedural && !save.placedPredefinedWorlds.Contains(world.predefinedId)) save.placedPredefinedWorlds.Add(world.predefinedId);
         }
 
-        // Generates one system without changing the profile. sunTypeId null rolls the sun from the system's own seed.
-        static SystemRecord Build(PlayerProfile save, WorldCatalog catalog, int number, int branch, string sunTypeId, string structureId)
+        // Generates one system without changing the profile. sunTypeId null rolls the sun from the system's own seed. A boss
+        // system holds one world, the boss level: no predefined worlds, the boss's sphere count and modifiers, and level modifiers
+        // and natural spheres only where the boss allows them.
+        static SystemRecord Build(PlayerProfile save, WorldCatalog catalog, int number, int branch, string sunTypeId, string structureId, BossDefinition boss)
         {
             catalog.Validate();
             var system = new SystemRecord { number = number, seed = SystemSeed(save.universeSeed, number, branch), turn = branch - StraightBranch,
-                id="system:"+number, displayName="System "+number.ToString("D2") };
+                id="system:"+number, displayName="System "+number.ToString("D2"), bossId = boss ? boss.id : null };
             system.sunTypeId = sunTypeId ?? ChooseSun(save, catalog, number, system.seed, out _);
             var sun=catalog.Sun(system.sunTypeId);
             system.structureId = structureId;
             var structure = catalog.Structure(structureId);
             var random = new System.Random(system.seed);
             // The planet count has its own stream, so the rest of generation keeps its rolls.
-            var slots = new WorldRecord[new System.Random(system.seed ^ 0x9c0).Next(catalog.minimumPlanetsPerSystem, catalog.maximumPlanetsPerSystem + 1)];
+            var slots = new WorldRecord[boss ? 1 : new System.Random(system.seed ^ 0x9c0).Next(catalog.minimumPlanetsPerSystem, catalog.maximumPlanetsPerSystem + 1)];
             var placed = new HashSet<string>(save.placedPredefinedWorlds);
             var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             // Guaranteed worlds reserve their slots before conditional worlds are considered.
             foreach (var definition in catalog.predefinedWorlds)
-                if (definition.guaranteedSystem == number && !placed.Contains(definition.id))
+                if (!boss && definition.guaranteedSystem == number && !placed.Contains(definition.id))
                     Place(definition, definition.guaranteedSlot);
             foreach (var definition in catalog.predefinedWorlds)
             {
-                if (definition.guaranteedSystem > 0 || placed.Contains(definition.id) || number < definition.minimumSystem ||
+                if (boss || definition.guaranteedSystem > 0 || placed.Contains(definition.id) || number < definition.minimumSystem ||
                     (definition.maximumSystem > 0 && number > definition.maximumSystem) || !Eligible(save, definition)) continue;
                 var available = new List<int>();
                 for (int slot = 0; slot < slots.Length; slot++) if (slots[slot] == null) available.Add(slot);
@@ -162,6 +183,7 @@ namespace EcoSphere
                 int minimum = Mathf.Max(4, catalog.minimumProceduralSpheres), maximum = Mathf.Max(minimum, catalog.maximumProceduralSpheres);
                 // Never more spheres than the player owns when the world is made (owned spheres only grow), and never below the minimum.
                 rules.requiredSpheres = random.Next(minimum, Mathf.Clamp(ProfileService.OwnedSphereCount(save), minimum, maximum) + 1);
+                if (boss) rules.requiredSpheres = boss.RequiredSpheres(save, minimum);
                 rules.clustering=Mathf.Lerp(catalog.minimumClustering,catalog.maximumClustering,(float)random.NextDouble());
                 var world = new WorldRecord { id = number + ":" + slot, seed = random.Next(), rules = rules,
                     displayName = GenerateName(random, catalog, names), gameplayScene = catalog.proceduralGameplayScene };
@@ -170,7 +192,7 @@ namespace EcoSphere
                     // The roll is always taken so locked or placeholder modifiers never shift the rest of generation; only modifiers
                     // with gameplay whose anomaly is unlocked (IsAvailableTo) apply.
                     // A structure scales its Often and Rarely modifiers' chances and excludes its Never ones (still only once unlocked).
-                    if (!modifier.RollsAfterOthers && modifier.proceduralChance>0 && random.NextDouble() < modifier.proceduralChance*SystemChanceScale(sun, structure, modifier) && modifier.IsAvailableTo(save) &&
+                    if (RollsModifiers(boss) && !modifier.RollsAfterOthers && modifier.proceduralChance>0 && random.NextDouble() < modifier.proceduralChance*SystemChanceScale(sun, structure, modifier) && modifier.IsAvailableTo(save) &&
                         modifier.AllowsSlot(slot, slots.Length) && SystemAllows(sun, structure, modifier)) world.modifiers.Add(modifier.id);
                 slots[slot] = world;
             }
@@ -185,13 +207,13 @@ namespace EcoSphere
                 }
             }
             foreach(var modifier in catalog.proceduralModifiers)
-                if(modifier.IsAvailableTo(save) && SystemAllows(sun, structure, modifier) && modifier.guaranteedSystem==number && !slots[modifier.guaranteedSlot].modifiers.Contains(modifier.id))
+                if(RollsModifiers(boss) && modifier.IsAvailableTo(save) && SystemAllows(sun, structure, modifier) && modifier.guaranteedSystem==number && !slots[modifier.guaranteedSlot].modifiers.Contains(modifier.id))
                     slots[modifier.guaranteedSlot].modifiers.Insert(0, modifier.id);   // first, so the per-world cap never drops a guaranteed one
             // Modifiers whose chance depends on others (chanceWith, e.g. Ice Age with Close/Far From the Sun) roll once the rest
             // are settled, each on its own stream, so adding one never shifts any other roll.
             foreach (var world in slots)
             {
-                if (!world.IsProcedural) continue;
+                if (!world.IsProcedural || !RollsModifiers(boss)) continue;
                 int slot = System.Array.IndexOf(slots, world);
                 foreach (var modifier in catalog.proceduralModifiers)
                 {
@@ -201,9 +223,13 @@ namespace EcoSphere
                         SystemAllows(sun, structure, modifier)) world.modifiers.Add(modifier.id);
                 }
             }
+            // The boss's own modifiers come first, so the per-world cap never drops them.
+            if (boss) for (int index = boss.modifiers.Count - 1; index >= 0; index--)
+                    { slots[0].modifiers.Remove(boss.modifiers[index].id); slots[0].modifiers.Insert(0, boss.modifiers[index].id); }
             foreach (var world in slots) if (world.IsProcedural) WorldModifierRules.Apply(world, catalog);   // e.g. Starfall drops Alien Hive
             // At most one naturally occurring sphere in the whole system, after modifiers so it never shifts them.
-            NaturalOccurrence.Roll(system, slots, save, SphereCatalog.Current, catalog.naturalOccurrenceChance, catalog.naturalOccurrenceRestSystems);
+            if (!boss || boss.naturalSpheres)
+                NaturalOccurrence.Roll(system, slots, save, SphereCatalog.Current, catalog.naturalOccurrenceChance, catalog.naturalOccurrenceRestSystems);
             system.worlds.AddRange(slots);
             return system;
 
@@ -217,6 +243,8 @@ namespace EcoSphere
                 slots[slot] = world; placed.Add(definition.id); names.Add(world.displayName);
             }
         }
+
+        static bool RollsModifiers(BossDefinition boss) => !boss || boss.levelModifiers;
 
         // What the system's sun and any structure around it say about a level modifier on its worlds: whether it may appear
         // (star-only modifiers need a star; Never lists exclude), and how its chance is scaled (Often and Rarely lists).

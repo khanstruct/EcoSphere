@@ -35,6 +35,13 @@ namespace EcoSphere
                 return all;
             }
         }
+        // The Catalogue's Total Recipes count: lines found (sphere recipes and pair unlocks).
+        public static int FoundCount(PlayerProfile profile)
+        {
+            int found = 0;
+            foreach (var recipe in All) if (recipe.Found(profile)) found++;
+            return found;
+        }
     }
 
     // The catalogue's hint rule, shared by world completion (which pays hints out) and the Catalogue screen (which shows them).

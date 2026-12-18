@@ -180,9 +180,7 @@ namespace EcoSphere
         public void Refresh()
         {
             var book = CatalogueRecipe.All;
-            int found = 0;
-            foreach (var recipe in book) if (recipe.Found(Profile)) found++;
-            TotalText.text = string.Format(Settings.totalLabel, found, book.Count);
+            TotalText.text = string.Format(Settings.totalLabel, CatalogueRecipe.FoundCount(Profile), book.Count);
             StarText.text = string.Format(Settings.starLabel, RecipeHints.StarsTowardNext(Profile), RecipeHints.StarsPerHint);
             PlaceStar();
 

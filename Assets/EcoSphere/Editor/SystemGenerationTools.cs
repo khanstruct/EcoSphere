@@ -71,6 +71,7 @@ namespace EcoSphere.Editor
             for (int number = 1; number <= Count; number++)
             {
                 var system = WorldGeneration.GetOrCreate(profile, catalog, number);
+                if (system.IsBoss) continue;   // one world, and the boss's art in place of a sun (BossTools.Validate)
                 Expect(system.worlds.Count >= 4 && system.worlds.Count <= 6, $"System {number} has {system.worlds.Count} planets");
                 planets[system.worlds.Count] = planets.TryGetValue(system.worlds.Count, out int p) ? p + 1 : 1;
                 if (number == 1) { Expect(system.sunTypeId == catalog.defaultSunTypeId, "System 1 keeps the yellow star"); continue; }
