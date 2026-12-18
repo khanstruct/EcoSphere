@@ -80,9 +80,9 @@ namespace EcoSphere
             foreach (var element in displayedElements) shownTotal += shown[(int)element];
             float selfValue = (float)(shownTotal * composition.SelfPercent / 100);
             // Worlds without recipe discoveries, and levels before self-matches unlock, show no guide.
-            bool shown = SelfMatchesShown;
+            bool guidesShown = SelfMatchesShown;
             foreach (var guide in new Component[] { selfZone, selfLine, selfLineLabel })
-                if (guide.gameObject.activeSelf != shown) guide.gameObject.SetActive(shown);
+                if (guide.gameObject.activeSelf != guidesShown) guide.gameObject.SetActive(guidesShown);
             bool empty = visualizerScale <= 0;
             float top = barBaseline + maximumBarHeight;
             float selfY = empty ? top : Mathf.Min(top, barBaseline + selfValue / scale * maximumBarHeight);
